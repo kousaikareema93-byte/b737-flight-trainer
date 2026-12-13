@@ -473,12 +473,12 @@ function cduView(f){
  const put=(n,l='',r='')=>rows[n-1]=[l,r];
  if(pg==='MENU'){put(1,'<FMC','<ACT>');} else if(pg==='INDEX'){put(1,'<IDENT','N1 LIMIT>');put(2,'<POS INIT','TAKEOFF>');put(3,'<RTE','PROG>');put(4,'<DEP/ARR');put(5,'<LEGS');put(6,'<PERF INIT');}
  else if(pg==='IDENT'){put(1,'MODEL','B737-800');put(2,'ENG','CFM56-7B');put(3,'NAV DATA','TRAINING');put(6,'','POS INIT>');}
- else if(pg==='POS INIT'){put(1,'REF AIRPORT '+v('posRef'));put(3,'IRS STATUS',f.sys?.irsAligned?'ALIGNED':f.sys?.irsMode==='NAV'?'ALIGN / ENTER POS':'OFF');put(4,'SET IRS POS',v('irsPos'));put(5,'GPS POS (TRAINING)',trainingPos(f));put(6,'COPY GPS POS >');}
- else if(pg==='RTE')put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));
+ else if(pg==='POS INIT'){put(1,'REF AIRPORT '+v('posRef'));put(3,'IRS STATUS',f.sys?.irsAligned?'ALIGNED':f.sys?.irsMode==='NAV'?'ALIGN / ENTER POS':'OFF');put(4,'SET IRS POS',v('irsPos'));put(5,'GPS POS (TRAINING)',trainingPos(f));put(6,'<COPY GPS POS','ROUTE>');}
+ else if(pg==='RTE'){put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(6,'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':'ACTIVATE>');}
  else if(pg==='DEP/ARR')put(1,'DEP RWY '+v('rwy'));
- else if(pg==='PERF INIT'){put(1,'GW '+v('towGW'));put(2,'CRZ FL '+v('crzFL'));}
- else if(pg==='N1 LIMIT')put(1,'TO N1 % '+v('n1to'));
- else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'));put(3,'V SPEEDS','SEE EFB');}
+ else if(pg==='PERF INIT'){put(1,'GW '+v('towGW'));put(2,'CRZ FL '+v('crzFL'));put(6,'<INDEX','N1 LIMIT>');}
+ else if(pg==='N1 LIMIT'){put(1,'TO N1 % '+v('n1to'));put(6,'<INDEX','TAKEOFF>');}
+ else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'));put(3,'V SPEEDS','SEE EFB');put(6,'<INDEX');}
  else if(pg==='LEGS'){if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,Math.round(f.nm*(i+1)/5)+' NM'));put(5,f.arr,f.nm+' NM');put(6,'TRAINING ONLY');}else put(1,'NO ACTIVE ROUTE');}
  else if(pg==='PROG'){put(1,'RTE '+(m.rte?'ACT':'---'));put(2,'PERF '+(m.perf?'ACT':'---'));put(3,'TO '+(m.to?'ACT':'---'));}
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
@@ -491,11 +491,11 @@ function cduLsk(id){
   if(UI.cduError){render();return;}
   if(pg==='MENU'&&id==='1L'){UI.cduPage='INDEX';} else if(pg==='INDEX'){ if(INDEX_MAP[id]) UI.cduPage=INDEX_MAP[id]; }
   else if(id==='6R'&&pg==='IDENT'){ UI.cduPage='POS INIT'; }
-  else if(id==='6R'&&pg==='POS INIT'){UI.sp=trainingPos(f);}
+  else if(id==='6L'&&pg==='POS INIT'){UI.sp=trainingPos(f);} else if(id==='6R'&&pg==='POS INIT'){UI.cduPage='RTE';} else if(id==='6L'&&['RTE','PERF INIT','N1 LIMIT','TAKEOFF REF'].includes(pg)){UI.cduPage='INDEX';} else if(id==='6R'&&pg==='RTE'){if(m.rte&&!cduPending(f))UI.cduPage='PERF INIT';else if(m.p.rteO&&m.p.rteD||m.v.rteO&&m.v.rteD||fmcVal(m,'rteO')&&fmcVal(m,'rteD')){UI.routeActivate=f.id;}else UI.cduError='ENTRY REQUIRED';} else if(id==='6R'&&pg==='PERF INIT'){UI.cduPage='N1 LIMIT';} else if(id==='6R'&&pg==='N1 LIMIT'){UI.cduPage='TAKEOFF REF';}
   else {
     const k=FIELD[pg]&&FIELD[pg][id];
     if(!k){ UI.cduError='INVALID ENTRY'; }
-    else if(UI.sp==='DELETE'){UI.cduError='INVALID DELETE';} else if(UI.sp){ m.p[k]=UI.sp.trim().toUpperCase(); UI.sp=''; }
+    else if(UI.sp==='DELETE'){UI.cduError='INVALID DELETE';} else if(UI.sp){ m.p[k]=UI.sp.trim().toUpperCase(); if(pg==='RTE')UI.routeActivate=false; UI.sp=''; }
     else if(m.v[k]!==undefined){ UI.sp=String(m.v[k]); }
     else UI.cduError='NO DATA';
   }
@@ -511,8 +511,8 @@ function cduKey(k){
   else if(k==='SP') UI.sp+=' ';
   else if(k==='ESC'||k==='MENU') UI.cduPage='INDEX';
   else if(k==='NEXT'||k==='PREV') { /* only one related page implemented */ }
-  else if(k==='HELP') UI.msg='EXEC يفعّل المدخلات بعد التحقق. ابدأ بـ POS INIT ثم RTE ثم PERF INIT.';
-  else if(k==='EXEC'){if(cduPending(f)) fmcExec(f);}
+  else if(k==='HELP') UI.msg=({'IDENT':'تحقق من طراز الطائرة والمحرك وبيانات الملاحة.','POS INIT':'حدد موقع الطائرة الابتدائي لتجهيز نظام الملاحة بالقصور الذاتي.','RTE':'أدخل مطاري المغادرة والوصول، ثم ACTIVATE وEXEC. المسار في هذه النسخة تدريبي.','PERF INIT':'أدخل الوزن وارتفاع الرحلة لحساب الأداء التدريبي.','N1 LIMIT':'حدود دفع المحرك؛ النموذج الحالي مبسط.','TAKEOFF REF':'راجع إعدادات الإقلاع وقارنها مع EFB التدريبي.'})[UI.cduPage]||'اختر صفحة FMC من INIT REF.';
+  else if(k==='EXEC'){if(cduPending(f)){if(UI.cduPage==='RTE'&&!m.rte&&UI.routeActivate!==f.id)UI.cduError='SELECT ACTIVATE';else {fmcExec(f);if(UI.cduPage==='RTE'&&!UI.cduError)UI.routeActivate=false;}}}
   else if(k.length===1&&UI.sp.length<24) UI.sp+=k;
   saveF(f); render();
 }
