@@ -767,22 +767,23 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Performance','أدخل الوزن والارتفاع واحسب EFB ثم N1 و TAKEOFF REF',()=>m.perf&&m.n1&&m.to&&efbAccepted(f)],
 ['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
 ['Engine start','شغّل المحركين ووصل المولدات',()=>s.eng1==='run'&&s.eng2==='run'&&s.gen1&&s.gen2],
-['Taxi','تدريب إجرائي: راجع تصريح التحرك والفرامل والتوجيه',()=>true],
-['Takeoff','تدريب إجرائي: راجع تصريح الإقلاع وبيانات الأداء',()=>m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'],
-['Climb','راجع الارتفاع المصرح به ومراقبة السرعة',()=>true],
-['Cruise','راجع المسار والوقود المتبقي المتوقع',()=>true],
-['Descent','راجع معلومات الوصول وخطة النزول',()=>true],
-['Approach','راجع المدرج وتصريح الاقتراب وقائمة الهبوط',()=>true],
-['Landing','تدريب إجرائي فقط: أكد انتهاء الهبوط وإخلاء المدرج',()=>true],
-['Parking / shutdown','أوقف المحركين بعد الوقوف',()=>s.eng1==='off'&&s.eng2==='off'],
+['Taxi','حرر فرامل الوقوف وشغّل المحركين واضبط Transponder على وضع تدريبي نشط',()=>s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
+['Takeoff','تدريب إجرائي: راجع بيانات الأداء واضبط Flaps للإقلاع وحرر الفرامل وارفع الدفع التدريبي',()=>m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'&&[1,5,10,15,25].includes(tqState(f).flaps)&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
+['Climb','اضبط ارتفاع الصعود التدريبي وأعد Flaps إلى 0',()=>mcpState(f).altitude>=10000&&tqState(f).flaps===0],
+['Cruise','راجع الوقود المتوقع عند الوصول وأدخل قيمته بالكيلوغرام',()=>Number.isFinite(f.missionFuel)&&f.missionFuel===f.ofp.block-f.ofp.taxi-f.ofp.trip],
+['Descent','اضبط ارتفاع نزول تدريبي أقل من ارتفاع الرحلة المسجل',()=>mcpState(f).altitude>0&&mcpState(f).altitude<f.missionCruiseAlt],
+['Approach','اضبط Flaps 30 أو 40 وSpeed Brake ARMED',()=>[30,40].includes(tqState(f).flaps)&&tqState(f).speedBrake==='ARMED'],
+['Landing','بعد الهبوط الافتراضي أعد الدفع إلى الصفر وFlaps إلى 0 وSpeed Brake DOWN',()=>tqState(f).thrust1===0&&tqState(f).thrust2===0&&tqState(f).flaps===0&&tqState(f).speedBrake==='DOWN'],
+['Parking / shutdown','ثبت فرامل الوقوف وأوقف المحركين',()=>s.eng1==='off'&&s.eng2==='off'&&tqState(f).parkingBrake],
 ['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]];}
-function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
-function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`<div class="hint">${escCdu(steps[i][1])}</div><button class="btn pri" onclick="missionAdvance()">تأكيد إتمام المرحلة</button>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''?null:Number(v);saveF(f);render();}
+function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
+function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`<div class="hint">${escCdu(steps[i][1])}</div>${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 /* ===================== INIT ===================== */
 S = load() || newState();
 Object.values(S.flights).forEach(x=>{ if(x.ofp) recalc(x); if(x.fmc?.v?.irsPos&&!validIRS(x,x.fmc.v.irsPos)){delete x.fmc.v.irsPos;x.fmc.pos=false;if(x.sys){x.sys.irsAligned=false;x.sys.irsMode='OFF';}} if(x.fmc?.p?.irsPos&&!validIRS(x,x.fmc.p.irsPos))delete x.fmc.p.irsPos; });
-UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));
+Object.values(S.flights).forEach(f=>{if(!f.missionGateVersion){if((f.missionStep||0)>7){f.missionStep=7;f.completed=false;}f.missionGateVersion=1;}}); UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));
 render();
 </script>
 <script>if ("serviceWorker" in navigator && location.protocol !== "file:") { navigator.serviceWorker.register("./sw.js").catch(console.error); }</script>
