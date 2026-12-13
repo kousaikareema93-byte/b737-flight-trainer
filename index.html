@@ -38,7 +38,9 @@ pre{white-space:pre-wrap;font-size:13px;background:#0b0f14;padding:10px;border-r
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d1117">
 <link rel="apple-touch-icon" href="icon-192.png">
-</head>
+<style>
+.ov-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:#22282b;border:3px solid #555b60;border-radius:10px;padding:6px;color:#f4f4ed;font-family:Arial,sans-serif}.ov-panel{background:#43494d;border:2px solid #24282b;border-radius:5px;padding:7px;min-width:0;box-shadow:inset 0 0 0 1px #687074}.ov-panel h4{font-size:11px;letter-spacing:.8px;text-align:center;margin:0 0 8px;color:#fff;border-bottom:1px solid #85898b;padding-bottom:5px}.ov-controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.ov-control{background:#30363a;border:1px solid #777;border-radius:5px;color:#fff;min-width:62px;max-width:100%;padding:5px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;touch-action:manipulation}.ov-label,.ov-state{font-size:10px;text-align:center;line-height:1.15}.ov-mech{position:relative;display:block;width:36px;height:42px;background:#1d2225;border:2px solid #777;border-radius:5px;box-shadow:inset 0 2px 5px #000}.ov-mech i{position:absolute;left:12px;top:8px;width:10px;height:25px;border-radius:4px;background:linear-gradient(90deg,#858b8e,#eee,#777);transform:rotate(25deg);transform-origin:center;transition:transform .15s}.is-on .ov-mech i{transform:rotate(-25deg)}.is-on .ov-state{color:#9cf3ad}.guarded .ov-mech{border:3px solid #a94b40}.rotary .ov-mech,.rotaryValve .ov-mech,.engine .ov-mech{border-radius:50%;width:42px;height:42px}.rotary .ov-mech i,.rotaryValve .ov-mech i,.engine .ov-mech i{left:14px;transform:rotate(-55deg)}.rotary.is-on .ov-mech i,.rotaryValve.is-on .ov-mech i,.engine.is-on .ov-mech i{transform:rotate(55deg)}.ov-lamp{background:#171b1d;border:1px solid #777;border-radius:2px;color:#9ca0a0;padding:5px;font-size:9px;min-width:45px;text-align:center}.ov-lamp.lit{background:#24633e;color:#e1ffeb;box-shadow:0 0 5px #58aa72}.ov-lamp.amber{background:#9a5d0b;color:#fff2bb}.ov-inactive{text-align:center;opacity:.65;font-size:10px}.ov-panel:first-child,.ov-panel:nth-child(4){grid-column:1/-1}
+</style></head>
 <body>
 <header>
   <h1>✈ محاكي Boeing 737-800 NG — المرحلة الأولى (تدريبي)</h1>
@@ -392,20 +394,23 @@ function cockpitAct(k){
   settle(s); if(!s.irsAligned&&f.fmc?.v?.irsPos)f.fmc.pos=false; S.flights[f.id]=f; save(true); render();
 }
 function cockpitView(f){
-  const s=f.sys||(f.sys=sysDefault());
-  const b=(k,l,on)=>`<button class="btn ${on?'pri':''}" onclick="cockpitAct('${k}')">${l}: ${on?'ON':'OFF'}</button>`;
-  const eb=(k,l)=>`<button class="btn ${s[k]==='run'?'pri':''}" onclick="cockpitAct('${k}')">${l}: ${s[k]==='run'?'RUN':'OFF'}</button>`;
-  return `<div class="card"><b>قمرة القيادة — Overhead / Electrical / Fuel / Engines</b>
-  <p class="muted">كل مفتاح يؤثر في الأنظمة المرتبطة به ضمن نموذج مبسط. تحذير: هذه المحاكاة تدريبية وغير معتمدة.</p>
-  <div class="row">
-   <div class="card"><b>Electrical</b><br>${b('bat','BATTERY',s.bat)} ${b('gpu','GPU',s.gpu)}<br>${b('apu','APU',s.apuRun)} ${b('apuGen','APU GEN',s.apuGen)}<br>${b('irsAligned','IRS OFF / NAV (combined training)',s.irsMode==='NAV')}<br>${b('gen1','GEN 1',s.gen1)} ${b('gen2','GEN 2',s.gen2)}<p class="muted">Bus: ${busPower(s)?'<span class="ok">POWERED</span>':'<span class="bad">DEAD</span>'}</p></div>
-   <div class="card"><b>Fuel</b><br>${b('pumpL','L PUMP',s.pumpL)} ${b('pumpR','R PUMP',s.pumpR)}<br>${b('xfeed','X-FEED',s.xfeed)}</div>
-   <div class="card"><b>Engines</b><br>${eb('eng1','ENG 1')} ${eb('eng2','ENG 2')}<p class="muted">Pneumatic: ${pneu(s)?'<span class="ok">AVAILABLE</span>':'<span class="bad">NONE</span>'}</p></div>
-  </div>
-  <div class="card"><b>Warnings</b>${s.warn.length?s.warn.map(w=>`<div class="bad">⚠ ${w}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div>
-  </div>`;
+ const s=f.sys||(f.sys=sysDefault());
+ const sw=(k,l,on,kind='toggle')=>`<button type="button" class="ov-control ${on?'is-on':''} ${kind}" aria-pressed="${!!on}" onclick="cockpitAct('${k}')"><span class="ov-label">${l}</span><span class="ov-mech"><i></i></span><span class="ov-state">${kind==='rotary'?(on?'NAV':'OFF'):kind==='engine'?(on?'RUN':'OFF'):(on?'ON':'OFF')}</span></button>`;
+ const lamp=(l,on,amber=false)=>`<span class="ov-lamp ${on?(amber?'amber':'lit'):''}">${l}</span>`;
+ const panel=(l,body)=>`<section class="ov-panel"><h4>${l}</h4><div class="ov-controls">${body}</div></section>`;
+ const inactive=l=>`<section class="ov-panel ov-inactive"><h4>${l}</h4><span>NOT SIMULATED</span></section>`;
+ return `<div class="card"><b>737 NG — Overhead trainer</b><p class="muted">لوحة تدريبية مستوحاة من ترتيب 737 NG، وليست نسخة مطابقة. المفاتيح الفعالة مرتبطة بالنموذج الحالي.</p>
+ <div class="ov-board" dir="ltr">
+ ${panel('IRS • AFT OVERHEAD',lamp('ALIGN',s.irsMode==='NAV'&&!s.irsAligned,true)+lamp('NAV',s.irsAligned)+sw('irsAligned','IRS L / R (combined)',s.irsMode==='NAV','rotary'))}
+ ${inactive('FLIGHT CONTROL')}
+ ${panel('FUEL',sw('pumpL','LEFT PUMP',s.pumpL)+sw('xfeed','CROSSFEED',s.xfeed,'rotaryValve')+sw('pumpR','RIGHT PUMP',s.pumpR))}
+ ${panel('ELECTRICAL',lamp('AC BUS',busPower(s))+lamp('GRD POWER',s.gpu)+sw('bat','BATTERY',s.bat,'guarded')+sw('gpu','GRD POWER',s.gpu)+sw('gen1','GEN 1',s.gen1)+sw('apuGen','APU GEN',s.apuGen)+sw('gen2','GEN 2',s.gen2))}
+ ${inactive('HYDRAULIC')}
+ ${inactive('AIR CONDITIONING / PRESSURIZATION')}
+ ${panel('APU',lamp('APU RUN',s.apuRun)+sw('apu','APU',s.apuRun))}
+ ${panel('ENGINE START • simplified',lamp('PNEUMATIC',pneu(s))+sw('eng1','ENGINE 1',s.eng1==='run','engine')+sw('eng2','ENGINE 2',s.eng2==='run','engine'))}
+ </div><div class="card"><b>Warnings</b>${(s.warn||[]).length?s.warn.map(w=>`<div class="bad">⚠ ${escCdu(w)}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div></div>`;
 }
-
 /* ===================== FMC/CDU v2 (overrides v1 definitions) ===================== */
 const CDU_PAGES=['INDEX','IDENT','POS INIT','RTE','DEP/ARR','LEGS','PERF INIT','N1 LIMIT','TAKEOFF REF','PROG'];
 const FIELD={'POS INIT':{'1L':'posRef','4R':'irsPos'},'RTE':{'1L':'rteO','1R':'rteD'},'DEP/ARR':{'1L':'rwy'},'PERF INIT':{'1L':'towGW','2L':'crzFL'},'N1 LIMIT':{'1L':'n1to'},'TAKEOFF REF':{'1L':'flaps'}};
