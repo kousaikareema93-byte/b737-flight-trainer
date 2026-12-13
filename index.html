@@ -356,7 +356,9 @@ function trainingPos(f){
 function validIRS(f,v){return !!trainingPos(f)&&String(v||'').replace(/\s/g,'').toUpperCase()===trainingPos(f);}
 function sysDefault(){return {bat:false,gpu:false,apuRun:false,apuGen:false,irsAligned:false,irsMode:'OFF',gen1:false,gen2:false,pumpL:false,pumpR:false,xfeed:false,eng1:"off",eng2:"off",warn:[]};}
 function busPower(s){return s.gpu||(s.apuRun&&s.apuGen)||s.gen1||s.gen2;}
-function pneu(s){return s.apuRun;}
+function pneu(s){return !!((s.apuRun&&s.apuBleed)||(s.eng1==='run'&&s.bleed1)||(s.eng2==='run'&&s.bleed2));}
+function hydPressure(s,side){return !!(side==='A'?((s.eng1==='run'&&s.hydEngA)||(busPower(s)&&s.hydElecA)):((s.eng2==='run'&&s.hydEngB)||(busPower(s)&&s.hydElecB)));}
+function packActive(s,side){return !!(s[side]&&pneu(s));}
 function settle(s){
   s.warn=s.pend?[].concat(s.pend):[]; s.pend=null;
   if(!s.apuRun)s.apuGen=false;
@@ -375,6 +377,7 @@ function overheadState(s){
  if(!s.irsR)s.irsR=s.irsMode==='NAV'?'NAV':'OFF';
  if(!s.fuelSwitches)s.fuelSwitches={LF:!!s.pumpL,LA:!!s.pumpL,RF:!!s.pumpR,RA:!!s.pumpR,CL:false,CR:false};
  if(!s.apuSelector)s.apuSelector=s.apuRun?'ON':'OFF';
+ for(const k of ['apuBleed','bleed1','bleed2','hydEngA','hydEngB','hydElecA','hydElecB','packL','packR','isolation'])if(s[k]===undefined)s[k]=false;
  return s;
 }
 function overheadSelect(k,v){
@@ -395,9 +398,10 @@ function overheadSelect(k,v){
  settle(s);if(!s.irsAligned&&f.fmc)f.fmc.pos=false;saveF(f);render();
 }
 function cockpitAct(k){
-  const f=f0(); const s=f.sys||(f.sys=sysDefault());
+  const f=f0(); if(!f)return; const s=overheadState(f.sys||(f.sys=sysDefault()));
   const need=(c,m)=>{if(!c){s.pend=m;return false;}return true;};
-  if(k==="bat") s.bat=!s.bat;
+  if(["apuBleed","bleed1","bleed2","hydEngA","hydEngB","hydElecA","hydElecB","packL","packR","isolation"].includes(k))s[k]=!s[k];
+  else if(k==="bat") s.bat=!s.bat;
   else if(k==="gpu") s.gpu=!s.gpu;
   else if(k==="apu"){ if(s.apuRun) s.apuRun=false; else if(need(s.bat||s.gpu,"APU يحتاج طاقة من البطارية أو GPU")) s.apuRun=true; }
   else if(k==="apuGen"){if(s.apuGen)s.apuGen=false;else if(need(s.apuRun,"APU must run"))s.apuGen=true;}
@@ -419,7 +423,7 @@ function cockpitAct(k){
   settle(s); if(!s.irsAligned&&f.fmc?.v?.irsPos)f.fmc.pos=false; S.flights[f.id]=f; save(true); render();
 }
 let ovMode='training',ovZoom=100;
-const ovHelp={bat:'البطارية تغذي الدوائر الأساسية بالتيار المستمر.',gpu:'مصدر الكهرباء الأرضية يغذي شبكة التيار المتناوب.',irsL:'نظام المرجع الملاحي الأيسر؛ NAV يبدأ المحاذاة.',irsR:'نظام المرجع الملاحي الأيمن؛ NAV يبدأ المحاذاة.',apuSelector:'وحدة الطاقة المساعدة؛ START يبدأ تشغيلها في النموذج المبسط.',apuGen:'يوصل مولد وحدة الطاقة المساعدة بالشبكة.',gen1:'مولد المحرك الأول.',gen2:'مولد المحرك الثاني.',xfeed:'يربط جانبي تغذية الوقود.',eng1:'تشغيل المحرك الأول في النموذج المبسط.',eng2:'تشغيل المحرك الثاني في النموذج المبسط.'};
+const ovHelp={apuBleed:'صمام هواء APU؛ يتيح مصدر هواء مضغوط في النموذج التدريبي.',bleed1:'صمام هواء المحرك الأول.',bleed2:'صمام هواء المحرك الثاني.',hydEngA:'مضخة هيدروليك A مدفوعة بالمحرك الأول.',hydEngB:'مضخة هيدروليك B مدفوعة بالمحرك الثاني.',hydElecA:'مضخة كهربائية للنظام A.',hydElecB:'مضخة كهربائية للنظام B.',packL:'وحدة تكييف يسار؛ تحتاج مصدر هواء مضغوط.',packR:'وحدة تكييف يمين؛ تحتاج مصدر هواء مضغوط.',bat:'البطارية تغذي الدوائر الأساسية بالتيار المستمر.',gpu:'مصدر الكهرباء الأرضية يغذي شبكة التيار المتناوب.',irsL:'نظام المرجع الملاحي الأيسر؛ NAV يبدأ المحاذاة.',irsR:'نظام المرجع الملاحي الأيمن؛ NAV يبدأ المحاذاة.',apuSelector:'وحدة الطاقة المساعدة؛ START يبدأ تشغيلها في النموذج المبسط.',apuGen:'يوصل مولد وحدة الطاقة المساعدة بالشبكة.',gen1:'مولد المحرك الأول.',gen2:'مولد المحرك الثاني.',xfeed:'يربط جانبي تغذية الوقود.',eng1:'تشغيل المحرك الأول في النموذج المبسط.',eng2:'تشغيل المحرك الثاني في النموذج المبسط.'};
 function ovAction(k,v){if(ovMode==='training'&&!confirm((ovHelp[k]||'مفتاح مضخة وقود؛ يتحكم بالتغذية في النموذج المبسط.')+'\nتنفيذ الإجراء؟'))return;if(v===undefined)cockpitAct(k);else overheadSelect(k,v);}
 function ovSetMode(v){ovMode=v;render();}
 function ovSetZoom(v){ovZoom=Number(v);const e=document.getElementById('ovBoard');if(e)e.style.zoom=ovZoom/100;}
@@ -438,8 +442,8 @@ function cockpitView(f){
  ${inactive('FLIGHT CONTROL')}
  ${panel('FUEL',pump('CL','CTR L')+pump('CR','CTR R')+sw('xfeed','CROSSFEED',s.xfeed,'rotaryValve')+pump('LF','FWD L')+pump('RF','FWD R')+pump('LA','AFT L')+pump('RA','AFT R'))}
  ${panel('ELECTRICAL',lamp('AC BUS',busPower(s))+lamp('GRD POWER',s.gpu)+sw('bat','BATTERY',s.bat,'guarded')+sw('gpu','GRD POWER',s.gpu)+sw('gen1','GEN 1',s.gen1)+sw('apuGen','APU GEN',s.apuGen)+sw('gen2','GEN 2',s.gen2))}
- ${inactive('HYDRAULIC')}
- ${inactive('AIR CONDITIONING / PRESSURIZATION')}
+ ${panel('HYDRAULIC • simplified',lamp('A PRESS',hydPressure(s,'A'))+lamp('B PRESS',hydPressure(s,'B'))+sw('hydEngA','ENG 1',s.hydEngA)+sw('hydElecA','ELEC 2',s.hydElecA)+sw('hydElecB','ELEC 1',s.hydElecB)+sw('hydEngB','ENG 2',s.hydEngB))}
+ ${panel('AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('bleed2','ENG 2 BLEED',s.bleed2))}${inactive('PRESSURIZATION')}
  ${panel('APU',lamp('APU RUN',s.apuRun)+selector('apuSelector','APU',s.apuSelector,['OFF','ON','START']))}
  ${panel('ENGINE START • simplified',lamp('PNEUMATIC',pneu(s))+sw('eng1','ENGINE 1',s.eng1==='run','engine')+sw('eng2','ENGINE 2',s.eng2==='run','engine'))}
  </div></div></div><div class="card"><b>Warnings</b>${(s.warn||[]).length?s.warn.map(w=>`<div class="bad">⚠ ${escCdu(w)}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div></div>`;
