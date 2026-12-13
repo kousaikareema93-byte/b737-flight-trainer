@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>B737-800 NG Training — Phase 1</title>
+<meta name="claude:search" content="Arabic-language training simulator for a Boeing 737-800 NG flight: assignment, OFP, load sheet, FMC CDU, EFB performance, trainer hints, save and export.">
+<style>
+:root{--bg:#0d1117;--p:#161b22;--b:#30363d;--t:#e6edf3;--m:#8b949e;--g:#3fb950;--a:#d29922;--r:#f85149;--c:#58a6ff;--cdu:#0a0f0a;--cduT:#ffb000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,Tahoma,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{background:var(--p);border-bottom:1px solid var(--b);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+h1{font-size:16px;margin:0}
+nav button,.btn{background:#21262d;color:var(--t);border:1px solid var(--b);padding:7px 11px;border-radius:6px;cursor:pointer;font-size:14px;margin:2px}
+nav button.on,.btn.pri{background:#1f6feb;border-color:#1f6feb}
+main{padding:14px;max-width:1100px;margin:auto}
+.card{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:12px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>div{flex:1 1 200px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid var(--b);padding:5px;text-align:right}
+input,select{background:#0d1117;color:var(--t);border:1px solid var(--b);border-radius:6px;padding:6px;width:100%}
+.ok{color:var(--g)}.bad{color:var(--r)}.warn{color:var(--a)}.muted{color:var(--m);font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:2px 6px;border-radius:4px;background:#21262d;margin:2px}
+.cdu{background:var(--cdu);border:3px solid #333;border-radius:10px;padding:10px;max-width:420px;margin:auto;font-family:Consolas,monospace;color:var(--cduT)}
+.cdu .scr{background:#000;padding:8px;min-height:230px;white-space:pre;font-size:15px;line-height:1.5}
+.cdu .sp{background:#111;color:#fff;padding:6px;min-height:30px;font-size:15px;border:1px solid #444;margin:6px 0}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.keys button{background:#222;color:#ddd;border:1px solid #444;border-radius:5px;padding:9px 0;font-size:13px;cursor:pointer}
+.keys button.s{background:#3a2a00;color:var(--cduT)}
+.dis{opacity:.45;cursor:not-allowed}
+.hint{border-right:4px solid var(--c);padding:8px 10px;background:#0b1a2b}
+pre{white-space:pre-wrap;font-size:13px;background:#0b0f14;padding:10px;border-radius:6px;overflow-x:auto}
+
+.cdu{direction:ltr;background:#303236;color:#eee;border:3px solid #17191b;max-width:420px;padding:8px;font-family:monospace;box-shadow:inset 0 0 0 2px #555}
+.cdu-face{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;gap:4px;align-items:stretch}.cdu-lsk{display:grid;grid-template-rows:repeat(6,1fr);padding:26px 0 26px;gap:5px}.cdu button{background:#17191c;color:#eee;border:1px solid #73767a;border-radius:4px;min-width:0;min-height:34px;font: bold 11px system-ui;box-shadow:0 2px 0 #08090a;cursor:pointer}.cdu button:active{transform:translateY(2px);box-shadow:none}.cdu button:disabled{opacity:.4;cursor:default}.cdu-lsk button{min-height:0;font-size:16px;align-self:center;height:24px}.cdu-display{background:#050907;border:4px solid #17191b;border-radius:5px;padding:5px;color:#e4f5e8;display:grid;grid-template-rows:24px repeat(6,32px) 24px;min-width:0;font-size:clamp(10px,3vw,14px)}.cdu-title{text-align:center;color:#fff}.cdu-line{display:flex;justify-content:space-between;align-items:center;gap:3px;min-width:0}.cdu-line span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.cdu-line span:last-child{text-align:right}.cdu-scratch{border-top:1px solid #34453a;white-space:pre;overflow:hidden;color:#fff;padding-top:3px}.cdu-functions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px}.cdu-keypad{display:grid;grid-template-columns:3fr 5fr;gap:8px;margin-top:8px}.cdu-num,.cdu-alpha{display:grid;gap:4px}.cdu-num{grid-template-columns:repeat(3,minmax(0,1fr))}.cdu-alpha{grid-template-columns:repeat(5,minmax(0,1fr))}.cdu-num button{border-radius:50%;aspect-ratio:1;min-height:0}.cdu-exec{display:flex;flex-direction:column;align-items:center;justify-content:center}.exec-lamp{width:22px;height:4px;background:#454545;margin-bottom:3px}.exec-lamp.lit{background:#b8ff8b;box-shadow:0 0 6px #b8ff8b}.cdu-card{min-width:0}@media(max-width:430px){main{padding:6px}.cdu-card{padding:5px}.cdu{padding:5px}.cdu-face{grid-template-columns:22px minmax(0,1fr) 22px}.cdu button{font-size:10px}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1117">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header>
+  <h1>✈ محاكي Boeing 737-800 NG — المرحلة الأولى (تدريبي)</h1>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+
+<script>
+/* ===================== DATA (TRAINING MODEL ONLY — not certified) ===================== */
+const VERSION = 1;
+const AIRLINE = {name:"Virtual Airways (تدريبية)", code:"VAW", ref:"B738 NG / CFM56-7B (تدريبي)"};
+const AP = {
+  OMDB:{name:"Dubai Intl", rwy:4000, elev:62},
+  OTHH:{name:"Doha Intl", rwy:4850, elev:0},
+  OMAA:{name:"Abu Dhabi", rwy:4100, elev:27},
+  OBBI:{name:"Bahrain Intl", rwy:4000, elev:4},
+  OEJN:{name:"King Abdulaziz Jeddah", rwy:4000, elev:15},
+  OKBK:{name:"Kuwait Intl", rwy:4000, elev:55},
+  OSDI:{name:"Damascus Intl (training data)", rwy:3900, elev:2000}
+};
+const ROUTES = [
+  {dep:"OMDB",arr:"OTHH",nm:330},{dep:"OTHH",arr:"OMAA",nm:260},
+  {dep:"OMAA",arr:"OBBI",nm:300},{dep:"OBBI",arr:"OKBK",nm:270},
+  {dep:"OKBK",arr:"OEJN",nm:600},{dep:"OEJN",arr:"OMDB",nm:800}
+];
+const AC = {OEW:41100, MZFW:61688, MLW:66361, MTOW:79015, FUEL_KG_PER_NM:2.6, TAXI:300, RES:1800, PAX_KG:90, MAX_PAX:162};
+
+/* ===================== STATE ===================== */
+const KEY = "b737_training_v"+VERSION;
+let storageIssue = "";
+let recoveryNotice = "";
+let S = load() || newState();
+const UI = {screen:"menu", cduPage:"IDENT", sp:"", msg:"", showHint:false, efb:{rwy:0,wind:0,oat:25,qnh:1013,pax:0}};
+
+function newState(){
+  return {v:VERSION, flights:{}, active:null, created:Date.now()};
+}
+function save(auto){
+  if(storageIssue) return false;
+  try { S.updated=Date.now(); localStorage.setItem(KEY,JSON.stringify(S)); }
+  catch(e){ storageIssue="تعذر الحفظ المحلي. التعديلات الحالية مؤقتة وستضيع عند الإغلاق. صدّر الرحلات الآن."; return false; }
+  if(!auto) note("تم الحفظ اليدوي"); return true;
+}
+function validId(id){return typeof id==='string' && /^[A-Za-z0-9_-]{1,100}$/.test(id) && !['__proto__','constructor','prototype'].includes(id);}
+function validEnvelope(d){return d && d.v===VERSION && d.flights && typeof d.flights==='object' && !Array.isArray(d.flights) && Object.entries(d.flights).every(([k,x])=>validId(k)&&x&&x.id===k&&!validateFlight(x)&&validDerived(x)) && (d.active===null||Object.hasOwn(d.flights,d.active));}
+function load(){
+  try { const raw=localStorage.getItem(KEY); if(raw===null)return null;
+    const d=JSON.parse(raw); if(validEnvelope(d))return d;
+    if(d && d.v===VERSION && d.flights && typeof d.flights==='object' && !Array.isArray(d.flights)){
+      const good={}, bad=[];
+      for(const [k,x] of Object.entries(d.flights)){
+        if(validId(k)&&x&&x.id===k&&!validateFlight(x)&&validDerived(x)) good[k]=x;
+        else bad.push(k);
+      }
+      const recovered={...d,flights:good,active:Object.hasOwn(good,d.active)?d.active:(Object.keys(good)[0]||null)};
+      if(validEnvelope(recovered)){
+        const backup=KEY+'_recovery_'+Date.now();
+        localStorage.setItem(backup,raw);
+        if(localStorage.getItem(backup)!==raw)throw Error('backup verification');
+        localStorage.setItem(KEY,JSON.stringify(recovered));
+        recoveryNotice='تم استرداد '+Object.keys(good).length+' رحلة وعزل '+bad.length+' رحلة غير صالحة. حُفظ الأصل كاملاً في نسخة احتياطية.';
+        return recovered;
+      }
+    }
+  }catch(e){}
+  storageIssue="الحفظ السابق غير قابل للقراءة أو غير متوافق. تم منع الكتابة فوقه. أي عمل جديد مؤقت ولن يبقى بعد الإغلاق؛ صدّر الرحلات قبل المغادرة."; return null;
+}
+function exportRecovery(){try{const keys=Object.keys(localStorage).filter(k=>k.startsWith(KEY+'_recovery_')).sort(); if(!keys.length){note('لا توجد نسخة استرداد');return;} const raw=localStorage.getItem(keys[keys.length-1]);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='b737-recovery-original.json';a.click();}catch(e){note('تعذر تصدير نسخة الاسترداد');}}
+function exportOriginal(){try{const raw=localStorage.getItem(KEY); if(raw!==null){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='b737-original-save.json';a.click();}}catch(e){note('تعذر تصدير الحفظ الأصلي');}}
+function note(t){UI.msg=t; render();}
+
+/* ===================== FLIGHT GENERATION (consistent arithmetic) ===================== */
+function genFlight(r={dep:'OMDB',arr:'OSDI',nm:1000}){
+  if(!Object.hasOwn(AP,r.dep)||!Object.hasOwn(AP,r.arr)||r.dep===r.arr||!Number.isFinite(r.nm)||r.nm<50||r.nm>5000)throw Error('مسار تدريبي غير صالح');
+  const pax = 120 + Math.floor(Math.random()*40);
+  const cargo = 500 + Math.floor(Math.random()*1200);
+  const no = VAW_no();
+  const f = {id:"F"+Date.now()+"-"+Math.random().toString(36).slice(2,8), no, reg:"A6-VAW"+(10+Math.floor(Math.random()*80)), dep:r.dep, arr:r.arr, nm:r.nm, pax, cargo, step:0, checks:{}, fmc:{ident:false,pos:false,rte:false,perf:false}, efbDone:false, createdAt:Date.now(), dest:"fleet"};
+  return computeOFP(f);
+}
+function VAW_no(){return "VAW"+(100+Math.floor(Math.random()*800));}
+function altFor(f){const c=Object.keys(AP).filter(a=>a!==f.arr&&a!==f.dep);return c[0];}
+
+function f0(){return S.active?S.flights[S.active]:null;}
+
+/* ===================== NAV ===================== */
+function nav(){
+  const items=[["menu","القائمة"],["assign","تكليف جديد"],["flight","الرحلة الحالية"],["cdu","FMC/CDU"],["cockpit","قمرة القيادة"],["dispatch","Dispatch"],["efb","EFB"],["trainer","المدرّب"],["mission","الرحلة العملية"],["io","حفظ/تصدير"]];
+  document.getElementById("nav").innerHTML = items.map(([k,l])=>`<button class="${UI.screen===k?'on':''}" onclick="go('${k}')">${l}</button>`).join("");
+}
+function go(s){UI.screen=s; render();}
+
+/* ===================== SCREENS ===================== */
+function render(){
+  nav();
+  const f=f0(); let h="";
+  if(storageIssue) h+=`<div class="card warn">${storageIssue} <button class="btn" onclick="exportOriginal()">تصدير الحفظ الأصلي</button> <button class="btn" onclick="exportAll()">تصدير العمل الحالي</button></div>`;
+  if(recoveryNotice) h+=`<div class="card warn">${recoveryNotice} <button class="btn" onclick="exportRecovery()">تصدير نسخة الاسترداد</button></div>`;
+  if(UI.msg) h+=`<div class="card warn">${UI.msg}</div>`;
+  const s=UI.screen;
+  if(s==="menu") h+=menu();
+  else if(s==="assign") h+=assign();
+  else if(s==="flight") h+=f?flightDocs(f):noFlight();
+  else if(s==="cdu") h+=f?cduView(f):noFlight();
+  else if(s==="efb") h+=f?efbView(f):noFlight();
+  else if(s==="trainer") h+=f?trainerView(f):noFlight();
+  else if(s==="cockpit") h+=f?cockpitView(f):noFlight();
+  else if(s==="dispatch") h+=f?dispatchView(f):noFlight();
+  else if(s==="mission") h+=f?missionView(f):noFlight();
+  else if(s==="io") h+=ioView();
+  document.getElementById("app").innerHTML=h;
+  UI.msg="";
+}
+function noFlight(){return `<div class="card">لا توجد رحلة نشطة. اختر «تكليف جديد» أو استأنف رحلة محفوظة.</div>`;}
+
+function menu(){
+  const list=Object.values(S.flights);
+  const saved=list.map(f=>`<tr><td>${f.no}</td><td>${f.dep}→${f.arr}</td><td>${f.completed?'مكتملة':'جارية'}</td><td><button class="btn" onclick="activate('${f.id}')">استئناف</button></td></tr>`).join("");
+  return `
+  <div class="card"><b>${AIRLINE.name}</b><div class="muted">${AIRLINE.ref} — تدريب شخصي فقط، غير معتمد.</div></div>
+  <div class="row"><div class="card"><b>New Flight</b><p class="muted">استلام تكليف جاهز من قسم العمليات.</p><button class="btn pri" onclick="go('assign')">استلام تكليف</button></div>
+  <div class="card"><b>Resume Flight</b><p class="muted">متابعة الرحلة النشطة من نفس النقطة.</p><button class="btn" onclick="go('flight')">متابعة</button></div></div>
+  <div class="card"><b>Saved Flights</b>${list.length?`<table><tr><th>الرحلة</th><th>المسار</th><th>الحالة</th><th></th></tr>${saved}</table>`:'<p class="muted">لا توجد رحلات محفوظة.</p>'}</div>
+  <div class="card"><span class="tag">Training Academy: قيد التطوير</span><span class="tag">Flight History: قيد التطوير</span><span class="tag">Pilot Logbook: قيد التطوير</span><span class="tag">Settings: قيد التطوير</span></div>`;
+}
+
+function assign(){
+  return `<div class="card"><b>قسم العمليات الجوية — Dispatch</b>
+  <p class="muted">سيُعد Dispatch رحلة تدريبية بنموذج وزن ووقود متسق حسابياً.</p>
+  <div class="row"><label>ORIGIN <select id="origin">${Object.keys(AP).map(a=>`<option ${a==='OMDB'?'selected':''}>${a}</option>`).join('')}</select></label><label>DEST <select id="destination">${Object.keys(AP).map(a=>`<option ${a==='OSDI'?'selected':''}>${a}</option>`).join('')}</select></label><label>Distance NM <input id="distance" type="number" min="50" max="5000" value="1000"></label><button class="btn pri" onclick="assignCustom()">استلام تكليف</button></div><p class="muted">أدخل مسافة السيناريو بنفسك؛ ليست مسافة ملاحية معتمدة.</p></div>`;
+}
+function assignCustom(){try{newFlight({dep:document.getElementById('origin').value,arr:document.getElementById('destination').value,nm:Number(document.getElementById('distance').value)});}catch(e){note(escCdu(e.message));}}
+function newFlight(route){
+  const f=genFlight(route);
+  S.flights[f.id]=f; S.active=f.id; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f); save(true);
+  UI.screen="flight"; note(`تم استلام التكليف ${f.no}. اقرأ OFP وLoad Sheet قبل إدخال أي شيء في FMC.`);
+}
+function activate(id){S.active=id; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(S.flights[id]); save(true); UI.screen="flight"; render();}
+
+function flightDocs(f){
+  const o=f.ofp, l=f.loadsheet;
+  const chk=(v,lim)=>v<=lim?`<span class="ok">ضمن الحد</span>`:`<span class="bad">تجاوز</span>`;
+  return `
+  <div class="card"><b>تكليف ${f.no}</b> — ${AIRLINE.code} — ${f.reg}
+  <table>
+    <tr><th>المغادرة</th><td>${f.dep} — ${AP[f.dep].name}</td></tr>
+    <tr><th>الوصول</th><td>${f.arr} — ${AP[f.arr].name}</td></tr>
+    <tr><th>المسافة</th><td>${f.nm} nm</td></tr>
+    <tr><th>الركاب / الشحن</th><td>${f.pax} / ${f.cargo} kg</td></tr>
+  </table></div>
+  <div class="card"><b>OFP (Operational Flight Plan)</b>
+  <table>
+   <tr><th>Trip Fuel</th><td>${o.trip} kg</td></tr>
+   <tr><th>Taxi</th><td>${o.taxi} kg</td></tr>
+   <tr><th>Contingency/Reserve</th><td>${o.reserve} kg</td></tr>
+   <tr><th>Block Fuel</th><td>${o.block} kg</td></tr>
+   <tr><th>ETE تقديري</th><td>${o.ete} دقيقة</td></tr>
+   <tr><th>Alternate</th><td>${o.alt}</td></tr>
+  </table></div>
+  <div class="card"><b>Load Sheet (تدريبي)</b>
+  <table>
+   <tr><th>Payload</th><td>${o.payload} kg</td></tr>
+   <tr><th>ZFW</th><td>${l.zfw} kg ${chk(l.zfw,l.mzfw)}</td></tr>
+   <tr><th>TOW</th><td>${l.tow} kg ${chk(l.tow,l.mtow)}</td></tr>
+   <tr><th>LDW</th><td>${l.ldw} kg ${chk(l.ldw,l.mlw)}</td></tr>
+  </table>
+  <p class="muted">Load Control: ${l.ok?'<span class="ok">الحدود مستوفاة</span>':'<span class="bad">تجاوز حد — لا تكمل</span>'}</p></div>
+  <div class="row"><button class="btn" onclick="exportFlight()">تصدير الرحلة</button></div>`;
+}
+
+/* ===================== FMC / CDU ===================== */
+const KEYS=[
+ ["1","2","3","4","5","6"],["7","8","9","0",".","/"],
+ ["A","B","C","D","E","F"],["G","H","I","J","K","L"],["M","N","O","P","Q","R"],["S","T","U","V","W","X"],["Y","Z","-","SP","DEL","CLR"]
+];
+
+
+const PAGES=["IDENT","POS INIT","RTE","PERF INIT","MENU"];
+
+function cduHelp(p){return {"POS INIT":"POS INIT: أدخل مطار المرجع ثم EXEC.","RTE":"RTE: أدخل المغادرة ثم الوصول ثم EXEC.","PERF INIT":"PERF INIT: أدخل وزن الإقلاع من Load Sheet ثم EXEC.","IDENT":"IDENT: للقراءة فقط."}[p]||"اختر صفحة بـ NEXT/PREV.";}
+/* removed unused: cduExec */
+
+/* ===================== EFB ===================== */
+/* removed unused: efbView */
+/* removed unused: setEfb */
+/* removed unused: efbDone */
+
+/* ===================== TRAINER ===================== */
+function trainerView(f){
+  const fm=f.fmc, steps=[
+    ["اقرأ OFP وLoad Sheet وتأكد من حدود الوزن", f.loadsheet.ok],
+    ["Dispatch: قبول Release", f.disp&&f.disp.status==='accepted'],
+    ["POS INIT: أدخل مطار المغادرة في FMC", fm.pos],
+    ["RTE: أدخل ORIGIN في 1L وDEST في 1R", fm.rte],
+    ["PERF INIT: أدخل وزن الإقلاع من Load Sheet", fm.perf],
+    ["EFB: احسب V-speeds وتحقق من المدرج", f.efbDone]
+  ];
+  const cur=steps.findIndex(s=>!s[1]);
+  const hint = cur<0?"اكتملت خطوات المرحلة الأولى.":`الخطوة الحالية: ${steps[cur][0]}`;
+  return `<div class="card"><b>المدرّب الافتراضي</b>
+  <ol>${steps.map(s=>`<li class="${s[1]?'ok':''}">${s[1]?'✓ ':''}${s[0]}</li>`).join("")}</ol>
+  <div class="hint">${hint}</div>
+  <p class="muted">ملاحظة: المدرّب يتحقق من القيم المُدخلة في الأنظمة ولا يُدخلها بدلاً منك.</p>
+  <button class="btn" onclick="UI.showHint=!UI.showHint;render()">${UI.showHint?'إخفاء':'تلميح'}</button>
+  ${UI.showHint&&cur>=0?`<p class="muted">تلميح: اقرأ المعلومة من ${['OFP','Dispatch','FMC CDU POS INIT','FMC CDU RTE','FMC CDU PERF INIT','EFB'][cur]} ثم أدخلها بنفسك.</p>`:''}
+  </div>`;
+}
+
+/* ===================== IO ===================== */
+function ioView(){
+  const f=f0();
+  return `<div class="card"><b>الحفظ والاستكمال</b>
+  <p class="muted">الحفظ التلقائي يعمل بعد كل إجراء. الحالة محفوظة في متصفحك.</p>
+  <div class="row"><button class="btn" onclick="save(false)">حفظ يدوي</button>
+  <button class="btn" onclick="exportAll()">تصدير كل الرحلات</button>
+  <label class="btn">استيراد ملف<input type="file" accept=".json" style="display:none" onchange="importFile(this)"></label></div>
+  <p class="muted">آخر حفظ: ${S.updated?new Date(S.updated).toLocaleString('ar'):'—'}</p></div>`;
+}
+function download(name,obj){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));
+  a.download=name; a.click();
+}
+function exportAll(){download("b737-flights.json",S);}
+function exportFlight(){const f=f0(); download(f.no+".json",f);}
+function validateFlight(x){
+  if(!x||typeof x!=='object'||Array.isArray(x)) return 'بيانات الرحلة غير صالحة';
+  if(Object.hasOwn(x,'missionStep')&&(!Number.isInteger(x.missionStep)||x.missionStep<0||x.missionStep>16))return 'مرحلة الرحلة غير صالحة';
+  if(!Object.hasOwn(AP,x.dep)||!Object.hasOwn(AP,x.arr)||x.dep===x.arr) return 'مطار غير معروف';
+  if(!Number.isFinite(x.nm)||x.nm<=0||x.nm>20000) return 'المسافة غير صالحة';
+  if(!Number.isInteger(x.pax)||x.pax<0||x.pax>AC.MAX_PAX) return 'عدد الركاب '+x.pax+' خارج السعة (0 إلى '+AC.MAX_PAX+')';
+  if(!Number.isFinite(x.cargo)||x.cargo<0||x.cargo>100000) return 'الشحن غير صالح';
+  if(typeof x.no!=='string'||! /^[A-Z0-9]{1,16}$/.test(x.no)||! /[0-9]/.test(x.no)||typeof x.reg!=='string'||! /^[A-Z0-9-]{1,20}$/.test(x.reg)) return 'رقم الرحلة أو التسجيل غير صالح';
+  const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  for(const k of ['fmc','disp','efb','sys','checks']) if(Object.hasOwn(x,k)&&!obj(x[k])) return 'بنية غير صالحة: '+k;
+  if(x.fmc){for(const k of ['v','p']) if(Object.hasOwn(x.fmc,k)&&(!obj(x.fmc[k])||Object.values(x.fmc[k]).some(v=>typeof v!=='string'&&typeof v!=='number'))) return 'بيانات FMC غير صالحة';}
+  if(x.disp&&(!obj(x.disp.seen)||!Number.isFinite(x.disp.extra)||x.disp.extra<0||!['pending','accepted','rejected'].includes(x.disp.status)||typeof x.disp.reason!=='string'||/[<>]/.test(x.disp.reason))) return 'بيانات Dispatch غير صالحة';
+  if(x.efb&&Object.hasOwn(x.efb,'inputs')&&(!obj(x.efb.inputs)||Object.values(x.efb.inputs).some(v=>typeof v!=='string'&&typeof v!=='number'))) return 'مدخلات EFB غير صالحة';
+  return null;
+}
+function validDerived(x){
+  if(!x.ofp||!x.loadsheet||typeof x.ofp!=='object'||typeof x.loadsheet!=='object')return false;
+  // These constants are initialized after load(); use basic arithmetic here, not computeOFP.
+  const o=x.ofp,l=x.loadsheet,trip=Math.round(x.nm*AC.FUEL_KG_PER_NM),payload=x.pax*AC.PAX_KG+x.cargo,zfw=AC.OEW+payload;
+  const block=AC.TAXI+trip+Math.round(trip*.05)+600+AC.RES+(x.disp?.extra||0),tow=zfw+block-AC.TAXI;
+  return Number.isFinite(block)&&Number.isFinite(tow)&&o.trip===trip&&o.taxi===AC.TAXI&&o.payload===payload&&o.zfw===zfw&&o.block===block&&o.reserve===AC.RES&&o.ete===Math.round(x.nm/450*60)&&o.alt===altFor(x)&&l.zfw===zfw&&l.pax===x.pax&&l.cargo===x.cargo&&l.fuel===block&&l.tow===tow&&l.ldw===tow-trip&&l.ramp===tow+AC.TAXI;
+}
+function mergeImport(d){
+  if(!d||typeof d!=='object') throw Error('بيانات الملف غير صالحة');
+  const full=Object.hasOwn(d,'flights');
+  if(full && (d.v!==VERSION||!d.flights||typeof d.flights!=='object'||Array.isArray(d.flights))) throw Error('إصدار الملف غير متوافق أو بنية الملف غير صالحة');
+  if(!full && Object.hasOwn(d,'v') && d.v!==VERSION) throw Error('إصدار الملف غير متوافق أو بنية الملف غير صالحة');
+  const entries=full?Object.entries(d.flights):[[d.id,d]];
+  if(!entries.length) throw Error('الملف لا يحتوي رحلات');
+  const next=JSON.parse(JSON.stringify(S));
+  for(const [id,x] of entries){
+    if(!validId(id)||!x||x.id!==id)throw Error('معرّف رحلة غير صالح');
+    const reason=validateFlight(x); if(reason)throw Error(id+': '+reason);
+    const f=JSON.parse(JSON.stringify(x));
+    if(f.disp && (!Number.isFinite(f.disp.extra)||f.disp.extra<0))throw Error(id+': الوقود الإضافي غير صالح');
+    if(Object.hasOwn(next.flights,id)){if(JSON.stringify(next.flights[id])===JSON.stringify(f))continue; throw Error(id+': معرّف مكرر بمحتوى مختلف');}
+    computeOFP(f); resetEfbTrust(f); next.flights[id]=f;
+    if(!next.active)next.active=id;
+  }
+  if(storageIssue)throw Error('الحفظ المحلي محظور؛ صدّر العمل الحالي أولاً');
+  next.updated=Date.now(); try{localStorage.setItem(KEY,JSON.stringify(next));}catch(e){throw Error('تعذر كتابة الحفظ المحلي');} S=next;
+}
+function importFile(inp){
+  if(!inp.files||!inp.files[0])return;
+  const r=new FileReader();
+  r.onload=()=>{try{mergeImport(JSON.parse(r.result)); UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f0()); note('تم دمج الرحلات دون حذف الرحلات الحالية');}
+  catch(e){note('استيراد مرفوض: '+escCdu(e instanceof SyntaxError?'JSON غير صالح':e.message)+'؛ لم تُستبدل الرحلات الحالية.');} finally{inp.value='';}};
+  r.onerror=()=>note('تعذر قراءة الملف'); r.readAsText(inp.files[0]);
+}
+
+/* ===================== COCKPIT SYSTEMS (Phase 2, training model) ===================== */
+function sysDefault(){return {bat:false,gpu:false,apuRun:false,apuGen:false,irsAligned:false,gen1:false,gen2:false,pumpL:false,pumpR:false,xfeed:false,eng1:"off",eng2:"off",warn:[]};}
+function busPower(s){return s.gpu||(s.apuRun&&s.apuGen)||s.gen1||s.gen2;}
+function pneu(s){return s.apuRun;}
+function settle(s){
+  s.warn=s.pend?[].concat(s.pend):[];
+  s.pend=null;
+  if(s.apuRun&&!(s.bat||s.gpu)){s.apuRun=false;s.warn.push("APU أُطفئ: فقدان الطاقة");}
+  if(!s.apuRun)s.apuGen=false;
+  if(!busPower(s)){s.pumpL=false;s.pumpR=false;s.irsAligned=false;}
+  if(s.gen1&&!(s.eng1==="run")){s.gen1=false;}
+  if(s.gen2&&!(s.eng2==="run")){s.gen2=false;}
+  if(s.eng1==="run"&&!(s.pumpL||(s.xfeed&&s.pumpR))){s.eng1="off";s.warn.push("ENG 1 FLAMEOUT: لا يوجد وقود");}
+  if(s.eng2==="run"&&!(s.pumpR||(s.xfeed&&s.pumpL))){s.eng2="off";s.warn.push("ENG 2 FLAMEOUT: لا يوجد وقود");}
+  if(s.eng1==="run"&&!s.gen1&&!s.gen2&&!s.apuRun&&!s.bat) s.warn.push("ENG 1 يعمل بلا توليد كهربائي");
+}
+function cockpitAct(k){
+  const f=f0(); const s=f.sys||(f.sys=sysDefault());
+  const need=(c,m)=>{if(!c){s.pend=m;return false;}return true;};
+  if(k==="bat") s.bat=!s.bat;
+  else if(k==="gpu") s.gpu=!s.gpu;
+  else if(k==="apu"){ if(s.apuRun) s.apuRun=false; else if(need(s.bat||s.gpu,"APU يحتاج طاقة من البطارية أو GPU")) s.apuRun=true; }
+  else if(k==="apuGen"){if(s.apuGen)s.apuGen=false;else if(need(s.apuRun,"APU must run"))s.apuGen=true;}
+  else if(k==="irsAligned"){if(s.irsAligned)s.irsAligned=false;else if(need(busPower(s),"IRS يحتاج AC power"))s.irsAligned=true;}
+  else if(k==="gen1"){ if(s.gen1) s.gen1=false; else if(need(s.eng1==="run","GEN 1 يحتاج ENG 1 يعمل")) s.gen1=true; }
+  else if(k==="gen2"){ if(s.gen2) s.gen2=false; else if(need(s.eng2==="run","GEN 2 يحتاج ENG 2 يعمل")) s.gen2=true; }
+  else if(k==="pumpL"){ if(s.pumpL) s.pumpL=false; else if(need(busPower(s),"FUEL PUMP L يحتاج طاقة كهربائية")) s.pumpL=true; }
+  else if(k==="pumpR"){ if(s.pumpR) s.pumpR=false; else if(need(busPower(s),"FUEL PUMP R يحتاج طاقة كهربائية")) s.pumpR=true; }
+  else if(k==="xfeed") s.xfeed=!s.xfeed;
+  else if(k==="eng1"||k==="eng2"){
+    const i=k==="eng1"?"1":"2", pump=k==="eng1"?"pumpL":"pumpR", st="eng"+i;
+    if(s[st]==="run") s[st]="off";
+    else {
+      const miss=[]; if(!s.bat) miss.push("BATTERY"); if(!pneu(s)) miss.push("APU (هواء)"); if(!s[pump]) miss.push("FUEL PUMP");
+      if(miss.length){s.pend=["لا يمكن تشغيل ENG "+i+": ينقص "+miss.join(" + ")];}
+      else s[st]="run";
+    }
+  }
+  settle(s); if(!s.irsAligned&&f.fmc?.v?.irsPos)f.fmc.pos=false; S.flights[f.id]=f; save(true); render();
+}
+function cockpitView(f){
+  const s=f.sys||(f.sys=sysDefault());
+  const b=(k,l,on)=>`<button class="btn ${on?'pri':''}" onclick="cockpitAct('${k}')">${l}: ${on?'ON':'OFF'}</button>`;
+  const eb=(k,l)=>`<button class="btn ${s[k]==='run'?'pri':''}" onclick="cockpitAct('${k}')">${l}: ${s[k]==='run'?'RUN':'OFF'}</button>`;
+  return `<div class="card"><b>قمرة القيادة — Overhead / Electrical / Fuel / Engines</b>
+  <p class="muted">كل مفتاح يؤثر في الأنظمة المرتبطة به ضمن نموذج مبسط. تحذير: هذه المحاكاة تدريبية وغير معتمدة.</p>
+  <div class="row">
+   <div class="card"><b>Electrical</b><br>${b('bat','BATTERY',s.bat)} ${b('gpu','GPU',s.gpu)}<br>${b('apu','APU',s.apuRun)} ${b('apuGen','APU GEN',s.apuGen)}<br>${b('irsAligned','IRS ALIGN (instant training)',s.irsAligned)}<br>${b('gen1','GEN 1',s.gen1)} ${b('gen2','GEN 2',s.gen2)}<p class="muted">Bus: ${busPower(s)?'<span class="ok">POWERED</span>':'<span class="bad">DEAD</span>'}</p></div>
+   <div class="card"><b>Fuel</b><br>${b('pumpL','L PUMP',s.pumpL)} ${b('pumpR','R PUMP',s.pumpR)}<br>${b('xfeed','X-FEED',s.xfeed)}</div>
+   <div class="card"><b>Engines</b><br>${eb('eng1','ENG 1')} ${eb('eng2','ENG 2')}<p class="muted">Pneumatic: ${pneu(s)?'<span class="ok">AVAILABLE</span>':'<span class="bad">NONE</span>'}</p></div>
+  </div>
+  <div class="card"><b>Warnings</b>${s.warn.length?s.warn.map(w=>`<div class="bad">⚠ ${w}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div>
+  </div>`;
+}
+
+/* ===================== FMC/CDU v2 (overrides v1 definitions) ===================== */
+const CDU_PAGES=['INDEX','IDENT','POS INIT','RTE','DEP/ARR','LEGS','PERF INIT','N1 LIMIT','TAKEOFF REF','PROG'];
+const FIELD={'POS INIT':{'1L':'posRef','4R':'irsPos'},'RTE':{'1L':'rteO','1R':'rteD'},'DEP/ARR':{'1L':'rwy'},'PERF INIT':{'1L':'towGW','2L':'crzFL'},'N1 LIMIT':{'1L':'n1to'},'TAKEOFF REF':{'1L':'flaps'}};
+const INDEX_MAP={'1L':'IDENT','2L':'POS INIT','3L':'RTE','4L':'DEP/ARR','5L':'LEGS','6L':'PERF INIT','1R':'N1 LIMIT','2R':'TAKEOFF REF','3R':'PROG'};
+function fmc(f){ if(!f.fmc) f.fmc={ident:false,pos:false,rte:false,dep:false,perf:false,n1:false,to:false,v:{},p:{}}; if(!f.fmc.v) f.fmc.v={}; if(!f.fmc.p) f.fmc.p={}; return f.fmc; }
+function saveF(f){ S.flights[f.id]=f; save(true); }
+function fmcVal(m,k){ return m.p[k]!==undefined?m.p[k]:m.v[k]; }
+function cduScreen(f,pg){
+  const m=fmc(f);
+  const fv=k=> m.p[k]!==undefined ? (m.p[k]+' MOD') : (m.v[k]!==undefined ? String(m.v[k]) : '----');
+  const st=b=> b?'ACT':'---';
+  if(pg==='INDEX') return 'INIT REF INDEX\n 1L IDENT     1R N1 LIMIT\n 2L POS INIT  2R TAKEOFF REF\n 3L RTE       3R PROG\n 4L DEP/ARR\n 5L LEGS\n 6L PERF INIT';
+  if(pg==='IDENT') return 'IDENT                 1/1\nMODEL   B737-800 NG (train)\nENG     CFM56-7B (train)\nDB      TRAINING DATA\nORIGIN  '+f.dep+'   DEST '+f.arr+'\nFLT '+f.no+'  REG '+f.reg+'\n                      '+st(m.ident)+'\n                    6R: POS INIT >';
+  if(pg==='POS INIT') return 'POS INIT                1/1\nREF AIRPORT  '+fv('posRef')+'  [1L]\n                      '+st(m.pos);
+  if(pg==='RTE') return 'RTE                       1/1\nORIGIN  '+fv('rteO')+' [1L]\nDEST    '+fv('rteD')+' [1R]\n                      '+st(m.rte);
+  if(pg==='DEP/ARR') return 'DEP/ARR                  1/1\nDEP RWY  '+fv('rwy')+' [1L]\nSelect runway from airport data list\n                      '+st(m.dep);
+  if(pg==='LEGS') return m.rte?'LEGS                        1/1\n'+f.dep+' > '+f.arr+'  '+f.nm+' nm\nETE ~'+f.ofp.ete+' min (training)\nWaypoints: not modelled':'LEGS\nNO ACTIVE ROUTE';
+  if(pg==='PERF INIT') return 'PERF INIT                1/1\nGW       '+fv('towGW')+' [1L]\nCRZ FL   '+fv('crzFL')+' [2L]\n                      '+st(m.perf);
+  if(pg==='N1 LIMIT') return 'N1 LIMIT                 1/1\nTO N1 %  '+fv('n1to')+' [1L]\n                      '+st(m.n1);
+  if(pg==='TAKEOFF REF') return 'TAKEOFF REF             1/1\nFLAPS    '+fv('flaps')+' [1L]\nSpeeds: see EFB tab\n                      '+st(m.to);
+  if(pg==='PROG') return 'PROG\nPOS '+st(m.pos)+'  RTE '+st(m.rte)+'  DEP '+st(m.dep)+'\nPERF '+st(m.perf)+'  N1 '+st(m.n1)+'  TO '+st(m.to);
+  return 'INIT REF';
+}
+function escCdu(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function cduPending(f){const m=fmc(f);return Object.values(FIELD[UI.cduPage]||{}).some(k=>m.p[k]!==undefined);}
+function cduView(f){
+ const m=fmc(f),pg=UI.cduPage, v=k=>m.p[k]??m.v[k]??'□□□□', rows=Array.from({length:6},()=>['','']);
+ const put=(n,l='',r='')=>rows[n-1]=[l,r];
+ if(pg==='INDEX'){put(1,'<IDENT','N1 LIMIT>');put(2,'<POS INIT','TAKEOFF>');put(3,'<RTE','PROG>');put(4,'<DEP/ARR');put(5,'<LEGS');put(6,'<PERF INIT');}
+ else if(pg==='IDENT'){put(1,'MODEL','B737-800');put(2,'ENG','CFM56-7B');put(3,'NAV DATA','TRAINING');put(6,'','POS INIT>');}
+ else if(pg==='POS INIT'){put(1,'REF AIRPORT '+v('posRef'));put(3,'IRS STATUS',f.sys?.irsAligned?'ALIGNED':'NOT ALIGNED');put(4,'SET IRS POS',v('irsPos'));put(6,'TRAINING AIRPORT CODE');}
+ else if(pg==='RTE')put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));
+ else if(pg==='DEP/ARR')put(1,'DEP RWY '+v('rwy'));
+ else if(pg==='PERF INIT'){put(1,'GW '+v('towGW'));put(2,'CRZ FL '+v('crzFL'));}
+ else if(pg==='N1 LIMIT')put(1,'TO N1 % '+v('n1to'));
+ else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'));put(3,'V SPEEDS','SEE EFB');}
+ else if(pg==='LEGS'){if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,Math.round(f.nm*(i+1)/5)+' NM'));put(5,f.arr,f.nm+' NM');put(6,'TRAINING ONLY');}else put(1,'NO ACTIVE ROUTE');}
+ else if(pg==='PROG'){put(1,'RTE '+(m.rte?'ACT':'---'));put(2,'PERF '+(m.perf?'ACT':'---'));put(3,'TO '+(m.to?'ACT':'---'));}
+ const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
+ const key=(label,k=label,disabled=false)=>`<button ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
+ const funcs=[['INIT REF','MENU'],['RTE','PAGE:RTE'],['CLB','',true],['CRZ','',true],['DES','',true],['MENU','MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR'],['HOLD','',true],['PROG','PAGE:PROG'],['PREV PAGE','PREV'],['NEXT PAGE','NEXT']];
+ return `<div class="card cdu-card"><b>FMC/CDU — B737-800 NG (تدريبي)</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg)}${cduPending(f)?' MOD':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('SP','SP')}${key('DEL')}${key('/')}${key('CLR')}</div></div></div><p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT تنقل تدريبي بين الصفحات. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p><p class="warn">${escCdu(fmcWarnTxt(f))}</p><button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button></div>`;
+}
+function cduLsk(id){
+  const f=f0(); if(!f) return; const m=fmc(f), pg=UI.cduPage;
+  if(UI.cduError){render();return;}
+  if(pg==='INDEX'){ if(INDEX_MAP[id]) UI.cduPage=INDEX_MAP[id]; }
+  else if(id==='6R'&&pg==='IDENT'){ UI.cduPage='POS INIT'; }
+  else {
+    const k=FIELD[pg]&&FIELD[pg][id];
+    if(!k){ UI.cduError='INVALID ENTRY'; }
+    else if(UI.sp){ m.p[k]=UI.sp.trim().toUpperCase(); UI.sp=''; }
+    else if(m.v[k]!==undefined){ UI.sp=String(m.v[k]); }
+    else UI.cduError='NO DATA';
+  }
+  saveF(f); render();
+}
+function cduKey(k){
+  const f=f0(); if(!f) return; const m=fmc(f);
+  if(k==='CLR'){if(UI.cduError) UI.cduError=''; else UI.sp=UI.sp.slice(0,-1);}
+  else if(UI.cduError) {render();return;}
+  else if(k.startsWith('PAGE:')) UI.cduPage=k.slice(5);
+  else if(k==='DEL') UI.sp=UI.sp.slice(0,-1);
+  else if(k==='SP') UI.sp+=' ';
+  else if(k==='ESC'||k==='MENU') UI.cduPage='INDEX';
+  else if(k==='NEXT') UI.cduPage=CDU_PAGES[(CDU_PAGES.indexOf(UI.cduPage)+1)%CDU_PAGES.length];
+  else if(k==='PREV') UI.cduPage=CDU_PAGES[(CDU_PAGES.indexOf(UI.cduPage)+CDU_PAGES.length-1)%CDU_PAGES.length];
+  else if(k==='HELP') UI.msg='EXEC يفعّل المدخلات بعد التحقق. ابدأ بـ POS INIT ثم RTE ثم PERF INIT.';
+  else if(k==='EXEC'){if(cduPending(f)) fmcExec(f);}
+  else if(k.length===1&&UI.sp.length<24) UI.sp+=k;
+  saveF(f); render();
+}
+function fmcExec(f){
+  const m=fmc(f), pg=UI.cduPage, keys=FIELD[pg]?Object.values(FIELD[pg]):[];
+  const g=k=>fmcVal(m,k);
+  let err=null;
+  if(pg==='POS INIT'){ const r=g('posRef'); if(!AP[r]) err='INVALID ENTRY'; else if(r!==f.dep) err='REF AIRPORT MISMATCH'; else if(g('irsPos')!==undefined&&g('irsPos')!==f.dep)err='IRS POSITION MISMATCH'; else if(g('irsPos')!==undefined&&!f.sys?.irsAligned)err='IRS NOT ALIGNED'; else m.pos=true; }
+  else if(pg==='RTE'){ const o=g('rteO'), d=g('rteD'); if(!o||!d) err='ENTRY REQUIRED'; else if(o!==f.dep||d!==f.arr) err='ROUTE NOT = DISPATCH'; else m.rte=true; }
+  else if(pg==='DEP/ARR'){ if(!runwaysFor(f.dep).includes(String(g('rwy')||''))) err='RUNWAY NOT IN AIRPORT DATA'; else { if(String(m.v.rwy)!==String(g('rwy'))) m.to=false; m.dep=true; } }
+  else if(pg==='PERF INIT'){ const w=+g('towGW'), c=+g('crzFL'); if(!w||Math.abs(w-f.loadsheet.tow)>500) err='GW NOT = LOAD SHEET (±500)'; else if(!(c>=100&&c<=410)) err='INVALID CRZ FL'; else m.perf=true; }
+  else if(pg==='N1 LIMIT'){ const n=+g('n1to'); if(!(n>=80&&n<=100)) err='INVALID N1 %'; else m.n1=true; }
+  else if(pg==='TAKEOFF REF'){ const fl=+g('flaps'); if(![1,5,10,15].includes(fl)) err='INVALID FLAPS'; else if(!m.perf||!m.rte||!m.dep) err='PERF/RTE/DEP REQUIRED'; else if(!m.n1) err='N1 LIMIT REQUIRED FIRST'; else if(!efbAccepted(f)) err='EFB PERFORMANCE NOT ACCEPTED'; else if(String(m.v.rwy)!==String(efbInputs(f).rwyDes)) err='RUNWAY MISMATCH FMC vs EFB'; else if(!efbMatchFmc(f,g('flaps'),g('towGW'))) err='TAKEOFF REF MISMATCH WITH EFB (FLAPS/TOW)'; else m.to=true; }
+  else if(pg==='IDENT'){ m.ident=true; }
+  else err='NOTHING TO EXEC';
+  if(err){ UI.cduError=err; return; }
+  for(const k of keys){ if(m.p[k]!==undefined){ m.v[k]=m.p[k]; delete m.p[k]; } }
+  UI.msg='EXEC OK';
+}
+
+/* ===================== DISPATCH / OFP (training scenario, derived from flight) ===================== */
+const pad2=n=>String(n).padStart(2,'0');
+function cruiseFL(f){return f.nm>400?350:330;}
+function cgOf(f){return +(18+12*f.pax/AC.MAX_PAX).toFixed(1);}
+function legsOf(f){
+  const names=['TRNA','TRNB','TRNC','TRND'], seg=f.nm/(names.length+1); let cum=0;
+  return names.map((n,i)=>{cum+=seg; return {n, air:i%2?'TRN2':'TRN1', cum:Math.round(cum)};});
+}
+
+
+/* ===================== DISPATCH v2 (training scenario OMDB-OSDI; overrides v1) ===================== */
+const DT=['ASSIGN','OFP','FUEL','LOAD','WX','RELEASE'];
+const DWPS=['TDX01','TDX02','TDX03','TDX04'];
+function dispState(f){ if(!f.disp) f.disp={seen:{},status:'pending',extra:0,reason:''}; return f.disp; }
+
+/* removed unused legacy helper */
+function dispTab(t){ const f=f0(); if(!f) return; UI.dispTab=t; saveF(f); render(); }
+
+function dispatchView(f){
+  const F=fuelOf(f), d=dispState(f), tab=UI.dispTab||'ASSIGN', o=f.ofp, l=f.loadsheet, A=AP[f.dep], R=AP[f.arr], L=AP[o.alt];
+  const cr=cruiseFL(f), h=6+parseInt(f.no.replace(/\D/g,''),10)%12, tot=h*60+30+o.ete;
+  const std=pad2(h)+':30Z', eta=pad2(Math.floor(tot/60)%24)+':'+pad2(tot%60)+'Z';
+  const R2=(a,b)=>`<tr><th>${a}</th><td>${b}</td></tr>`;
+  const ok=v=>`<span class="ok">OK</span>`, bad=`<span class="bad">تجاوز</span>`;
+  const tabs=DT.map(t=>`<button class="btn ${tab===t?'pri':''}" onclick="dispTab('${t}')">${t}${d.seen[t]?' ✓':''}</button>`).join('');
+  let body='';
+  if(tab==='ASSIGN') body=`<table>${R2('الرحلة / النداء',f.no)}${R2('تسجيل الطائرة',f.reg+' — B737-800 NG')}${R2('المحركات','CFM56-7B (تسمية تدريبية)')}${R2('التاريخ','14DEC2026 (سيناريو تدريبي)')}${R2('STD / ETA',std+' / '+eta)}${R2('المغادرة',f.dep+' — '+A.name+' — Gate B12 (تدريب)')}${R2('الوصول',f.arr+' — '+R.name+' — Stand 14 (تدريب)')}${R2('البديل',o.alt+' — '+L.name)}</table><button class="btn" onclick="UI.msg='استيراد SimBrief: البنية جاهزة ولم تُفعّل بعد';render()">استيراد SimBrief (غير مفعّل)</button>`;
+  else if(tab==='OFP'){ const leg=o.trip/5; body=`<table>${R2('Distance / ETE',f.nm+' nm / '+o.ete+' min')}${R2('Cruise',' FL'+cr)}${R2('Cost Index','30 (تدريبي)')}${R2('SID / STAR','TRAINING DIRECT / TRAINING')}</table><table><tr><th>WPT</th><th>AWY</th><th>Dist cum</th><th>FL</th><th>Fuel rem est</th></tr>${DWPS.map((n,i)=>`<tr><td>${n}</td><td>T-AW${i%2+1}</td><td>${Math.round(f.nm*(i+1)/5)} nm</td><td>FL${cr}</td><td>${fuelAt(f,Math.round(f.nm*(i+1)/5))} kg</td></tr>`).join('')+`<tr><td>${f.arr} (ARR)</td><td>-</td><td>${f.nm} nm</td><td>-</td><td>${F.land} kg</td></tr>`}</table><p class="muted">جميع النقاط والممرات تدريبية وغير معتمدة.</p>`; }
+  else if(tab==='FUEL') body=`<table>${R2('Taxi',F.taxi)}${R2('Trip',F.trip)}${R2('Contingency (5%)',F.cont)}${R2('Alternate (تدريبي)',F.alt)}${R2('Final Reserve',F.fr)}${R2('Extra',F.extra)}${R2('Block',F.block)}${R2('Takeoff Fuel',F.tof)}${R2('Estimated Fuel on Arrival (Landing)',F.land)}</table>`;
+  else if(tab==='LOAD'){ const p=f.pax, A1=Math.round(p*0.25), B1=Math.round(p*0.4), C1=p-A1-B1, cf=Math.round(f.cargo*0.6), ca=f.cargo-cf; body=`<table>${R2('Cabin Zone A / B / C (pax)',A1+' / '+B1+' / '+C1)}${R2('Cargo Fwd / Aft (kg)',cf+' / '+ca)}${R2('DOW (OEW)',AC.OEW)}${R2('Payload',o.payload)}${R2('ZFW / max',l.zfw+' '+(l.zfw<=AC.MZFW?ok():bad))}${R2('Ramp',l.ramp)}${R2('TOW / max',l.tow+' '+(l.tow<=AC.MTOW?ok():bad))}${R2('LW / max',l.ldw+' '+(l.ldw<=AC.MLW?ok():bad))}${R2('ZFW CG (تدريبي ثابت)','24.0 % MAC')}${R2('TOW CG (تدريبي ثابت)','25.0 % MAC')}${R2('Trim (تدريبي ثابت)','4.5 units')}</table><p class="bad">${f.loadsheet.violations.length?'تجاوز: '+f.loadsheet.violations.join(', '):'ضمن الحدود'}</p><p class="muted">CG وTrim قيم تدريبية محددة مسبقاً، ليست ناتجة عن حسابات معتمدة.</p>`; }
+  else if(tab==='WX') body=`<pre>METAR ${f.dep} ${pad2(h)}00Z 09010KT 9999 FEW040 32/22 Q1013 (TRAINING)\nTAF   ${f.dep} ${pad2(h)}00Z 0912/0918 09010KT 9999 SCT040 (TRAINING)\nMETAR ${f.arr} ${pad2(h)}00Z 27008KT 9999 SCT045 20/10 Q1020 (TRAINING)\nTAF   ${f.arr} ${pad2(h)}00Z 0912/0918 27008KT 9999 SCT045 (TRAINING)\nMETAR ${o.alt} ${pad2(h)}00Z 09010KT 9999 FEW040 31/21 Q1012 (TRAINING)</pre><pre>NOTAM ${f.dep} A0001 RWY MAINT 20-22Z (TRAINING)\nNOTAM ${f.arr} A0002 TWY B PARTIAL CLSD (TRAINING)</pre>`;
+  else if(tab==='RELEASE'){ const done=DT.slice(0,5).map(t=>(d.seen[t]?'✓ ':'✗ ')+t).join(' | '); body=`<p>المراجعة: ${done}</p><p>الحالة: <b>${d.status}</b><br>Limits: ${f.loadsheet.violations.length?'تجاوز: '+f.loadsheet.violations.join(', '):'ضمن الحدود'} ${d.reason?'— '+d.reason:''}</p><div class="row"><button class="btn pri" onclick="dispAct('accept')">قبول</button><button class="btn" onclick="dispAct('reject')">رفض</button><button class="btn" onclick="dispAct('fuel')">+500 kg وقود إضافي</button><button class="btn" onclick="dispAct('reset')">إعادة ضبط</button></div><p class="muted">عند إضافة وقود تُعاد حساب Block/TOW/LW. لا تُنقل البيانات إلى FMC/EFB تلقائياً.</p>`; }
+  return `<div class="card"><b>Dispatch — ${f.no} ${f.dep}→${f.arr} (تدريبي)</b> <button class="btn" onclick="window.print()">طباعة</button>
+  <div class="row">${tabs}</div><div class="row"><button class="btn pri" onclick="confirmReviewed()">Confirm Reviewed</button></div><div style="margin-top:10px">${body}</div></div>`;
+}
+
+/* ===================== FUEL/WEIGHT SINGLE SOURCE (overrides earlier defs) ===================== */
+const FUEL_CAP=20900;
+function fuelOf(f){
+  const o=f.ofp, extra=Math.max(0,(f.disp&&f.disp.extra)||0);
+  const cont=Math.round(o.trip*0.05), alt=600;
+  const block=o.taxi+o.trip+cont+alt+AC.RES+extra;
+  const tof=block-o.taxi;
+  return {taxi:o.taxi,trip:o.trip,cont,alt,fr:AC.RES,extra,block,tof,land:tof-o.trip};
+}
+function fuelAt(f,cumNm){ const F=fuelOf(f); return Math.round(F.tof-F.trip*cumNm/f.nm); }
+function recalc(f){
+  const F=fuelOf(f), o=f.ofp, l=f.loadsheet;
+  const pb=o.block, pt=l.tow; o.block=F.block; l.fuel=F.block; l.tow=l.zfw+F.tof; if(pb!==undefined && (pb!==F.block || pt!==l.tow)) invalidateFlight(f); l.ldw=l.tow-o.trip; l.ramp=l.tow+F.taxi;
+  const v=[];
+  if(l.zfw>AC.MZFW) v.push('ZFW '+l.zfw+' kg > max '+AC.MZFW+' kg (تجاوز '+(l.zfw-AC.MZFW)+' kg)'); if(l.tow>AC.MTOW) v.push('TOW '+l.tow+' kg > max '+AC.MTOW+' kg (تجاوز '+(l.tow-AC.MTOW)+' kg)'); if(l.ldw>AC.MLW) v.push('LW '+l.ldw+' kg > max '+AC.MLW+' kg (تجاوز '+(l.ldw-AC.MLW)+' kg)'); if(F.block>FUEL_CAP) v.push('FUEL_CAP: Block '+F.block+' kg > cap '+FUEL_CAP+' kg (تجاوز '+(F.block-FUEL_CAP)+' kg)');
+  l.violations=v; l.ok=v.length===0; l.limits={mzfw:AC.MZFW,mtow:AC.MTOW,mlw:AC.MLW,fuelCap:FUEL_CAP};
+  return F;
+}
+function computeOFP(f){
+  const trip=Math.round(f.nm*AC.FUEL_KG_PER_NM), payload=f.pax*AC.PAX_KG+f.cargo, zfw=AC.OEW+payload;
+  f.ofp={trip,taxi:AC.TAXI,reserve:AC.RES,block:0,payload,zfw,alt:altFor(f),ete:Math.round(f.nm/450*60)};
+  f.loadsheet={pax:f.pax,cargo:f.cargo,zfw,fuel:0,tow:0,ldw:0,ramp:0,mtow:AC.MTOW,mzfw:AC.MZFW,mlw:AC.MLW,ok:true,violations:[]};
+  recalc(f); return f;
+}
+function invalidate(d,docs){ docs.forEach(t=>{delete d.seen[t];}); d.status='pending'; d.reason=''; }
+function dispAct(a){
+  const f=f0(); if(!f) return; const d=dispState(f);
+  if(a==='fuel'){
+    const next=d.extra+500;
+    if(fuelOf({ofp:f.ofp,disp:{extra:next}}).block>FUEL_CAP){ UI.msg='تجاوز سعة الخزانات (تدريبي)'; }
+    else { d.extra=next; recalc(f); invalidate(d,['OFP','FUEL','LOAD','RELEASE']); UI.msg='تمت إعادة حساب الوقود والأوزان. أعد مراجعة OFP وFUEL وLOAD.'; }
+  }
+  else if(a==='accept'){
+    const v=(recalc(f),f.loadsheet.violations), miss=['ASSIGN','OFP','FUEL','LOAD','WX'].filter(t=>!d.seen[t]);
+    if(v.length) UI.msg='لا يمكن القبول: تجاوز '+v.join(', ');
+    else if(miss.length) UI.msg='لا يمكن القبول: لم تُراجع '+miss.join(', ');
+    else { d.status='accepted'; d.reason=''; }
+  }
+  else if(a==='reject'){ d.status='rejected'; d.reason='تم الرفض من الطيار (تدريب)'; }
+  else if(a==='reset'){ d.status='pending'; d.reason=''; }
+  saveF(f); render();
+}
+
+function confirmReviewed(){ const f=f0(); if(!f) return; const t=UI.dispTab||'ASSIGN'; dispState(f).seen[t]=true; UI.msg='تم تأكيد مراجعة '+t; saveF(f); render(); }
+function fmcWarnTxt(f){ const w=f.fmc&&f.fmc.v&&f.fmc.v.towGW; if(w!==undefined && Math.abs(+w-f.loadsheet.tow)>500) return '\nWEIGHT MISMATCH: PERF INIT لا يطابق Load Sheet الجديد'; return ''; }
+
+/* removed unused: effOf */
+function invalidateFlight(f){ if(f.fmc){ f.fmc.perf=false; f.fmc.to=false; f.fmc.n1=false; } f.efbDone=false; if(f.disp){ ['OFP','FUEL','LOAD','RELEASE'].forEach(t=>{ delete f.disp.seen[t]; }); if(f.disp.status==='accepted') f.disp.status='pending'; } }
+
+/* ===================== EFB TAKEOFF PERFORMANCE v3 (training model, not certified) ===================== */
+const EFB_BLANK={rwyDes:'',rwyLen:'',cond:'',wdir:'',wspd:'',oat:'',qnh:'',tow:'',flaps:'',packs:'',aice:'',thrust:''};
+const EFB_OPTS={rwyCond:['DRY','WET'],flaps:['1','5','10','15'],onoff:['ON','OFF'],thrust:['TO','TO-1','TO-2']};
+function runwaysFor(icao){ return AP[icao] ? ['09','27'] : []; }
+function efbInputs(f){ return Object.assign({}, EFB_BLANK, (f&&f.efb&&f.efb.inputs)||{}); }
+function efbSig(f,i){ return JSON.stringify([f.dep,f.arr,i.rwyDes,i.rwyLen,i.cond,i.wdir,i.wspd,i.oat,i.qnh,i.tow,i.flaps,i.packs,i.aice,i.thrust,f.loadsheet.tow,f.ofp.block]); }
+function efbValidate(f,i){
+  const e=[], num=v=>v!==''&&Number.isFinite(+v);
+  if(!runwaysFor(f.dep).includes(i.rwyDes)) e.push('المدرج غير موجود في قائمة مطار المغادرة');
+  if(!num(i.rwyLen)||+i.rwyLen<1000||+i.rwyLen>5000) e.push('طول المدرج غير صالح (1000 إلى 5000 م)');
+  else if(+i.rwyLen!==AP[f.dep].rwy) e.push('طول المدرج '+i.rwyLen+' م لا يطابق بيانات السيناريو ('+AP[f.dep].rwy+' م)');
+  if(!EFB_OPTS.rwyCond.includes(i.cond)) e.push('حالة سطح المدرج غير مدخلة');
+  if(!num(i.wdir)||+i.wdir<0||+i.wdir>360) e.push('اتجاه الرياح غير صالح (0 إلى 360)');
+  if(!num(i.wspd)||+i.wspd<0||+i.wspd>80) e.push('سرعة الرياح غير صالحة (0 إلى 80 kt)');
+  if(!num(i.oat)||+i.oat<-40||+i.oat>55) e.push('OAT غير صالحة (-40 إلى 55 °C)');
+  if(!num(i.qnh)||+i.qnh<950||+i.qnh>1050) e.push('QNH غير صالح (950 إلى 1050 hPa)');
+  if(!num(i.tow)) e.push('وزن الإقلاع غير مدخل');
+  else if(+i.tow<60000||+i.tow>AC.MTOW) e.push('وزن الإقلاع خارج نطاق النموذج التدريبي (60000 إلى '+AC.MTOW+' kg)');
+  else if(Math.abs(+i.tow-f.loadsheet.tow)>500) e.push('وزن الإقلاع '+i.tow+' kg لا يطابق Load Sheet '+f.loadsheet.tow+' kg (فرق مسموح ±500 kg)');
+  if(num(i.rwyDes)||runwaysFor(f.dep).includes(i.rwyDes)){ const hdg=parseInt(i.rwyDes,10)*10, hw=num(i.wspd)&&num(i.wdir)?(+i.wspd)*Math.cos((+i.wdir-hdg)*Math.PI/180):0; if(hw<-15||hw>40) e.push('مركبة الرياح خارج نطاق النموذج التدريبي (-15 إلى 40 kt)'); }
+  if(num(i.oat)&&(+i.oat<0||+i.oat>50)) e.push('OAT خارج نطاق النموذج التدريبي (0 إلى 50 °C)');
+  if(!EFB_OPTS.flaps.includes(String(i.flaps))) e.push('Flaps غير مدخلة');
+  if(!EFB_OPTS.onoff.includes(i.packs)) e.push('Packs غير مدخلة');
+  if(!EFB_OPTS.onoff.includes(i.aice)) e.push('Engine Anti-Ice غير مدخل');
+  if(!EFB_OPTS.thrust.includes(i.thrust)) e.push('Thrust Rating غير مدخل');
+  return e;
+}
+function efbCalc(f,i){
+  const w=+i.tow, L=+i.rwyLen, hdg=parseInt(i.rwyDes,10)*10;
+  const comp=+i.wspd*Math.cos((+i.wdir-hdg)*Math.PI/180);
+  const vr=Math.round(140+(w-70000)/1000*1.5+(+i.oat-15)*0.05-comp*0.1);
+  const v1=vr-5, v2=vr+10;
+  let req=1500+(w-60000)/1000*120+(+i.oat-15)*15+(+i.qnh<1000?80:0)-comp*5;
+  if(i.cond==='WET') req*=1.1; req=Math.round(req);
+  const reasons=[];
+  if(req>L) reasons.push('المدرج المتاح '+L+' م أقل من المطلوب '+req+' م (نقص '+(req-L)+' م)');
+  if(v1<=0||vr<v1) reasons.push('السرعات غير منطقية ضمن النموذج');
+  if(!Number.isFinite(req)||req<=0) reasons.push('مسافة الإقلاع المحسوبة غير منطقية (خارج نطاق النموذج)');
+  return {v1,vr,v2,req,avail:L,thrust:i.thrust,selTemp:'غير محاكاة',headwind:Math.round(comp),ok:reasons.length===0,reasons,
+    limits:['SEL TEMP وخفض الدفع (derate) غير محاكاة','Engine failure, obstacles, clearway/stopway غير محاكاة','المعادلات تدريبية تقريبية وليست بيانات أداء معتمدة']};
+}
+function effOf(f){ return efbInputs(f); }
+function efbAccepted(f){ return !!(f&&f.efb&&f.efb.acceptedSig&&f.efb.acceptedSig===efbSig(f,efbInputs(f))); }
+function efbSet(k,v){
+  const f=f0(); if(!f) return;
+  const i=efbInputs(f); i[k]=String(v);
+  f.efb={inputs:i,result:null,resSig:null,acceptedSig:null}; f.efbDone=false;
+  if(f.fmc){ f.fmc.to=false; f.fmc.n1=false; }
+  saveF(f); render();
+}
+function efbCalculate(){
+  const f=f0(); if(!f) return; const i=efbInputs(f), errs=efbValidate(f,i), sig=efbSig(f,i);
+  if(errs.length){ f.efb={inputs:i,result:null,resSig:null,acceptedSig:null,errors:errs}; f.efbDone=false; UI.msg='لا يمكن الحساب: '+errs[0]; }
+  else { f.efb={inputs:i,result:efbCalc(f,i),resSig:sig,acceptedSig:null,errors:[]}; f.efbDone=false; UI.msg='تم الحساب (تدريبي). راجع النتيجة قبل الاعتماد.'; }
+  saveF(f); render();
+}
+function efbAcceptPerf(){
+  const f=f0(); if(!f) return; const i=efbInputs(f), sig=efbSig(f,i);
+  const r=f.efb&&f.efb.result;
+  if(!r||f.efb.resSig!==sig){ UI.msg='لا يمكن الاعتماد: يجب الحساب بعد آخر تغيير'; }
+  else if(f.loadsheet.violations.length){ UI.msg='لا يمكن الاعتماد: توجد مخالفات في Load Sheet'; }
+  else if(!r.ok){ UI.msg='لا يمكن الاعتماد: '+r.reasons.join(' | '); }
+  else { f.efb.acceptedSig=sig; f.efbDone=true; UI.msg='تم اعتماد نتيجة EFB التدريبية'; }
+  saveF(f); render();
+}
+function efbView(f){
+  const i=efbInputs(f), e=f.efb||{}, sig=efbSig(f,i), r=e.result, fresh=r&&e.resSig===sig, acc=efbAccepted(f);
+  const sel=(k,opts,lab)=>`<div><label>${lab}</label><select onchange="efbSet('${k}',this.value)"><option value="">--</option>${opts.map(o=>`<option ${i[k]===o?'selected':''}>${o}</option>`).join('')}</select></div>`;
+  const inp=(k,lab,ph)=>`<div><label>${lab}</label><input type="number" value="${i[k]}" placeholder="${ph}" onchange="efbSet('${k}',this.value)"></div>`;
+  const rwys=runwaysFor(f.dep).map(x=>`<option ${i.rwyDes===x?'selected':''}>${x}</option>`).join('');
+  const res=!fresh?'<p class="muted">لا توجد نتيجة محدّثة. اضغط CALCULATE.</p>':`<table>
+    <tr><th>V1 (تدريبي)</th><td>${r.v1} kt</td></tr><tr><th>VR (تدريبي)</th><td>${r.vr} kt</td></tr><tr><th>V2 (تدريبي)</th><td>${r.v2} kt</td></tr>
+    <tr><th>Selected Temperature</th><td>${r.selTemp}</td></tr><tr><th>Takeoff Thrust</th><td>${r.thrust} (تسمية الإعداد فقط)</td></tr>
+    <tr><th>Required Takeoff Distance</th><td>${r.req} m</td></tr><tr><th>Available Takeoff Distance</th><td>${r.avail} m</td></tr>
+    <tr><th>Headwind component</th><td>${r.headwind} kt</td></tr>
+    <tr><th>Performance Status</th><td>${r.ok?'<span class="ok">مقبول ضمن النموذج</span>':'<span class="bad">غير مقبول</span>'}</td></tr></table>
+    ${r.reasons.length?'<p class="bad">'+r.reasons.join('<br>')+'</p>':''}`;
+  const errs=(e.errors||[]).length?`<p class="bad">${e.errors.join('<br>')}</p>`:'';
+  return `<div class="card"><b>EFB — Takeoff Performance (تدريبي، غير معتمد)</b>
+  <p class="muted">أدخل كل القيم بنفسك من OFP وLoad Sheet وMETAR. لا تُملأ الحقول تلقائياً.</p><p class="warn">تنبيه: Flaps وPacks وAnti-Ice وThrust Rating مسجّلة للتدريب فقط ولا تؤثر في الحساب الحالي، ولا تُعد نتيجة أداء صحيحة. طول المدرج يجب أن يطابق بيانات السيناريو (مصدر تدريبي، غير مُتحقَّق من AIP).</p>
+  <div class="row">
+   <div><label>Departure Airport</label><input value="${f.dep}" disabled></div>
+   <div><label>Departure Runway</label><select onchange="efbSet('rwyDes',this.value)"><option value="">--</option>${rwys}</select></div>
+   ${inp('rwyLen','Runway Length (m)','1000-5000')}
+   ${sel('cond',EFB_OPTS.rwyCond,'Runway Condition')}
+  </div>
+  <div class="row">
+   ${inp('tow','Takeoff Weight (kg)','من Load Sheet')}
+   ${inp('wdir','Wind Direction (°)','0-360')}${inp('wspd','Wind Speed (kt)','0-80')}
+   ${inp('oat','OAT (°C)','-40 to 55')}${inp('qnh','QNH (hPa)','950-1050')}
+  </div>
+  <div class="row">
+   ${sel('flaps',EFB_OPTS.flaps,'Flaps')}${sel('packs',EFB_OPTS.onoff,'Packs')}
+   ${sel('aice',EFB_OPTS.onoff,'Engine Anti-Ice')}${sel('thrust',EFB_OPTS.thrust,'Thrust Rating')}
+  </div>
+  ${errs}
+  <div class="row"><button class="btn pri" onclick="efbCalculate()">CALCULATE</button><button class="btn" onclick="efbAcceptPerf()">ACCEPT PERFORMANCE</button></div>
+  ${res}
+  <p class="${acc?'ok':'muted'}">${acc?'الحالة: معتمدة (مرتبطة بهذه المدخلات فقط)':'الحالة: غير معتمدة'}</p>
+  ${fresh&&r.limits?'<ul class="muted">'+r.limits.map(x=>'<li>'+x+'</li>').join('')+'</ul>':''}
+  </div>`;
+}
+
+function resetEfbTrust(x){ if(x.efb){ x.efb.result=null; x.efb.resSig=null; x.efb.acceptedSig=null; } x.efbDone=false; if(x.fmc){ x.fmc.to=false; x.fmc.n1=false; } }
+function efbMatchFmc(f,flaps,tow){ const i=efbInputs(f); return String(+flaps)===String(i.flaps) && Math.abs(+tow-(+i.tow))<=500; }
+
+
+/* Guided procedural mission — not a flight dynamics model */
+function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
+['Dispatch release','راجع وثائق الرحلة واقبل Release في Dispatch',()=>f.disp?.status==='accepted'&&f.loadsheet.ok],
+['Electrical power','جهز مصدر الكهرباء في قمرة القيادة',()=>busPower(s)],
+['IRS / POS INIT','حاذِ IRS وأدخل مطار المرجع وموضع التدريب',()=>s.irsAligned&&m.pos&&m.v.irsPos===f.dep],
+['Route / departure','أدخل المسار والمدرج في CDU',()=>m.rte&&m.dep],
+['Performance','أدخل الوزن والارتفاع واحسب EFB ثم N1 و TAKEOFF REF',()=>m.perf&&m.n1&&m.to&&efbAccepted(f)],
+['Before start','شغّل APU ومضخات الوقود ثم راجع قائمة ما قبل التشغيل',()=>s.apuRun&&s.pumpL&&s.pumpR],
+['Engine start','شغّل المحركين ووصل المولدات',()=>s.eng1==='run'&&s.eng2==='run'&&s.gen1&&s.gen2],
+['Taxi','تدريب إجرائي: راجع تصريح التحرك والفرامل والتوجيه',()=>true],
+['Takeoff','تدريب إجرائي: راجع تصريح الإقلاع وبيانات الأداء',()=>m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'],
+['Climb','راجع الارتفاع المصرح به ومراقبة السرعة',()=>true],
+['Cruise','راجع المسار والوقود المتبقي المتوقع',()=>true],
+['Descent','راجع معلومات الوصول وخطة النزول',()=>true],
+['Approach','راجع المدرج وتصريح الاقتراب وقائمة الهبوط',()=>true],
+['Landing','تدريب إجرائي فقط: أكد انتهاء الهبوط وإخلاء المدرج',()=>true],
+['Parking / shutdown','أوقف المحركين بعد الوقوف',()=>s.eng1==='off'&&s.eng2==='off'],
+['Secure aircraft','أوقف APU ومصادر الطاقة والمضخات',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR]];}
+function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
+function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`<div class="hint">${escCdu(steps[i][1])}</div><button class="btn pri" onclick="missionAdvance()">تأكيد إتمام المرحلة</button>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+
+/* ===================== INIT ===================== */
+Object.values(S.flights).forEach(x=>{ if(x.ofp) recalc(x); });
+UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));
+render();
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol !== "file:") { navigator.serviceWorker.register("./sw.js").catch(console.error); }</script>
+</body>
+</html>
