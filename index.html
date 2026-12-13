@@ -59,6 +59,8 @@ const AP = {
   OKBK:{name:"Kuwait Intl", rwy:4000, elev:55},
   OSDI:{name:"Damascus Intl (training data)", rwy:3900, elev:2000}
 };
+Object.assign(AP,{OLBA:{name:"Beirut (training)",rwy:3800,elev:87},OJAI:{name:"Amman (training)",rwy:3660,elev:2395},OSAP:{name:"Aleppo (training)",rwy:2910,elev:1276},OMSJ:{name:"Sharjah (training)",rwy:4060,elev:111},OERK:{name:"Riyadh (training)",rwy:4205,elev:2049},OEDF:{name:"Dammam (training)",rwy:4000,elev:72},OEMA:{name:"Medina (training)",rwy:4335,elev:2151}});
+const COORD={OMDB:[25.253,55.365],OTHH:[25.273,51.608],OMAA:[24.433,54.651],OBBI:[26.271,50.634],OEJN:[21.68,39.156],OKBK:[29.226,47.968],OSDI:[33.411,36.516],OLBA:[33.821,35.488],OJAI:[31.722,35.993],OSAP:[36.181,37.224],OMSJ:[25.329,55.517],OERK:[24.958,46.699],OEDF:[26.471,49.798],OEMA:[24.553,39.705]};
 const ROUTES = [
   {dep:"OMDB",arr:"OTHH",nm:330},{dep:"OTHH",arr:"OMAA",nm:260},
   {dep:"OMAA",arr:"OBBI",nm:300},{dep:"OBBI",arr:"OKBK",nm:270},
@@ -70,7 +72,7 @@ const AC = {OEW:41100, MZFW:61688, MLW:66361, MTOW:79015, FUEL_KG_PER_NM:2.6, TA
 const KEY = "b737_training_v"+VERSION;
 let storageIssue = "";
 let recoveryNotice = "";
-let S = load() || newState();
+let S;
 const UI = {screen:"menu", cduPage:"IDENT", sp:"", msg:"", showHint:false, efb:{rwy:0,wind:0,oat:25,qnh:1013,pax:0}};
 
 function newState(){
@@ -86,7 +88,7 @@ function validId(id){return typeof id==='string' && /^[A-Za-z0-9_-]{1,100}$/.tes
 function validEnvelope(d){return d && d.v===VERSION && d.flights && typeof d.flights==='object' && !Array.isArray(d.flights) && Object.entries(d.flights).every(([k,x])=>validId(k)&&x&&x.id===k&&!validateFlight(x)&&validDerived(x)) && (d.active===null||Object.hasOwn(d.flights,d.active));}
 function load(){
   try { const raw=localStorage.getItem(KEY); if(raw===null)return null;
-    const d=JSON.parse(raw); if(validEnvelope(d))return d;
+    const d=JSON.parse(raw); if(d?.v===VERSION && d.flights && typeof d.flights==='object'){const old=Object.values(d.flights).filter(x=>x?.ofp && !Object.hasOwn(x.ofp,'altNm') && !validateFlight(x));if(old.length){localStorage.setItem(KEY+'_recovery_'+Date.now(),raw);for(const x of old){computeOFP(x);invalidateFlight(x);resetEfbTrust(x);if(x.disp)invalidate(x.disp,DT);} if(validEnvelope(d)){localStorage.setItem(KEY,JSON.stringify(d));recoveryNotice='تم تحديث حسابات البديل للرحلات السابقة مع حفظ نسخة احتياطية.';return d;}}} if(validEnvelope(d))return d;
     if(d && d.v===VERSION && d.flights && typeof d.flights==='object' && !Array.isArray(d.flights)){
       const good={}, bad=[];
       for(const [k,x] of Object.entries(d.flights)){
@@ -120,7 +122,12 @@ function genFlight(r={dep:'OMDB',arr:'OSDI',nm:1000}){
   return computeOFP(f);
 }
 function VAW_no(){return "VAW"+(100+Math.floor(Math.random()*800));}
-function altFor(f){const c=Object.keys(AP).filter(a=>a!==f.arr&&a!==f.dep);return c[0];}
+function altDistance(a,b){const [x,y]=COORD[a], [u,v]=COORD[b], r=Math.PI/180; const h=Math.sin((u-x)*r/2)**2+Math.cos(x*r)*Math.cos(u*r)*Math.sin((v-y)*r/2)**2;return Math.round(3440*2*Math.asin(Math.sqrt(Math.min(1,h))));}
+function altChoices(f){return Object.keys(AP).filter(a=>a!==f.arr&&a!==f.dep).sort((a,b)=>altDistance(f.arr,a)-altDistance(f.arr,b));}
+function altFor(f){const c=altChoices(f);return c.includes(f.alternate)?f.alternate:c[0];}
+function altFuel(f){return Math.round(600+altDistance(f.arr,altFor(f))*1.15*AC.FUEL_KG_PER_NM);}
+function changeAlternate(a){const f=f0();if(!f||!altChoices(f).includes(a)&&a!=='')return; if(a)f.alternate=a;else delete f.alternate; f.ofp.alt=altFor(f);recalc(f);invalidateFlight(f);resetEfbTrust(f);invalidate(dispState(f),DT);saveF(f);render();}
+function alternatePicker(f){return `<label>Alternate — training only <select onchange="changeAlternate(this.value)"><option value="" ${!f.alternate?'selected':''}>AUTO — ${altChoices(f)[0]}</option>${altChoices(f).map(a=>`<option value="${a}" ${f.alternate===a?'selected':''}>${a} — ${AP[a].name} — ${altDistance(f.arr,a)} NM</option>`).join('')}</select></label><p class="muted">اختيار جغرافي تدريبي فقط؛ لا يتحقق من الطقس أو صلاحية المطار.</p>`;}
 
 function f0(){return S.active?S.flights[S.active]:null;}
 
@@ -280,6 +287,7 @@ function exportFlight(){const f=f0(); download(f.no+".json",f);}
 function validateFlight(x){
   if(!x||typeof x!=='object'||Array.isArray(x)) return 'بيانات الرحلة غير صالحة';
   if(Object.hasOwn(x,'missionStep')&&(!Number.isInteger(x.missionStep)||x.missionStep<0||x.missionStep>16))return 'مرحلة الرحلة غير صالحة';
+  if(Object.hasOwn(x,'alternate')&&(!Object.hasOwn(AP,x.alternate)||x.alternate===x.dep||x.alternate===x.arr))return 'مطار بديل غير صالح';
   if(!Object.hasOwn(AP,x.dep)||!Object.hasOwn(AP,x.arr)||x.dep===x.arr) return 'مطار غير معروف';
   if(!Number.isFinite(x.nm)||x.nm<=0||x.nm>20000) return 'المسافة غير صالحة';
   if(!Number.isInteger(x.pax)||x.pax<0||x.pax>AC.MAX_PAX) return 'عدد الركاب '+x.pax+' خارج السعة (0 إلى '+AC.MAX_PAX+')';
@@ -296,7 +304,7 @@ function validDerived(x){
   if(!x.ofp||!x.loadsheet||typeof x.ofp!=='object'||typeof x.loadsheet!=='object')return false;
   // These constants are initialized after load(); use basic arithmetic here, not computeOFP.
   const o=x.ofp,l=x.loadsheet,trip=Math.round(x.nm*AC.FUEL_KG_PER_NM),payload=x.pax*AC.PAX_KG+x.cargo,zfw=AC.OEW+payload;
-  const block=AC.TAXI+trip+Math.round(trip*.05)+600+AC.RES+(x.disp?.extra||0),tow=zfw+block-AC.TAXI;
+  const block=AC.TAXI+trip+Math.round(trip*.05)+altFuel(x)+AC.RES+(x.disp?.extra||0),tow=zfw+block-AC.TAXI;
   return Number.isFinite(block)&&Number.isFinite(tow)&&o.trip===trip&&o.taxi===AC.TAXI&&o.payload===payload&&o.zfw===zfw&&o.block===block&&o.reserve===AC.RES&&o.ete===Math.round(x.nm/450*60)&&o.alt===altFor(x)&&l.zfw===zfw&&l.pax===x.pax&&l.cargo===x.cargo&&l.fuel===block&&l.tow===tow&&l.ldw===tow-trip&&l.ramp===tow+AC.TAXI;
 }
 function mergeImport(d){
@@ -493,7 +501,7 @@ function dispTab(t){ const f=f0(); if(!f) return; UI.dispTab=t; saveF(f); render
 function ofpPDF(f){
  const F=fuelOf(f),l=f.loadsheet,o=f.ofp,d=f.disp||{},cr=cruiseFL(f),h=6+parseInt(f.no.replace(/\D/g,''),10)%12,tot=h*60+30+o.ete;
  const pages=[[
- ['FLIGHT INFORMATION',''],['Flight / aircraft',f.no+' / '+f.reg+' / B737-800 NG'],['Route',f.dep+' - '+f.arr+'   ALTN '+o.alt],['Scenario date / STD / ETA','14 DEC 2026 / '+pad2(h)+':30Z / '+pad2(Math.floor(tot/60)%24)+':'+pad2(tot%60)+'Z'],['Distance / ETE',f.nm+' NM / '+o.ete+' MIN'],['Cruise / cost index','FL'+cr+' / 30 (training)'],['FUEL PLAN (KG)',''],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK FUEL':F.block,'Takeoff fuel':F.tof,'Arrival fuel':F.land}),['DISPATCH RELEASE',''],['Status',d.status||'pending'],['Weight limits',l.ok?'Within model limits':'LIMIT EXCEEDED'],['Note','Alternate fuel is fixed in this training model.']],
+ ['FLIGHT INFORMATION',''],['Flight / aircraft',f.no+' / '+f.reg+' / B737-800 NG'],['Route',f.dep+' - '+f.arr+'   ALTN '+o.alt],['Scenario date / STD / ETA','14 DEC 2026 / '+pad2(h)+':30Z / '+pad2(Math.floor(tot/60)%24)+':'+pad2(tot%60)+'Z'],['Distance / ETE',f.nm+' NM / '+o.ete+' MIN'],['Cruise / cost index','FL'+cr+' / 30 (training)'],['FUEL PLAN (KG)',''],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK FUEL':F.block,'Takeoff fuel':F.tof,'Arrival fuel':F.land}),['DISPATCH RELEASE',''],['Status',d.status||'pending'],['Weight limits',l.ok?'Within model limits':'LIMIT EXCEEDED'],['Note','Alternate distance: '+o.altNm+' NM; estimated fuel only.']],
  [['LOAD SHEET (KG)',''],['Passengers',f.pax],['Cargo',f.cargo],['Operating empty weight',AC.OEW],['Payload',o.payload],['ZFW / limit',l.zfw+' / '+AC.MZFW],['Ramp weight',l.ramp],['Takeoff weight / limit',l.tow+' / '+AC.MTOW],['Landing weight / limit',l.ldw+' / '+AC.MLW],['ZFW CG / TOW CG','24.0 / 25.0 % MAC (fixed training values)'],['Trim','4.5 units (fixed training value)'],['NAVIGATION LOG (SYNTHETIC)',''],['WPT / AIRWAY','CUM NM / LEVEL / FUEL KG'],...DWPS.map((n,i)=>{const nm=Math.round(f.nm*(i+1)/5);return [n+' / T-AW'+(i%2+1),nm+' / FL'+cr+' / '+fuelAt(f,nm)];}),[f.arr+' / ARR',f.nm+' / - / '+F.land],['ATC ROUTE SUMMARY',''],['Route',f.dep+' '+DWPS.join(' ')+' '+f.arr],['Note','Not an ICAO filing; no validated SID/STAR or AIRAC.']],
  [['WEATHER / NOTAM (FICTIONAL)',''],['Departure METAR scenario',f.dep+' 09010KT 9999 FEW040 32/22 Q1013'],['Arrival METAR scenario',f.arr+' 27008KT 9999 SCT045 20/10 Q1020'],['Alternate METAR scenario',o.alt+' 09010KT 9999 FEW040 31/21 Q1012'],['Departure TAF scenario','09010KT 9999 SCT040'],['Arrival TAF scenario','27008KT 9999 SCT045'],['Departure NOTAM scenario','RWY MAINT 20-22Z'],['Arrival NOTAM scenario','TWY B PARTIAL CLSD'],['IMPORTANT',''],['Training only','No live weather, NOTAM or navigation data.'],['Performance','Use EFB training page separately.'],['Release','Not an operational dispatch authorization.']]];
  const clean=v=>String(v).replace(/[^\x20-\x7e]/g,'?').replace(/[\\()]/g,'\\$&');
@@ -511,7 +519,7 @@ function dispatchView(f){
   const ok=v=>`<span class="ok">OK</span>`, bad=`<span class="bad">تجاوز</span>`;
   const tabs=DT.map(t=>`<button class="btn ${tab===t?'pri':''}" onclick="dispTab('${t}')">${t}${d.seen[t]?' ✓':''}</button>`).join('');
   let body='';
-  if(tab==='ASSIGN') body=`<table>${R2('الرحلة / النداء',f.no)}${R2('تسجيل الطائرة',f.reg+' — B737-800 NG')}${R2('المحركات','CFM56-7B (تسمية تدريبية)')}${R2('التاريخ','14DEC2026 (سيناريو تدريبي)')}${R2('STD / ETA',std+' / '+eta)}${R2('المغادرة',f.dep+' — '+A.name+' — Gate B12 (تدريب)')}${R2('الوصول',f.arr+' — '+R.name+' — Stand 14 (تدريب)')}${R2('البديل',o.alt+' — '+L.name)}</table><button class="btn" onclick="UI.msg='استيراد SimBrief: البنية جاهزة ولم تُفعّل بعد';render()">استيراد SimBrief (غير مفعّل)</button>`;
+  if(tab==='ASSIGN') body=`<table>${R2('الرحلة / النداء',f.no)}${R2('تسجيل الطائرة',f.reg+' — B737-800 NG')}${R2('المحركات','CFM56-7B (تسمية تدريبية)')}${R2('التاريخ','14DEC2026 (سيناريو تدريبي)')}${R2('STD / ETA',std+' / '+eta)}${R2('المغادرة',f.dep+' — '+A.name+' — Gate B12 (تدريب)')}${R2('الوصول',f.arr+' — '+R.name+' — Stand 14 (تدريب)')}${R2('البديل',o.alt+' — '+L.name+' / '+o.altNm+' NM')}</table>${alternatePicker(f)}<button class="btn" onclick="UI.msg='استيراد SimBrief: البنية جاهزة ولم تُفعّل بعد';render()">استيراد SimBrief (غير مفعّل)</button>`;
   else if(tab==='OFP'){ const leg=o.trip/5; body=`<table>${R2('Distance / ETE',f.nm+' nm / '+o.ete+' min')}${R2('Cruise',' FL'+cr)}${R2('Cost Index','30 (تدريبي)')}${R2('SID / STAR','TRAINING DIRECT / TRAINING')}</table><table><tr><th>WPT</th><th>AWY</th><th>Dist cum</th><th>FL</th><th>Fuel rem est</th></tr>${DWPS.map((n,i)=>`<tr><td>${n}</td><td>T-AW${i%2+1}</td><td>${Math.round(f.nm*(i+1)/5)} nm</td><td>FL${cr}</td><td>${fuelAt(f,Math.round(f.nm*(i+1)/5))} kg</td></tr>`).join('')+`<tr><td>${f.arr} (ARR)</td><td>-</td><td>${f.nm} nm</td><td>-</td><td>${F.land} kg</td></tr>`}</table><p class="muted">جميع النقاط والممرات تدريبية وغير معتمدة.</p>`; }
   else if(tab==='FUEL') body=`<table>${R2('Taxi',F.taxi)}${R2('Trip',F.trip)}${R2('Contingency (5%)',F.cont)}${R2('Alternate (تدريبي)',F.alt)}${R2('Final Reserve',F.fr)}${R2('Extra',F.extra)}${R2('Block',F.block)}${R2('Takeoff Fuel',F.tof)}${R2('Estimated Fuel on Arrival (Landing)',F.land)}</table>`;
   else if(tab==='LOAD'){ const p=f.pax, A1=Math.round(p*0.25), B1=Math.round(p*0.4), C1=p-A1-B1, cf=Math.round(f.cargo*0.6), ca=f.cargo-cf; body=`<table>${R2('Cabin Zone A / B / C (pax)',A1+' / '+B1+' / '+C1)}${R2('Cargo Fwd / Aft (kg)',cf+' / '+ca)}${R2('DOW (OEW)',AC.OEW)}${R2('Payload',o.payload)}${R2('ZFW / max',l.zfw+' '+(l.zfw<=AC.MZFW?ok():bad))}${R2('Ramp',l.ramp)}${R2('TOW / max',l.tow+' '+(l.tow<=AC.MTOW?ok():bad))}${R2('LW / max',l.ldw+' '+(l.ldw<=AC.MLW?ok():bad))}${R2('ZFW CG (تدريبي ثابت)','24.0 % MAC')}${R2('TOW CG (تدريبي ثابت)','25.0 % MAC')}${R2('Trim (تدريبي ثابت)','4.5 units')}</table><p class="bad">${f.loadsheet.violations.length?'تجاوز: '+f.loadsheet.violations.join(', '):'ضمن الحدود'}</p><p class="muted">CG وTrim قيم تدريبية محددة مسبقاً، ليست ناتجة عن حسابات معتمدة.</p>`; }
@@ -525,7 +533,7 @@ function dispatchView(f){
 const FUEL_CAP=20900;
 function fuelOf(f){
   const o=f.ofp, extra=Math.max(0,(f.disp&&f.disp.extra)||0);
-  const cont=Math.round(o.trip*0.05), alt=600;
+  const cont=Math.round(o.trip*0.05), alt=altFuel(f);
   const block=o.taxi+o.trip+cont+alt+AC.RES+extra;
   const tof=block-o.taxi;
   return {taxi:o.taxi,trip:o.trip,cont,alt,fr:AC.RES,extra,block,tof,land:tof-o.trip};
@@ -533,7 +541,7 @@ function fuelOf(f){
 function fuelAt(f,cumNm){ const F=fuelOf(f); return Math.round(F.tof-F.trip*cumNm/f.nm); }
 function recalc(f){
   const F=fuelOf(f), o=f.ofp, l=f.loadsheet;
-  const pb=o.block, pt=l.tow; o.block=F.block; l.fuel=F.block; l.tow=l.zfw+F.tof; if(pb!==undefined && (pb!==F.block || pt!==l.tow)) invalidateFlight(f); l.ldw=l.tow-o.trip; l.ramp=l.tow+F.taxi;
+  const pb=o.block, pt=l.tow; o.alt=altFor(f); o.altNm=altDistance(f.arr,o.alt); o.block=F.block; l.fuel=F.block; l.tow=l.zfw+F.tof; if(pb!==undefined && (pb!==F.block || pt!==l.tow)) invalidateFlight(f); l.ldw=l.tow-o.trip; l.ramp=l.tow+F.taxi;
   const v=[];
   if(l.zfw>AC.MZFW) v.push('ZFW '+l.zfw+' kg > max '+AC.MZFW+' kg (تجاوز '+(l.zfw-AC.MZFW)+' kg)'); if(l.tow>AC.MTOW) v.push('TOW '+l.tow+' kg > max '+AC.MTOW+' kg (تجاوز '+(l.tow-AC.MTOW)+' kg)'); if(l.ldw>AC.MLW) v.push('LW '+l.ldw+' kg > max '+AC.MLW+' kg (تجاوز '+(l.ldw-AC.MLW)+' kg)'); if(F.block>FUEL_CAP) v.push('FUEL_CAP: Block '+F.block+' kg > cap '+FUEL_CAP+' kg (تجاوز '+(F.block-FUEL_CAP)+' kg)');
   l.violations=v; l.ok=v.length===0; l.limits={mzfw:AC.MZFW,mtow:AC.MTOW,mlw:AC.MLW,fuelCap:FUEL_CAP};
@@ -541,7 +549,7 @@ function recalc(f){
 }
 function computeOFP(f){
   const trip=Math.round(f.nm*AC.FUEL_KG_PER_NM), payload=f.pax*AC.PAX_KG+f.cargo, zfw=AC.OEW+payload;
-  f.ofp={trip,taxi:AC.TAXI,reserve:AC.RES,block:0,payload,zfw,alt:altFor(f),ete:Math.round(f.nm/450*60)};
+  f.ofp={trip,taxi:AC.TAXI,reserve:AC.RES,block:0,payload,zfw,alt:altFor(f),altNm:altDistance(f.arr,altFor(f)),ete:Math.round(f.nm/450*60)};
   f.loadsheet={pax:f.pax,cargo:f.cargo,zfw,fuel:0,tow:0,ldw:0,ramp:0,mtow:AC.MTOW,mzfw:AC.MZFW,mlw:AC.MLW,ok:true,violations:[]};
   recalc(f); return f;
 }
@@ -550,7 +558,7 @@ function dispAct(a){
   const f=f0(); if(!f) return; const d=dispState(f);
   if(a==='fuel'){
     const next=d.extra+500;
-    if(fuelOf({ofp:f.ofp,disp:{extra:next}}).block>FUEL_CAP){ UI.msg='تجاوز سعة الخزانات (تدريبي)'; }
+    if(fuelOf({...f,disp:{extra:next}}).block>FUEL_CAP){ UI.msg='تجاوز سعة الخزانات (تدريبي)'; }
     else { d.extra=next; recalc(f); invalidate(d,['OFP','FUEL','LOAD','RELEASE']); UI.msg='تمت إعادة حساب الوقود والأوزان. أعد مراجعة OFP وFUEL وLOAD.'; }
   }
   else if(a==='accept'){
@@ -699,6 +707,7 @@ function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.m
 function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`<div class="hint">${escCdu(steps[i][1])}</div><button class="btn pri" onclick="missionAdvance()">تأكيد إتمام المرحلة</button>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 /* ===================== INIT ===================== */
+S = load() || newState();
 Object.values(S.flights).forEach(x=>{ if(x.ofp) recalc(x); });
 UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));
 render();
