@@ -474,36 +474,37 @@ function cduView(f){
  if(pg==='MENU'){put(1,'<FMC','<ACT>');} else if(pg==='INDEX'){put(1,'<IDENT','N1 LIMIT>');put(2,'<POS INIT','TAKEOFF>');put(3,'<RTE','PROG>');put(4,'<DEP/ARR');put(5,'<LEGS');put(6,'<PERF INIT');}
  else if(pg==='IDENT'){put(1,'MODEL','B737-800');put(2,'ENG','CFM56-7B');put(3,'NAV DATA','TRAINING');put(6,'','POS INIT>');}
  else if(pg==='POS INIT'){put(1,'REF AIRPORT '+v('posRef'));put(3,'IRS STATUS',f.sys?.irsAligned?'ALIGNED':f.sys?.irsMode==='NAV'?'ALIGN / ENTER POS':'OFF');put(4,'SET IRS POS',v('irsPos'));put(5,'GPS POS (TRAINING)',trainingPos(f));put(6,'<COPY GPS POS','ROUTE>');}
- else if(pg==='RTE'){put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(6,'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':'ACTIVATE>');}
+ else if(pg==='RTE'){put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(6,'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':UI.routeActivate===f.id?'EXEC':'ACTIVATE>');}
  else if(pg==='DEP/ARR')put(1,'DEP RWY '+v('rwy'));
  else if(pg==='PERF INIT'){put(1,'GW '+v('towGW'));put(2,'CRZ FL '+v('crzFL'));put(6,'<INDEX','N1 LIMIT>');}
  else if(pg==='N1 LIMIT'){put(1,'TO N1 % '+v('n1to'));put(6,'<INDEX','TAKEOFF>');}
  else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'));put(3,'V SPEEDS','SEE EFB');put(6,'<INDEX');}
  else if(pg==='LEGS'){if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,Math.round(f.nm*(i+1)/5)+' NM'));put(5,f.arr,f.nm+' NM');put(6,'TRAINING ONLY');}else put(1,'NO ACTIVE ROUTE');}
+ else if(['CLB','CRZ','DES','HOLD','FIX'].includes(pg)){put(1,'TRAINING ONLY');put(3,'FUNCTION NOT MODELED');put(6,'<INDEX');}
  else if(pg==='PROG'){put(1,'RTE '+(m.rte?'ACT':'---'));put(2,'PERF '+(m.perf?'ACT':'---'));put(3,'TO '+(m.to?'ACT':'---'));}
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
  const key=(label,k=label,disabled=false)=>`<button ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
- const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','',true],['CRZ','',true],['DES','',true],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR'],['HOLD','',true],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','',true],['PREV PAGE','PREV'],['NEXT PAGE','NEXT']];
- return `<div class="card cdu-card"><b>FMC/CDU — B737-800 NG (تدريبي)</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg)}${cduPending(f)?' MOD':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('/')}${key('SP','SP')}${key('DEL')}${key('CLR')}</div></div></div><p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT للصفحات المرتبطة فقط؛ الصفحات المتعددة غير منفذة بعد. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p><p class="warn">${escCdu(fmcWarnTxt(f))}</p><button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button></div>`;
+ const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','PAGE:CLB'],['CRZ','PAGE:CRZ'],['DES','PAGE:DES'],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR'],['HOLD','PAGE:HOLD'],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','PAGE:FIX'],['PREV PAGE','PREV'],['NEXT PAGE','NEXT']];
+ return `<div class="card cdu-card"><b>FMC/CDU — B737-800 NG (تدريبي)</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg)}${cduPending(f)?' MOD':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('/')}${key('SP','SP')}${key('DEL')}${key('CLR')}</div></div></div><p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT للصفحات المرتبطة فقط؛ الصفحات المتعددة غير منفذة بعد. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p><p class="warn">${escCdu(fmcWarnTxt(f))}</p><button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button></div>`;
 }
 function cduLsk(id){
   const f=f0(); if(!f) return; const m=fmc(f), pg=UI.cduPage;
   if(UI.cduError){render();return;}
   if(pg==='MENU'&&id==='1L'){UI.cduPage='INDEX';} else if(pg==='INDEX'){ if(INDEX_MAP[id]) UI.cduPage=INDEX_MAP[id]; }
   else if(id==='6R'&&pg==='IDENT'){ UI.cduPage='POS INIT'; }
-  else if(id==='6L'&&pg==='POS INIT'){UI.sp=trainingPos(f);} else if(id==='6R'&&pg==='POS INIT'){UI.cduPage='RTE';} else if(id==='6L'&&['RTE','PERF INIT','N1 LIMIT','TAKEOFF REF'].includes(pg)){UI.cduPage='INDEX';} else if(id==='6R'&&pg==='RTE'){if(m.rte&&!cduPending(f))UI.cduPage='PERF INIT';else if(m.p.rteO&&m.p.rteD||m.v.rteO&&m.v.rteD||fmcVal(m,'rteO')&&fmcVal(m,'rteD')){UI.routeActivate=f.id;}else UI.cduError='ENTRY REQUIRED';} else if(id==='6R'&&pg==='PERF INIT'){UI.cduPage='N1 LIMIT';} else if(id==='6R'&&pg==='N1 LIMIT'){UI.cduPage='TAKEOFF REF';}
+  else if(id==='6L'&&pg==='POS INIT'){UI.sp=trainingPos(f);} else if(id==='6R'&&pg==='POS INIT'){UI.cduPage='RTE';} else if(id==='6L'&&['RTE','PERF INIT','N1 LIMIT','TAKEOFF REF','CLB','CRZ','DES','HOLD','FIX'].includes(pg)){UI.cduPage='INDEX';} else if(id==='6R'&&pg==='RTE'){if(m.rte&&!cduPending(f))UI.cduPage='PERF INIT';else if(m.p.rteO&&m.p.rteD||m.v.rteO&&m.v.rteD||fmcVal(m,'rteO')&&fmcVal(m,'rteD')){UI.routeActivate=f.id;}else UI.cduError='ENTRY REQUIRED';} else if(id==='6R'&&pg==='PERF INIT'){UI.cduPage='N1 LIMIT';} else if(id==='6R'&&pg==='N1 LIMIT'){UI.cduPage='TAKEOFF REF';}
   else {
     const k=FIELD[pg]&&FIELD[pg][id];
     if(!k){ UI.cduError='INVALID ENTRY'; }
     else if(UI.sp==='DELETE'){UI.cduError='INVALID DELETE';} else if(UI.sp){ m.p[k]=UI.sp.trim().toUpperCase(); if(pg==='RTE')UI.routeActivate=false; UI.sp=''; }
-    else if(m.v[k]!==undefined){ UI.sp=String(m.v[k]); }
+    else if(fmcVal(m,k)!==undefined){ UI.sp=String(fmcVal(m,k)); }
     else UI.cduError='NO DATA';
   }
   saveF(f); render();
 }
 function cduKey(k){
   const f=f0(); if(!f) return; const m=fmc(f);
-  if(k==='CLR'){if(UI.cduError) UI.cduError=''; else UI.sp=UI.sp.slice(0,-1);}
+  if(k==='CLR'){if(UI.cduError) UI.cduError=''; else UI.sp=UI.sp==='DELETE'?'':UI.sp.slice(0,-1);}
   else if(UI.cduError) {render();return;}
   else if(k.startsWith('PAGE:')) UI.cduPage=k.slice(5);
   else if(k==='DEL') UI.sp='DELETE';
