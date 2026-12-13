@@ -226,7 +226,7 @@ function flightDocs(f){
    <tr><th>LDW</th><td>${l.ldw} kg ${chk(l.ldw,l.mlw)}</td></tr>
   </table>
   <p class="muted">Load Control: ${l.ok?'<span class="ok">الحدود مستوفاة</span>':'<span class="bad">تجاوز حد — لا تكمل</span>'}</p></div>
-  <div class="row"><button class="btn" onclick="exportFlight()">تصدير الرحلة</button></div>`;
+  <div class="row"><button class="btn" onclick="exportFlight()">تصدير الرحلة</button><button class="btn pri" onclick="shareInstructor()">إرسال للمدرب / ChatGPT</button></div>`;
 }
 
 /* ===================== FMC / CDU ===================== */
@@ -283,6 +283,17 @@ function download(name,obj){
   a.download=name; a.click();
 }
 function exportAll(){download("b737-flights.json",S);}
+async function shareInstructor(){
+ const f=f0();if(!f)return;
+ const data=JSON.stringify({type:"b737-training-review",exportedAt:new Date().toISOString(),flight:f,interface:{screen:UI.screen,cduPage:UI.cduPage,scratchpad:UI.sp,efb:UI.efb}},null,2);
+ const name=String(f.no).replace(/[^A-Za-z0-9_-]/g,"_")+"-training.json";
+ try{
+ const file=new File([data],name,{type:"application/json"});
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"B737 Training Review"});return;}
+ }catch(e){if(e.name==="AbortError")return;}
+ try{await navigator.clipboard.writeText(data);note("تم نسخ بيانات التدريب. افتح ChatGPT والصقها.");}
+ catch(e){download(name,JSON.parse(data));note("المشاركة غير متاحة؛ تم طلب تنزيل الملف.");}
+}
 function exportFlight(){const f=f0(); download(f.no+".json",f);}
 function validateFlight(x){
   if(!x||typeof x!=='object'||Array.isArray(x)) return 'بيانات الرحلة غير صالحة';
