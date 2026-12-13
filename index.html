@@ -377,6 +377,7 @@ function overheadState(s){
  if(!s.irsR)s.irsR=s.irsMode==='NAV'?'NAV':'OFF';
  if(!s.fuelSwitches)s.fuelSwitches={LF:!!s.pumpL,LA:!!s.pumpL,RF:!!s.pumpR,RA:!!s.pumpR,CL:false,CR:false};
  if(!s.apuSelector)s.apuSelector=s.apuRun?'ON':'OFF';
+ if(!s.pressMode)s.pressMode='AUTO'; if(s.fltAlt===undefined)s.fltAlt=0;if(s.landAlt===undefined)s.landAlt=0;
  for(const k of ['apuBleed','bleed1','bleed2','hydEngA','hydEngB','hydElecA','hydElecB','packL','packR','isolation'])if(s[k]===undefined)s[k]=false;
  return s;
 }
@@ -391,6 +392,8 @@ function overheadSelect(k,v){
   else if(v==='ON'){s.apuSelector='ON';}
   else if(v==='START'&&s.apuSelector==='ON'&&(s.bat||s.gpu)){s.apuRun=true;s.apuSelector='ON';}
   else {note('Select APU ON and provide battery or ground power first');return;}
+ }else if(k==='pressMode'){if(!['AUTO','ALTN','MAN'].includes(v))return;s.pressMode=v;
+ }else if(k==='fltAlt'||k==='landAlt'){const n=Number(v);if(!Number.isFinite(n)||n< (k==='landAlt'?-1000:0)||n>(k==='landAlt'?14000:42000))return;s[k]=n;
  }else if(Object.hasOwn(s.fuelSwitches,k)){
   if(v==='ON'&&!busPower(s)){note('Fuel pump requires AC power');return;}
   s.fuelSwitches[k]=v==='ON';s.pumpL=s.fuelSwitches.LF||s.fuelSwitches.LA||s.fuelSwitches.CL;s.pumpR=s.fuelSwitches.RF||s.fuelSwitches.RA||s.fuelSwitches.CR;
@@ -423,7 +426,7 @@ function cockpitAct(k){
   settle(s); if(!s.irsAligned&&f.fmc?.v?.irsPos)f.fmc.pos=false; S.flights[f.id]=f; save(true); render();
 }
 let ovMode='training',ovZoom=100;
-const ovHelp={apuBleed:'صمام هواء APU؛ يتيح مصدر هواء مضغوط في النموذج التدريبي.',bleed1:'صمام هواء المحرك الأول.',bleed2:'صمام هواء المحرك الثاني.',hydEngA:'مضخة هيدروليك A مدفوعة بالمحرك الأول.',hydEngB:'مضخة هيدروليك B مدفوعة بالمحرك الثاني.',hydElecA:'مضخة كهربائية للنظام A.',hydElecB:'مضخة كهربائية للنظام B.',packL:'وحدة تكييف يسار؛ تحتاج مصدر هواء مضغوط.',packR:'وحدة تكييف يمين؛ تحتاج مصدر هواء مضغوط.',bat:'البطارية تغذي الدوائر الأساسية بالتيار المستمر.',gpu:'مصدر الكهرباء الأرضية يغذي شبكة التيار المتناوب.',irsL:'نظام المرجع الملاحي الأيسر؛ NAV يبدأ المحاذاة.',irsR:'نظام المرجع الملاحي الأيمن؛ NAV يبدأ المحاذاة.',apuSelector:'وحدة الطاقة المساعدة؛ START يبدأ تشغيلها في النموذج المبسط.',apuGen:'يوصل مولد وحدة الطاقة المساعدة بالشبكة.',gen1:'مولد المحرك الأول.',gen2:'مولد المحرك الثاني.',xfeed:'يربط جانبي تغذية الوقود.',eng1:'تشغيل المحرك الأول في النموذج المبسط.',eng2:'تشغيل المحرك الثاني في النموذج المبسط.'};
+const ovHelp={pressMode:'اختيار نمط التحكم بضغط المقصورة؛ هذه النسخة تحفظ الإعداد فقط ولا تحسب ضغط المقصورة.',apuBleed:'صمام هواء APU؛ يتيح مصدر هواء مضغوط في النموذج التدريبي.',bleed1:'صمام هواء المحرك الأول.',bleed2:'صمام هواء المحرك الثاني.',hydEngA:'مضخة هيدروليك A مدفوعة بالمحرك الأول.',hydEngB:'مضخة هيدروليك B مدفوعة بالمحرك الثاني.',hydElecA:'مضخة كهربائية للنظام A.',hydElecB:'مضخة كهربائية للنظام B.',packL:'وحدة تكييف يسار؛ تحتاج مصدر هواء مضغوط.',packR:'وحدة تكييف يمين؛ تحتاج مصدر هواء مضغوط.',bat:'البطارية تغذي الدوائر الأساسية بالتيار المستمر.',gpu:'مصدر الكهرباء الأرضية يغذي شبكة التيار المتناوب.',irsL:'نظام المرجع الملاحي الأيسر؛ NAV يبدأ المحاذاة.',irsR:'نظام المرجع الملاحي الأيمن؛ NAV يبدأ المحاذاة.',apuSelector:'وحدة الطاقة المساعدة؛ START يبدأ تشغيلها في النموذج المبسط.',apuGen:'يوصل مولد وحدة الطاقة المساعدة بالشبكة.',gen1:'مولد المحرك الأول.',gen2:'مولد المحرك الثاني.',xfeed:'يربط جانبي تغذية الوقود.',eng1:'تشغيل المحرك الأول في النموذج المبسط.',eng2:'تشغيل المحرك الثاني في النموذج المبسط.'};
 function ovAction(k,v){if(ovMode==='training'&&!confirm((ovHelp[k]||'مفتاح مضخة وقود؛ يتحكم بالتغذية في النموذج المبسط.')+'\nتنفيذ الإجراء؟'))return;if(v===undefined)cockpitAct(k);else overheadSelect(k,v);}
 function ovSetMode(v){ovMode=v;render();}
 function ovSetZoom(v){ovZoom=Number(v);const e=document.getElementById('ovBoard');if(e)e.style.zoom=ovZoom/100;}
@@ -436,14 +439,14 @@ function cockpitView(f){
  const lamp=(l,on,amber=false)=>`<span class="ov-lamp ${on?(amber?'amber':'lit'):''}">${l}</span>`;
  const panel=(l,body)=>`<section class="ov-panel"><h4>${l}</h4><div class="ov-controls">${body}</div></section>`;
  const inactive=l=>`<section class="ov-panel ov-inactive"><h4>${l}</h4><span>NOT SIMULATED</span></section>`;
- return `<div class="card"><b>737 NG — Overhead trainer</b><p class="muted">لوحة تدريبية مستوحاة من 737 NG. محاذاة IRS مشتركة وفورية، ATT غير محاكى وظيفياً، مضخات الوقود مرتبطة بنموذج تغذية مبسط، وتشغيل APU والمحركات مبسط.</p>
+ return `<div class="card"><b>737 NG — Overhead trainer</b><p class="muted">لوحة تدريبية مستوحاة من 737 NG. محاذاة IRS مشتركة وفورية، ATT غير محاكى وظيفياً، مضخات الوقود مرتبطة بنموذج تغذية مبسط، وتشغيل APU والمحركات مبسط. الهيدروليك والهواء المضغوط مؤشرات منطقية فقط؛ ضغط المقصورة غير محسوب.</p>
  <div id="ovShell" class="ov-shell"><div class="ov-toolbar"><button class="btn ${ovMode==='training'?'pri':''}" onclick="ovSetMode('training')">Training</button><button class="btn ${ovMode==='pilot'?'pri':''}" onclick="ovSetMode('pilot')">Pilot</button><button class="btn" onclick="ovFull()">⛶ Fullscreen</button><label>Zoom <input type="range" min="65" max="150" step="5" value="${ovZoom}" oninput="ovSetZoom(this.value)"></label></div><div class="ov-scroll"><div id="ovBoard" class="ov-board" dir="ltr" style="zoom:${ovZoom/100}">
  ${panel('IRS • AFT OVERHEAD',lamp('L ALIGN',s.irsL==='ALIGN'||s.irsL==='NAV'&&!s.irsAligned,true)+lamp('R ALIGN',s.irsR==='ALIGN'||s.irsR==='NAV'&&!s.irsAligned,true)+selector('irsL','L IRS',s.irsL,['OFF','ALIGN','NAV','ATT'])+selector('irsR','R IRS',s.irsR,['OFF','ALIGN','NAV','ATT']))}
  ${inactive('FLIGHT CONTROL')}
  ${panel('FUEL',pump('CL','CTR L')+pump('CR','CTR R')+sw('xfeed','CROSSFEED',s.xfeed,'rotaryValve')+pump('LF','FWD L')+pump('RF','FWD R')+pump('LA','AFT L')+pump('RA','AFT R'))}
  ${panel('ELECTRICAL',lamp('AC BUS',busPower(s))+lamp('GRD POWER',s.gpu)+sw('bat','BATTERY',s.bat,'guarded')+sw('gpu','GRD POWER',s.gpu)+sw('gen1','GEN 1',s.gen1)+sw('apuGen','APU GEN',s.apuGen)+sw('gen2','GEN 2',s.gen2))}
  ${panel('HYDRAULIC • simplified',lamp('A PRESS',hydPressure(s,'A'))+lamp('B PRESS',hydPressure(s,'B'))+sw('hydEngA','ENG 1',s.hydEngA)+sw('hydElecA','ELEC 2',s.hydElecA)+sw('hydElecB','ELEC 1',s.hydElecB)+sw('hydEngB','ENG 2',s.hydEngB))}
- ${panel('AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('bleed2','ENG 2 BLEED',s.bleed2))}${inactive('PRESSURIZATION')}
+ ${panel('AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('bleed2','ENG 2 BLEED',s.bleed2))}${panel('PRESSURIZATION • settings only',selector('pressMode','MODE',s.pressMode,['AUTO','ALTN','MAN'])+`<label>FLT ALT <input type="number" min="0" max="42000" step="500" value="${s.fltAlt}" onchange="overheadSelect('fltAlt',this.value)"></label><label>LAND ALT <input type="number" min="-1000" max="14000" step="50" value="${s.landAlt}" onchange="overheadSelect('landAlt',this.value)"></label><span>Cabin pressure dynamics not simulated</span>`)}
  ${panel('APU',lamp('APU RUN',s.apuRun)+selector('apuSelector','APU',s.apuSelector,['OFF','ON','START']))}
  ${panel('ENGINE START • simplified',lamp('PNEUMATIC',pneu(s))+sw('eng1','ENGINE 1',s.eng1==='run','engine')+sw('eng2','ENGINE 2',s.eng2==='run','engine'))}
  </div></div></div><div class="card"><b>Warnings</b>${(s.warn||[]).length?s.warn.map(w=>`<div class="bad">⚠ ${escCdu(w)}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div></div>`;
