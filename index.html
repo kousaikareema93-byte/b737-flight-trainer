@@ -156,13 +156,26 @@ function noFlight(){return `<div class="card">لا توجد رحلة نشطة. �
 
 function menu(){
   const list=Object.values(S.flights);
-  const saved=list.map(f=>`<tr><td>${f.no}</td><td>${f.dep}→${f.arr}</td><td>${f.completed?'مكتملة':'جارية'}</td><td><button class="btn" onclick="activate('${f.id}')">استئناف</button></td></tr>`).join("");
+  const saved=list.map(f=>`<tr><td>${f.no}</td><td>${f.dep}→${f.arr}</td><td>${f.completed?'مكتملة':'جارية'}</td><td><button class="btn" onclick="activate('${f.id}')">استئناف</button> <button class="btn" style="color:#ff9292;margin-top:4px" onclick="deleteFlight('${f.id}')">حذف</button></td></tr>`).join("");
   return `
   <div class="card"><b>${AIRLINE.name}</b><div class="muted">${AIRLINE.ref} — تدريب شخصي فقط، غير معتمد.</div></div>
   <div class="row"><div class="card"><b>New Flight</b><p class="muted">استلام تكليف جاهز من قسم العمليات.</p><button class="btn pri" onclick="go('assign')">استلام تكليف</button></div>
   <div class="card"><b>Resume Flight</b><p class="muted">متابعة الرحلة النشطة من نفس النقطة.</p><button class="btn" onclick="go('flight')">متابعة</button></div></div>
   <div class="card"><b>Saved Flights</b>${list.length?`<table><tr><th>الرحلة</th><th>المسار</th><th>الحالة</th><th></th></tr>${saved}</table>`:'<p class="muted">لا توجد رحلات محفوظة.</p>'}</div>
   <div class="card"><span class="tag">Training Academy: قيد التطوير</span><span class="tag">Flight History: قيد التطوير</span><span class="tag">Pilot Logbook: قيد التطوير</span><span class="tag">Settings: قيد التطوير</span></div>`;
+}
+
+function deleteFlight(id){
+  if(!validId(id)||!Object.hasOwn(S.flights,id))return false;
+  if(storageIssue){note('الحذف غير متاح بسبب مشكلة الحفظ. صدّر الرحلات أولاً.');return false;}
+  if(!window.confirm('حذف الرحلة '+S.flights[id].no+' نهائياً؟ لا يمكن التراجع عن الحذف.'))return false;
+  const previous=S;
+  const flights={...S.flights}; delete flights[id];
+  const wasActive=S.active===id;
+  S={...S,flights,active:wasActive?null:S.active};
+  if(!save(true)){S=previous;note('تعذر حفظ الحذف؛ لم تُحذف الرحلة.');return false;}
+  if(wasActive){UI.sp='';UI.cduError='';UI.cduPage='IDENT';UI.efb={rwy:0,wind:0,oat:25,qnh:1013,pax:0};}
+  UI.screen='menu';note('تم حذف الرحلة');return true;
 }
 
 function assign(){
