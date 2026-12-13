@@ -238,7 +238,7 @@ const KEYS=[
 
 const PAGES=["IDENT","POS INIT","RTE","PERF INIT","MENU"];
 
-function cduHelp(p){return {"POS INIT":"POS INIT: أدخل مطار المرجع ثم EXEC.","RTE":"RTE: أدخل المغادرة ثم الوصول ثم EXEC.","PERF INIT":"PERF INIT: أدخل وزن الإقلاع من Load Sheet ثم EXEC.","IDENT":"IDENT: للقراءة فقط."}[p]||"اختر صفحة بـ NEXT/PREV.";}
+function cduHelp(p){return {"POS INIT":"POS INIT: اختر IRS NAV مع الطاقة، أدخل مطار المرجع وإحداثيات GPS التدريبية ثم EXEC.","RTE":"RTE: أدخل المغادرة ثم الوصول ثم EXEC.","PERF INIT":"PERF INIT: أدخل وزن الإقلاع من Load Sheet ثم EXEC.","IDENT":"IDENT: للقراءة فقط."}[p]||"اختر صفحة بـ NEXT/PREV.";}
 /* removed unused: cduExec */
 
 /* ===================== EFB ===================== */
@@ -251,7 +251,7 @@ function trainerView(f){
   const fm=f.fmc, steps=[
     ["اقرأ OFP وLoad Sheet وتأكد من حدود الوزن", f.loadsheet.ok],
     ["Dispatch: قبول Release", f.disp&&f.disp.status==='accepted'],
-    ["POS INIT: أدخل مطار المغادرة في FMC", fm.pos],
+    ["POS INIT: أدخل مطار المرجع وإحداثيات IRS في FMC", fm.pos],
     ["RTE: أدخل ORIGIN في 1L وDEST في 1R", fm.rte],
     ["PERF INIT: أدخل وزن الإقلاع من Load Sheet", fm.perf],
     ["EFB: احسب V-speeds وتحقق من المدرج", f.efbDone]
@@ -347,7 +347,12 @@ function importFile(inp){
 }
 
 /* ===================== COCKPIT SYSTEMS (Phase 2, training model) ===================== */
-function sysDefault(){return {bat:false,gpu:false,apuRun:false,apuGen:false,irsAligned:false,gen1:false,gen2:false,pumpL:false,pumpR:false,xfeed:false,eng1:"off",eng2:"off",warn:[]};}
+function trainingPos(f){
+ const fmt=(x,lat)=>{const a=Math.abs(x),t=Math.round(a*600),d=Math.floor(t/600),m=(t%600/10).toFixed(1).padStart(4,'0');return (lat?(x<0?'S':'N'):(x<0?'W':'E'))+String(d).padStart(lat?2:3,'0')+m;};
+ const p=COORD[f.dep];return p?fmt(p[0],true)+fmt(p[1],false):'';
+}
+function validIRS(f,v){return !!trainingPos(f)&&String(v||'').replace(/\s/g,'').toUpperCase()===trainingPos(f);}
+function sysDefault(){return {bat:false,gpu:false,apuRun:false,apuGen:false,irsAligned:false,irsMode:'OFF',gen1:false,gen2:false,pumpL:false,pumpR:false,xfeed:false,eng1:"off",eng2:"off",warn:[]};}
 function busPower(s){return s.gpu||(s.apuRun&&s.apuGen)||s.gen1||s.gen2;}
 function pneu(s){return s.apuRun;}
 function settle(s){
@@ -355,7 +360,7 @@ function settle(s){
   s.pend=null;
   if(s.apuRun&&!(s.bat||s.gpu)){s.apuRun=false;s.warn.push("APU أُطفئ: فقدان الطاقة");}
   if(!s.apuRun)s.apuGen=false;
-  if(!busPower(s)){s.pumpL=false;s.pumpR=false;s.irsAligned=false;}
+  if(!busPower(s)){s.pumpL=false;s.pumpR=false;s.irsAligned=false;s.irsMode='OFF';}
   if(s.gen1&&!(s.eng1==="run")){s.gen1=false;}
   if(s.gen2&&!(s.eng2==="run")){s.gen2=false;}
   if(s.eng1==="run"&&!(s.pumpL||(s.xfeed&&s.pumpR))){s.eng1="off";s.warn.push("ENG 1 FLAMEOUT: لا يوجد وقود");}
@@ -369,7 +374,7 @@ function cockpitAct(k){
   else if(k==="gpu") s.gpu=!s.gpu;
   else if(k==="apu"){ if(s.apuRun) s.apuRun=false; else if(need(s.bat||s.gpu,"APU يحتاج طاقة من البطارية أو GPU")) s.apuRun=true; }
   else if(k==="apuGen"){if(s.apuGen)s.apuGen=false;else if(need(s.apuRun,"APU must run"))s.apuGen=true;}
-  else if(k==="irsAligned"){if(s.irsAligned)s.irsAligned=false;else if(need(busPower(s),"IRS يحتاج AC power"))s.irsAligned=true;}
+  else if(k==="irsAligned"){if(s.irsMode==='NAV'||s.irsAligned){s.irsMode='OFF';s.irsAligned=false;}else if(need(busPower(s),"IRS يحتاج AC power")){s.irsMode='NAV';s.irsAligned=false;}}
   else if(k==="gen1"){ if(s.gen1) s.gen1=false; else if(need(s.eng1==="run","GEN 1 يحتاج ENG 1 يعمل")) s.gen1=true; }
   else if(k==="gen2"){ if(s.gen2) s.gen2=false; else if(need(s.eng2==="run","GEN 2 يحتاج ENG 2 يعمل")) s.gen2=true; }
   else if(k==="pumpL"){ if(s.pumpL) s.pumpL=false; else if(need(busPower(s),"FUEL PUMP L يحتاج طاقة كهربائية")) s.pumpL=true; }
@@ -393,7 +398,7 @@ function cockpitView(f){
   return `<div class="card"><b>قمرة القيادة — Overhead / Electrical / Fuel / Engines</b>
   <p class="muted">كل مفتاح يؤثر في الأنظمة المرتبطة به ضمن نموذج مبسط. تحذير: هذه المحاكاة تدريبية وغير معتمدة.</p>
   <div class="row">
-   <div class="card"><b>Electrical</b><br>${b('bat','BATTERY',s.bat)} ${b('gpu','GPU',s.gpu)}<br>${b('apu','APU',s.apuRun)} ${b('apuGen','APU GEN',s.apuGen)}<br>${b('irsAligned','IRS ALIGN (instant training)',s.irsAligned)}<br>${b('gen1','GEN 1',s.gen1)} ${b('gen2','GEN 2',s.gen2)}<p class="muted">Bus: ${busPower(s)?'<span class="ok">POWERED</span>':'<span class="bad">DEAD</span>'}</p></div>
+   <div class="card"><b>Electrical</b><br>${b('bat','BATTERY',s.bat)} ${b('gpu','GPU',s.gpu)}<br>${b('apu','APU',s.apuRun)} ${b('apuGen','APU GEN',s.apuGen)}<br>${b('irsAligned','IRS OFF / NAV (combined training)',s.irsMode==='NAV')}<br>${b('gen1','GEN 1',s.gen1)} ${b('gen2','GEN 2',s.gen2)}<p class="muted">Bus: ${busPower(s)?'<span class="ok">POWERED</span>':'<span class="bad">DEAD</span>'}</p></div>
    <div class="card"><b>Fuel</b><br>${b('pumpL','L PUMP',s.pumpL)} ${b('pumpR','R PUMP',s.pumpR)}<br>${b('xfeed','X-FEED',s.xfeed)}</div>
    <div class="card"><b>Engines</b><br>${eb('eng1','ENG 1')} ${eb('eng2','ENG 2')}<p class="muted">Pneumatic: ${pneu(s)?'<span class="ok">AVAILABLE</span>':'<span class="bad">NONE</span>'}</p></div>
   </div>
@@ -431,7 +436,7 @@ function cduView(f){
  const put=(n,l='',r='')=>rows[n-1]=[l,r];
  if(pg==='INDEX'){put(1,'<IDENT','N1 LIMIT>');put(2,'<POS INIT','TAKEOFF>');put(3,'<RTE','PROG>');put(4,'<DEP/ARR');put(5,'<LEGS');put(6,'<PERF INIT');}
  else if(pg==='IDENT'){put(1,'MODEL','B737-800');put(2,'ENG','CFM56-7B');put(3,'NAV DATA','TRAINING');put(6,'','POS INIT>');}
- else if(pg==='POS INIT'){put(1,'REF AIRPORT '+v('posRef'));put(3,'IRS STATUS',f.sys?.irsAligned?'ALIGNED':'NOT ALIGNED');put(4,'SET IRS POS',v('irsPos'));put(6,'TRAINING AIRPORT CODE');}
+ else if(pg==='POS INIT'){put(1,'REF AIRPORT '+v('posRef'));put(3,'IRS STATUS',f.sys?.irsAligned?'ALIGNED':f.sys?.irsMode==='NAV'?'ALIGN / ENTER POS':'OFF');put(4,'SET IRS POS',v('irsPos'));put(5,'GPS POS (TRAINING)',trainingPos(f));put(6,'COPY GPS POS >');}
  else if(pg==='RTE')put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));
  else if(pg==='DEP/ARR')put(1,'DEP RWY '+v('rwy'));
  else if(pg==='PERF INIT'){put(1,'GW '+v('towGW'));put(2,'CRZ FL '+v('crzFL'));}
@@ -449,6 +454,7 @@ function cduLsk(id){
   if(UI.cduError){render();return;}
   if(pg==='INDEX'){ if(INDEX_MAP[id]) UI.cduPage=INDEX_MAP[id]; }
   else if(id==='6R'&&pg==='IDENT'){ UI.cduPage='POS INIT'; }
+  else if(id==='6R'&&pg==='POS INIT'){UI.sp=trainingPos(f);}
   else {
     const k=FIELD[pg]&&FIELD[pg][id];
     if(!k){ UI.cduError='INVALID ENTRY'; }
@@ -477,7 +483,7 @@ function fmcExec(f){
   const m=fmc(f), pg=UI.cduPage, keys=FIELD[pg]?Object.values(FIELD[pg]):[];
   const g=k=>fmcVal(m,k);
   let err=null;
-  if(pg==='POS INIT'){ const r=g('posRef'); if(!AP[r]) err='INVALID ENTRY'; else if(r!==f.dep) err='REF AIRPORT MISMATCH'; else if(g('irsPos')!==undefined&&g('irsPos')!==f.dep)err='IRS POSITION MISMATCH'; else if(g('irsPos')!==undefined&&!f.sys?.irsAligned)err='IRS NOT ALIGNED'; else m.pos=true; }
+  if(pg==='POS INIT'){ const r=g('posRef'); if(!AP[r]) err='INVALID ENTRY'; else if(r!==f.dep) err='REF AIRPORT MISMATCH'; else if(!validIRS(f,g('irsPos')))err='ENTER VALID IRS COORDINATES'; else if(f.sys?.irsMode!=='NAV'||!busPower(f.sys))err='SELECT IRS NAV / AC POWER'; else {m.pos=true;f.sys.irsAligned=true;} }
   else if(pg==='RTE'){ const o=g('rteO'), d=g('rteD'); if(!o||!d) err='ENTRY REQUIRED'; else if(o!==f.dep||d!==f.arr) err='ROUTE NOT = DISPATCH'; else m.rte=true; }
   else if(pg==='DEP/ARR'){ if(!runwaysFor(f.dep).includes(String(g('rwy')||''))) err='RUNWAY NOT IN AIRPORT DATA'; else { if(String(m.v.rwy)!==String(g('rwy'))) m.to=false; m.dep=true; } }
   else if(pg==='PERF INIT'){ const w=+g('towGW'), c=+g('crzFL'); if(!w||Math.abs(w-f.loadsheet.tow)>500) err='GW NOT = LOAD SHEET (±500)'; else if(!(c>=100&&c<=410)) err='INVALID CRZ FL'; else m.perf=true; }
@@ -700,7 +706,7 @@ function efbMatchFmc(f,flaps,tow){ const i=efbInputs(f); return String(+flaps)==
 function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Dispatch release','راجع وثائق الرحلة واقبل Release في Dispatch',()=>f.disp?.status==='accepted'&&f.loadsheet.ok],
 ['Electrical power','جهز مصدر الكهرباء في قمرة القيادة',()=>busPower(s)],
-['IRS / POS INIT','حاذِ IRS وأدخل مطار المرجع وموضع التدريب',()=>s.irsAligned&&m.pos&&m.v.irsPos===f.dep],
+['IRS / POS INIT','حاذِ IRS وأدخل مطار المرجع وموضع التدريب',()=>s.irsAligned&&m.pos&&validIRS(f,m.v.irsPos)],
 ['Route / departure','أدخل المسار والمدرج في CDU',()=>m.rte&&m.dep],
 ['Performance','أدخل الوزن والارتفاع واحسب EFB ثم N1 و TAKEOFF REF',()=>m.perf&&m.n1&&m.to&&efbAccepted(f)],
 ['Before start','شغّل APU ومضخات الوقود ثم راجع قائمة ما قبل التشغيل',()=>s.apuRun&&s.pumpL&&s.pumpR],
@@ -719,7 +725,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 /* ===================== INIT ===================== */
 S = load() || newState();
-Object.values(S.flights).forEach(x=>{ if(x.ofp) recalc(x); });
+Object.values(S.flights).forEach(x=>{ if(x.ofp) recalc(x); if(x.fmc?.v?.irsPos&&!validIRS(x,x.fmc.v.irsPos)){delete x.fmc.v.irsPos;x.fmc.pos=false;if(x.sys){x.sys.irsAligned=false;x.sys.irsMode='OFF';}} if(x.fmc?.p?.irsPos&&!validIRS(x,x.fmc.p.irsPos))delete x.fmc.p.irsPos; });
 UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));
 render();
 </script>
