@@ -168,6 +168,49 @@ with sync_playwright() as pw:
     entry(5)
     execute()
     stage(4)
+    go("cdu")
+    # Each invalid EXEC keeps the active plan unchanged.
+    for page, values, invalid, error in [
+        ("CLB", ["250", "10000"], "99", "INVALID IAS"),
+        ("CRZ", ["350", ".78"], "450", "INVALID CRZ FL"),
+        ("DES", ["240", "3000"], "400", "INVALID IAS"),
+        ("HOLD", ["TDX01", "090", "R", "1"], "ZZZZ", "NOT IN TRAINING RTE"),
+        ("FIX", ["TDX02", "270", "8"], "ZZZZ", "NOT IN TRAINING RTE"),
+    ]:
+        key("PAGE:" + page)
+        active = E("f0().fmc.v")
+        entry(invalid)
+        for i, val in enumerate(values[1:], 2):
+            entry(val, str(i) + "L")
+        key("EXEC")
+        assert E("UI.cduError") == error, E("UI.cduError")
+        assert E("f0().fmc.v") == active
+        key("CLR")
+        entry(values[0])
+        execute()
+        assert not E("cduPending(f0())")
+    key("NEXT")
+    assert E("UI.cduPage") == "FIX2"
+    entry("TDX03")
+    entry("361", "2L")
+    entry("4", "3L")
+    key("EXEC")
+    assert E("UI.cduError") == "INVALID COURSE"
+    key("CLR")
+    entry("180", "2L")
+    execute()
+    key("PREV")
+    entry("TDX04")
+    lsk("6R")
+    assert E("f0().fmc.v.refFix") == "TDX02"
+    key("PAGE:CLB")
+    key("NEXT")
+    assert E("UI.cduPage") == "CRZ"
+    key("NEXT")
+    assert E("UI.cduPage") == "DES"
+    resume()
+    assert E("f0().fmc.v.refFix2") == "TDX03"
+    assert E("f0().fmc.v.holdTurn") == "R"
     go("cockpit")
     ov(
         "apuSelector",
@@ -179,6 +222,11 @@ with sync_playwright() as pw:
         "LF",
         "RF",
     )
+    ov("RF", "xfeed")
+    assert E("fuelFeed(f0().sys, '2')")
+    ov("xfeed")
+    assert not E("fuelFeed(f0().sys, '2')")
+    ov("RF")
     stage(5)
     go("cockpit")
     ov("eng2", "gen2", "eng1", "gen1")
