@@ -1,0 +1,249 @@
+"""Run from repository root with Python Playwright and system Chromium."""
+
+import os
+import json
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
+server = ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler)
+Thread(target=server.serve_forever, daemon=True).start()
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+    p = b.new_page(
+        viewport=dict(width=int(os.getenv("WIDTH", 360)), height=780),
+        is_mobile="DESKTOP" not in os.environ,
+        has_touch="DESKTOP" not in os.environ,
+    )
+    errors = []
+    p.on("pageerror", lambda e: errors.append(e))
+    p.on("dialog", lambda d: d.accept())
+    p.goto(f"http://127.0.0.1:{server.server_port}")
+    p.set_default_timeout(2500)
+    E = p.evaluate
+
+    def press_control(x):
+        if "DESKTOP" in os.environ:
+            x.click()
+        else:
+            x.tap()
+
+    def click(cmd):
+        press_control(p.locator(f'[onclick="{cmd}"]').first)
+        assert not errors, errors
+
+    def go(s):
+        click(f"go('{s}')")
+        assert E("document.documentElement.scrollWidth<=innerWidth"), s
+
+    def setval(fn, k, v):
+        x = p.locator(f"[onchange=\"{fn}('{k}',this.value)\"]")
+        if x.evaluate("x=>x.tagName") == "SELECT":
+            x.select_option(str(v))
+        else:
+            x.fill(str(v))
+            x.blur()
+
+    def stage(i):
+        go("mission")
+        assert E("missionSteps(f0())[f0().missionStep||0][2]()"), (i, E("f0()"))
+        click("missionAdvance()")
+        assert E("f0().missionStep") == i + 1
+        print("passed", i + 1)
+
+    def resume():
+        fid = E("S.active")
+        p.reload()
+        click(f"activate('{fid}')")
+        assert E("S.active") == fid
+
+    def ov(*keys):
+        for k in keys:
+            press_control(p.locator(f"""[onclick^="ovAction('{k}'"]""").first)
+
+    def key(k):
+        click(f"cduKey('{k}')")
+
+    def lsk(k):
+        click(f"cduLsk('{k}')")
+
+    def entry(value, k="1L"):
+        for c in str(value):
+            key(c)
+        lsk(k)
+
+    def execute():
+        key("EXEC")
+        assert not E("UI.cduError"), E("[UI.cduPage,UI.cduError]")
+
+    go("assign")
+    click("assignCustom()")
+    for s in ["flight", "trainer", "io", "menu", "dispatch"]:
+        go(s)
+    click("dispTab('RELEASE')")
+    while E("f0().loadsheet.tow<60000"):
+        click("dispAct('fuel')")
+    for tab in "ASSIGN OFP FUEL LOAD WX RELEASE".split():
+        click(f"dispTab('{tab}')")
+        if tab != "RELEASE":
+            click("confirmReviewed()")
+    click("dispAct('accept')")
+    stage(0)
+    go("cockpit")
+    ov("eng1")
+    for k, v in dict(courseL=90, courseR=270, ias=150, heading=240, vs=1200).items():
+        setval("mcpSet", k, v)
+        assert E("f0().mcp." + k) == v
+    for k in ["fdL", "fdR"]:
+        click(f"mcpSet('{k}')")
+        assert E("f0().mcp." + k)
+    setval("mcpSet", "heading", 360)
+    assert E("f0().mcp.heading") == 240
+    assert E("f0().sys.eng1==='off'")
+    ov("bat", "gpu")
+    stage(1)
+    go("cockpit")
+    ov("irsL", "irsL", "irsR", "irsR")
+    go("cdu")
+    for page in "CLB CRZ DES MENU LEGS HOLD PROG FIX INDEX".split():
+        key("PAGE:" + page)
+        assert E("UI.cduPage") == page
+    lsk("2L")
+    entry("OMDB")
+    lsk("6L")
+    lsk("4R")
+    execute()
+    stage(2)
+    go("cdu")
+    key("PAGE:RTE")
+    entry("OMDB")
+    entry("OSDI", "1R")
+    lsk("6R")
+    execute()
+    key("PAGE:DEP/ARR")
+    entry("09")
+    execute()
+    stage(3)
+    tow = E("f0().loadsheet.tow")
+    go("efb")
+    click("efbCalculate()")
+    assert not E("efbAccepted(f0())")
+    for k, v in dict(
+        rwyDes="09",
+        rwyLen=E("AP.OMDB.rwy"),
+        cond="DRY",
+        tow=tow,
+        wdir=90,
+        wspd=5,
+        oat=20,
+        qnh=1013,
+        flaps=5,
+        packs="ON",
+        aice="OFF",
+        thrust="TO",
+    ).items():
+        setval("efbSet", k, v)
+    click("efbCalculate()")
+    click("efbAcceptPerf()")
+    assert E("efbAccepted(f0())"), E("efbInputs(f0())")
+    click("efbCalculate()")
+    assert E("efbAccepted(f0())")
+    go("cdu")
+    key("PAGE:INDEX")
+    lsk("6L")
+    entry(tow)
+    entry(350, "2L")
+    execute()
+    lsk("6R")
+    entry(95)
+    execute()
+    lsk("6R")
+    entry(5)
+    execute()
+    stage(4)
+    go("cockpit")
+    ov(
+        "apuSelector",
+        "apuSelector",
+        "apuGen",
+        "gpu",
+        "apuBleed",
+        "isolation",
+        "LF",
+        "RF",
+    )
+    stage(5)
+    go("cockpit")
+    ov("eng2", "gen2", "eng1", "gen1")
+    stage(6)
+    go("cockpit")
+    setval("pedSet", "xpdr", "TA/RA")
+    click("tqSet('parkingBrake')")
+    stage(7)
+    go("cockpit")
+
+    def tq(k, v):
+        setval("tqSet", k, v)
+
+    def thrust(v):
+        for n in "12":
+            p.locator(f'input[type=range][onchange*="thrust{n}"]').press(v)
+
+    tq("flaps", 10)
+    thrust("End")
+    assert not E("missionSteps(f0())[8][2]()")
+    tq("flaps", 5)
+    stage(8)
+    resume()
+    assert E("f0().missionStep===9")
+    go("cockpit")
+    setval("mcpSet", "altitude", 35000)
+    tq("flaps", 0)
+    stage(9)
+    resume()
+    go("mission")
+    fuel = p.locator("#app input")
+    fuel.fill(str(E("f0().ofp.block-f0().ofp.taxi-f0().ofp.trip")))
+    fuel.blur()
+    stage(10)
+    go("cockpit")
+    setval("mcpSet", "altitude", 3000)
+    stage(11)
+    go("cockpit")
+    tq("flaps", 30)
+    tq("speedBrake", "ARMED")
+    stage(12)
+    go("cockpit")
+    thrust("Home")
+    tq("flaps", 0)
+    tq("speedBrake", "DOWN")
+    stage(13)
+    go("cockpit")
+    click("tqSet('parkingBrake')")
+    ov("eng1", "eng2")
+    stage(14)
+    go("cockpit")
+    ov("LF", "RF", "apuSelector", "bat")
+    stage(15)
+    resume()
+    assert E("f0().completed && f0().missionStep===16") and not errors
+    go("io")
+    click("save(false)")
+    with p.expect_download() as dl:
+        click("exportAll()")
+    data = Path(dl.value.path()).read_bytes()
+    fid = E("S.active")
+    assert json.loads(data)["flights"][fid]["completed"]
+    p = b.new_page(has_touch="DESKTOP" not in os.environ)
+    p.on("pageerror", lambda e: errors.append(e))
+    p.goto(f"http://127.0.0.1:{server.server_port}")
+    E = p.evaluate
+    go("io")
+    p.locator("input[type=file]").set_input_files(
+        dict(name="save.json", mimeType="application/json", buffer=data)
+    )
+    p.wait_for_function("f0()?.completed===true")
+    resume()
+    assert E("f0().missionStep===16") and not errors
+    print("save, export and import passed")

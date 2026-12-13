@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="./icon-192.png">
 <title>B737-800 NG Training — Phase 1</title>
 <meta name="claude:search" content="Arabic-language training simulator for a Boeing 737-800 NG flight: assignment, OFP, load sheet, FMC CDU, EFB performance, trainer hints, save and export.">
 <style>
@@ -120,7 +121,7 @@ function genFlight(r={dep:'OMDB',arr:'OSDI',nm:1000}){
   const pax = 120 + Math.floor(Math.random()*40);
   const cargo = 500 + Math.floor(Math.random()*1200);
   const no = VAW_no();
-  const f = {id:"F"+Date.now()+"-"+Math.random().toString(36).slice(2,8), no, reg:"A6-VAW"+(10+Math.floor(Math.random()*80)), dep:r.dep, arr:r.arr, nm:r.nm, pax, cargo, step:0, checks:{}, fmc:{ident:false,pos:false,rte:false,perf:false}, efbDone:false, createdAt:Date.now(), dest:"fleet"};
+  const f = {id:"F"+Date.now()+"-"+Math.random().toString(36).slice(2,8), no, reg:"A6-VAW"+(10+Math.floor(Math.random()*80)), dep:r.dep, arr:r.arr, nm:r.nm, pax, cargo, step:0, missionGateVersion:1, checks:{}, fmc:{ident:false,pos:false,rte:false,perf:false}, efbDone:false, createdAt:Date.now(), dest:"fleet"};
   return computeOFP(f);
 }
 function VAW_no(){return "VAW"+(100+Math.floor(Math.random()*800));}
@@ -433,7 +434,7 @@ function ovSetMode(v){ovMode=v;render();}
 function ovSetZoom(v){ovZoom=Number(v);const e=document.getElementById('ovBoard');if(e)e.style.zoom=ovZoom/100;}
 function ovFull(){const e=document.getElementById('ovShell');if(document.fullscreenElement){document.exitFullscreen?.();return;}if(e?.requestFullscreen)e.requestFullscreen().then(()=>{try{screen.orientation?.lock?.('landscape')?.catch(()=>{});}catch(_){}}).catch(()=>note('Fullscreen unavailable'));else note('Rotate phone manually');}
 function mcpState(f){return f.mcp||(f.mcp={ias:100,heading:0,altitude:0,vs:0,courseL:0,courseR:0,fdL:false,fdR:false});}
-function mcpSet(k,v){const f=f0();if(!f)return;const m=mcpState(f);const limits={ias:[100,399],heading:[0,359],altitude:[0,42000],vs:[-6000,6000],courseL:[0,359],courseR:[0,359]};if(k==='fdL'||k==='fdR')m[k]=!m[k];else{if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(!limits[k]||!Number.isInteger(n)||n<limits[k][0]||n>limits[k][1]){note('Invalid MCP setting');return;}m[k]=n;}saveF(f);render();}
+function mcpSet(k,v){const f=f0();if(!f)return;const m=mcpState(f);const limits={ias:[100,399],heading:[0,359],altitude:[0,42000],vs:[-6000,6000],courseL:[0,359],courseR:[0,359]};if(k==='fdL'||k==='fdR')m[k]=!m[k];else{if(v===null||v===undefined||String(v).trim()==="")return render();const n=Number(v);if(!limits[k]||!Number.isInteger(n)||n<limits[k][0]||n>limits[k][1]){note('Invalid MCP setting');return;}m[k]=n;}saveF(f);render();}
 function mcpView(f){const m=mcpState(f);const field=(k,l,min,max,step)=>`<label class="ov-control"><span class="ov-label">${l}</span><input type="number" min="${min}" max="${max}" step="${step}" value="${m[k]}" onchange="mcpSet('${k}',this.value)"></label>`;return `<div class="card" dir="ltr"><b>MCP — training settings only</b><div class="ov-controls">${field('courseL','COURSE',0,359,1)}<button class="btn" onclick="mcpSet('fdL')">F/D L ${m.fdL?'ON':'OFF'}</button>${field('ias','IAS',100,399,1)}${field('heading','HEADING',0,359,1)}${field('altitude','ALTITUDE',0,42000,100)}${field('vs','VERT SPEED',-6000,6000,100)}<button class="btn" onclick="mcpSet('fdR')">F/D R ${m.fdR?'ON':'OFF'}</button>${field('courseR','COURSE',0,359,1)}</div><p dir="rtl">إعدادات تدريبية محفوظة لكل رحلة. لا يوجد تحكم فعلي بالطيران أو محاكاة AFDS.</p></div>`;}
 function pedState(f){return f.ped||(f.ped={com1:'118.000',com1Standby:'121.500',com2:'118.000',com2Standby:'121.500',squawk:'1200',xpdr:'STBY'});}
 function pedSet(k,v){const f=f0();if(!f)return;const p=pedState(f);if(k==='swap1'||k==='swap2'){const a=k==='swap1'?'com1':'com2',b=a+'Standby';[p[a],p[b]]=[p[b],p[a]];}else if(k==='com1Standby'||k==='com2Standby'){if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(!Number.isFinite(n)||n<118||n>136.99){note('Invalid frequency');return;}p[k]=n.toFixed(3);}else if(k==='squawk'){if(!/^[0-7]{4}$/.test(v)){note('Invalid squawk');return;}p[k]=v;}else if(k==='xpdr'){if(!['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].includes(v))return;p[k]=v;}else return;saveF(f);render();}
@@ -444,7 +445,7 @@ function tqView(f){const q=tqState(f);const lever=(k,l)=>`<label class="ov-panel
 function cockpitView(f){
  const s=overheadState(f.sys||(f.sys=sysDefault()));
  const sw=(k,l,on,kind='toggle')=>`<button type="button" class="ov-control ${on?'is-on':''} ${kind}" aria-pressed="${!!on}" onclick="ovAction('${k}')"><span class="ov-label">${l}</span><span class="ov-mech"><i></i></span><span class="ov-state">${kind==='rotary'?(on?'NAV':'OFF'):kind==='engine'?(on?'RUN':'OFF'):(on?'ON':'OFF')}</span></button>`;
- const selector=(k,l,val,opts)=>`<div class="ov-selector"><span class="ov-label">${l}</span><div class="ov-rotary"><button class="ov-dial" aria-label="${l}: ${val}, next position" onclick="ovAction('${k}','${opts[(opts.indexOf(val)+1)%opts.length]}')"><i style="transform:rotate(${-110+opts.indexOf(val)*70}deg)"></i></button></div><span class="ov-state">${val}</span><div class="ov-detents">${opts.map(x=>`<span class="${x===val?'selected':''}">${x}</span>`).join(' · ')}</div></div>`;
+ const selector=(k,l,val,opts)=>`<div class="ov-selector"><span class="ov-label">${l}</span><div class="ov-rotary"><button class="ov-dial" aria-label="${l}: ${val}, next position" onclick="ovAction('${k}','${k==='apuSelector'&&s.apuRun?'OFF':opts[(opts.indexOf(val)+1)%opts.length]}')"><i style="transform:rotate(${-110+opts.indexOf(val)*70}deg)"></i></button></div><span class="ov-state">${val}</span><div class="ov-detents">${opts.map(x=>`<span class="${x===val?'selected':''}">${x}</span>`).join(' · ')}</div></div>`;
  const pump=(k,l)=>`<button type="button" class="ov-control ${s.fuelSwitches[k]?'is-on':''}" onclick="ovAction('${k}','${s.fuelSwitches[k]?'OFF':'ON'}')"><span class="ov-label">${l}</span><span class="ov-mech"><i></i></span><span class="ov-state">${s.fuelSwitches[k]?'ON':'OFF'}</span></button>`;
  const lamp=(l,on,amber=false)=>`<span class="ov-lamp ${on?(amber?'amber':'lit'):''}">${l}</span>`;
  const panel=(l,body)=>`<section class="ov-panel"><h4>${l}</h4><div class="ov-controls">${body}</div></section>`;
@@ -457,7 +458,7 @@ function cockpitView(f){
  ${panel('ELECTRICAL',lamp('AC BUS',busPower(s))+lamp('GRD POWER',s.gpu)+sw('bat','BATTERY',s.bat,'guarded')+sw('gpu','GRD POWER',s.gpu)+sw('gen1','GEN 1',s.gen1)+sw('apuGen','APU GEN',s.apuGen)+sw('gen2','GEN 2',s.gen2))}
  ${panel('HYDRAULIC • simplified',lamp('A PRESS',hydPressure(s,'A'))+lamp('B PRESS',hydPressure(s,'B'))+sw('hydEngA','ENG 1',s.hydEngA)+sw('hydElecA','ELEC 2',s.hydElecA)+sw('hydElecB','ELEC 1',s.hydElecB)+sw('hydEngB','ENG 2',s.hydEngB))}
  ${panel('AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('isolation','ISOLATION VALVE',s.isolation)+sw('bleed2','ENG 2 BLEED',s.bleed2))}${panel('PRESSURIZATION • settings only',selector('pressMode','MODE',s.pressMode,['AUTO','ALTN','MAN'])+`<label>FLT ALT <input type="number" min="0" max="42000" step="500" value="${s.fltAlt}" onchange="overheadSelect('fltAlt',this.value)"></label><label>LAND ALT <input type="number" min="-1000" max="14000" step="50" value="${s.landAlt}" onchange="overheadSelect('landAlt',this.value)"></label><span>Cabin pressure dynamics not simulated</span>`)}
- ${panel('APU',lamp('APU RUN',s.apuRun)+selector('apuSelector','APU',s.apuSelector,['OFF','ON','START']))}
+ ${panel('APU',lamp('APU RUN',s.apuRun)+selector('apuSelector','APU',s.apuSelector,['OFF','ON','START'])+(s.apuSelector==='ON'&&!s.apuRun?`<button class="ov-control" onclick="ovAction('apuSelector','OFF')">APU OFF</button>`:''))}
  ${panel('ENGINE START • simplified',lamp('PNEUMATIC',pneu(s))+sw('eng1','ENGINE 1',s.eng1==='run','engine')+sw('eng2','ENGINE 2',s.eng2==='run','engine'))}
  </div></div></div><div class="card"><b>Warnings</b>${(s.warn||[]).length?s.warn.map(w=>`<div class="bad">⚠ ${escCdu(w)}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div></div>`;
 }
@@ -502,7 +503,7 @@ function cduView(f){
  else if(pg==='PROG'){put(1,'RTE '+(m.rte?'ACT':'---'));put(2,'PERF '+(m.perf?'ACT':'---'));put(3,'TO '+(m.to?'ACT':'---'));}
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
  const key=(label,k=label,disabled=false)=>`<button ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
- const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','PAGE:CLB'],['CRZ','PAGE:CRZ'],['DES','PAGE:DES'],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR'],['HOLD','PAGE:HOLD'],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','PAGE:FIX'],['PREV PAGE','PREV'],['NEXT PAGE','NEXT']];
+ const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','PAGE:CLB'],['CRZ','PAGE:CRZ'],['DES','PAGE:DES'],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR'],['HOLD','PAGE:HOLD'],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','PAGE:FIX'],["PREV PAGE","PREV",true],["NEXT PAGE","NEXT",true]];
  return `<div class="card cdu-card"><b>FMC/CDU — B737-800 NG (تدريبي)</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg)}${cduPending(f)?' MOD':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('/')}${key('SP','SP')}${key('DEL')}${key('CLR')}</div></div></div><p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT للصفحات المرتبطة فقط؛ الصفحات المتعددة غير منفذة بعد. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p><p class="warn">${escCdu(fmcWarnTxt(f))}</p><button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button></div>`;
 }
 function cduLsk(id){
@@ -542,7 +543,7 @@ function fmcExec(f){
   if(pg==='POS INIT'){ const r=g('posRef'); if(!AP[r]) err='INVALID ENTRY'; else if(r!==f.dep) err='REF AIRPORT MISMATCH'; else if(!validIRS(f,g('irsPos')))err='ENTER VALID IRS COORDINATES'; else if(f.sys?.irsMode!=='NAV'||!busPower(f.sys))err='SELECT IRS NAV / AC POWER'; else {m.pos=true;f.sys.irsAligned=true;} }
   else if(pg==='RTE'){ const o=g('rteO'), d=g('rteD'); if(!o||!d) err='ENTRY REQUIRED'; else if(o!==f.dep||d!==f.arr) err='ROUTE NOT = DISPATCH'; else m.rte=true; }
   else if(pg==='DEP/ARR'){ if(!runwaysFor(f.dep).includes(String(g('rwy')||''))) err='RUNWAY NOT IN AIRPORT DATA'; else { if(String(m.v.rwy)!==String(g('rwy'))) m.to=false; m.dep=true; } }
-  else if(pg==='PERF INIT'){ const w=+g('towGW'), c=+g('crzFL'); if(!w||Math.abs(w-f.loadsheet.tow)>500) err='GW NOT = LOAD SHEET (±500)'; else if(!(c>=100&&c<=410)) err='INVALID CRZ FL'; else m.perf=true; }
+  else if(pg==='PERF INIT'){ const w=+g('towGW'), c=+g('crzFL'); if(!w||Math.abs(w-f.loadsheet.tow)>500) err='GW NOT = LOAD SHEET (±500)'; else if(!(c>=100&&c<=410)) err='INVALID CRZ FL'; else {if(+m.v.towGW!==w){m.to=false;m.n1=false;} m.perf=true;} }
   else if(pg==='N1 LIMIT'){ const n=+g('n1to'); if(!(n>=80&&n<=100)) err='INVALID N1 %'; else m.n1=true; }
   else if(pg==='TAKEOFF REF'){ const fl=+g('flaps'); if(![1,5,10,15].includes(fl)) err='INVALID FLAPS'; else if(!m.perf||!m.rte||!m.dep) err='PERF/RTE/DEP REQUIRED'; else if(!m.n1) err='N1 LIMIT REQUIRED FIRST'; else if(!efbAccepted(f)) err='EFB PERFORMANCE NOT ACCEPTED'; else if(String(m.v.rwy)!==String(efbInputs(f).rwyDes)) err='RUNWAY MISMATCH FMC vs EFB'; else if(!efbMatchFmc(f,g('flaps'),g('towGW'))) err='TAKEOFF REF MISMATCH WITH EFB (FLAPS/TOW)'; else m.to=true; }
   else if(pg==='IDENT'){ m.ident=true; }
@@ -703,6 +704,7 @@ function efbSet(k,v){
 }
 function efbCalculate(){
   const f=f0(); if(!f) return; const i=efbInputs(f), errs=efbValidate(f,i), sig=efbSig(f,i);
+  if(!errs.length&&efbAccepted(f))return note("النتيجة معتمدة لهذه المدخلات");
   if(errs.length){ f.efb={inputs:i,result:null,resSig:null,acceptedSig:null,errors:errs}; f.efbDone=false; UI.msg='لا يمكن الحساب: '+errs[0]; }
   else { f.efb={inputs:i,result:efbCalc(f,i),resSig:sig,acceptedSig:null,errors:[]}; f.efbDone=false; UI.msg='تم الحساب (تدريبي). راجع النتيجة قبل الاعتماد.'; }
   saveF(f); render();
@@ -768,10 +770,10 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
 ['Engine start','شغّل المحركين ووصل المولدات',()=>s.eng1==='run'&&s.eng2==='run'&&s.gen1&&s.gen2],
 ['Taxi','حرر فرامل الوقوف وشغّل المحركين واضبط Transponder على وضع تدريبي نشط',()=>s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
-['Takeoff','تدريب إجرائي: راجع بيانات الأداء واضبط Flaps للإقلاع وحرر الفرامل وارفع الدفع التدريبي',()=>m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'&&[1,5,10,15,25].includes(tqState(f).flaps)&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
+['Takeoff','تدريب إجرائي: راجع بيانات الأداء وطابق Flaps مع EFB وحرر الفرامل وارفع الدفع التدريبي',()=>m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'&&tqState(f).flaps===Number(efbInputs(f).flaps)&&f.disp?.status==='accepted'&&f.loadsheet.ok&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
 ['Climb','اضبط ارتفاع الصعود التدريبي وأعد Flaps إلى 0',()=>mcpState(f).altitude>=10000&&tqState(f).flaps===0],
-['Cruise','راجع الوقود المتوقع عند الوصول وأدخل قيمته بالكيلوغرام',()=>Number.isFinite(f.missionFuel)&&f.missionFuel===f.ofp.block-f.ofp.taxi-f.ofp.trip],
-['Descent','اضبط ارتفاع نزول تدريبي أقل من ارتفاع الرحلة المسجل',()=>mcpState(f).altitude>0&&mcpState(f).altitude<f.missionCruiseAlt],
+['Cruise','حافظ على ارتفاع الصعود وراجع الوقود المتوقع عند الوصول وأدخل قيمته بالكيلوغرام',()=>mcpState(f).altitude>=10000&&Number.isFinite(f.missionFuel)&&f.missionFuel===f.ofp.block-f.ofp.taxi-f.ofp.trip],
+['Descent','اضبط ارتفاع نزول تدريبي أقل من ارتفاع الرحلة المسجل',()=>mcpState(f).altitude>0&&mcpState(f).altitude<(f.missionCruiseAlt||cruiseFL(f)*100)],
 ['Approach','اضبط Flaps 30 أو 40 وSpeed Brake ARMED',()=>[30,40].includes(tqState(f).flaps)&&tqState(f).speedBrake==='ARMED'],
 ['Landing','بعد الهبوط الافتراضي أعد الدفع إلى الصفر وFlaps إلى 0 وSpeed Brake DOWN',()=>tqState(f).thrust1===0&&tqState(f).thrust2===0&&tqState(f).flaps===0&&tqState(f).speedBrake==='DOWN'],
 ['Parking / shutdown','ثبت فرامل الوقوف وأوقف المحركين',()=>s.eng1==='off'&&s.eng2==='off'&&tqState(f).parkingBrake],
@@ -783,7 +785,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 /* ===================== INIT ===================== */
 S = load() || newState();
 Object.values(S.flights).forEach(x=>{ if(x.ofp) recalc(x); if(x.fmc?.v?.irsPos&&!validIRS(x,x.fmc.v.irsPos)){delete x.fmc.v.irsPos;x.fmc.pos=false;if(x.sys){x.sys.irsAligned=false;x.sys.irsMode='OFF';}} if(x.fmc?.p?.irsPos&&!validIRS(x,x.fmc.p.irsPos))delete x.fmc.p.irsPos; });
-Object.values(S.flights).forEach(f=>{if(!f.missionGateVersion){if((f.missionStep||0)>7){f.missionStep=7;f.completed=false;}f.missionGateVersion=1;}}); UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));
+Object.values(S.flights).forEach(f=>{if(!f.missionGateVersion){f.missionGateVersion=1;}}); UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));
 render();
 </script>
 <script>if ("serviceWorker" in navigator && location.protocol !== "file:") { navigator.serviceWorker.register("./sw.js").catch(console.error); }</script>
