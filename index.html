@@ -45,6 +45,7 @@ pre{white-space:pre-wrap;font-size:13px;background:#0b0f14;padding:10px;border-r
 #ovBoard{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:
 "irs irs irs irs" "controls electric hyd air" "fuel electric hyd air" "fuel electric pressure pressure" "apu start start start"}
 #ovBoard>section{min-width:0}
+.review{display:flex;align-items:center;gap:10px;min-height:44px}.review[aria-pressed=true]{color:var(--g);border-color:var(--g)}
 #ovBoard input[type=number]{max-width:100%}
 </style></head>
 <body>
@@ -144,7 +145,7 @@ function nav(){
   const items=[["menu","القائمة"],["assign","تكليف جديد"],["flight","الرحلة الحالية"],["cdu","FMC/CDU"],["cockpit","قمرة القيادة"],["dispatch","Dispatch"],["efb","EFB"],["trainer","المدرّب"],["mission","الرحلة العملية"],["io","حفظ/تصدير"]];
   document.getElementById("nav").innerHTML = items.map(([k,l])=>`<button class="${UI.screen===k?'on':''}" onclick="go('${k}')">${l}</button>`).join("");
 }
-function go(s){UI.screen=s; render();}
+function go(s){UI.inspect=false;UI.screen=s; render();}
 
 /* ===================== SCREENS ===================== */
 function render(){
@@ -154,12 +155,14 @@ function render(){
   if(recoveryNotice) h+=`<div class="card warn">${recoveryNotice} <button class="btn" onclick="exportRecovery()">تصدير نسخة الاسترداد</button></div>`;
   if(UI.msg) h+=`<div class="card warn">${UI.msg}</div>`;
   const s=UI.screen;
+  if(f&&['trainer','flight','mission'].includes(s))h+=modeBar(f);
+  if(f&&exam(f))h+='<div class="card">اختبار مستقل • المساعدة معطلة</div>';
   if(s==="menu") h+=menu();
   else if(s==="assign") h+=assign();
   else if(s==="flight") h+=f?flightDocs(f):noFlight();
   else if(s==="cdu") h+=f?cduView(f):noFlight();
   else if(s==="efb") h+=f?efbView(f):noFlight();
-  else if(s==="trainer") h+=f?trainerView(f):noFlight();
+  else if(s==="trainer") h+=f?(exam(f)?"":guide(f)+trainerView(f)):noFlight();
   else if(s==="cockpit") h+=f?cockpitView(f):noFlight();
   else if(s==="dispatch") h+=f?dispatchView(f):noFlight();
   else if(s==="mission") h+=f?missionView(f):noFlight();
@@ -168,6 +171,15 @@ function render(){
   const offset=board?.scrollLeft;
   document.getElementById("app").innerHTML=h;
   if(board && document.querySelector('.ov-scroll'))document.querySelector('.ov-scroll').scrollLeft=offset;
+  if(s==='cockpit'&&exam(f))document.querySelectorAll('[onclick^="ovSetMode"]').forEach(el=>el.remove());
+  if(s==='cockpit'&&UI.inspect&&!exam(f)){
+    document.querySelectorAll('#app input[onchange],#app select[onchange]').forEach(el=>{
+      const button=document.createElement('button');
+      button.className='btn';button.textContent='؟ '+(el.value||'');
+      button.onclick=()=>alert(controls[el.getAttribute('onchange').split("'")[1]]);
+      el.replaceWith(button);
+    });
+  }
   UI.msg="";
 }
 function noFlight(){return `<div class="card">لا توجد رحلة نشطة. اختر «تكليف جديد» أو استأنف رحلة محفوظة.</div>`;}
@@ -204,10 +216,10 @@ function assign(){
 function assignCustom(){try{newFlight({dep:document.getElementById('origin').value,arr:document.getElementById('destination').value,nm:Number(document.getElementById('distance').value)});}catch(e){note(escCdu(e.message));}}
 function newFlight(route){
   const f=genFlight(route);
-  S.flights[f.id]=f; S.active=f.id; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f); save(true);
+  S.flights[f.id]=f; S.active=f.id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f); save(true);
   UI.screen="flight"; note(`تم استلام التكليف ${f.no}. اقرأ OFP وLoad Sheet قبل إدخال أي شيء في FMC.`);
 }
-function activate(id){S.active=id; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(S.flights[id]); save(true); UI.screen="flight"; render();}
+function activate(id){S.active=id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(S.flights[id]); save(true); UI.screen="flight"; render();}
 
 function flightDocs(f){
   const o=f.ofp, l=f.loadsheet;
@@ -258,8 +270,122 @@ function cduHelp(p){return {"POS INIT":"POS INIT: اختر IRS NAV مع الطا
 /* removed unused: efbDone */
 
 /* ===================== TRAINER ===================== */
+const exam=f=>f?.trainingMode==='exam';
+function chooseMode(mode){
+ const f=f0();
+ if(!f||!['guided','exam'].includes(mode))return;
+ f.trainingMode=mode;
+ UI.msg=''; UI.showHint=false; UI.inspect=false; UI.cduError='';
+ saveF(f); render();
+}
+function modeBar(f){
+ return `<div class="card"><b>نمط الرحلة</b>
+ ${[['guided','تدريب موجّه'],['exam','اختبار مستقل']].map(([k,label])=>`<button class="btn ${exam(f)===(k==='exam')?'pri':''}" onclick="chooseMode('${k}')">${label}</button>`).join('')}
+ <p class="muted">يتغير عرض المساعدة فقط. لا يُعد هذا تقييماً معتمداً.</p></div>`;
+}
+const pageHelp={
+ CLB:'أدخل هدف السرعة بالعقد والارتفاع بالقدم من تكليف الصعود. راجع مستوى الرحلة في PERF INIT.',
+ CRZ:'راجع مستوى الرحلة من OFP وأدخل رقم ماخ من سيناريو التدريب بصيغة .xx أو .xxx.',
+ DES:'أدخل السرعة بالعقد والارتفاع بالقدم من تكليف النزول، وراجعهما مقابل مستوى الرحلة.',
+ FIX:'اختر نقطة من LEGS، ثم أدخل الشعاع بالدرجات والمسافة بالميل البحري من التمرين. NEXT لمرجع ثانٍ.',
+ HOLD:'أدخل نقطة من LEGS، ومسار الدخول بالدرجات واتجاه الدوران L أو R وزمن الضلع بالدقائق من تصريح الانتظار الافتراضي.',
+ 'DEP/ARR':'راجع مدرج المغادرة في بيانات السيناريو وطابقه مع EFB.',
+ 'PERF INIT':'استخدم TOW بالكيلوغرام من Load Sheet وFL من OFP لمراجعة خطة الرحلة.',
+ 'N1 LIMIT':'مصدر N1 هو بطاقة أداء تدريبية يزودك بها المدرّب. لا يحسب التطبيق قيمة معتمدة.',
+ 'TAKEOFF REF':'طابق الرفارف مع مدخلات EFB المعتمدة لتفادي تعارض الإعداد.',
+ LEGS:'قارن تسلسل النقاط والمسافات بسجل الملاحة التدريبي في OFP.',
+ PROG:'راجع حالة تنفيذ مدخلات المسار والأداء والإقلاع.',
+};
+const controls={
+ courseL:'COURSE L • ضبط مسار مرجع الملاحة الأيسر من خريطة التمرين.',
+ courseR:'COURSE R • ضبط مسار مرجع الملاحة الأيمن من خريطة التمرين.',
+ heading:'HEADING • اختيار اتجاه مقدمة الطائرة من التكليف لمراجعة التوجيه الجانبي.',
+ altitude:'ALTITUDE • تسجيل الارتفاع المصرح به بالقدم من التمرين لمراقبة حدود الصعود والنزول.',
+ ias:'IAS • اختيار سرعة بالعقد من التكليف لمقارنتها بالخطة.',
+ vs:'VERT SPEED • تسجيل معدل تغير الارتفاع بالقدم في الدقيقة من التمرين.',
+ fdL:'F/D L • اختيار عرض توجيه القائد وفق التمرين. لا تولَّد أوامر توجيه.',
+ fdR:'F/D R • اختيار عرض توجيه المساعد وفق التمرين. لا تولَّد أوامر توجيه.',
+ com1Standby:'VHF 1 • تحضير التردد التالي من بطاقة الاتصالات دون تغيير التردد النشط.',
+ com2Standby:'VHF 2 • تحضير تردد القناة الثانية من بطاقة الاتصالات.',
+ swap1:'VHF 1 ⇄ • تبديل الترددين عند انتقال الاتصال حسب التكليف.',
+ swap2:'VHF 2 ⇄ • تبديل الترددين عند انتقال الاتصال حسب التكليف.',
+ squawk:'SQUAWK • إدخال رمز التعريف من تصريح التمرين.',
+ xpdr:'ATC • تحديد وضع إرسال بيانات المراقبة بحسب مرحلة التمرين.',
+ thrust1:'THRUST 1 • موضع ذراع المحرك الأول في التمرين، النسبة لحركة الذراع فقط.',
+ thrust2:'THRUST 2 • موضع ذراع المحرك الثاني لمقارنة الدفع المطلوب في التمرين.',
+ flaps:'FLAPS • اختيار وضع الرفارف من EFB للإقلاع أو تكليف الاقتراب لتغيير التهيئة.',
+ speedBrake:'SPEED BRAKE • اختيار وضع المفسدات لتهيئة التباطؤ حسب مرحلة التمرين.',
+ parkingBrake:'PARKING BRAKE • تثبيت الطائرة أو تحريرها حسب مرحلة الحركة الأرضية.',
+ fltAlt:'FLT ALT • تسجيل ارتفاع الرحلة بالقدم من OFP لتهيئة الضغط.',
+ landAlt:'LAND ALT • تسجيل ارتفاع مطار الهبوط بالقدم من خريطة المطار التدريبية.',
+};
+const switchNames={
+ bat:'BATTERY',gpu:'GRD POWER',irsL:'L IRS',irsR:'R IRS',apuSelector:'APU',apuGen:'APU GEN',
+ gen1:'GEN 1',gen2:'GEN 2',eng1:'ENGINE 1',eng2:'ENGINE 2',xfeed:'CROSSFEED',
+ hydEngA:'HYD A ENG 1',hydEngB:'HYD B ENG 2',hydElecA:'HYD A ELEC 2',hydElecB:'HYD B ELEC 1',
+ packL:'L PACK',packR:'R PACK',bleed1:'ENG 1 BLEED',bleed2:'ENG 2 BLEED',apuBleed:'APU BLEED',
+ isolation:'ISOLATION VALVE',pressMode:'MODE'
+};
+function guide(f){
+ const i=f.missionStep||0;
+ return `<div class="card"><b>دليل الأجهزة</b>
+ <p>${missionSteps(f)[i]?.[1]||'اكتمل التمرين'}</p>
+ <p>إذا غاب التكليف أو المرجع، اطلب بيانات تمرين من المدرّب. لا تستنتج قيماً تشغيلية من حدود الحقول.</p>
+ <details><summary>Overhead</summary>${Object.entries(ovHelp).map(([k,v])=>`<p><b dir="ltr">${switchNames[k]||k}</b> — ${v} ${purpose(k)}</p>`).join('')}</details>
+ <details><summary>MCP • Pedestal • Thrust</summary>${Object.values(controls).map(v=>`<p>${v}</p>`).join('')}</details>
+ <details><summary>CDU • EFB</summary><p>LSK لنقل قيمة سطر، EXEC لاعتماد التعديل، CLR لمسح رسالة أو حرف. مصدر بيانات الطقس WX والأوزان LOAD وخصائص المدرج بيانات السيناريو. تجهيزات التكييف ومكافحة الجليد والدفع من تكليف الأداء التدريبي.</p>
+ ${Object.entries(pageHelp).map(([pg,msg])=>`<p>${pg} — ${msg}</p>`).join('')}</details></div>`;
+}
+function purpose(k){
+ if(/^irs/.test(k))return 'راجع موقع GPS التدريبي مقابل مطار المغادرة قبل اعتماد الموضع.';
+ if(/^hyd/.test(k))return 'راجع مؤشر الضغط لتقييم توافر المصدر.';
+ if(/^(pack|bleed|apuBleed|isolation)/.test(k))return 'راجع مصدر الهواء وتدفق الحزم على اللوحة.';
+ if(/^(LF|RF|LA|RA|CL|CR|xfeed)$/.test(k))return 'راجع توزيع التغذية في تمرين الوقود. كميات الخزانات غير ممثلة.';
+ if(/^eng/.test(k))return 'راجع جاهزية الطاقة والهواء والوقود في قائمة المرحلة.';
+ if(k==='pressMode')return 'قارن الإعداد بتكليف الضغط.';
+ return 'راجع مصادر الطاقة ومؤشر AC BUS في المرحلة الحالية.';
+}
+const reviewItems=[
+ ['OFP / WX','Load sheet / release'],['AC BUS','مصدر التغذية'],
+ ['IRS L / R','POS INIT'],['RTE / LEGS','DEP RWY'],
+ ['PERF INIT / N1','EFB / TAKEOFF REF'],['الطاقة والوقود','هواء البدء'],
+ ['حالة المحركين','مصادر التوليد'],['فرامل الوقوف','Transponder'],
+ ['بيانات الإقلاع والرفارف','الدفع والفرامل'],['MCP ALT','الرفارف'],
+ ['خطة الوقود','الوقود المتوقع عند الوصول'],['ارتفاع الرحلة','ارتفاع النزول'],
+ ['الرفارف','Speed Brake'],['الدفع','الرفارف والمفسدات'],
+ ['فرامل الوقوف','حالة المحركين'],['مضخات الوقود والهيدروليك','APU ومصادر الكهرباء']
+];
+function markReview(i,j,on){
+ const f=f0();
+ if(!f||i!==(f.missionStep||0)||!reviewItems[i]?.[j])return;
+ f.checks??={};
+ f.checks['review_'+i+'_'+j]=on;
+ saveF(f);render();
+}
+function checklist(f,i){
+ const rows=reviewItems[i];
+ if(!rows)return '';
+ return `<section class="card"><b>Checklist • مراجعة ذاتية</b>
+ <p class="muted">قائمة مختصرة للتمرين. في التشغيل الحقيقي تختلف الترتيبات والنداءات وأدوار الطاقم حسب دليل المشغّل المعتمد. لا تستخدمها للطيران.</p>
+ ${rows.map((label,j)=>{
+   const done=!!f.checks?.['review_'+i+'_'+j];
+   return `<button class="btn review" aria-pressed="${done}" onclick="markReview(${i},${j},${!done})">${done?'✓':'□'} ${label}</button>`;
+ }).join('')}
+ <small>يمكن تسجيل كل بند منفردًا. تأكيد المرحلة إقرار بمراجعة المجموعة كاملة.</small></section>`;
+}
+function deviceGuide(e){
+ if(!UI.inspect||exam(f0())||UI.screen!=='cockpit')return;
+ const target=e.target.closest('button,input,select');
+ const code=target?.getAttribute('onclick')||target?.getAttribute('onchange')||'';
+ const match=code.match(/^(?:ovAction|overheadSelect|mcpSet|pedSet|tqSet)\('([^']+)'/);
+ if(!match)return;
+ e.preventDefault();e.stopPropagation();
+ const k=match[1];
+ alert(controls[k]||[ovHelp[k],purpose(k)].join(' '));
+}
+
 function trainerView(f){
-  const fm=f.fmc, steps=[
+  const fm=fmc(f), steps=[
     ["اقرأ OFP وLoad Sheet وتأكد من حدود الوزن", f.loadsheet.ok],
     ["Dispatch: قبول Release", f.disp&&f.disp.status==='accepted'],
     ["POS INIT: أدخل مطار المرجع وإحداثيات IRS في FMC", fm.pos],
@@ -352,7 +478,7 @@ function mergeImport(d){
 function importFile(inp){
   if(!inp.files||!inp.files[0])return;
   const r=new FileReader();
-  r.onload=()=>{try{mergeImport(JSON.parse(r.result)); UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f0()); note('تم دمج الرحلات دون حذف الرحلات الحالية');}
+  r.onload=()=>{try{mergeImport(JSON.parse(r.result)); UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f0()); note('تم دمج الرحلات دون حذف الرحلات الحالية');}
   catch(e){note('استيراد مرفوض: '+escCdu(e instanceof SyntaxError?'JSON غير صالح':e.message)+'؛ لم تُستبدل الرحلات الحالية.');} finally{inp.value='';}};
   r.onerror=()=>note('تعذر قراءة الملف'); r.readAsText(inp.files[0]);
 }
@@ -454,7 +580,12 @@ function cockpitAct(k){
 }
 let ovMode='training',ovZoom=100;
 const ovHelp={isolation:'صمام عزل يربط جانبي شبكة الهواء في هذا النموذج المبسط؛ لا يحاكي وضع AUTO الحقيقي.',pressMode:'اختيار نمط التحكم بضغط المقصورة؛ هذه النسخة تحفظ الإعداد فقط ولا تحسب ضغط المقصورة.',apuBleed:'صمام هواء APU؛ يتيح مصدر هواء مضغوط في النموذج التدريبي.',bleed1:'صمام هواء المحرك الأول.',bleed2:'صمام هواء المحرك الثاني.',hydEngA:'مضخة هيدروليك A مدفوعة بالمحرك الأول.',hydEngB:'مضخة هيدروليك B مدفوعة بالمحرك الثاني.',hydElecA:'مضخة كهربائية للنظام A.',hydElecB:'مضخة كهربائية للنظام B.',packL:'وحدة تكييف يسار؛ تحتاج مصدر هواء مضغوط.',packR:'وحدة تكييف يمين؛ تحتاج مصدر هواء مضغوط.',bat:'البطارية تغذي الدوائر الأساسية بالتيار المستمر.',gpu:'مصدر الكهرباء الأرضية يغذي شبكة التيار المتناوب.',irsL:'نظام المرجع الملاحي الأيسر؛ NAV يبدأ المحاذاة.',irsR:'نظام المرجع الملاحي الأيمن؛ NAV يبدأ المحاذاة.',apuSelector:'وحدة الطاقة المساعدة؛ START يبدأ تشغيلها في النموذج المبسط.',apuGen:'يوصل مولد وحدة الطاقة المساعدة بالشبكة.',gen1:'مولد المحرك الأول.',gen2:'مولد المحرك الثاني.',xfeed:'يربط جانبي تغذية الوقود.',eng1:'تشغيل المحرك الأول في النموذج المبسط.',eng2:'تشغيل المحرك الثاني في النموذج المبسط.'};
-function ovAction(k,v){if(ovMode==='training'&&!confirm((ovHelp[k]||'مفتاح مضخة وقود؛ يتحكم بالتغذية في النموذج المبسط.')+'\nتنفيذ الإجراء؟'))return;if(v===undefined)cockpitAct(k);else overheadSelect(k,v);}
+Object.assign(ovHelp,{
+ LF:'FWD L • مضخة الوقود الأمامية للخزان 1.',LA:'AFT L • المضخة الخلفية للخزان 1.',
+ RF:'FWD R • مضخة الوقود الأمامية للخزان 2.',RA:'AFT R • المضخة الخلفية للخزان 2.',
+ CL:'CTR L • مضخة الخزان الأوسط اليسرى.',CR:'CTR R • مضخة الخزان الأوسط اليمنى.'
+});
+function ovAction(k,v){if(!exam(f0())&&ovMode==='training'&&!confirm((ovHelp[k]||'مفتاح مضخة وقود؛ يتحكم بالتغذية في النموذج المبسط.')+'\nتنفيذ الإجراء؟'))return;if(v===undefined)cockpitAct(k);else overheadSelect(k,v);}
 function ovSetMode(v){ovMode=v;render();}
 function ovSetZoom(v){ovZoom=Number(v);const e=document.getElementById('ovBoard');if(e)e.style.zoom=ovZoom/100;}
 function ovFull(){const e=document.getElementById('ovShell');if(document.fullscreenElement){document.exitFullscreen?.();return;}if(e?.requestFullscreen)e.requestFullscreen().then(()=>{try{screen.orientation?.lock?.('landscape')?.catch(()=>{});}catch(_){}}).catch(()=>note('Fullscreen unavailable'));else note('Rotate phone manually');}
@@ -476,7 +607,8 @@ function cockpitView(f){
  const panel=(area,l,body)=>`<section style="grid-area:${area}" class="ov-panel"><h4>${l}</h4><div class="ov-controls">${body}</div></section>`;
  const inactive=l=>`<section style="grid-area:controls" class="ov-panel ov-inactive"><h4>${l}</h4><span>NOT SIMULATED</span></section>`;
  const warnings=indications(s);
- return mcpView(f)+tqView(f)+pedView(f)+`<div class="card"><b>737 NG — Aft / Forward Overhead • schematic</b><p class="muted">لوحة تدريبية مستوحاة من 737 NG. محاذاة IRS مشتركة وفورية، ATT غير محاكى وظيفياً، مضخات الوقود مرتبطة بنموذج تغذية مبسط، وتشغيل APU والمحركات مبسط. الهيدروليك والهواء المضغوط مؤشرات منطقية فقط؛ ضغط المقصورة غير محسوب.</p>
+ const explain=exam(f)?'':`<button class="btn" onclick="UI.inspect=!UI.inspect;render()">${UI.inspect?'إنهاء الشرح والعودة للتحكم':'شرح الأجهزة دون تشغيلها'}</button>`;
+ return explain+mcpView(f)+tqView(f)+pedView(f)+`<div class="card"><b>737 NG — Aft / Forward Overhead • schematic</b><p class="muted">لوحة تدريبية مستوحاة من 737 NG. محاذاة IRS مشتركة وفورية، ATT غير محاكى وظيفياً، مضخات الوقود مرتبطة بنموذج تغذية مبسط، وتشغيل APU والمحركات مبسط. الهيدروليك والهواء المضغوط مؤشرات منطقية فقط؛ ضغط المقصورة غير محسوب.</p>
  <div id="ovShell" class="ov-shell"><div class="ov-toolbar"><button class="btn ${ovMode==='training'?'pri':''}" onclick="ovSetMode('training')">Training</button><button class="btn ${ovMode==='pilot'?'pri':''}" onclick="ovSetMode('pilot')">Pilot</button><button class="btn" onclick="ovFull()">⛶ Fullscreen</button><label>Zoom <input type="range" min="65" max="150" step="5" value="${ovZoom}" oninput="ovSetZoom(this.value)"></label></div><div class="ov-scroll"><div id="ovBoard" class="ov-board" dir="ltr" style="zoom:${ovZoom/100}">
  ${panel('irs','IRS • AFT OVERHEAD',lamp('L ALIGN',s.irsL==='ALIGN'||s.irsL==='NAV'&&!s.irsAligned,true)+lamp('R ALIGN',s.irsR==='ALIGN'||s.irsR==='NAV'&&!s.irsAligned,true)+selector('irsL','L IRS',s.irsL,['OFF','ALIGN','NAV','ATT'])+selector('irsR','R IRS',s.irsR,['OFF','ALIGN','NAV','ATT']))}
  ${inactive('FLIGHT CONTROL')}
@@ -577,7 +709,7 @@ function cduView(f){
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
  const key=(label,k=label,disabled=false)=>`<button ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
  const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','PAGE:CLB'],['CRZ','PAGE:CRZ'],['DES','PAGE:DES'],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR'],['HOLD','PAGE:HOLD'],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','PAGE:FIX'],["PREV PAGE","PREV",!group],["NEXT PAGE","NEXT",!group]];
- return `<div class="card cdu-card"><b>FMC/CDU — B737-800 NG (تدريبي)</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg)}${cduPending(f)?' MOD':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('/')}${key('SP','SP')}${key('DEL')}${key('CLR')}</div></div></div><p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT للصفحات المرتبطة فقط؛ الأهداف يدوية للتدريب فقط، دون توجيه VNAV أو رسم المسار أو تنفيذ الانتظار. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p><p class="warn">${escCdu(fmcWarnTxt(f))}</p><button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button></div>`;
+ return `<div class="card cdu-card"><b>FMC/CDU — B737-800 NG (تدريبي)</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg)}${cduPending(f)?' MOD':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('/')}${key('SP','SP')}${key('DEL')}${key('CLR')}</div></div></div>${exam(f)?'':`<p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT للصفحات المرتبطة فقط؛ الأهداف يدوية للتدريب فقط، دون توجيه VNAV أو رسم المسار أو تنفيذ الانتظار. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p>`}<p class="warn">${escCdu(fmcWarnTxt(f))}</p>${exam(f)?'':`<button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button>`}</div>`;
 }
 function cduLsk(id){
   const f=f0(); if(!f) return; const m=fmc(f), pg=UI.cduPage;
@@ -607,7 +739,7 @@ function cduKey(k){
   else if(k==='ESC'||k==='MENU') UI.cduPage='INDEX';
   else if(k==='NEXT'||k==='PREV') { const group=pageGroups.find(a=>a.includes(UI.cduPage));
     if(group)UI.cduPage=group[(group.indexOf(UI.cduPage)+(k==='NEXT'?1:-1)+group.length)%group.length]; }
-  else if(k==='HELP') UI.msg=({'IDENT':'تحقق من طراز الطائرة والمحرك وبيانات الملاحة.','POS INIT':'حدد موقع الطائرة الابتدائي لتجهيز نظام الملاحة بالقصور الذاتي.','RTE':'أدخل مطاري المغادرة والوصول، ثم ACTIVATE وEXEC. المسار في هذه النسخة تدريبي.','PERF INIT':'أدخل الوزن وارتفاع الرحلة لحساب الأداء التدريبي.','N1 LIMIT':'حدود دفع المحرك؛ النموذج الحالي مبسط.','TAKEOFF REF':'راجع إعدادات الإقلاع وقارنها مع EFB التدريبي.'})[UI.cduPage]||'اختر صفحة FMC من INIT REF.';
+  else if(k==='HELP'&&!exam(f)) UI.msg=pageHelp[UI.cduPage==='FIX2'?'FIX':UI.cduPage]||({'IDENT':'تحقق من طراز الطائرة والمحرك وبيانات الملاحة.','POS INIT':'حدد موقع الطائرة الابتدائي لتجهيز نظام الملاحة بالقصور الذاتي.','RTE':'أدخل مطاري المغادرة والوصول، ثم ACTIVATE وEXEC. المسار في هذه النسخة تدريبي.','PERF INIT':'أدخل الوزن وارتفاع الرحلة لحساب الأداء التدريبي.','N1 LIMIT':'حدود دفع المحرك؛ النموذج الحالي مبسط.','TAKEOFF REF':'راجع إعدادات الإقلاع وقارنها مع EFB التدريبي.'})[UI.cduPage]||'اختر صفحة FMC من INIT REF.';
   else if(k==='EXEC'){if(cduPending(f)){if(UI.cduPage==='RTE'&&!m.rte&&UI.routeActivate!==f.id)UI.cduError='SELECT ACTIVATE';else {fmcExec(f);if(UI.cduPage==='RTE'&&!UI.cduError)UI.routeActivate=false;}}}
   else if(k.length===1&&UI.sp.length<24) UI.sp+=k;
   saveF(f); render();
@@ -799,7 +931,7 @@ function efbAcceptPerf(){
 function efbView(f){
   const i=efbInputs(f), e=f.efb||{}, sig=efbSig(f,i), r=e.result, fresh=r&&e.resSig===sig, acc=efbAccepted(f);
   const sel=(k,opts,lab)=>`<div><label>${lab}</label><select onchange="efbSet('${k}',this.value)"><option value="">--</option>${opts.map(o=>`<option ${i[k]===o?'selected':''}>${o}</option>`).join('')}</select></div>`;
-  const inp=(k,lab,ph)=>`<div><label>${lab}</label><input type="number" value="${i[k]}" placeholder="${ph}" onchange="efbSet('${k}',this.value)"></div>`;
+  const inp=(k,lab,ph)=>`<div><label>${lab}</label><input type="number" value="${i[k]}" placeholder="${exam(f)?'':ph}" onchange="efbSet('${k}',this.value)"></div>`;
   const rwys=runwaysFor(f.dep).map(x=>`<option ${i.rwyDes===x?'selected':''}>${x}</option>`).join('');
   const res=!fresh?'<p class="muted">لا توجد نتيجة محدّثة. اضغط CALCULATE.</p>':`<table>
     <tr><th>V1 (تدريبي)</th><td>${r.v1} kt</td></tr><tr><th>VR (تدريبي)</th><td>${r.vr} kt</td></tr><tr><th>V2 (تدريبي)</th><td>${r.v2} kt</td></tr>
@@ -810,7 +942,7 @@ function efbView(f){
     ${r.reasons.length?'<p class="bad">'+r.reasons.join('<br>')+'</p>':''}`;
   const errs=(e.errors||[]).length?`<p class="bad">${e.errors.join('<br>')}</p>`:'';
   return `<div class="card"><b>EFB — Takeoff Performance (تدريبي، غير معتمد)</b>
-  <p class="muted">أدخل كل القيم بنفسك من OFP وLoad Sheet وMETAR. لا تُملأ الحقول تلقائياً.</p><p class="warn">تنبيه: Flaps وPacks وAnti-Ice وThrust Rating مسجّلة للتدريب فقط ولا تؤثر في الحساب الحالي، ولا تُعد نتيجة أداء صحيحة. طول المدرج يجب أن يطابق بيانات السيناريو (مصدر تدريبي، غير مُتحقَّق من AIP).</p>
+  ${exam(f)?'':`<p class="muted">أدخل كل القيم بنفسك من OFP وLoad Sheet وMETAR. لا تُملأ الحقول تلقائياً.</p>`}<p class="warn">تنبيه: Flaps وPacks وAnti-Ice وThrust Rating مسجّلة للتدريب فقط ولا تؤثر في الحساب الحالي، ولا تُعد نتيجة أداء صحيحة. طول المدرج يجب أن يطابق بيانات السيناريو (مصدر تدريبي، غير مُتحقَّق من AIP).</p>
   <div class="row">
    <div><label>Departure Airport</label><input value="${f.dep}" disabled></div>
    <div><label>Departure Runway</label><select onchange="efbSet('rwyDes',this.value)"><option value="">--</option>${rwys}</select></div>
@@ -857,10 +989,11 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Parking / shutdown','ثبت فرامل الوقوف وأوقف المحركين',()=>s.eng1==='off'&&s.eng2==='off'&&tqState(f).parkingBrake],
 ['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]];}
 function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''?null:Number(v);saveF(f);render();}
-function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
-function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`<div class="hint">${escCdu(steps[i][1])}</div>${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
+function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 /* ===================== INIT ===================== */
+document.getElementById('app').addEventListener('click',deviceGuide,true);
 S = load() || newState();
 Object.values(S.flights).forEach(x=>{ if(x.ofp) recalc(x); if(x.fmc?.v?.irsPos&&!validIRS(x,x.fmc.v.irsPos)){delete x.fmc.v.irsPos;x.fmc.pos=false;if(x.sys){x.sys.irsAligned=false;x.sys.irsMode='OFF';}} if(x.fmc?.p?.irsPos&&!validIRS(x,x.fmc.p.irsPos))delete x.fmc.p.irsPos; });
 Object.values(S.flights).forEach(f=>{if(!f.missionGateVersion){f.missionGateVersion=1;}}); UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));

@@ -19,8 +19,11 @@ with sync_playwright() as pw:
     errors = []
     p.on("pageerror", lambda e: errors.append(e))
     p.on("dialog", lambda d: d.accept())
-    p.goto(f"http://127.0.0.1:{server.server_port}")
-    p.set_default_timeout(2500)
+    response = p.goto(
+        os.getenv("TRAINER_URL", f"http://127.0.0.1:{server.server_port}")
+    )
+    assert response.ok and response.body() == Path("index.html").read_bytes()
+    p.set_default_timeout(5000)
     E = p.evaluate
 
     def press_control(x):
@@ -47,6 +50,10 @@ with sync_playwright() as pw:
 
     def stage(i):
         go("mission")
+        if os.getenv("EXAM"):
+            assert not p.locator(".hint").count()
+            assert E("exam(f0())")
+        assert p.locator(".review").count() == 2
         assert E("missionSteps(f0())[f0().missionStep||0][2]()"), (i, E("f0()"))
         click("missionAdvance()")
         assert E("f0().missionStep") == i + 1
@@ -79,6 +86,38 @@ with sync_playwright() as pw:
 
     go("assign")
     click("assignCustom()")
+    go("mission")
+    assert p.locator(".hint").count() == 1
+    assert p.locator('[onclick="missionAdvance()"]').is_disabled()
+    p.locator(".review").first.click()
+    click("chooseMode('exam')")
+    resume()
+    go("mission")
+    assert p.locator(".review").first.get_attribute("aria-pressed") == "true"
+    assert not p.locator(".hint").count()
+    go("trainer")
+    assert not p.locator("details,.hint").count()
+    go("cdu")
+    assert not p.locator("[onclick*=HELP]").count()
+    go("cockpit")
+    assert not p.locator("[onclick*=ovSetMode]").count()
+    go("trainer")
+    click("chooseMode('guided')")
+    assert p.locator("details").count() >= 3
+    go("cockpit")
+    click("UI.inspect=!UI.inspect;render()")
+    ov("bat")
+    assert not E("f0().sys.bat")
+    click("UI.inspect=!UI.inspect;render()")
+    go("cdu")
+    key("PAGE:HOLD")
+    key("HELP")
+    assert "LEGS" in p.locator("#app").inner_text()
+    key("PAGE:INDEX")
+    lsk("1L")
+    if os.getenv("EXAM"):
+        go("trainer")
+        click("chooseMode('exam')")
     for s in ["flight", "trainer", "io", "menu", "dispatch"]:
         go(s)
     click("dispTab('RELEASE')")
@@ -133,6 +172,7 @@ with sync_playwright() as pw:
     stage(3)
     tow = E("f0().loadsheet.tow")
     go("efb")
+    assert E("Object.values(efbInputs(f0())).every(v=>v==='')")
     click("efbCalculate()")
     assert not E("efbAccepted(f0())")
     for k, v in dict(
@@ -257,7 +297,7 @@ with sync_playwright() as pw:
     stage(9)
     resume()
     go("mission")
-    fuel = p.locator("#app input")
+    fuel = p.locator("#app input[type=number]")
     fuel.fill(str(E("f0().ofp.block-f0().ofp.taxi-f0().ofp.trip")))
     fuel.blur()
     stage(10)
@@ -291,7 +331,10 @@ with sync_playwright() as pw:
     assert json.loads(data)["flights"][fid]["completed"]
     p = b.new_page(has_touch="DESKTOP" not in os.environ)
     p.on("pageerror", lambda e: errors.append(e))
-    p.goto(f"http://127.0.0.1:{server.server_port}")
+    response = p.goto(
+        os.getenv("TRAINER_URL", f"http://127.0.0.1:{server.server_port}")
+    )
+    assert response.ok and response.body() == Path("index.html").read_bytes()
     E = p.evaluate
     go("io")
     p.locator("input[type=file]").set_input_files(
