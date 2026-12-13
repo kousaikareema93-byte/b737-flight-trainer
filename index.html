@@ -756,7 +756,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['IRS / POS INIT','حاذِ IRS وأدخل مطار المرجع وموضع التدريب',()=>s.irsAligned&&m.pos&&validIRS(f,m.v.irsPos)],
 ['Route / departure','أدخل المسار والمدرج في CDU',()=>m.rte&&m.dep],
 ['Performance','أدخل الوزن والارتفاع واحسب EFB ثم N1 و TAKEOFF REF',()=>m.perf&&m.n1&&m.to&&efbAccepted(f)],
-['Before start','شغّل APU ومضخات الوقود ثم راجع قائمة ما قبل التشغيل',()=>s.apuRun&&s.pumpL&&s.pumpR],
+['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
 ['Engine start','شغّل المحركين ووصل المولدات',()=>s.eng1==='run'&&s.eng2==='run'&&s.gen1&&s.gen2],
 ['Taxi','تدريب إجرائي: راجع تصريح التحرك والفرامل والتوجيه',()=>true],
 ['Takeoff','تدريب إجرائي: راجع تصريح الإقلاع وبيانات الأداء',()=>m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'],
@@ -766,7 +766,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Approach','راجع المدرج وتصريح الاقتراب وقائمة الهبوط',()=>true],
 ['Landing','تدريب إجرائي فقط: أكد انتهاء الهبوط وإخلاء المدرج',()=>true],
 ['Parking / shutdown','أوقف المحركين بعد الوقوف',()=>s.eng1==='off'&&s.eng2==='off'],
-['Secure aircraft','أوقف APU ومصادر الطاقة والمضخات',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR]];}
+['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]];}
 function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
 function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`<div class="hint">${escCdu(steps[i][1])}</div><button class="btn pri" onclick="missionAdvance()">تأكيد إتمام المرحلة</button>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
