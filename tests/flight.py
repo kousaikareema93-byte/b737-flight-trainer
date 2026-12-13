@@ -92,6 +92,12 @@ with sync_playwright() as pw:
     stage(0)
     go("cockpit")
     ov("eng1")
+    ov("packR", "hydElecA")
+    assert "NO AIR SUPPLY" in p.locator("#app").inner_text()
+    assert "ELEC PUMP UNPOWERED" in p.locator("#app").inner_text()
+    ov("packR", "hydElecA")
+    setval("overheadSelect", "landAlt", 15000)
+    assert E("f0().sys.landAlt") == 0
     for k, v in dict(courseL=90, courseR=270, ias=150, heading=240, vs=1200).items():
         setval("mcpSet", k, v)
         assert E("f0().mcp." + k) == v
