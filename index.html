@@ -358,16 +358,17 @@ function sysDefault(){return {bat:false,gpu:false,apuRun:false,apuGen:false,irsA
 function busPower(s){return s.gpu||(s.apuRun&&s.apuGen)||s.gen1||s.gen2;}
 function pneu(s){return s.apuRun;}
 function settle(s){
-  s.warn=s.pend?[].concat(s.pend):[];
-  s.pend=null;
-  if(s.apuRun&&!(s.bat||s.gpu)){s.apuRun=false;s.warn.push("APU أُطفئ: فقدان الطاقة");}
+  s.warn=s.pend?[].concat(s.pend):[]; s.pend=null;
   if(!s.apuRun)s.apuGen=false;
-  if(!busPower(s)){s.pumpL=false;s.pumpR=false;s.irsAligned=false;s.irsMode='OFF';s.irsL='OFF';s.irsR='OFF';if(s.fuelSwitches)for(const k of Object.keys(s.fuelSwitches))s.fuelSwitches[k]=false;}
-  if(s.gen1&&!(s.eng1==="run")){s.gen1=false;}
-  if(s.gen2&&!(s.eng2==="run")){s.gen2=false;}
-  if(s.eng1==="run"&&!(s.pumpL||(s.xfeed&&s.pumpR))){s.eng1="off";s.warn.push("ENG 1 FLAMEOUT: لا يوجد وقود");}
-  if(s.eng2==="run"&&!(s.pumpR||(s.xfeed&&s.pumpL))){s.eng2="off";s.warn.push("ENG 2 FLAMEOUT: لا يوجد وقود");}
-  if(s.eng1==="run"&&!s.gen1&&!s.gen2&&!s.apuRun&&!s.bat) s.warn.push("ENG 1 يعمل بلا توليد كهربائي");
+  if(s.eng1!=="run")s.gen1=false;
+  if(s.eng2!=="run")s.gen2=false;
+  if(!busPower(s)){
+    s.irsAligned=false;
+    s.warn.push("AC BUS OFF — فقدان التغذية الكهربائية");
+    if(s.pumpL||s.pumpR)s.warn.push("FUEL PUMPS — AC power unavailable");
+  }
+  if(s.eng1==="run"&&!s.gen1&&!s.gen2&&!s.apuGen&&!s.gpu)s.warn.push("ENGINE RUNNING — AC source unavailable");
+  if(s.eng2==="run"&&!s.gen1&&!s.gen2&&!s.apuGen&&!s.gpu)s.warn.push("ENGINE RUNNING — AC source unavailable");
 }
 function overheadState(s){
  if(!s.irsL)s.irsL=s.irsMode==='NAV'?'NAV':'OFF';
@@ -385,7 +386,7 @@ function overheadSelect(k,v){
  }else if(k==='apuSelector'){
   if(v==='OFF'){s.apuRun=false;s.apuSelector='OFF';}
   else if(v==='ON'){s.apuSelector='ON';}
-  else if(v==='START'&&s.apuSelector==='ON'&&(s.bat||s.gpu)){s.apuRun=true;}
+  else if(v==='START'&&s.apuSelector==='ON'&&(s.bat||s.gpu)){s.apuRun=true;s.apuSelector='ON';}
   else {note('Select APU ON and provide battery or ground power first');return;}
  }else if(Object.hasOwn(s.fuelSwitches,k)){
   if(v==='ON'&&!busPower(s)){note('Fuel pump requires AC power');return;}
@@ -410,7 +411,7 @@ function cockpitAct(k){
     const i=k==="eng1"?"1":"2", pump=k==="eng1"?"pumpL":"pumpR", st="eng"+i;
     if(s[st]==="run") s[st]="off";
     else {
-      const miss=[]; if(!s.bat) miss.push("BATTERY"); if(!pneu(s)) miss.push("APU (هواء)"); if(!s[pump]) miss.push("FUEL PUMP");
+      const miss=[]; if(!s.bat) miss.push("BATTERY"); if(!busPower(s)) miss.push("AC POWER"); if(!pneu(s)) miss.push("APU (هواء)"); if(!s[pump]) miss.push("FUEL PUMP");
       if(miss.length){s.pend=["لا يمكن تشغيل ENG "+i+": ينقص "+miss.join(" + ")];}
       else s[st]="run";
     }
