@@ -72,6 +72,10 @@ const Motion=(()=>{
    if(f.plan?.version===3)groundAir(f,d,a);
    else {d.tas=Math.max(0,d.gs-Air.wind(f,d.course).along);d.speed=Air.ias(d.tas,a);d.mach=d.tas/a.a;}
   }
+  // A paused integrator retains spool inertia, never stale fuel flow.
+  for(const i of ['1','2']){
+   if(s['eng'+i]!=='run'||!fuelFeed(s,i)||d.fuel<=0)d['ff'+i]=0;
+  }
   if(!busPower(s)){disconnect(d);return}
   if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
   if(!f.fmc?.perf&&d.vert==='VNAV'){d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
@@ -182,7 +186,7 @@ const Motion=(()=>{
   const used=Math.min(d.fuel,(d.ff1+d.ff2)*h/3600);
   d.fuel-=used;d.burn+=used;
   if(!d.fuel){
-   s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=false;s.apuSelector='OFF';d.ff1=d.ff2=0;
+   s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=s.apuGen=false;s.apuSelector='OFF';d.ff1=d.ff2=0;
    settle(s);sync(f);
   }
   const braking=q.parkingBrake||d.brake;

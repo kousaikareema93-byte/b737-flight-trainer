@@ -74,7 +74,7 @@ function motionEng(f){
    <text y="81" font-size="21">${rpm.toFixed(1)}</text>
    <text y="114" fill="${s['eng'+n]==='run'?'#82efac':'#ffbc66'}">${s['eng'+n]==='run'?'RUN':'OFF'}</text>
    <text y="141">FF ${Math.round(d['ff'+n])} KG/H</text>
-   <text y="161">GEN ${s['gen'+n]?'ON':'OFF'}</text>
+   <text y="161">GEN ${onlineGen(s,n)?'ON':'OFF'}</text>
    <text y="181">HYD ${i?'B':'A'} ${hydPressure(s,i?'B':'A')?'PRESS':'LOW'}</text></g>`;
  }).join('')}
  <path d="M10 193H290" stroke="#598197"/>

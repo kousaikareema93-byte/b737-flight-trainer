@@ -106,7 +106,7 @@ function engines(f){
  <text y="65">N1 —</text><text y="89" fill="${s['eng'+n]==='run'?'#74efb4':'#ffd36b'}">${s['eng'+n]==='run'?'RUN':'OFF'}</text>
  <text y="126">LEVER ${+q['thrust'+n]}%</text>
  <text y="152" fill="${fuelFeed(s,n)?'#74efb4':'#ffbf4d'}">FEED ${fuelFeed(s,n)?'ON':'OFF'}</text>
- <text y="177">GEN ${s['gen'+n]?'ON':'OFF'}</text>
+ <text y="177">GEN ${onlineGen(s,n)?'ON':'OFF'}</text>
  <text y="203">HYD ${i?'B':'A'} ${hydPressure(s,i?'B':'A')?'PRESS':'LOW'}</text></g>`).join('')}
  <path d="M10 216H290" stroke="#789"/>
  <text x="150" y="239">FLAPS SEL ${+q.flaps} • ${q.parkingBrake?'BRAKE SET':'RELEASED'}</text>
@@ -125,7 +125,7 @@ function mainPanel(f,area="all"){
  }
  return `<div id="mainPanel" dir="ltr">${glareshield(f)}
  <div class="screens">${du('pfd',f.motion?'PFD • TRAINING':'PFD • SELECTED TARGETS',pfd)}${du('nd','ND • TRAINING',nd)}${du('eng','ENGINE / SYSTEMS',engines)}</div>
- <div class="rail">${[['AC BUS',on],['BAT',s.bat],['GRD PWR',s.gpu],['APU GEN',s.apuRun&&s.apuGen],['GEN 1',s.gen1],['GEN 2',s.gen2],['IRS',s.irsAligned]].map(([k,b])=>`<span class="${b?'lit':''}">${k}</span>`).join('')}</div></div>
+ <div class="rail">${[['AC BUS',on],['BAT',s.bat],['GRD PWR',s.gpu],['APU GEN',s.apuRun&&s.apuGen],['GEN 1',onlineGen(s,1)],['GEN 2',onlineGen(s,2)],['IRS',s.irsAligned]].map(([k,b])=>`<span class="${b?'lit':''}">${k}</span>`).join('')}</div></div>
  <p class="muted">شاشات القائد والوسط • ${on&&f.motion?'حركة محلية تقريبية وقراءات محرك تدريبية.':on?'القيم الأرجوانية أهداف مختارة. لا توجد بيانات حركة أو قياسات محرك مستمرة.':'الشاشات مطفأة لغياب تغذية AC.'} تبقى إعدادات التدريب متاحة دون طاقة. مؤشرات التغذية أسفل الشاشات تعليمية.</p>`;
 }
 

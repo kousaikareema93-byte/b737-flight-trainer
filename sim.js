@@ -149,7 +149,7 @@ const Sim=(()=>{
   else{
    const error=Motion.select(f,k);
    if(!error)Motion.record(d,k+" • "+d.lat+" / "+d.vert+" CMD "+(+d.ap)+" AT "+(+d.at));
-   if(error){d.stats.modes++;d.errors++;Motion.record(d,error);saveF(f);return note(error)}
+   if(error){d.stats.modes++;d.errors++;Motion.record(d,error);examFault(f,error);saveF(f);return note(error)}
   }
   saveF(f);render();
  }

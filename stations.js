@@ -64,7 +64,10 @@ const FlightDeck=(()=>{
   switch(page){
    case 'forward':case 'aft':return cockpitView(f,page);
    case 'captain':case 'officer':return mainPanel(f,page)+glareshieldEFIS(f);
-   case 'center':return mainPanel(f,page)+`<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${f.sys['eng'+n]==='run'?'RUN':'OFF'} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${f.sys['gen'+n]?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}</div></details><div class="rail">${indications(f.sys).map(x=>`<span>${escCdu(x)}</span>`).join('')}</div>`;
+   case 'center':return mainPanel(f,page)+`<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${f.sys['eng'+n]==='run'?'RUN':'OFF'} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${onlineGen(f.sys,n)?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}${['L','R'].map(side=>`<span>${side} AIR · ${bleedSupply(f.sys,side)?'SUPPLY':'NONE'} · PACK ${packActive(f.sys,'pack'+side)?'FLOW':'NO FLOW'}</span>`).join('')}
+   <span>APU ${f.sys.apuRun?'RUN':'OFF'} · GEN ${f.sys.apuRun&&f.sys.apuGen?'ON':'OFF'}</span>
+   <span>IRS · ${busPower(f.sys)&&f.sys.irsAligned?'ALIGNED':'UNAVAILABLE'}</span>
+   </div></details><div class="rail">${indications(f.sys).map(x=>`<span>${escCdu(x)}</span>`).join('')}</div>`;
    case 'mcp':return `<div dir="ltr">${glareshield(f)}${pilot()}</div>`;
    case 'flight':return `<div class="columnFace" dir="ltr"><svg viewBox="0 0 500 300">${defs()}${yoke(250,145,1.85,d)}</svg>${pilot()}<p dir="rtl">اسحب المقود جانبياً للميل أو نحوك لرفع المقدمة. يبقى الأمر في موضع الإفلات. عند تفعيل CMD تتولى الأوضاع النشطة توجيه المحاور.</p></div>`;
    case 'throttle':return tqView(f);

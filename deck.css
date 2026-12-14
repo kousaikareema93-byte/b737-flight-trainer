@@ -45,7 +45,7 @@ button.pin{width:36px;height:36px;border-radius:50%;margin:2px;background:radial
 #ovBoard .ov-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
 #ovBoard .ov-controls>*{min-width:0;justify-self:stretch}
 #ovBoard [data-area="irs"] .ov-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
-#ovBoard [data-area="fuel"] [onclick*="xfeed"],#ovBoard [data-area="start"] .ov-lamp,#ovBoard [data-area="apu"] .ov-controls>*,#ovBoard [data-area="air"] [onclick*="isolation"]{grid-column:1/-1}
+#ovBoard [data-area="fuel"] [onclick*="xfeed"],#ovBoard [data-area="apu"] .ov-controls>*,#ovBoard [data-area="air"] [onclick*="isolation"]{grid-column:1/-1}
 #ovBoard [data-area="air"] [onclick*="isolation"]{grid-row:3}
 #ovBoard [data-area="air"] [onclick*="apuBleed"]{grid-row:5;grid-column:1/-1}
 #ovBoard [data-area="pressure"] .ov-controls{grid-template-columns:1.2fr 1fr 1fr}
@@ -59,8 +59,10 @@ button.pin{width:36px;height:36px;border-radius:50%;margin:2px;background:radial
 #ovBoard{grid-template-areas:"irs irs irs irs" "controls electric hyd air" "fuel electric hyd air" "fuel electric pressure pressure" "apu start start start"}
 #ovBoard [data-area="electric"] .ov-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
 #ovBoard [onclick*="apuGen"]{grid-row:4;grid-column:1/-1}
-#ovBoard [data-area="hyd"] .ov-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
-#ovBoard [onclick*="hydEngB"]{grid-row:2;grid-column:2}
+#ovBoard [data-area="hyd"] .ov-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+#ovBoard [data-area="hyd"] .ov-lamp{grid-column:span 2}
+#ovBoard [data-area="hyd"] .ov-control{padding-inline:0;font-size:10px}
+#ovBoard [data-area="hyd"] .ov-label{font-size:10px;overflow-wrap:anywhere}
 #ovBoard [data-area="hyd"]{align-self:start}
 #ovBoard [data-area="pressure"]{align-self:end}
 .cdu{margin:auto;border-radius:13px;background:linear-gradient(160deg,#525f69,#313b46);padding:12px;box-shadow:inset 0 1px 4px #bac2c3,0 4px 10px #060b0e}

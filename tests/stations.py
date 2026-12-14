@@ -45,7 +45,7 @@ with sync_playwright() as pw:
 
         p.goto(url)
         p.wait_for_function("!!navigator.serviceWorker.controller")
-        assert E("caches.has('b737-trainer-v15')")
+        assert E("caches.has('b737-trainer-v16')")
         for cmd in ["go('assign')", "assignCustom()", "Sim.enable()", "go('cockpit')"]:
             click(cmd)
         assert p.locator(".hotspot").count() == 10
@@ -149,6 +149,23 @@ with sync_playwright() as pw:
             hit("#ratio")
         # Isolate clock continuity from the procedural gates covered by flight.py.
         E("()=>{f0().missionStep=7;f0().motion.radio=3;saveF(f0());render()}")
+        click("locateTask()")
+        # Check recovery before expecting movement guidance.
+        assert E("document.querySelector('.flightdeck').dataset.page==='aft'")
+        assert "irsL" in p.locator("[data-spot]").get_attribute("onclick")
+        assert E("f0().sys.irsL==='ALIGN' && !f0().sys.irsAligned")
+        E("""() => {
+          const f=f0();
+          Object.assign(f.sys,{irsL:'NAV',irsR:'NAV',irsMode:'NAV',irsAligned:true});
+          f.fmc.pos=true;f.fmc.v.irsPos=trainingPos(f);saveF(f);render();
+        }""")
+        click("locateTask()")
+        assert E("document.querySelector('.flightdeck').dataset.page==='forward'")
+        E("""() => {
+          const f=f0();
+          overheadSelect('LF','ON');overheadSelect('RF','ON');
+          Object.assign(f.sys,{eng1:'run',eng2:'run'});saveF(f);render();
+        }""")
         click("locateTask()")
         assert E("document.querySelector('.flightdeck').dataset.page==='throttle'")
         assert p.locator("[data-spot]").count() == 1

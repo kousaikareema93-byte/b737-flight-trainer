@@ -2,11 +2,11 @@
 function nextTask(f){
  const i=f.missionStep||0,steps=missionSteps(f);
  if(i>=steps.length)return null;
- const live=Sim.task(f);if(live)return live;
+ const live=Sim.task(f);
  const s=f.sys||sysDefault(),m=fmc(f),q=f.tq||{parkingBrake:true,flaps:0},d=f.disp||{},inputs=efbInputs(f);
  const task=(screen,selector,label,why,page)=>({screen,selector,label,why,page});
  const button=code=>`[onclick="${code}"]`;
- const ov=(k,text)=>task('cockpit',`[onclick^="ovAction('${k}'"]`,'Overhead • '+(switchNames[k]||k),text+' '+ovHelp[k]);
+ const ov=(k,text)=>task('cockpit',`[onclick^="ovAction('${k}'"]`,'Overhead • '+(switchNames[k]||k),text+' '+(ovHelp[k]||''));
  const field=(k,text)=>task('cockpit',`[onchange*="'${k}'"]`,k==='xpdr'?'Pedestal • ATC':k==='altitude'?'MCP • ALTITUDE':'Throttle • '+k,text+' '+controls[k]);
  const brake=()=>task('cockpit',button("tqSet('parkingBrake')"),'PARKING BRAKE',steps[i][1]);
  const dispatch=(tab,action,msg)=>task('dispatch',button(action),'Dispatch • '+tab,msg,tab);
@@ -39,10 +39,13 @@ function nextTask(f){
   return dispatch('RELEASE',"dispAct('accept')",f.loadsheet.ok?'اعتمد مستندات الرحلة بعد مراجعة حدود الوزن.':'توجد مخالفة في ورقة الوزن. لا تعتمد الرحلة قبل حلها.');
  }
  if([1,2,3,4,5,6,7,8].includes(i)&&!busPower(s))return ov('gpu','تحقق من توفر المصدر الأرضي في السيناريو لتغذية الشاشات.');
- if(i===2||i===3&&!s.irsAligned){
+ if(i>=2&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos))){
   for(const k of ['irsL','irsR'])if(s[k]!=='NAV')return ov(k,'اختر NAV لمحاذاة المرجع وفق تمرين البداية.');
   return cdu('POS INIT','طابق REF AIRPORT مع OFP وموقع IRS مع GPS POS التدريبي.');
  }
+ if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return ov(!fuelFeed(s,'1')?'LF':'RF','انقطعت التغذية في النموذج. تحقق من المصدر ومؤشر FEED في اللوحة الوسطى.');
+ if(i===14&&!q.parkingBrake&&f.motion?.touch&&f.motion.gs<1)return brake();
+ if(live)return live;
  if(i===3)return !m.rte?cdu('RTE','انقل مطاري المغادرة والوصول من التكليف.'):cdu('DEP/ARR','اختر مدرج المغادرة من بيانات سيناريو المطار.');
  if(i===4||i===8&&(!m.to||!efbAccepted(f))){
   if(!m.perf)return cdu('PERF INIT','انقل TOW بالكيلوغرام من LOAD وFL من OFP. اختلافهما يمنع اعتماد الأداء.');
@@ -58,6 +61,8 @@ function nextTask(f){
   if(!m.n1&&!f.packet)return cdu('N1 LIMIT',pageHelp['N1 LIMIT']);
   return cdu('TAKEOFF REF','انقل الرفارف من Takeoff Performance المعتمد. لا تحسب هذه النسخة N1 معتمداً، فلا تخمّن قيمة.');
  }
+ if((i===5||i===15)&&!q.parkingBrake)return brake();
+ if(i===15&&(s.eng1==='run'||s.eng2==='run'))return ov(s.eng1==='run'?'eng1':'eng2','تحقق من توقف المحرك قبل التأمين.');
  if(i===5||i===6&&!(s.eng1==='run'&&s.eng2==='run')){
   if(!s.bat)return ov('bat','راجع مصدر بدء التشغيل في النموذج.');
   if(!s.apuRun&&i===5)return ov('apuSelector','اختر ON ثم START لتوفير مصدر الهواء في التمرين.');
@@ -99,6 +104,9 @@ function confirmation(t){
  if(/parkingBrake/.test(key))return 'في مجموعة الدفع راقب BRAKE SET أو RELEASED. فرامل الوقوف مستقلة عن فرامل العجلات، وتثبيتها يمنع بدء التدحرج.';
  if(/irs[LR]/.test(key))return 'في اللوحة العلوية الخلفية تحقق من وضع NAV للجانبين ومن اكتمال المحاذاة. غيابها يمنع الملاحة الآلية.';
  if(/ovAction/.test(key)){
+  if(/gen[12]/.test(key))return 'في قسم الكهرباء باللوحة العلوية الأمامية راقب GEN وAC BUS معًا. قد يغذّي مصدر آخر الشبكة رغم عدم اتصال المولد المطلوب.';
+  if(/hydElec/.test(key))return 'راقب حالة المضخة الكهربائية في لوحة HYD. قد يظل ضغط النظام متاحًا عبر مضخة المحرك.';
+  if(/eng[12]/.test(key)&&f0().missionStep>=14)return 'راجع OFF في ملخص الأنظمة وتوقف تدفق الوقود. بقاء محرك يعمل يمنع التأمين.';
   if(/apuSelector/.test(key))return 'تحقق من حالة APU قبل طلب الهواء أو توصيل المولد. اختيار ON وحده لا يبدأ التشغيل.';
   if(/eng[12]/.test(key))return 'على شاشة المحركات تحقق من RUN للمحرك المختار. عند غياب التشغيل راجع الهواء وتغذية الوقود قبل توصيل المولد.';
   if(/LF|RF|LA|RA|pump/.test(key))return 'راقب تغذية الجانب المطلوب في لوحة الوقود. نقص التغذية يوقف تدفق الوقود للمحرك في النموذج.';

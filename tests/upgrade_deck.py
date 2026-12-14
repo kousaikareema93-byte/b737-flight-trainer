@@ -1,4 +1,4 @@
-"""Switch one local origin from stable 4c52b4a to the checkout, including its worker."""
+"""Switch one local origin from a stable release to the checkout, including its worker."""
 
 from functools import partial
 import os
@@ -15,12 +15,12 @@ cache = "v12" if latest else "v10"
 if latest and not os.getenv("FROM_V12"):
     revision,cache="b0290a5","v13"
 if latest and not os.getenv("FROM_V12") and not os.getenv("FROM_V13"):
-    revision,cache="86e55f2","v14"
+    revision,cache=("86e55f2","v14") if os.getenv("FROM_V14") else ("95fbe8d","v15")
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     files = [
         p
         for p in Path(".").iterdir()
-        if (cache=="v14" or not p.name.startswith("briefing.")) and p.suffix in (".js", ".css", ".webmanifest", ".html", ".png")
+        if (cache in ("v14", "v15") or not p.name.startswith("briefing.")) and p.suffix in (".js", ".css", ".webmanifest", ".html", ".png")
     ]
     for path in files:
         if latest or path.name not in ("stations.css", "stations.js"):
@@ -64,7 +64,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v15');
+        const cache=await caches.open('b737-trainer-v16');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -74,9 +74,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
     assert p.evaluate("f0()") == saved and not errors, errors
-    if cache=="v14":
+    if cache in ("v14", "v15"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v15 offline upgrade passed. Saved flight identical.")
+    print(revision,"-> v16 offline upgrade passed. Saved flight identical.")
     browser.close()
     server.shutdown()

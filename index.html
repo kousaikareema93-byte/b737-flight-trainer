@@ -534,7 +534,8 @@ function trainingPos(f){
 }
 function validIRS(f,v){return !!trainingPos(f)&&String(v||'').replace(/\s/g,'').toUpperCase()===trainingPos(f);}
 function sysDefault(){return {bat:false,gpu:false,apuRun:false,apuGen:false,irsAligned:false,irsMode:'OFF',gen1:false,gen2:false,pumpL:false,pumpR:false,xfeed:false,eng1:"off",eng2:"off",warn:[]};}
-function busPower(s){return s.gpu||(s.apuRun&&s.apuGen)||s.gen1||s.gen2;}
+function onlineGen(s,i){return s['eng'+i]==='run'&&!!s['gen'+i]}
+function busPower(s){return !!(s.gpu||(s.apuRun&&s.apuGen)||onlineGen(s,1)||onlineGen(s,2));}
 function pneu(s){return !!((s.apuRun&&s.apuBleed)||(s.eng1==='run'&&s.bleed1)||(s.eng2==='run'&&s.bleed2));}
 function hydPressure(s,side){return !!(side==='A'?((s.eng1==='run'&&s.hydEngA)||(busPower(s)&&s.hydElecA)):((s.eng2==='run'&&s.hydEngB)||(busPower(s)&&s.hydElecB)));}
 function bleedSupply(s,side){const left=!!((s.apuRun&&s.apuBleed)||(s.eng1==='run'&&s.bleed1));const right=!!(s.eng2==='run'&&s.bleed2);return side==='L'?left||(s.isolation&&right):right||(s.isolation&&left);}
@@ -543,6 +544,27 @@ function packActive(s,side){return !!(s[side]&&bleedSupply(s,side==='packL'?'L':
 function fuelFeed(s,i){
  const own=i==='1'?s.pumpL:s.pumpR;
  return busPower(s)&&(own||(s.xfeed&&(s.pumpL||s.pumpR)));
+}
+function examFault(f,message){
+ if(!exam(f)||f.completed)return;
+ const log=f.examFaults??=[];
+ log.push({phase:f.missionStep||0,message:String(message),time:Date.now()});
+ if(log.length>200)log.shift();
+ saveF(f);
+}
+function examSummary(f,steps){
+ if(!f.completed||!f.examFaults?.length)return '';
+ return '<h3>محاولات مرفوضة في الاختبار (آخر ٢٠٠)</h3><ol>'+f.examFaults.map(e=>`<li><bdi>${escCdu(steps[e.phase]?.[0]||'')}</bdi> — ${escCdu(e.message)}</li>`).join('')+'</ol>';
+}
+// Compare selected values with plan references, never infer cabin pressure.
+function pressReview(f){
+ const s=f.sys;
+ if(!f.plan||!busPower(s)||exam(f))return '';
+ const refs=[['fltAlt',f.ofp.fl*100],['landAlt',Air.end(f)?.elev]];
+ return refs.filter(([,v])=>Number.isFinite(v)).map(([k,v])=>{
+  const [label,,,step]=knobs[k],near=Math.abs(s[k]-v)<=step/2;
+  return `<span dir="ltr" class="${near?'ok':'warn'}">${label} · SET ${s[k]} / ${k==='fltAlt'?'OFP':'RWY'} ${v} FT · Δ ${s[k]-v}</span>`;
+ }).join('');
 }
 function indications(s){
  const alerts=new Set(s.warn||[]);
@@ -566,8 +588,7 @@ function settle(s){
     s.warn.push("AC BUS OFF — فقدان التغذية الكهربائية");
     if(s.pumpL||s.pumpR)s.warn.push("FUEL PUMPS — AC power unavailable");
   }
-  if(s.eng1==="run"&&!s.gen1&&!s.gen2&&!s.apuGen&&!s.gpu)s.warn.push("ENGINE RUNNING — AC source unavailable");
-  if(s.eng2==="run"&&!s.gen1&&!s.gen2&&!s.apuGen&&!s.gpu)s.warn.push("ENGINE RUNNING — AC source unavailable");
+  if((s.eng1==="run"||s.eng2==="run")&&!busPower(s))s.warn.push("ENGINE RUNNING — AC source unavailable");
 }
 function overheadState(s){
  if(!s.irsL)s.irsL=s.irsMode==='NAV'?'NAV':'OFF';
@@ -579,23 +600,25 @@ function overheadState(s){
  return s;
 }
 function overheadSelect(k,v){
+ const reject=msg=>{examFault(f0(),k+' • '+msg);note(exam(f0())?'REJECTED':msg)};
  const f=f0();if(!f)return;const s=overheadState(f.sys||(f.sys=sysDefault()));
  if(k==='irsL'||k==='irsR'){
   if(!['OFF','ALIGN','NAV','ATT'].includes(v))return;
-  if(v!=='OFF'&&!busPower(s)){note('IRS requires AC power');return;}
+  if(v!=='OFF'&&!busPower(s)){reject('IRS requires AC power');return;}
+  if(s[k]===v)return;
   s[k]=v;s.irsMode=s.irsL==='NAV'&&s.irsR==='NAV'?'NAV':'OFF';s.irsAligned=false;
  }else if(k==='apuSelector'){
   if(v==='OFF'){s.apuRun=false;s.apuSelector='OFF';}
   else if(v==='ON'){s.apuSelector='ON';}
   else if(v==='START'&&s.apuSelector==='ON'&&(s.bat||s.gpu)){s.apuRun=true;s.apuSelector='ON';}
-  else {note('Select APU ON and provide battery or ground power first');return;}
+  else {reject('Select APU ON and provide battery or ground power first');return;}
  }else if(k==='pressMode'){if(!['AUTO','ALTN','MAN'].includes(v))return;s.pressMode=v;
- }else if(k==='fltAlt'||k==='landAlt'){const n=Number(v);if(!String(v).trim()||!Number.isInteger(n)||n< (k==='landAlt'?-1000:0)||n>(k==='landAlt'?14000:42000))return note('INVALID ALTITUDE');s[k]=n;
+ }else if(k==='fltAlt'||k==='landAlt'){const n=Number(v);if(!String(v).trim()||!Number.isInteger(n)||n< (k==='landAlt'?-1000:0)||n>(k==='landAlt'?14000:42000))return reject('INVALID ALTITUDE');s[k]=n;
  }else if(Object.hasOwn(s.fuelSwitches,k)){
-  if(v==='ON'&&!busPower(s)){note('Fuel pump requires AC power');return;}
+  if(v==='ON'&&!busPower(s)){reject('Fuel pump requires AC power');return;}
   s.fuelSwitches[k]=v==='ON';s.pumpL=s.fuelSwitches.LF||s.fuelSwitches.LA||s.fuelSwitches.CL;s.pumpR=s.fuelSwitches.RF||s.fuelSwitches.RA||s.fuelSwitches.CR;
  }else return;
- settle(s);if(!s.irsAligned&&f.fmc)f.fmc.pos=false;saveF(f);render();
+ settle(s);if(!s.irsAligned&&f.fmc?.pos)f.fmc.pos=false;saveF(f);render();
 }
 function cockpitAct(k){
   const f=f0(); if(!f)return; const s=overheadState(f.sys||(f.sys=sysDefault()));
@@ -620,7 +643,13 @@ function cockpitAct(k){
       else s[st]="run";
     }
   }
-  settle(s); if(!s.irsAligned&&f.fmc?.v?.irsPos)f.fmc.pos=false; S.flights[f.id]=f; save(true); render();
+  const rejected=s.pend;
+  if(rejected&&exam(f))s.pend=k.toUpperCase()+" • REJECTED";
+  settle(s);
+  if(!s.irsAligned&&f.fmc?.pos)f.fmc.pos=false;
+  if(rejected&&exam(f)&&!f.completed)examFault(f,rejected);
+  else saveF(f);
+  render();
 }
 let ovMode='training';
 const ovHelp={isolation:'صمام عزل يربط جانبي شبكة الهواء في هذا النموذج المبسط؛ لا يحاكي وضع AUTO الحقيقي.',pressMode:'اختيار نمط التحكم بضغط المقصورة؛ هذه النسخة تحفظ الإعداد فقط ولا تحسب ضغط المقصورة.',apuBleed:'صمام هواء APU؛ يتيح مصدر هواء مضغوط في النموذج التدريبي.',bleed1:'صمام هواء المحرك الأول.',bleed2:'صمام هواء المحرك الثاني.',hydEngA:'مضخة هيدروليك A مدفوعة بالمحرك الأول.',hydEngB:'مضخة هيدروليك B مدفوعة بالمحرك الثاني.',hydElecA:'مضخة كهربائية للنظام A.',hydElecB:'مضخة كهربائية للنظام B.',packL:'وحدة تكييف يسار؛ تحتاج مصدر هواء مضغوط.',packR:'وحدة تكييف يمين؛ تحتاج مصدر هواء مضغوط.',bat:'البطارية تغذي الدوائر الأساسية بالتيار المستمر.',gpu:'مصدر الكهرباء الأرضية يغذي شبكة التيار المتناوب.',irsL:'نظام المرجع الملاحي الأيسر؛ NAV يبدأ المحاذاة.',irsR:'نظام المرجع الملاحي الأيمن؛ NAV يبدأ المحاذاة.',apuSelector:'وحدة الطاقة المساعدة؛ START يبدأ تشغيلها في النموذج المبسط.',apuGen:'يوصل مولد وحدة الطاقة المساعدة بالشبكة.',gen1:'مولد المحرك الأول.',gen2:'مولد المحرك الثاني.',xfeed:'يربط جانبي تغذية الوقود.',eng1:'تشغيل المحرك الأول في النموذج المبسط.',eng2:'تشغيل المحرك الثاني في النموذج المبسط.'};
@@ -634,7 +663,7 @@ function ovSetMode(v){ovMode=v;render();}
 
 function ovFull(){const e=document.getElementById('app');if(document.fullscreenElement){document.exitFullscreen?.();return;}if(e?.requestFullscreen)e.requestFullscreen().then(()=>{try{screen.orientation?.lock?.('landscape')?.catch(()=>{});}catch(_){}}).catch(()=>note('Fullscreen unavailable'));else note('Rotate phone manually');}
 function mcpState(f){return f.mcp||(f.mcp={ias:100,heading:0,altitude:0,vs:0,courseL:0,courseR:0,fdL:false,fdR:false});}
-function mcpSet(k,v){const f=f0();if(!f)return;const m=mcpState(f);const limits={ias:[100,399],heading:[0,359],altitude:[0,42000],vs:[-6000,6000],courseL:[0,359],courseR:[0,359]};if(k==='fdL'||k==='fdR')m[k]=!m[k];else{if(v===null||v===undefined||String(v).trim()==="")return render();const n=Number(v);if(!limits[k]||!Number.isInteger(n)||n<limits[k][0]||n>limits[k][1]){note('Invalid MCP setting');return;}m[k]=n;}if(f.motion){f.motion.stats.mcp++;Motion.record(f.motion,'MCP '+k+' '+m[k]);}saveF(f);render();}
+function mcpSet(k,v){const f=f0();if(!f)return;const m=mcpState(f);const limits={ias:[100,399],heading:[0,359],altitude:[0,42000],vs:[-6000,6000],courseL:[0,359],courseR:[0,359]};if(k==='fdL'||k==='fdR')m[k]=!m[k];else{if(v===null||v===undefined||String(v).trim()==="")return render();const n=Number(v);if(!limits[k]||!Number.isInteger(n)||n<limits[k][0]||n>limits[k][1]){examFault(f,'MCP • '+k+' • INVALID');note('Invalid MCP setting');return;}m[k]=n;}if(f.motion){f.motion.stats.mcp++;Motion.record(f.motion,'MCP '+k+' '+m[k]);}saveF(f);render();}
 function pedState(f){return f.ped||(f.ped=f.plan?.version===3?{com1:'',com2:'',com1Standby:'',com2Standby:'',squawk:'',xpdr:'STBY'}:{com1:'118.000',com1Standby:'121.500',com2:'118.000',com2Standby:'121.500',squawk:'1200',xpdr:'STBY'});}
 function pedSet(k,v){const f=f0();if(!f)return;const p=pedState(f);if(k==='swap1'||k==='swap2'){const a=k==='swap1'?'com1':'com2',b=a+'Standby';[p[a],p[b]]=[p[b],p[a]];}else if(k==='com1Standby'||k==='com2Standby'){if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(!Number.isFinite(n)||n<118||n>136.99||f.plan?.version===3&&(!/^[0-9]{3}(?:\.[0-9]{1,3})?$/.test(v)||Math.abs(n*40-Math.round(n*40))>1e-8)){note('Invalid frequency');return;}p[k]=n.toFixed(3);}else if(k==='squawk'){if(!/^[0-7]{4}$/.test(v)){note('Invalid squawk');return;}p[k]=v;}else if(k==='xpdr'){if(!['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].includes(v))return;p[k]=v;}else return;if(f.motion)f.motion.stats.pedestal++;saveF(f);render();}
 function pedView(f){const p=pedState(f);const radio=(n)=>`<div class="ov-panel"><h4>VHF ${n}</h4><span>ACTIVE ${escCdu(p['com'+n]||'---.---')}</span>${dial(f,'com'+n+'Standby')}<button class="btn" onclick="pedSet('swap${n}')">TRANSFER</button></div>`;return `<div id="pedestal" dir="ltr"><h4>CENTER PEDESTAL</h4>${Sim.channel(f)}<div class="console">${radio(1)}${radio(2)}<div class="ov-panel"><h4>ATC / TRANSPONDER</h4><input maxlength="4" inputmode="numeric" value="${escCdu(p.squawk)}" onchange="pedSet('squawk',this.value)">${codeWheels()}<select onchange="pedSet('xpdr',this.value)">${['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].map(x=>'<option '+(p.xpdr===x?'selected':'')+'>'+x+'</option>').join('')}</select>${stops(f,'xpdr',['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'])}</div></div><p dir="rtl">إعدادات تدريبية فقط؛ لا إرسال لاسلكي أو محاكاة TCAS أو تحقق من تخصيص القنوات.</p></div>`;}
@@ -659,11 +688,11 @@ function cockpitView(f,area="all"){
  ${area==="forward"?"":panel('irs','IRS • AFT OVERHEAD',lamp('L ALIGN',s.irsL==='ALIGN'||s.irsL==='NAV'&&!s.irsAligned,true)+lamp('R ALIGN',s.irsR==='ALIGN'||s.irsR==='NAV'&&!s.irsAligned,true)+selector('irsL','L IRS',s.irsL,['OFF','ALIGN','NAV','ATT'])+selector('irsR','R IRS',s.irsR,['OFF','ALIGN','NAV','ATT']))}
  ${area==='aft'?'':`${inactive('FLIGHT CONTROL')}
  ${panel('fuel','FUEL',pump('CL','CTR L')+pump('CR','CTR R')+sw('xfeed','CROSSFEED',s.xfeed,'rotaryValve')+pump('LF','FWD L')+pump('RF','FWD R')+pump('LA','AFT L')+pump('RA','AFT R'))}
- ${panel('electric','ELECTRICAL',lamp('AC BUS',busPower(s))+lamp('GRD POWER',s.gpu)+sw('bat','BATTERY',s.bat,'guarded')+sw('gpu','GRD POWER',s.gpu)+sw('gen1','GEN 1',s.gen1)+sw('apuGen','APU GEN',s.apuGen)+sw('gen2','GEN 2',s.gen2))}
+ ${panel('electric','ELECTRICAL',lamp('AC BUS',busPower(s))+lamp('GRD POWER',s.gpu)+sw('bat','BATTERY',s.bat,'guarded')+sw('gpu','GRD POWER',s.gpu)+sw('gen1','GEN 1',onlineGen(s,1))+sw('apuGen','APU GEN',s.apuGen)+sw('gen2','GEN 2',onlineGen(s,2)))}
  ${panel('hyd','HYDRAULIC • simplified',lamp('A PRESS',hydPressure(s,'A'))+lamp('B PRESS',hydPressure(s,'B'))+sw('hydEngA','ENG 1',s.hydEngA)+sw('hydElecA','ELEC 2',s.hydElecA)+sw('hydElecB','ELEC 1',s.hydElecB)+sw('hydEngB','ENG 2',s.hydEngB))}
- ${panel('air','AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('isolation','ISOLATION VALVE',s.isolation)+sw('bleed2','ENG 2 BLEED',s.bleed2))}${panel('pressure','PRESSURIZATION • settings only',selector('pressMode','MODE',s.pressMode,['AUTO','ALTN','MAN'])+`${dial(f,'fltAlt')}${dial(f,'landAlt')}<span>Cabin pressure dynamics not simulated</span>`)}
+ ${panel('air','AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('isolation','ISOLATION VALVE',s.isolation)+sw('bleed2','ENG 2 BLEED',s.bleed2))}${panel('pressure','PRESSURIZATION • settings only',selector('pressMode','MODE',s.pressMode,['AUTO','ALTN','MAN'])+`${dial(f,'fltAlt')}${dial(f,'landAlt')}<span>Cabin pressure dynamics not simulated</span>${pressReview(f)}`)}
  ${panel('apu','APU',lamp('APU RUN',s.apuRun)+selector('apuSelector','APU',s.apuSelector,['OFF','ON','START'])+(s.apuSelector==='ON'&&!s.apuRun?`<button class="ov-control" onclick="ovAction('apuSelector','OFF')">APU OFF</button>`:''))}
- ${panel('start','ENGINE START • simplified',lamp('PNEUMATIC',pneu(s))+sw('eng1','ENGINE 1',s.eng1==='run','engine')+sw('eng2','ENGINE 2',s.eng2==='run','engine'))}
+ ${panel('start','ENGINE START • simplified',lamp('L START AIR',bleedSupply(s,'L'))+lamp('R START AIR',bleedSupply(s,'R'))+sw('eng1','ENGINE 1',s.eng1==='run','engine')+sw('eng2','ENGINE 2',s.eng2==='run','engine'))}
  `}</div></div></div><div class="card"><p class="muted">محاذاة IRS مشتركة وفورية. مؤشرات الهواء والهيدروليك مبسّطة. ضغط المقصورة غير محسوب.</p><b>Training indications</b>${warnings.length?warnings.map(w=>`<div class="bad">⚠ ${escCdu(w)}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div></div>`;
 }
 /* ===================== FMC/CDU v2 (overrides v1 definitions) ===================== */
@@ -806,7 +835,7 @@ function fmcExec(f){
   else if(pg==='TAKEOFF REF'){ const fl=+g('flaps'); if(![1,5,10,15].includes(fl)) err='INVALID FLAPS'; else if(!m.perf||!m.rte||!m.dep) err='PERF/RTE/DEP REQUIRED'; else if(!m.n1&&!f.packet) err='N1 LIMIT REQUIRED FIRST'; else if(!efbAccepted(f)) err='EFB PERFORMANCE NOT ACCEPTED'; else if(String(m.v.rwy)!==String(efbInputs(f).rwyDes)) err='RUNWAY MISMATCH FMC vs EFB'; else if(!efbMatchFmc(f,g('flaps'),g('towGW'))) err='TAKEOFF REF MISMATCH WITH EFB (FLAPS/TOW)'; else m.to=true; }
   else if(pg==='IDENT'){ m.ident=true; }
   else err='NOTHING TO EXEC';
-  if(err){ UI.cduError=err; return; }
+  if(err){ examFault(f,'CDU • '+err); UI.cduError=err; return; }
   for(const k of keys){ if(m.p[k]!==undefined){ m.v[k==='targetFL'?'crzFL':k]=m.p[k]; delete m.p[k]; } }
   UI.msg='EXEC OK';
 }
@@ -1051,7 +1080,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['IRS / POS INIT','حاذِ IRS وأدخل مطار المرجع وموضع التدريب',()=>busPower(s)&&s.irsAligned&&m.pos&&validIRS(f,m.v.irsPos)],
 ['Route / departure','أدخل المسار والمدرج في CDU',()=>busPower(s)&&m.pos&&s.irsAligned&&m.rte&&m.dep],
 ['Performance','راجع الأداء في EFB وطابق PERF INIT وTAKEOFF REF',()=>busPower(s)&&m.perf&&(!!f.packet||m.n1)&&m.to&&efbAccepted(f)],
-['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
+['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>s.bat&&tqState(f).parkingBrake&&busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
 ['Engine start','شغّل المحركين ووصل المولدات',()=>busPower(s)&&fuelFeed(s,"1")&&fuelFeed(s,"2")&&s.eng1==='run'&&s.eng2==='run'&&s.gen1&&s.gen2],
 ['Taxi','تحقق من المحركين ووضع المراقبة، وحرّر فرامل الوقوف عند الاستعداد للحركة',()=>busPower(s)&&s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
 ['Takeoff','تحقق من تهيئة الإقلاع والرفارف والفرامل قبل تطبيق الدفع التدريبي',()=>busPower(s)&&m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'&&tqState(f).flaps===Number(efbInputs(f).flaps)&&f.disp?.status==='accepted'&&f.loadsheet.ok&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
@@ -1061,10 +1090,16 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Approach','اضبط Flaps 30 أو 40 وSpeed Brake ARMED',()=>[30,40].includes(tqState(f).flaps)&&tqState(f).speedBrake==='ARMED'],
 ['Landing','بعد الهبوط الافتراضي أعد الدفع إلى الصفر وFlaps إلى 0 وSpeed Brake DOWN',()=>tqState(f).thrust1===0&&tqState(f).thrust2===0&&tqState(f).flaps===0&&tqState(f).speedBrake==='DOWN'],
 ['Parking / shutdown','ثبت فرامل الوقوف وأوقف المحركين',()=>s.eng1==='off'&&s.eng2==='off'&&tqState(f).parkingBrake],
-['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]].map(([name,help,test],i)=>[name,help,()=>test()&&Sim.gate(f,i)]);}
+['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]].map(([name,help,test],i)=>[name,help,()=>{
+ if(i>=4&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos)))return false;
+ if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return false;
+ if(i===15&&(s.eng1!=='off'||s.eng2!=='off'||!tqState(f).parkingBrake))return false;
+ return test()&&Sim.gate(f,i);
+}]);}
 function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''?null:Number(v);saveF(f);render();}
-function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}Sim.stop();f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
-function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية — ${escCdu(f.no)}</b><p class="warn">${f.motion?'نموذج حركة تقريبي واتصالات افتراضية. يتطلب التقدم استجابة الطائرة والرد على المراقب.':'مراجعة إجرائية دون محرك حركة أو مراقبة حية.'}</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){examFault(f,'PHASE INCOMPLETE');note('لم تتحقق شروط المرحلة الحالية');return;}Sim.stop();f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
+function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية — ${escCdu(f.no)}</b><p class="warn">${f.motion?'نموذج حركة تقريبي واتصالات افتراضية. يتطلب التقدم استجابة الطائرة والرد على المراقب.':'مراجعة إجرائية دون محرك حركة أو مراقبة حية.'}</p><details><summary>حدود تسلسل التدريب</summary>
+هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. لا يحاكي التمرين الدفع الخلفي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${examSummary(f,steps)}<ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
 <script src="./deck.js"></script>
