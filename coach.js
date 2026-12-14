@@ -14,7 +14,7 @@ function nextTask(f){
   if(UI.cduError)return task('cdu',button("cduKey('CLR')"),'CDU • CLR','اقرأ خطأ الإدخال ثم امسح الرسالة وراجع القيمة مع مصدرها.',page);
   const valid={
    posRef:v=>v===f.dep,irsPos:v=>validIRS(f,v),rteO:v=>v===f.dep,rteD:v=>v===f.arr,
-   rwy:v=>runwaysFor(f.dep).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=500,
+   rwy:v=>runwaysFor(f.dep,f).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=500,
    crzFL:v=>Number.isInteger(+v)&&+v>=100&&+v<=410,n1to:v=>+v>=80&&+v<=100,
    flaps:v=>+v===+inputs.flaps
   };

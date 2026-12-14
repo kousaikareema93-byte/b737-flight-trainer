@@ -109,6 +109,9 @@ with sync_playwright() as pw:
         "deck.css",
         "deck.js",
         "coach.js",
+        "physics.js",
+        "airports.js",
+        "assessment.js",
         "motion.js",
         "sim.js",
         "instruments.js",
@@ -119,7 +122,14 @@ with sync_playwright() as pw:
             == Path(asset).read_text()
         ), asset
     go("assign")
+    dep, arr, nm, wind, direction = os.getenv("ROUTE", "OMDB OSDI 1000 10 90").split()
+    for keyname, val in [("origin", dep), ("destination", arr)]:
+        p.locator("#" + keyname).select_option(val)
+    for keyname, val in [("distance", nm), ("windKt", wind), ("windDir", direction)]:
+        p.locator("#" + keyname).fill(val)
     click("assignCustom()")
+    rwy = E("f0().plan.departure")
+    print(dep, arr, nm, rwy, E("f0().ofp"))
     go("mission")
     assert p.locator(".hint").count() == 1
     assert p.locator('[onclick="missionAdvance()"]').is_disabled()
@@ -156,8 +166,12 @@ with sync_playwright() as pw:
         go(s)
     locate()
     click("dispTab('RELEASE')")
-    while E("f0().loadsheet.tow<60000"):
+    minimum_tow = int(os.getenv("MIN_TOW", "60000"))
+    assert 60000 <= minimum_tow <= 66000
+    while E("f0().loadsheet.tow") < minimum_tow:
+        previous_tow = E("f0().loadsheet.tow")
         click("dispAct('fuel')")
+        assert E("f0().loadsheet.tow") > previous_tow
     for tab in "ASSIGN OFP FUEL LOAD WX RELEASE".split():
         click(f"dispTab('{tab}')")
         if tab != "RELEASE":
@@ -232,19 +246,19 @@ with sync_playwright() as pw:
     assert E("UI.cduError") == "INVALID ENTRY"
     locate()
     key("CLR")
-    entry("OMDB")
+    entry(dep)
     lsk("6L")
     lsk("4R")
     execute()
     stage(2)
     go("cdu")
     key("PAGE:RTE")
-    entry("OMDB")
-    entry("OSDI", "1R")
+    entry(dep)
+    entry(arr, "1R")
     lsk("6R")
     execute()
     key("PAGE:DEP/ARR")
-    entry("09")
+    entry(rwy)
     execute()
     stage(3)
     tow = E("f0().loadsheet.tow")
@@ -253,12 +267,12 @@ with sync_playwright() as pw:
     click("efbCalculate()")
     assert not E("efbAccepted(f0())")
     for k, v in dict(
-        rwyDes="09",
-        rwyLen=E("AP.OMDB.rwy"),
+        rwyDes=rwy,
+        rwyLen=E("Air.runwayLength(f0())"),
         cond="DRY",
         tow=tow,
-        wdir=90,
-        wspd=5,
+        wdir=direction,
+        wspd=wind,
         oat=20,
         qnh=1013,
         flaps=5,
@@ -276,7 +290,7 @@ with sync_playwright() as pw:
     key("PAGE:INDEX")
     lsk("6L")
     entry(tow)
-    entry(350, "2L")
+    entry(E("f0().ofp.fl"), "2L")
     execute()
     lsk("6R")
     entry(95)
@@ -289,8 +303,8 @@ with sync_playwright() as pw:
     # Each invalid EXEC keeps the active plan unchanged.
     for page, values, invalid, error in [
         ("CLB", ["250", "10000"], "99", "INVALID IAS"),
-        ("CRZ", ["350", ".78"], "450", "INVALID CRZ FL"),
-        ("DES", ["240", "3000"], "400", "INVALID IAS"),
+        ("CRZ", [str(E("f0().ofp.fl")), ".78"], "450", "INVALID CRZ FL"),
+        ("DES", ["240", str(E("f0().ofp.intercept"))], "400", "INVALID IAS"),
         ("HOLD", ["TDX01", "090", "R", "1"], "ZZZZ", "NOT IN TRAINING RTE"),
         ("FIX", ["TDX02", "270", "8"], "ZZZZ", "NOT IN TRAINING RTE"),
     ]:

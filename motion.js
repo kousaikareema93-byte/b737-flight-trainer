@@ -1,4 +1,4 @@
-// Local, still-air point mass exercise. See DYNAMICS.md for units and assumptions.
+// Local, wind-aware point mass exercise. See ENGINEERING.md for units and assumptions.
 const Motion=(()=>{
  const rates=[1,2,4,8,16,32,64,256,1024];
  const rad=Math.PI/180, knot=1852/3600, g=9.80665, ft=.3048;
@@ -23,33 +23,48 @@ const Motion=(()=>{
      d.events.length>32||!d.events.every(a=>typeof a==='string'&&a.length<150))return false;
   return Object.keys(defaults).every(k=>typeof d[k]===typeof defaults[k]&&
    (typeof d[k]!=='number'||Number.isFinite(d[k])&&Math.abs(d[k])<1e9))&&
-   rates.includes(d.rate)&&d.speed>=0&&d.speed<=500&&d.alt>=0&&d.alt<=45000&&
+   rates.includes(d.rate)&&d.speed>=0&&d.speed<=650&&d.alt>=0&&d.alt<=45000&&
    d.fuel>=0&&d.burn>=0&&Math.abs(d.fuel+d.burn-f.ofp?.block)<.02&&
    Math.abs(d.stick)<=15&&Math.abs(d.roll)<=30&&d.n1>=0&&d.n1<=100&&d.n2>=0&&d.n2<=100&&Number.isInteger(d.leg)&&d.leg>=0&&d.leg<=5&&
-   Number.isInteger(d.radio)&&d.radio>=0&&d.radio<=10&&[90,270].includes(d.course);
+   Number.isInteger(d.radio)&&d.radio>=0&&d.radio<=10&&d.course>=0&&d.course<=360&&Assessment.valid(d);
  }
  function target(f){
   const d=f.motion,m=mcpState(f),v=f.fmc.v;
-  const descent=m.altitude<d.alt-5;
+  const final=f.missionStep===13&&!d.ga&&m.altitude<=Air.end(f).elev;
   let alt=m.altitude,ias=m.ias;
   if(d.ap&&d.vert==='VNAV'){
-   alt=descent?Math.max(alt,+v.desAlt||0):Math.min(alt,+v.crzFL*100);
-   if(descent)ias=+v.desIAS||ias;
-   else if(d.alt<(+v.clbAlt||+v.crzFL*100)-10)ias=+v.clbIAS||ias;
+   if(d.ga){alt=f.ofp.intercept||3000;ias=165}
+   else if(final){alt=Air.end(f).elev;ias=m.ias}
+   else if(alt<d.alt-5){
+    alt=Math.max(alt,+v.desAlt||0);
+    ias=+v.desIAS||ias;
+   }else{
+    alt=Math.min(alt,+v.crzFL*100,f.plan?f.ofp.fl*100:42000);
+    ias=d.alt<(+v.clbAlt||10000)?+v.clbIAS||250:270;
+   }
   }
-  return {alt:d.vert==='ALT HOLD'?d.hold:alt,ias:clip(ias,100,399)};
+  const a=Air.atmosphere(d.alt);
+  return {alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
  }
+ function transfer(d){d.stick=clip(d.pitch,-15,15);d.roll=d.bank}
  function navReady(f){return f.sys?.irsAligned&&f.fmc?.rte&&f.fmc.pos}
  function disconnect(d){
+  if(d.ap)transfer(d);
   d.ap=false; d.at=false; d.lat='ROLL';d.vert='PITCH';
  }
  function sync(f){
   const d=f.motion,s=f.sys||sysDefault();
   if(!d)return;
-  if(!d.time){d.fuel=f.ofp.block;d.course=d.heading=f.fmc?.v?.rwy==='27'?270:90}
+  Assessment.init(d);
+  if(!d.time){
+   d.fuel=f.ofp.block;d.course=d.heading=Air.end(f).heading;d.alt=Air.end(f,false).elev;
+   const a=Air.atmosphere(d.alt);
+   d.tas=Math.max(0,d.gs-Air.wind(f,d.course).along);
+   d.speed=Air.ias(d.tas,a);d.mach=d.tas/a.a;
+  }
   if(!busPower(s)){disconnect(d);return}
-  if(!navReady(f)&&d.lat==='LNAV')d.lat='ROLL';
-  if(!f.fmc?.perf&&d.vert==='VNAV')d.vert='PITCH';
+  if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
+  if(!f.fmc?.perf&&d.vert==='VNAV'){d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
   if(![1,2].some(i=>s['eng'+i]==='run'&&fuelFeed(s,String(i)))||d.fuel<=0)d.at=false;
   if(d.ap&&!s.irsAligned)disconnect(d);
  }
@@ -57,7 +72,7 @@ const Motion=(()=>{
   const d=f.motion,s=f.sys||sysDefault(),m=mcpState(f);
   if(!busPower(s))return 'AC BUS OFF';
   if(k==='CMD'){
-   if(d.ap){d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
+   if(d.ap){transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
    if(!d.air||!s.irsAligned)return 'CMD • AIRBORNE + IRS REQUIRED';
    d.ap=true;
   }else if(k==='A/T'){
@@ -87,87 +102,117 @@ const Motion=(()=>{
   else if(d.fuel<f.ofp.reserve)a.push('BELOW OFP RESERVE');
   if(d.air&&!s.irsAligned)a.push('IRS LOST');
   if(d.air&&q.parkingBrake)a.push('PARK BRAKE IN FLIGHT');
-  if(d.air&&d.speed<115)a.push('LOW SPEED');
+  if(f.plan&&d.air&&+f.fmc.v.crzFL!==f.ofp.fl)a.push("FMC FL ≠ OFP");
+  if(d.air&&d.margin<1.08)a.push('LOW SPEED');
   if(d.air&&Math.abs(d.cross)>3)a.push('OFF ROUTE');
-  if(d.air&&d.alt<1000&&d.vs< -1200)a.push('SINK RATE');
-  if(!d.air&&f.missionStep===7&&d.speed>30)a.push('TAXI SPEED');
+  if(d.air&&d.alt-Air.end(f).elev<1000&&d.vs< -1200)a.push('SINK RATE');
+  if(!d.air&&f.missionStep===7&&d.gs>30)a.push('TAXI SPEED');
   if(d.miss)a.push('OUTSIDE ARRIVAL ZONE');
   if(d.impact>900)a.push('HARD TOUCHDOWN');
   for(const n of [1,2])if(s['eng'+n]==='run'&&!fuelFeed(s,String(n)))a.push('ENG '+n+' NO FEED');
   return a;
  }
- function tick(f,h){
-  const d=f.motion,s=f.sys,m=mcpState(f),q=tqState(f);
-  sync(f);
-  const t=target(f),mass=f.loadsheet.zfw+d.fuel;
-  const ang=delta(d.heading,d.course)*rad;
-  const drag=(.16+.000009*d.speed**2+.009*q.flaps+
-   (q.speedBrake==='UP'?1.2:q.speedBrake==='FLIGHT DETENT'?.65:0))*65000/mass;
-  const gravity=g*d.vs*ft/60/Math.max(30,d.speed*knot);
-  const demand=clip((drag+gravity+(t.ias-d.speed)*.06)/3.2*mass/65000,0,1);
-  let net=0;
-  for(const i of [1,2]){
-   const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));
-   const lever=d.at?demand:q['thrust'+i]/100;
-   const n='n'+i;
-   d[n]=approach(d[n],run?20+80*lever:0,h*18);
-   const power=run?clip((d[n]-20)/80,0,1):0;
-   net+=power*1.6*65000/mass;
-   d['ff'+i]=run?230+950*power:0;
-  }
-  const used=Math.min(d.fuel,(d.ff1+d.ff2)*h/3600);
-  d.fuel-=used;d.burn+=used;
-  if(d.fuel<=0){
-   s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=false;s.apuSelector='OFF';d.at=false;d.ff1=d.ff2=0;
-   settle(s);sync(f);
-  }
-  const braking=!d.air&&(q.parkingBrake||d.brake);
-  d.speed=clip(d.speed+(net-drag-gravity-(braking?5:0))*h/knot,0,500);
-  let bank=d.roll, pitch=d.stick;
+ function guide(f,h,t,v,w){
+  const d=f.motion,m=mcpState(f);
+  let bank=d.roll,pitch=d.stick;
   if(d.air&&d.ap){
    if(d.lat!=='ROLL'){
-    const wanted=d.lat==='LNAV'?d.course-clip(Math.atan2(d.cross,Math.max(2,d.speed/60))/rad,-45,45):m.heading;
-    bank=clip(delta(wanted,d.heading)*1.3,-25,25);
+    const intercept=clip(Math.atan2(d.cross,Math.max(.7,v/95))/rad,-45,45);
+    const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
+    const course=d.ga===1?d.course+180-crab:d.course+crab-intercept;
+    bank=clip(delta(d.lat==='LNAV'?course:m.heading,d.heading)*1.3,-25,25);
    }
    if(d.vert!=='PITCH'){
     const err=t.alt-d.alt;
-    let cmd=d.vert==='V/S'?m.vs:Math.sign(err)*1800;
-    if(cmd*err<0)cmd=0;
-    if(t.alt>0)cmd=clip(cmd,-Math.abs(err)*6,Math.abs(err)*6);
-    if(Math.abs(err)<4&&d.vert!=='ALT HOLD'&&t.alt>0){
-     d.hold=t.alt;d.vert='ALT HOLD';
+    let cmd=d.vert==='V/S'?m.vs:err>0?2000:-1800;
+    if(t.final){
+     const path=(f.nm+.22-d.along)*318;
+     cmd=clip(-d.gs*5.3+(path+err)*4,-1500,0);
+    }else{
+     if(d.vert==='V/S'&&cmd*err<=0&&Math.abs(err)>4){
+      d.hold=d.alt;d.vert='ALT HOLD';cmd=0;d.errors++;d.stats.modes++;record(d,'V/S INHIBITED • ALT HOLD');
+     }
+     cmd=clip(cmd,-Math.abs(err)*6,Math.abs(err)*6);
+     if(Math.abs(err)<4&&d.vert!=='ALT HOLD'){
+      d.hold=t.alt;d.vert='ALT HOLD';record(d,'ALT HOLD '+Math.round(d.hold));
+     }
     }
-    pitch=Math.asin(clip(cmd*ft/60/Math.max(30,d.speed*knot),-.26,.26))/rad;
+    pitch=Math.asin(clip(cmd*ft/60/Math.max(30,d.tas*knot),-.25,.25))/rad;
    }
   }
   d.bank=approach(d.bank,d.air?bank:0,12*h);
   d.pitch=approach(d.pitch,pitch,5*h);
-  const turn=d.air?g*Math.tan(d.bank*rad)/Math.max(30,d.speed*knot)/rad:clip(d.roll,-15,15)*Math.min(1,d.speed/15);
-  d.heading=wrap(d.heading+turn*h);
-  const distance=d.speed*h/3600;
-  d.along+=distance*Math.cos(ang);d.cross+=distance*Math.sin(ang);
-  if(!d.air&&d.speed<=30&&f.missionStep===7)d.taxi+=distance;
-  if(!d.air&&d.speed>=Math.max(110,150-q.flaps*1.4)&&d.pitch>2&&!braking){
-   record(d,'AIR • '+Math.round(d.speed)+' KT');
-   d.air=true;d.touch=false;d.miss=false;
+  const turn=d.air?g*Math.tan(d.bank*rad)/Math.max(30,d.tas*knot)/rad:clip(d.roll,-15,15)*Math.min(1,d.gs/15);
+  if(!d.air&&d.wheelTrack!=null){
+   // Continue along the contact velocity. Body yaw aligns gradually after de-crab.
+   d.wheelTrack=wrap(d.wheelTrack+turn*h);
+   d.heading=wrap(d.heading+clip(delta(d.wheelTrack,d.heading),-6*h,6*h));
+  }else d.heading=wrap(d.heading+turn*h);
+ }
+ function tick(f,h){
+  const d=f.motion,s=f.sys,q=tqState(f);
+  sync(f);
+  const t=target(f),mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
+  const w=Air.wind(f,d.course),vertical=d.vs*ft/60;
+  const horizontal=()=>Math.sqrt(Math.max(0,d.tas**2-(vertical/knot)**2));
+  guide(f,h,t,horizontal(),w);
+  const polar=Air.polar(mass,a.rho,d.tas,d.bank,q.flaps,q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0);
+  d.margin=polar.limit;
+  const gravity=g*vertical/Math.max(30,d.tas*knot);
+  const max=Air.maxThrust(a.rho);
+  const demand=clip((polar.drag+mass*(gravity+(Air.tas(t.ias,a)-d.tas)*knot*.065))/max,0,1);
+  let thrust=0;
+  for(const i of [1,2]){
+   const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));
+   const lever=d.at?demand:q['thrust'+i]/100,n='n'+i;
+   d[n]=approach(d[n],run?20+80*lever:0,h*18);
+   const force=run?Math.max(1,max/2*clip((d[n]-20)/80,0,1)):0;
+   thrust+=force;d['ff'+i]=Air.flow(force);
+  }
+  const used=Math.min(d.fuel,(d.ff1+d.ff2)*h/3600);
+  d.fuel-=used;d.burn+=used;
+  if(!d.fuel){
+   s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=false;s.apuSelector='OFF';d.ff1=d.ff2=0;
+   settle(s);sync(f);
+  }
+  const braking=q.parkingBrake||d.brake;
+  const acc=(thrust-polar.drag)/mass-gravity;
+  const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
+  let vx,vy;
+  if(d.air){
+   d.tas=clip(d.tas+acc*h/knot,0,a.a*.95);
+   vx=horizontal()*Math.cos(ang)+w.along;vy=horizontal()*Math.sin(ang)+w.cross;
+   d.gs=Math.hypot(vx,vy);
+  }else{
+   d.gs=clip(d.gs+(acc-(braking?5:.12))*h/knot,0,450);
+   vx=d.gs*Math.cos(ang);vy=d.gs*Math.sin(ang);
+   d.tas=Math.max(0,d.gs-w.along*Math.cos(ang)-w.cross*Math.sin(ang));
+  }
+  d.along+=vx*h/3600;d.cross+=vy*h/3600;
+  if(!d.air&&d.gs<=30&&f.missionStep===7)d.taxi+=d.gs*h/3600;
+  if(!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking){
+   record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;
   }
   if(d.air){
-   const sink=Math.max(0,115-d.speed)*55;
-   const verticalSpeed=d.speed*knot*Math.sin(d.pitch*rad)*60/ft-sink;
-   d.vs=approach(d.vs,clip(verticalSpeed,-6000,6000),h*900);
-   d.alt=clip(d.alt+d.vs*h/60,0,45000);
+   const floor=d.along>f.nm/2?Air.end(f).elev:Air.end(f,false).elev;
+   const desired=d.tas*knot*Math.sin(d.pitch*rad)*60/ft;
+   const sink=polar.limit<1?-6000*(1-polar.limit):6000;
+   d.vs=approach(d.vs,clip(desired,-6000,sink),h*900);
+   d.alt=Math.min(45000,d.alt+d.vs*h/60);
    if(d.alt>=45000)d.vs=Math.min(d.vs,0);
    d.peak=Math.max(d.peak,d.alt);
-   if(f.missionStep===10)d.level=Math.abs(d.alt-m.altitude)<100&&Math.abs(d.vs)<150?d.level+h:0;
-   if(d.alt===0&&d.vs<=0){
-    d.air=false;d.impact=-d.vs;d.vs=0;d.stick=d.roll=0;
-    d.touch=f.missionStep===13&&Math.hypot(f.nm-d.along,d.cross)<=5;
-    d.miss=!d.touch;disconnect(d);
-    record(d,(d.touch?'TOUCHDOWN':'MISSED ZONE')+' • '+Math.round(d.impact)+' FPM');
+   if(f.missionStep===10)d.level=Math.abs(d.alt-(f.plan?f.ofp.fl*100:f.missionCruiseAlt))<100&&Math.abs(d.vs)<150?d.level+h:0;
+   Assessment.approach(f,Math.atan2(vy,vx)/rad);
+   if(d.alt<=floor&&d.vs<=0){
+    d.alt=floor;d.air=false;d.impact=-d.vs;d.vs=0;disconnect(d);d.stick=d.roll=0;
+    d.wheelTrack=wrap(d.course+Math.atan2(vy,vx)/rad);
+    Assessment.touchdown(f);
    }
   }
+  const next=Air.atmosphere(d.alt);
+  d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(d.cross)<=3)d.leg++;
-  d.time+=h;
+  d.time+=h;Assessment.sample(f,h);
  }
  return {record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

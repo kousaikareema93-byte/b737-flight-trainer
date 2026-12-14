@@ -40,7 +40,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
         p.locator("#rate").select_option(str(rate))
         click("Sim.start()")
         try:
-            p.wait_for_function(until or "!Sim.running(f0())", timeout=18000)
+            p.wait_for_function(until or "!Sim.running(f0())", timeout=30000)
         except Exception:
             print("clock failure", state())
             raise
@@ -60,8 +60,13 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     go("flight")
     click("Sim.enable()")
     assert not E("Sim.running(f0())")
+    arr = E("f0().arr")
+    dep = E("f0().plan.departure")
+    runway = E("f0().plan.arrival")
+    cruise = E("f0().ofp.fl") * 100
+    intercept = E("f0().ofp.intercept")
     blocked(5)
-    radio("OSDI")
+    radio(arr)
     go("cockpit")
     ov(
         "apuSelector",
@@ -79,7 +84,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     ov("eng2", "gen2", "eng1", "gen1", "bleed1", "bleed2", "hydEngA", "hydEngB")
     assert E(Path("tests/motion_checks.js").read_text())
     stage(6)
-    radio("09")
+    radio("Runway " + dep)
     go("cockpit")
     setval("pedSet", "xpdr", "TA/RA")
     click("tqSet('parkingBrake')")
@@ -99,7 +104,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     p.wait_for_timeout(350)
     assert state() == paused
     stage(7)
-    radio("09")
+    radio("Runway " + dep)
     tq("flaps", 5)
     tq("thrust1", 100)
     tq("thrust2", 100)
@@ -111,27 +116,31 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     assert state()["air"] and state()["alt"] >= 50
     stage(8)
     go("sim")
-    mcp("altitude", 10000)
+    mcp("altitude", cruise)
     mcp("ias", 250)
-    radio(10000)
+    radio("FL" + str(cruise // 100))
     control("CMD")
     control("A/T")
     tq("flaps", 0)
-    mcp("heading", 110)
+    mcp("heading", round(state()["course"] + 20) % 360)
     control("HDG SEL")
     assert state()["ap"] and state()["at"]
-    run(4, "f0().motion.heading>95")
-    assert state()["bank"] > 0 and state()["cross"] > 0
+    run(4, "f0().motion.bank>10")
+    assert state()["bank"] > 0
     shot("turn", "#mainPanel")
     shot("modes", "#controls")
+    control("CMD")
+    assert not state()["ap"] and state()["at"]
+    control("CMD")
     control("LNAV")
+    control("VNAV")
     mcp("vs", -500)
     control("V/S")
     assert state()["vert"] == "VNAV"
     mcp("vs", 1500)
     control("V/S")
     assert state()["vert"] == "V/S"
-    run(8, "f0().motion.alt>1300")
+    run(8, "f0().motion.alt>Air.end(f0(),false).elev+1300")
     control("ALT HOLD")
     run(16, "Math.abs(f0().motion.vs)<40")
     assert state()["vert"] == "ALT HOLD"
@@ -155,10 +164,10 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     resume()
     assert state() == before and not E("Sim.running(f0())")
     go("sim")
-    run(64)
-    assert state()["alt"] >= 9900
+    run(256)
+    assert abs(state()["alt"] - cruise) < 50 and state()["tas"] > state()["speed"]
     stage(9)
-    radio(10000)
+    radio("FL" + str(cruise // 100))
     run(1024)
     assert state()["leg"] >= 1 and state()["level"] >= 20
     shot("cruise", "#mainPanel")
@@ -168,23 +177,37 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     fuel.fill(str(E("f0().ofp.block-f0().ofp.taxi-f0().ofp.trip")))
     fuel.blur()
     stage(10)
-    radio(3000)
-    mcp("altitude", 3000)
+    radio("Descend to " + str(intercept) + " feet")
+    mcp("altitude", intercept)
     control("VNAV")
-    run(64)
-    assert abs(state()["alt"] - 3000) < 100
+    run(256)
+    assert abs(state()["alt"] - intercept) < 100
     stage(11)
-    radio("OSDI")
+    radio(arr)
     mcp("ias", 150)
     tq("flaps", 30)
     tq("speedBrake", "ARMED")
-    run(64)
+    run(256)
     stage(12)
-    radio(E("f0().no"))
+    radio(runway)
+    if os.getenv("GA"):
+        mcp("altitude", 0)
+        control("VNAV")
+        run(32, "f0().motion.alt<Air.end(f0()).elev+1550")
+        assert state()["vs"] < 0
+        mcp("altitude", intercept)
+        click("Sim.goAround()")
+        assert state()["ga"] == 1
+        assert state()["alt"] < intercept - 1000
+        radio(arr)
+        run(256)
+        assert abs(state()["alt"] - intercept) < 50
+        assert state()["ga"] == 0 and state()["attempts"] == 1
+        stage(12)
+        radio(runway)
     mcp("altitude", 0)
-    mcp("vs", -700)
-    control("V/S")
-    run(16, "f0().motion.alt<1200")
+    control("VNAV")
+    run(16, "f0().motion.alt<Air.end(f0()).elev+1200")
     shot("final", "#mainPanel")
     run(16)
     assert state()["touch"] and not state()["air"] and not state()["ap"], state()
@@ -194,9 +217,9 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     tq("flaps", 0)
     control("brake")
     run(8)
-    assert state()["speed"] < 1
+    assert state()["gs"] < 1
     stage(13)
-    radio("OSDI")
+    radio(arr)
     go("cockpit")
     click("tqSet('parkingBrake')")
     ov("eng1", "eng2")
@@ -204,6 +227,17 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     go("cockpit")
     ov("LF", "RF", "apuSelector", "bat")
     stage(15)
+    print(
+        "report",
+        E(
+            "[f0().loadsheet.tow,f0().motion.offset,f0().motion.lateral,f0().motion.stop,f0().motion.findings]"
+        ),
+    )
+    assert not state()["findings"], state()["findings"]
+    assert state()["stats"]["cmd"] > 0 and state()["stats"]["modes"] >= 2
+    assert state()["stats"]["radio"] == 1
+    assert state()["checked"] and 0 < state()["stop"] < 2000
+    assert state()["trace"] and p.locator(".reviewSim").count()
     assert len(state()["events"]) >= 12
     assert state()["radio"] == 10 and state()["burn"] > 0
     assert abs(state()["burn"] + state()["fuel"] - E("f0().ofp.block")) < 0.01
