@@ -1,7 +1,7 @@
 // Transient views only. All controls share the active flight and its original clock.
 const FlightDeck=(()=>{
  const names={forward:'Forward Overhead',aft:'Aft Overhead',mcp:'MCP & EFIS',captain:'Captain Instruments',officer:'First Officer Instruments',center:'Center Instruments',cdu:'FMC / CDU',throttle:'Throttle Quadrant',pedestal:'Center Pedestal',flight:'Flight Controls'};
- let page='home',scale=1,observer;
+ let page='home',scale=1,base=1,observer;
  function reset(){page='home';scale=1}
  function open(key){
   if(!Object.hasOwn(names,key)&&!['home','all'].includes(key))return;
@@ -17,6 +17,29 @@ const FlightDeck=(()=>{
  }
  const buttons=Object.entries(names).map(([key,name],i)=>
   `<button data-to="${key}" onclick="FlightDeck.open('${key}')"><b>${String(i+1).padStart(2,'0')}</b> ${name}</button>`).join('');
+ function navigation(){
+  return `<div id="flightNav" dir="ltr" role="navigation" aria-label="التنقل السريع">
+   ${UI.screen==="cockpit"?`<button id="cockpitTop" aria-label="العودة إلى أعلى الصفحة" onclick="document.getElementById('stationPort')?.scrollTo(0,0);(document.fullscreenElement||window).scrollTo(0,0)">↑</button>`:""}
+   <button id="simHome" onclick="FlightDeck.quick('menu')">⌂ Home</button>
+   <button id="deckHome" onclick="FlightDeck.open('home')">Cockpit</button>
+   <select id="quickNav" aria-label="التنقل السريع" onchange="FlightDeck.quick(this.value)">
+    <option disabled selected value="">تنقّل سريع</option>
+    <option value="dispatch">Dispatch</option><option value="ofp">OFP</option>
+    <option value="efb">EFB</option><option value="cockpit">Cockpit</option>
+    <option value="sim">ATC</option><option value="mission">Checklists</option>
+   </select>
+  </div>`;
+ }
+ function quick(key){
+  if(key==='cockpit')return open('home');
+  if(key==='dispatch'||key==='ofp'){
+   UI.dispTab=key==='ofp'?'OFP':'ASSIGN';
+   key='dispatch';
+  }
+  go(key);
+  (document.fullscreenElement||window).scrollTo(0,0);
+  if(key==='sim')document.querySelector('#radioBox')?.scrollIntoView({block:'center'});
+ }
  function view(f){
   overheadState(f.sys||(f.sys=sysDefault()));
   const home=page==='home';
@@ -28,10 +51,9 @@ const FlightDeck=(()=>{
     <strong>737–800 <span>/ ${names[page]||(home?'FLIGHT DECK':'ALL PANELS')}</span></strong>
     <select id="jumpPanel" aria-label="الانتقال بين اللوحات" onchange="FlightDeck.open(this.value)">
     ${Object.entries({home:'منظر القمرة',...names,all:'جميع الأجهزة'}).map(([key,name])=>`<option value="${key}" ${key===page?'selected':''}>${name}</option>`).join('')}</select>
-    ${page==='all'?'':`<div class="optics"><button aria-label="تصغير" onclick="FlightDeck.zoom(-1)">−</button><button id="ratio" aria-label="الحجم الأصلي" onclick="FlightDeck.zoom(0)">${Math.round(scale*100)}%</button><button aria-label="تكبير" onclick="FlightDeck.zoom(1)">+</button></div>`}
+    ${page==='all'?'':`<div class="optics"><button aria-label="تصغير" onclick="FlightDeck.zoom(-1)">−</button><button id="ratio" aria-label="Fit to Screen" onclick="FlightDeck.zoom(0)">Fit to Screen</button><button aria-label="تكبير" onclick="FlightDeck.zoom(1)">+</button></div>`}
     ${inspect}
     </div>
-    ${home?'':`<button id="deckHome" onclick="FlightDeck.open('home')">⌂ القمرة</button>`}
     ${page==='all'?body:`<div id="stationPort" dir="ltr"><div id="stationFace" dir="rtl" style="zoom:${scale};width:${100/Math.min(1,scale)}%">${body}</div></div>`}
     ${home?`<div class="stationList" dir="ltr">${buttons}</div><button class="btn" id="allPanels" onclick="FlightDeck.open('all')">عرض الأجهزة المجمّع</button>`:''}
   </section>`;
@@ -85,8 +107,33 @@ const FlightDeck=(()=>{
   const port=document.querySelector('#stationPort');
   if(!port)return;
   const face=port.firstElementChild;
-  const fit=()=>{face.style.width=port.clientWidth+'px'};fit();
-  observer=new ResizeObserver(fit);observer.observe(port);
+  const bar=port.previousElementSibling;
+  const footer=document.getElementById('flightNav');
+  // Layout at a usable panel width before scaling. The overhead has its own
+  // horizontal scroller in the combined view, never inside a fitted panel.
+  const fit=()=>{
+   const height=Math.max(120,window.innerHeight-bar.offsetHeight-footer.offsetHeight-16);
+   port.style.maxHeight=height+'px';
+   const natural={forward:940,aft:780,mcp:750,captain:670,officer:670,center:400,throttle:680,pedestal:560,cdu:500,flight:490};
+   const width=Math.max(port.clientWidth,natural[page]||0);
+   face.style.width=width+'px';
+   face.style.zoom=1;
+   const h=face.offsetHeight;
+   base=Math.min(1,(port.clientWidth-1)/width,(height-7)/Math.max(h,1));
+   // At fractional zoom Chromium rounds grid tracks and borders independently.
+   // Check the rendered size before applying the user's zoom multiplier.
+   for(let i=0;i<4;i++){
+    face.style.zoom=base;
+    const bounds=face.getBoundingClientRect();
+    if(bounds.height<=height-1 && bounds.width<=port.clientWidth)break;
+    base*=Math.min((height-4)/bounds.height,(port.clientWidth-1)/bounds.width);
+   }
+   paint(face);
+  };
+  fit();
+  observer=new ResizeObserver(fit);
+  observer.observe(bar);observer.observe(footer);observer.observe(document.documentElement);
+  observer.observe(face);
   bindYoke(port);
   if(prev?.id===page)port.scrollTo(prev.x,prev.y);
   const distance=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
@@ -100,16 +147,25 @@ const FlightDeck=(()=>{
    resize(distance(e)/pinch);
   },{passive:false});
  }
+ function paint(face){
+  face.style.zoom=base*scale;
+  document.querySelector('#ratio').textContent=scale===1?'Fit to Screen':Math.round(scale*100)+'% · Fit';
+ }
  function resize(value){
   const port=document.querySelector('#stationPort'),face=document.querySelector('#stationFace');
-  const next=Math.min(3,Math.max(.65,value));
+  const next=Math.min(Math.max(3,1.5/base),Math.max(.65,value));
   const x=(port.scrollLeft+port.clientWidth/2)*next/scale;
   const y=(port.scrollTop+port.clientHeight/2)*next/scale;
-  scale=next;face.style.zoom=scale;
-  document.querySelector('#ratio').textContent=Math.round(scale*100)+'%';
+  scale=next;paint(face);
   port.scrollTo(x-port.clientWidth/2,y-port.clientHeight/2);
  }
- function zoom(step){resize(step?scale+step*.25:1)}
+ function zoom(step){
+  resize(step?scale+step*.25:1);
+  if(!step){
+   document.getElementById('stationPort').scrollTo(0,0);
+   document.querySelector('.flightdeck').scrollIntoView({block:'start'});
+  }
+ }
  const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
  function defs(){
   const gradient=(id,a,b)=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -209,5 +265,5 @@ const FlightDeck=(()=>{
   ${zone('flight',72,615,300,180,'FLIGHT CONTROLS')}
   </svg>`;
  }
- return {view,open,zoom,live,forTask,position,restore,reset};
+ return {navigation,quick,view,open,zoom,live,forTask,position,restore,reset};
 })();

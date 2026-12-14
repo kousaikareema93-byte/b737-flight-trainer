@@ -4,7 +4,7 @@
 .deckBar{background:linear-gradient(#25343e,#18242e);border-radius:12px 12px 0 0;position:sticky;top:0;z-index:5}
 .deckBar strong{font:700 14px monospace;letter-spacing:1px;margin-right:auto;color:var(--aqua)}
 .deckBar strong span{color:#e7eced}
-.deckBar select,.deckBar button,.stationList button,#deckHome{border-radius:7px;background:#14212b;border:1px solid #496172;color:#e8eef3;min-height:42px;font-weight:600;padding:6px 10px;cursor:pointer}
+.deckBar select,.deckBar button,.stationList button,#flightNav button,#quickNav{border-radius:7px;background:#14212b;border:1px solid #496172;color:#e8eef3;min-height:42px;font-weight:600;padding:6px 10px;cursor:pointer}
 .deckBar select{width:auto;max-width:100%;flex:1 1 135px}
 .optics{display:flex;gap:3px}
 .optics button{min-width:40px;font:700 16px monospace}
@@ -12,7 +12,6 @@
 .stationList button{text-align:left}
 .stationList b{color:var(--aqua);padding-right:5px;font:600 13px monospace}
 .stationList button:hover,.deckBar button:hover{border-color:var(--aqua)}
-#deckHome{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));z-index:53;background:#16373b;border-color:var(--aqua);box-shadow:0 3px 10px #0009}
 #stationPort{overflow:auto;max-height:82dvh;overscroll-behavior-x:contain;scrollbar-color:#567382 #10191f;background:radial-gradient(ellipse,#374653,#10171f);border-radius:0 0 10px 10px}
 #stationFace{padding:16px;min-height:260px}
 [data-page=home] #stationFace{padding:0;min-height:0}
@@ -59,7 +58,6 @@
 .mirrorHit:hover{fill:#72e6d62b}
 .columnFace .wheel{touch-action:none;cursor:grab}
 .columnFace .wheel:active{cursor:grabbing}
-.ov-toolbar input[type=range]{touch-action:pan-y}
 [data-page=all] .deckBar{position:static}
 /* Keep overhead-only grid spans off the radio and throttle modules. */
 #stationFace .console>.ov-panel{grid-area:auto}
@@ -76,3 +74,31 @@
  #stationFace #quadrant .console label:nth-child(3){grid-area:1/2}
  #stationFace #pedestal .console{grid-template-columns:1fr}
 }
+
+#flightNav{
+ display:flex;gap:5px;align-items:center;position:fixed;z-index:55;
+ bottom:0;left:50%;transform:translateX(-50%);width:min(100%,460px);
+ padding:5px 7px calc(5px + env(safe-area-inset-bottom));
+ background:#0d1821f7;border:1px solid #415565;border-radius:12px 12px 0 0;
+}
+#flightNav button,#quickNav{font-size:13px;white-space:nowrap;padding:6px 9px}
+#flightNav #deckHome{background:#16373b;border-color:#72e6d6}
+#quickNav{flex:1;min-width:0;width:auto}
+html:has(#flightNav){scroll-padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+#app:has(#flightNav){padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+#app:fullscreen{overflow:auto;background:var(--bg)}
+#flightNav #cockpitTop{position:static;width:36px;font-size:19px;flex-shrink:0;padding:0}
+#stationFace .ov-scroll{overflow:visible}
+#stationFace #ovBoard{max-width:100%}
+#stationFace{min-height:0}
+#stationPort{scrollbar-width:thin}
+.optics #ratio{width:112px;font-size:12px}
+@media(max-width:900px){
+ .deckBar strong{display:none}
+ .deckBar select{flex:1 1 100px;max-width:100%;min-width:0;padding:4px}
+ .deckBar button,.deckBar select{min-height:36px}
+ .deckBar{gap:4px;padding:4px}
+ .optics button{min-width:32px;padding:4px}
+ .optics #ratio{width:100px}
+}
+.flightdeck:not([data-page=all]){min-height:calc(100dvh - 64px - env(safe-area-inset-bottom))}

@@ -40,7 +40,7 @@ async def check(browser, width, url):
     await E("scrollTo(0,document.body.scrollHeight)")
     await p.wait_for_timeout(250)
     await p.wait_for_function("!!navigator.serviceWorker.controller")
-    assert await E("caches.has('b737-trainer-v11')")
+    assert await E("caches.has('b737-trainer-v12')")
     await p.wait_for_timeout(300)
     bottom = await E("document.scrollingElement.scrollHeight-innerHeight")
     assert await E("innerWidth===document.documentElement.scrollWidth")
@@ -99,6 +99,9 @@ async def check(browser, width, url):
         box = await target.bounding_box()
         y = box["y"] + box["height"] / 2
         before = await E("scrollY")
+        assert await target.evaluate(
+            "el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"
+        ), (width, selector, box)
         await swipe(box["x"] + box["width"] / 2, y, 0, 180)
         after = await E("scrollY")
         assert before - after > 75, (width, selector, before, after)

@@ -55,7 +55,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v11');
+        const cache=await caches.open('b737-trainer-v12');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -65,6 +65,6 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
     assert p.evaluate("f0()") == saved and not errors, errors
-    print("4c52b4a -> v11 offline upgrade passed. Saved flight identical.")
+    print("4c52b4a -> v12 offline upgrade passed. Saved flight identical.")
     browser.close()
     server.shutdown()

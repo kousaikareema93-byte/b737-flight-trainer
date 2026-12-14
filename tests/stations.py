@@ -45,7 +45,7 @@ with sync_playwright() as pw:
 
         p.goto(url)
         p.wait_for_function("!!navigator.serviceWorker.controller")
-        assert E("caches.has('b737-trainer-v11')")
+        assert E("caches.has('b737-trainer-v12')")
         for cmd in ["go('assign')", "assignCustom()", "Sim.enable()", "go('cockpit')"]:
             click(cmd)
         assert p.locator(".hotspot").count() == 10
@@ -71,7 +71,7 @@ with sync_playwright() as pw:
                 if not mobile:
                     p.locator(".flightdeck").screenshot(path=out / (key + ".png"))
                 click("FlightDeck.zoom(1)")
-                assert E("document.querySelector('#ratio').textContent") == "125%"
+                assert E("document.querySelector('#ratio').textContent").startswith("125%")
                 click("FlightDeck.zoom(-1)")
                 hit("#ratio")
                 hit("#deckHome")
