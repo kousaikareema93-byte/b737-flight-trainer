@@ -45,7 +45,7 @@ with sync_playwright() as pw:
 
         p.goto(url)
         p.wait_for_function("!!navigator.serviceWorker.controller")
-        assert E("caches.has('b737-trainer-v12')")
+        assert E("caches.has('b737-trainer-v13')")
         for cmd in ["go('assign')", "assignCustom()", "Sim.enable()", "go('cockpit')"]:
             click(cmd)
         assert p.locator(".hotspot").count() == 10
@@ -92,6 +92,9 @@ with sync_playwright() as pw:
         hit("#systemReadout summary")
         assert "HYD A" in p.locator("#systemReadout").inner_text()
         jump("pedestal")
+        field = p.get_by_label("VHF 1 STBY", exact=True)
+        field.fill("121.500")
+        field.blur()
         click("pedSet('swap1')")
         jump("throttle")
         click("tqSet('parkingBrake')")

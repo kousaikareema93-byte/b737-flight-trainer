@@ -11,7 +11,7 @@ const FlightDeck=(()=>{
  function forTask(t){
   if(t.screen==='cdu')return 'cdu';
   if(t.selector.includes('ovAction'))return /irs[LR]/.test(t.selector)?'aft':'forward';
-  if(t.selector.includes('xpdr'))return 'pedestal';
+  if(/xpdr|com1|swap1|squawk/.test(t.selector))return 'pedestal';
   if(t.selector.includes('altitude'))return 'mcp';
   return 'throttle';
  }

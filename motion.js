@@ -8,7 +8,7 @@ const Motion=(()=>{
  const approach=(x,y,step)=>x+clip(y-x,-step,step);
  const lateral=['ROLL','HDG SEL','LNAV'],vertical=['PITCH','ALT HOLD','V/S','VNAV'];
  function initial(f){
-  const course=f.fmc?.v?.rwy==='27'?270:90;
+  const course=f.plan?.version===3?Air.end(f,false).heading:f.fmc?.v?.rwy==='27'?270:90;
   return {v:1,time:0,speed:0,alt:0,vs:0,heading:course,course,along:0,cross:0,
    bank:0,pitch:0,stick:0,roll:0,brake:false,air:false,n1:0,n2:0,ff1:0,ff2:0,
    fuel:f.ofp.block,burn:0,ap:false,at:false,lat:'ROLL',vert:'PITCH',hold:0,
@@ -52,15 +52,25 @@ const Motion=(()=>{
   if(d.ap)transfer(d);
   d.ap=false; d.at=false; d.lat='ROLL';d.vert='PITCH';
  }
+ function groundAir(f,d,a){
+  const w=Air.wind(f,d.heading);
+  d.headwind=-w.along;d.crosswind=w.cross;
+  const angle=delta(d.wheelTrack??d.heading,d.heading)*rad;
+  const forward=d.gs*Math.cos(angle)-w.along;
+  d.tas=Math.hypot(forward,d.gs*Math.sin(angle)-w.cross);
+  d.speed=Air.ias(Math.max(0,forward),a);
+  d.mach=d.tas/a.a;
+ }
  function sync(f){
   const d=f.motion,s=f.sys||sysDefault();
   if(!d)return;
   Assessment.init(d);
   if(!d.time){
-   d.fuel=f.ofp.block;d.course=d.heading=Air.end(f).heading;d.alt=Air.end(f,false).elev;
+   d.fuel=f.ofp.block;d.course=d.heading=Air.end(f,f.plan?.version!==3).heading;d.alt=Air.end(f,false).elev;
    const a=Air.atmosphere(d.alt);
-   d.tas=Math.max(0,d.gs-Air.wind(f,d.course).along);
-   d.speed=Air.ias(d.tas,a);d.mach=d.tas/a.a;
+
+   if(f.plan?.version===3)groundAir(f,d,a);
+   else {d.tas=Math.max(0,d.gs-Air.wind(f,d.course).along);d.speed=Air.ias(d.tas,a);d.mach=d.tas/a.a;}
   }
   if(!busPower(s)){disconnect(d);return}
   if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
@@ -167,7 +177,7 @@ const Motion=(()=>{
    const lever=d.at?demand:q['thrust'+i]/100,n='n'+i;
    d[n]=approach(d[n],run?20+80*lever:0,h*18);
    const force=run?Math.max(1,max/2*clip((d[n]-20)/80,0,1)):0;
-   thrust+=force;d['ff'+i]=Air.flow(force);
+   thrust+=force;d['ff'+i]=Air.flow(force,f);
   }
   const used=Math.min(d.fuel,(d.ff1+d.ff2)*h/3600);
   d.fuel-=used;d.burn+=used;
@@ -184,14 +194,14 @@ const Motion=(()=>{
    vx=horizontal()*Math.cos(ang)+w.along;vy=horizontal()*Math.sin(ang)+w.cross;
    d.gs=Math.hypot(vx,vy);
   }else{
-   d.gs=clip(d.gs+(acc-(braking?5:.12))*h/knot,0,450);
+   d.gs=braking&&!d.gs?0:clip(d.gs+(acc-(braking?5:.12))*h/knot,0,450);
    vx=d.gs*Math.cos(ang);vy=d.gs*Math.sin(ang);
-   d.tas=Math.max(0,d.gs-w.along*Math.cos(ang)-w.cross*Math.sin(ang));
+   groundAir(f,d,a);
   }
   d.along+=vx*h/3600;d.cross+=vy*h/3600;
   if(!d.air&&d.gs<=30&&f.missionStep===7)d.taxi+=d.gs*h/3600;
   if(!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking){
-   record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;
+   record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=Air.end(f).heading;
   }
   if(d.air){
    const floor=d.along>f.nm/2?Air.end(f).elev:Air.end(f,false).elev;
@@ -210,7 +220,8 @@ const Motion=(()=>{
    }
   }
   const next=Air.atmosphere(d.alt);
-  d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);
+  if(!d.air)groundAir(f,d,next);
+  else {delete d.headwind;delete d.crosswind;d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);}
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(d.cross)<=3)d.leg++;
   d.time+=h;Assessment.sample(f,h);
  }

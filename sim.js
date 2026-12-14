@@ -40,9 +40,32 @@ const Sim=(()=>{
   Motion.record(d,'GO AROUND • outbound / inbound');saveF(f);render();
  }
  function call(f){const r=radio[f.motion.radio];return r&&r[0]<=f.missionStep?r:null}
+ // Generated exercise channels only. No airport frequency database.
+ function assignment(f){
+  if(f.plan?.version!==3||!f.motion||!call(f))return null;
+  const n=Number(f.no.replace(/\D/g,'')),i=f.motion.radio;
+  return {frequency:(123+((n%32+[0,1,1,2,3,4,5,6,7,8][i]*3)%40)/40).toFixed(3),
+   code:i||f.motion.requested?'2'+(n%512).toString(8).padStart(3,'0'):''};
+ }
+ function channel(f){
+  const a=assignment(f);
+  return a?`<div dir="ltr">SIM ONLY · ${call(f)[1]} · COM1 ${a.frequency} MHz ${a.code?' · SQUAWK '+a.code:''}</div>`:'';
+ }
+ function tuneTask(f){
+  const a=assignment(f);if(!a)return null;
+  const p=pedState(f);
+  const guide=(selector,label,why)=>({selector,label,why,screen:'cockpit'});
+  if(!busPower(f.sys))return guide(`[onclick^="ovAction('gpu'"]`,'Overhead • POWER','راجع مصدر الكهرباء. لا اتصال قبل تغذية الحافلة.');
+  if(p.com1!==a.frequency)return p.com1Standby===a.frequency?
+   guide('[onclick*="swap1"]','Pedestal • VHF 1 TRANSFER','انقل تردد التمرين إلى ACTIVE حتى يصل الطلب إلى المحطة. بقاء التردد في STBY لا يكفي.'):
+   guide('[onchange*="com1Standby"]','Pedestal • VHF 1 STBY','أدخل تردد المحطة من بطاقة ATC الافتراضية على شبكة 25 kHz. تحقق من STBY قبل النقل، التردد الخطأ يمنع الاتصال.');
+  if(a.code&&p.squawk!==a.code)return guide('[onchange*="squawk"]','Pedestal • ATC','أدخل رمز المراقب الافتراضي يدوياً لتعريف الرحلة. طابق الخانات الأربع من 0 إلى 7، وإلا لن يقبل الرد.');
+  return null;
+ }
  function readback(){
   const f=f0(),d=f.motion,r=call(f);
   if(!r)return;
+  if(tuneTask(f))return note('راجع طاقة الراديو وCOM1 ACTIVE ورمز ATC');
   if(!available(f,r[0]))return note('ATC • راجع حالة الحركة والمحركات');
   if(!d.requested){d.requested=true;d.issue='';saveF(f);render();return}
   const answer=document.getElementById('reply').value.trim().toUpperCase();
@@ -55,7 +78,7 @@ const Sim=(()=>{
  }
  function atc(f){
   const d=f.motion,r=call(f);
-  return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>
+  return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':'انتظر المرحلة التالية'}</div>
   ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${r[2]} ${escCdu(String(r[4](f)))}</div>${exam(f)?'':r[3]}<input id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
@@ -91,12 +114,13 @@ const Sim=(()=>{
  function task(f){
   const i=f.missionStep||0;
   if(!f.motion||i>=16)return null;
-  if(call(f))return {screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
+  if(call(f))return tuneTask(f)||{screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
   if(!physical(f,i))return {screen:'sim',selector:'#controls',label:'PFD / ND • '+Math.round(f.motion.alt)+' ft',why:hints[i]};
   return null;
  }
  function enable(){
   const f=f0();if(!f||f.motion||(f.missionStep||0)>7)return;
+  if(f.ofp.short)return note('المسافة قصيرة لمنحنى الحركة. يتاح التدريب الإجرائي فقط.');
   f.motion=Motion.initial(f);f.sys??=sysDefault();overheadState(f.sys);fmc(f);tqState(f);mcpState(f);
   saveF(f);go('sim');
  }
@@ -155,7 +179,7 @@ const Sim=(()=>{
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
-  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}° · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM TO GO · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${Math.round(d.fuel-Air.remaining(f,d.along))} KG · INT ${intercept(f)} FT · ${d.ga?d.ga===1?'GA OUTBOUND':'GA INBOUND':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
+  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} ${d.air?"":`· HW ${d.headwind?.toFixed(1)??"—"} / X ${d.crosswind?.toFixed(1)??"—"} KT`} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}° · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM TO GO · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${Math.round(d.fuel-Air.remaining(f,d.along))} KG · INT ${intercept(f)} FT · ${d.ga?d.ga===1?'GA OUTBOUND':'GA INBOUND':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <div class="warn" dir="ltr">${alerts.join(' • ')}</div>
   ${exam(f)?'':`<small>${d.errors} ملاحظات تدريبية · ${d.air?(d.vs>150?'صعود • يزداد الارتفاع مع الميل الموجب':d.vs< -150?'نزول • قارن معدل الهبوط بالمسافة':'الارتفاع مستقر تقريبًا'):'على الأرض • راقب الدفع والفرامل'} · ${d.at?'الدفع يتبع هدف السرعة':'الدفع يدوي'} · ${d.ap?'التوجيه يتبع FMA':'تحكم يدوي'}</small>`}`;
  }
@@ -208,5 +232,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

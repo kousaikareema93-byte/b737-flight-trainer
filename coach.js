@@ -14,8 +14,8 @@ function nextTask(f){
   if(UI.cduError)return task('cdu',button("cduKey('CLR')"),'CDU • CLR','اقرأ خطأ الإدخال ثم امسح الرسالة وراجع القيمة مع مصدرها.',page);
   const valid={
    posRef:v=>v===f.dep,irsPos:v=>validIRS(f,v),rteO:v=>v===f.dep,rteD:v=>v===f.arr,
-   rwy:v=>runwaysFor(f.dep,f).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=500,
-   crzFL:v=>Number.isInteger(+v)&&+v>=100&&+v<=410,n1to:v=>+v>=80&&+v<=100,
+   rwy:v=>runwaysFor(f.dep,f).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=weightTolerance(f),
+   crzFL:v=>Number.isInteger(+v)&&+v>=100&&+v<=410&&(f.plan?.version!==3||+v===f.ofp.fl),n1to:v=>+v>=80&&+v<=100,
    flaps:v=>+v===+inputs.flaps
   };
   const fields=Object.entries(FIELD[page]);
@@ -44,7 +44,7 @@ function nextTask(f){
  }
  if(i===3)return !m.rte?cdu('RTE','انقل مطاري المغادرة والوصول من التكليف.'):cdu('DEP/ARR','اختر مدرج المغادرة من بيانات سيناريو المطار.');
  if(i===4||i===8&&(!m.to||!efbAccepted(f))){
-  if(!m.perf)return cdu('PERF INIT',pageHelp['PERF INIT']);
+  if(!m.perf)return cdu('PERF INIT','انقل TOW بالكيلوغرام من LOAD وFL من OFP. اختلافهما يمنع اعتماد الأداء.');
   if(!efbAccepted(f)){
    const sources={rwyDes:'بيانات المطار ومدرج FMC',rwyLen:'طول المدرج في بيانات السيناريو',cond:'حالة السطح في التمرين',tow:'TOW من LOAD بالكيلوغرام',wdir:'اتجاه الرياح من WX',wspd:'سرعة الرياح من WX',oat:'درجة الحرارة من WX',qnh:'الضغط من WX',flaps:'تهيئة الإقلاع المطلوبة في التمرين',packs:'تكليف التكييف',aice:'تكليف مكافحة الجليد',thrust:'تصنيف الدفع في بطاقة التمرين'};
    const k=Object.keys(sources).find(k=>inputs[k]==='');
@@ -93,12 +93,28 @@ function nextTask(f){
  }
  return task('mission','.review','قائمة المرحلة',steps[i][1]);
 }
+function confirmation(t){
+ const key=t.selector;
+ if(/parkingBrake/.test(key))return 'في مجموعة الدفع راقب BRAKE SET أو RELEASED. فرامل الوقوف مستقلة عن فرامل العجلات، وتثبيتها يمنع بدء التدحرج.';
+ if(/irs[LR]/.test(key))return 'في اللوحة العلوية الخلفية تحقق من وضع NAV للجانبين ومن اكتمال المحاذاة. غيابها يمنع الملاحة الآلية.';
+ if(/ovAction/.test(key)){
+  if(/apuSelector/.test(key))return 'تحقق من حالة APU قبل طلب الهواء أو توصيل المولد. اختيار ON وحده لا يبدأ التشغيل.';
+  if(/eng[12]/.test(key))return 'على شاشة المحركات تحقق من RUN للمحرك المختار. عند غياب التشغيل راجع الهواء وتغذية الوقود قبل توصيل المولد.';
+  if(/LF|RF|LA|RA|pump/.test(key))return 'راقب تغذية الجانب المطلوب في لوحة الوقود. نقص التغذية يوقف تدفق الوقود للمحرك في النموذج.';
+  if(/bleed|isolation|Bleed/.test(key))return 'راجع ضغط الهواء للجانبين. انقطاع مسار الهواء يمنع بدء المحرك.';
+  return 'راقب حالة المصدر على اللوحة العلوية وتغذية الشاشات. انقطاع الكهرباء يفصل التوجيه الآلي.';
+ }
+ if(t.screen==='cdu')return 'تحقق من ثبات القيمة بعد EXEC. عند ظهور خطأ يبقى الإدخال السابق فعالاً، راجع المصدر وصحح القيمة.';
+ if(t.screen==='efb')return 'تحقق من تطابق المدرج والرياح والوزن مع التكليف. أي تعديل يتطلب إعادة الحساب والاعتماد قبل الإقلاع.';
+ if(t.screen==='dispatch')return 'راجع حالة المستند في Dispatch. أي تجاوز للوزن أو نقص مراجعة يمنع قبول التكليف.';
+ return '';
+}
 function coachView(f){
  const t=nextTask(f),i=f.missionStep||0;
  if(!t)return '<div class="coach">اكتملت المراحل التدريبية.</div>';
  return `<aside class="coach"><b><bdi dir="ltr">${i+1} / ${missionSteps(f).length} · ${missionSteps(f)[i][0]}</bdi> — <bdi>${escCdu(t.label)}</bdi></b>
  <button class="btn" onclick="locateTask()">أظهر المكان</button>
- <div>${escCdu(t.why)}</div></aside>`;
+ <div>${escCdu(t.why)} ${confirmation(t)}</div></aside>`;
 }
 function locateTask(){
  const f=f0();if(!f||exam(f))return;

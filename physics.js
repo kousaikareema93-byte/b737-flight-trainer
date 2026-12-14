@@ -30,25 +30,32 @@ const Air=(()=>{
   return {drag,limit:qs*clMax/load,lift:qs*cl,stall:Math.sqrt(2*load/(rho*S*clMax))/kt};
  }
  const maxThrust=rho=>220000*(rho/1.225)**.72;
- const flow=thrust=>thrust>0?165+thrust*.014:0;
+ // OpenAP B738 / CFM56-7B26E, force in N per running engine, output kg/h.
+ function flow(thrust,f){
+  if(thrust<=0)return 0;
+  if(f?.plan?.version!==3)return 165+thrust*.014;
+  const u=thrust/117000;
+  const x=.03+(Math.log1p(Math.exp(50*(u-.03)))-Math.log1p(Math.exp(45*(u-1.2))))/Math.log1p(Math.exp(50));
+  return -3600*1.075484518912494*Math.expm1(-1.8777303165419037*x*Math.exp(1.8895522140156369*x));
+ }
  const runwayLength=f=>end(f,false).length;
  function valid(f){
   const w=f.plan;
-  return typeof w?.arrival==='string'&&typeof w.departure==='string'&&w.version===2&&Object.hasOwn(Fields,f.dep)&&Object.hasOwn(Fields,f.arr)&&
+  return typeof w?.arrival==='string'&&typeof w.departure==='string'&&[2,3].includes(w.version)&&Object.hasOwn(Fields,f.dep)&&Object.hasOwn(Fields,f.arr)&&
    Object.hasOwn(Fields[f.dep].ends,w.departure)&&Object.hasOwn(Fields[f.arr].ends,w.arrival)&&
-   Number.isInteger(w.direction)&&w.direction>=0&&w.direction<=360&&Number.isInteger(w.wind)&&w.wind>=0&&w.wind<=30;
+   (w.version===2||validRoute(f))&&Number.isInteger(w.direction)&&w.direction>=0&&w.direction<=360&&Number.isInteger(w.wind)&&w.wind>=0&&w.wind<=30;
  }
  // Route envelope from integrated altitude slices. Also used for the descent gate.
- function profile(f){
+ function profile(f,diversion=false){
   if(!f.plan)return {fl:f.nm>400?350:330,trip:Math.round(f.nm*AC.FUEL_KG_PER_NM),ete:Math.round(f.nm/450*60)};
-  const mass=AC.OEW+AC.PAX_KG*f.pax+f.cargo+AC.RES+altFuel(f)+(f.disp?.extra||0);
+  const mass=AC.OEW+AC.PAX_KG*f.pax+f.cargo+AC.RES+(diversion?0:altFuel(f))+(f.disp?.extra||0);
   const w=wind(f,end(f).heading);
   function segment(alt,speed,vs,minutes,weight,flaps=0){
    const a=atmosphere(alt),v=Math.min(tas(speed,a),a.a*.78);
    const horizontal=Math.sqrt(Math.max(0,v*v-(vs*.3048/60/kt)**2));
    const gs=Math.sqrt(Math.max(0,horizontal**2-w.cross**2))+w.along;
    const thrust=clamp(polar(weight,a.rho,v,0,flaps,0).drag+weight*g*vs*.3048/60/(v*kt),0,maxThrust(a.rho));
-   return {nm:gs*minutes/60,kg:(330+.014*thrust)*minutes/60,min:minutes};
+   return {nm:gs*minutes/60,kg:(f.plan.version===3?2*flow(Math.max(1,thrust/2),f):330+.014*thrust)*minutes/60,min:minutes};
   }
   function integrate(start,stop,vs,weight){
    const sum={nm:0,kg:0,min:0};
@@ -67,6 +74,14 @@ const Air=(()=>{
    if(up.nm+down.nm+31<=f.nm||fl===100)break;
    fl-=10;
   }while(fl>=100);
+  if(f.plan.version===3&&up.nm+down.nm+23>=f.nm){
+   // No room for the normal profile. Scale both legs for budget only.
+   const scale=f.nm/(up.nm+down.nm+23);
+   const upFuel=100+up.kg*scale,downFuel=down.kg*scale;
+   const terminal=segment(field+1500,150,-700,1,mass,30),minutes=23*scale/terminal.nm;
+   return {short:1,fl,toc:up.nm*scale,tod:(up.nm+23)*scale,intercept,upFuel,downFuel,
+    trip:Math.ceil(upFuel+downFuel+minutes*terminal.kg),ete:Math.ceil((up.min+down.min)*scale+minutes+1)};
+  }
   const toc=up.nm,tod=Math.max(toc+2,f.nm-down.nm-23);
   const cruise=segment(fl*100,270,0,60,mass+f.nm*1.35);
   const hours=(tod-toc)/cruise.nm;
@@ -83,38 +98,58 @@ const Air=(()=>{
   if(dist>=p.tod)return p.downFuel*(f.nm-dist)/(f.nm-p.tod);
   return p.downFuel+(p.trip-p.downFuel-p.upFuel)*(p.tod-dist)/(p.tod-p.toc);
  }
- function options(code){
-  return Object.entries(Fields[code].ends).sort((a,b)=>b[1].length-a[1].length).map(([name,r])=>
-   `<option value="${name}">${name} · ${r.length} m · ${r.heading}°T</option>`).join('');
+ function ranked(code,plan){
+  return Object.entries(Fields[code].ends).map(([name,r])=>{
+   const w=wind({plan},r.heading);
+   return {name,...r,net:r.length-r.displaced,head:-w.along,cross:Math.abs(w.cross)};
+  }).sort((a,b)=>Math.round(b.head)-Math.round(a.head)||b.net-a.net);
  }
- function update(){
-  const src=document.querySelector('#origin').value,dst=document.querySelector('#destination').value;
-  document.querySelector('#departure').innerHTML=options(src);
-  document.querySelector('#arrival').innerHTML=options(dst);
-  document.querySelector('#direct').textContent='المسافة المباشرة التقريبية '+altDistance(src,dst,true)+' NM · أدخل مسافة التمرين بنفسك';
+ function options(code,plan={direction:90,wind:10}){
+  return ranked(code,plan).map(r=>`<option value="${r.name}">${r.name} · ${r.length} m · ${r.heading}°T · HW ${r.head.toFixed(1)} / X ${r.cross.toFixed(1)} kt</option>`).join('');
+ }
+ const get=id=>document.getElementById(id).value;
+ function routeNm(dep,arr,via){
+  const points=[dep,...via,arr];
+  return points.slice(1).reduce((n,c,i)=>n+altDistance(points[i],c,true),0);
+ }
+ function validRoute({dep,arr,nm,plan:p}){
+  return nm>=1&&nm<=5000&&Array.isArray(p.via)&&p.via.length<=12&&p.via.every(c=>typeof c==='string'&&Object.hasOwn(Fields,c))&&
+    (p.source==='entered'?!p.via.length:p.source==='geometry'&&nm===routeNm(dep,arr,p.via));
+ }
+ function update(reset=true){
+  const src=get('origin'),dst=get('destination'),plan={wind:+get('windKt'),direction:+get('windDir')};
+  if(reset)for(const id of ['distance','via'])document.getElementById(id).value='';
+  document.querySelector('#departure').innerHTML=options(src,plan);
+  document.querySelector('#arrival').innerHTML=options(dst,plan);
+  document.querySelector('#direct').textContent='المسافة المباشرة التقريبية '+altDistance(src,dst,true)+' NM';
  }
  function assignment(){
   return `<div class="row">
   <label>DEP RWY<select id="departure">${options('OMDB')}</select></label>
   <label>ARR RWY<select id="arrival">${options('OSDI')}</select></label>
-  <label>Wind from °T<input id="windDir" type="number" min="0" max="360" value="90"></label>
-  <label>Wind kt<input id="windKt" type="number" min="0" max="30" value="10"></label>
+  <label>Wind from °T<input onchange="Air.update(false)" id="windDir" type="number" min="0" max="360" value="90"></label>
+  <label>Wind kt<input onchange="Air.update(false)" id="windKt" type="number" min="0" max="30" value="10"></label>
+  <label>VIA ICAO · رموز مطارات تفصلها مسافة لتقدير مجموع المقاطع<input id="via" dir="ltr"></label>
   </div><p id="direct">المسافة المباشرة التقريبية ${altDistance('OMDB','OSDI',true)} NM</p>
   <p class="muted">OurAirports • أطوال هندسية وليست مسافات معلنة. رياح افتراضية موحدة حتى 30 عقدة. تحقق من المدرجين والرياح قبل استلام التكليف.</p>`;
  }
  function read(){
-  const get=id=>document.getElementById(id).value;
+  const via=get('via').trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if(via.length&&get('distance'))throw Error('اختر إما المقاطع أو المسافة اليدوية');
+  if(via.some(c=>!Object.hasOwn(Fields,c)))throw Error('رمز غير متاح');
+  if(!document.getElementById('distance').validity.valid)throw Error('مسافة غير صالحة');
   if(!get('windDir')||!get('windKt'))throw Error('أدخل الرياح');
-  return {version:2,departure:get('departure'),arrival:get('arrival'),direction:+get('windDir'),wind:+get('windKt')};
+  return {version:3,via,source:get("distance")?"entered":"geometry",departure:get('departure'),arrival:get('arrival'),direction:+get('windDir'),wind:+get('windKt')};
  }
  function summary(f){
   const p=f.ofp;
-  return f.plan?`<p dir="ltr">${f.dep} ${f.plan.departure} (${end(f,false).length} m) → ${f.arr} ${f.plan.arrival} (${end(f).length} m) · FL${p.fl} · TOC ${p.toc.toFixed(1)} NM · TOD ${p.tod.toFixed(1)} NM · WIND ${f.plan.direction}°T / ${f.plan.wind} KT</p><small>المسافات تراكمية من بداية السيناريو. أطوال المدرج الهندسية لا تحدد صلاحيته للتشغيل.</small>`:'';
+  const info=f.plan?.version===3?`<p>${f.nm} NM · ${f.plan.source==='entered'?'مسافة تمرين يدوية غير موثقة':f.plan.via.length?'تقدير عبر '+f.plan.via.join(' → '):'تقدير مباشر'} · المسافة المباشرة ${altDistance(f.dep,f.arr,true)} NM. لا تتوفر بيانات المواقف، يبدأ النموذج عند صفر محلي باتجاه مدرج المغادرة. الوقود تقدير تدريبي. المقاطع لحساب المسافة فقط، وشاشة الملاحة تتبع محور تمرين محلي. ${p.short?'مسار قصير للتخطيط الإجرائي فقط، لا يتسع لمنحنى الرحلة.':''}</p>`:'';
+  return f.plan?`${info}<p dir="ltr">${f.dep} ${f.plan.departure} (${end(f,false).length} m) → ${f.arr} ${f.plan.arrival} (${end(f).length} m) · FL${p.fl} · TOC ${p.toc.toFixed(1)} NM · TOD ${p.tod.toFixed(1)} NM · WIND ${f.plan.direction}°T / ${f.plan.wind} KT</p><small>المسافات تراكمية من بداية السيناريو. أطوال المدرج الهندسية لا تحدد صلاحيته للتشغيل.</small>`:'';
  }
  function phase(f,nm){
   if(f.plan&&nm<f.ofp.toc)return 'CLB';
   if(f.plan&&nm>f.ofp.tod)return 'DES';
   return 'FL'+cruiseFL(f);
  }
- return {phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
+ return {ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
 })();

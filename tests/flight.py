@@ -221,11 +221,13 @@ with sync_playwright() as pw:
     click("turn('mode',1)")
     click("turn('mode',1)")
     assert "NO RTE" in p.locator("#nd").text_content()
+    setval("pedSet", "com1Standby", "121.500")
     click("turn('com1Standby',1)")
     click("pedSet('swap1')")
-    assert E("f0().ped.com1") == "121.505"
+    assert E("f0().ped.com1") == "121.525"
     setval("pedSet", "squawk", "9898")
-    assert E("f0().ped.squawk") == "1200"
+    assert E("f0().ped.squawk") == ""
+    setval("pedSet", "squawk", "4030")
     ov("hydElecA")
     assert "HYD A PRESS" in p.locator("#eng").text_content()
     ov("gpu")
@@ -233,9 +235,9 @@ with sync_playwright() as pw:
     ov("gpu", "hydElecA")
     assert "HYD A LOW" in p.locator("#eng").text_content()
     click("codeWheel(3,-1)")
-    assert E("f0().ped.squawk") == "1207"
+    assert E("f0().ped.squawk") == "4037"
     click("codeWheel(3,1)")
-    assert E("f0().ped.squawk") == "1200"
+    assert E("f0().ped.squawk") == "4030"
     stage(1)
     go("cockpit")
     ov("irsL", "irsL", "irsR", "irsR")
@@ -293,7 +295,16 @@ with sync_playwright() as pw:
     go("cdu")
     key("PAGE:INDEX")
     lsk("6L")
+    entry(tow+1)
+    entry(E("f0().ofp.fl"), "2L")
+    key("EXEC")
+    assert E("UI.cduError") == "GW NOT = LOAD SHEET" and not E("f0().fmc.perf")
+    key("CLR")
     entry(tow)
+    entry(E("f0().ofp.fl")+1, "2L")
+    key("EXEC")
+    assert E("UI.cduError") == "CRZ FL NOT = OFP" and not E("f0().fmc.perf")
+    key("CLR")
     entry(E("f0().ofp.fl"), "2L")
     execute()
     lsk("6R")

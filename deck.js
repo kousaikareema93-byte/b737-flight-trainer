@@ -21,10 +21,14 @@ function knobValue(f,k){
  if(k.endsWith('Alt'))return +f.sys[k];
  return +mcpState(f)[k];
 }
+function knobSpec(f,k){
+ if(f.plan?.version===3&&k.startsWith('com'))return [knobs[k][0],118,136.975,.025];
+ return knobs[k];
+}
 function turn(k,d){
  const f=f0();
  if(!f||UI.inspect||!Object.hasOwn(knobs,k))return;
- const [,min,max,step]=knobs[k];
+ const [,min,max,step]=knobSpec(f,k);
  let v=+(knobValue(f,k)+d*step).toFixed(3);
  v=max===359?(v+360)%360:Math.max(min,Math.min(max,v));
  if(k==='mode'||k==='range'||k==='baro'){
@@ -45,10 +49,10 @@ function toggleStd(){
  f.efis=efis(f); f.efis.std=!f.efis.std; saveF(f);render();
 }
 function dial(f,k){
- const [name,min,max,step]=knobs[k],v=knobValue(f,k),e=efis(f);
+ const [name,min,max,step]=knobSpec(f,k),v=knobValue(f,k),e=efis(f);
  const set=k.startsWith('com')?'pedSet':k.endsWith('Alt')?'overheadSelect':'mcpSet';
  const read=['mode','range','baro'].includes(k)?`<output>${k==='baro'&&e.std?'STD':e[k]}</output>`:
- `<input aria-label="${name}" type="number" min="${min}" max="${max}" step="${step}" value="${k.startsWith('com')?v.toFixed(3):v}" onchange="${set}('${k}',this.value)">`;
+ `<input aria-label="${name}" type="number" min="${min}" max="${max}" step="${step}" value="${k.startsWith('com')?(v?v.toFixed(3):''):v}" onchange="${set}('${k}',this.value)">`;
  return `<div class="dial" data-key="${k}">${name}${read}<div>
  <button aria-label="${name} −" onclick="turn('${k}',-1)">−</button>
  <button class="pin" aria-label="${name} +" style="--rot:${(v/step*15)%360}deg" onclick="turn('${k}',1)"></button>
@@ -127,7 +131,7 @@ function mainPanel(f,area="all"){
 
 function codeWheel(index,delta){
  const f=f0();if(!f||UI.inspect)return;
- const digits=String(pedState(f).squawk).split('');
+ const digits=String(pedState(f).squawk).padEnd(4,'0').split('');
  digits[index]=(+digits[index]+delta+8)%8;
  pedSet('squawk',digits.join(''));
 }

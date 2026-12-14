@@ -23,8 +23,12 @@ with sync_playwright() as pw:
         const first=code=>Object.keys(Fields[code].ends)[0];
         for (const dep in Fields) for (const arr in Fields) {
             if(dep===arr)continue;
+            const direct=genFlight({dep,arr,nm:Air.routeNm(dep,arr,[]),
+                plan:{version:3,via:[],source:'geometry',wind:10,direction:90,
+                    departure:first(dep),arrival:first(arr)}});
+            if(!validDerived(direct)||direct.ofp.tod>=direct.nm)throw Error(dep+' '+arr);
             for (const [nm,pax,wind] of [[150,120,0],[520,135,12],[1000,155,25]]) {
-                const plan={version:2,departure:first(dep),arrival:first(arr),wind,direction:90};
+                const plan={version:3,via:[],source:"entered",departure:first(dep),arrival:first(arr),wind,direction:90};
                 const f=genFlight({dep,arr,nm,plan});
                 f.pax=pax;f.cargo=1000;
                 f.alternate=altChoices(f)[1];
@@ -50,5 +54,5 @@ with sync_playwright() as pw:
         return count;
     }""")
     assert count == 546 and not errors, errors
-    print(count, "dispatch combinations passed")
+    print(count, "dispatch combinations + 182 direct pairs passed")
     browser.close()

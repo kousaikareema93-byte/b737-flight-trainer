@@ -29,6 +29,10 @@ with sync_playwright() as pw:
     click("assignCustom()")
     click("go('cockpit')")
     click("FlightDeck.open('all')")
+    for n in (1,2):
+        field = page.get_by_label(f"VHF {n} STBY", exact=True)
+        field.fill("121.500")
+        field.blur()
     for name in read("Object.keys(knobs)"):
         value = read("k=>knobValue(f0(),k)", name)
         click(f"turn('{name}',1)")

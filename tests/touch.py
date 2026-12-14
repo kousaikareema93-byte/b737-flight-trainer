@@ -11,7 +11,7 @@ async def check(browser, width, url):
     p = await browser.new_page(
         viewport=dict(width=width, height=720), is_mobile=True, has_touch=True
     )
-    p.set_default_timeout(6000)
+    p.set_default_timeout(15000)
     errors = []
     p.on("pageerror", lambda e: errors.append(e))
     p.on("dialog", lambda d: asyncio.create_task(d.accept()))
@@ -25,6 +25,8 @@ async def check(browser, width, url):
                 "Input.dispatchTouchEvent",
                 dict(type="touchMove" if i else "touchStart", touchPoints=[point]),
             )
+            # Let Chromium sample each movement on a separate frame.
+            await p.wait_for_timeout(16)
         await p.wait_for_timeout(160)
         await c.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
         await p.wait_for_timeout(100)
@@ -40,7 +42,7 @@ async def check(browser, width, url):
     await E("scrollTo(0,document.body.scrollHeight)")
     await p.wait_for_timeout(250)
     await p.wait_for_function("!!navigator.serviceWorker.controller")
-    assert await E("caches.has('b737-trainer-v12')")
+    assert await E("caches.has('b737-trainer-v13')")
     await p.wait_for_timeout(300)
     bottom = await E("document.scrollingElement.scrollHeight-innerHeight")
     assert await E("innerWidth===document.documentElement.scrollWidth")

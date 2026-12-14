@@ -23,12 +23,25 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
         setval("tqSet", k, v)
 
     def radio(value):
+        a = E("Sim.assignment(f0())")
+        if E("f0().ped.com1") != a["frequency"]:
+            go("sim")
+            click("Sim.readback()")
+            assert not state()["requested"]
+            go("cockpit")
+            setval("pedSet", "com1Standby", a["frequency"])
+            click("pedSet('swap1')")
         go("sim")
         click("Sim.readback()")
         before = state()["radio"]
         if before == 4:
             shot("atc", "#radioBox")
         if before == 0:
+            click("Sim.readback()")
+            assert state()["radio"] == 0 and state()["errors"] == 0
+            go("cockpit")
+            setval("pedSet", "squawk", E("Sim.assignment(f0()).code"))
+            go("sim")
             p.locator("#reply").fill("BAD")
             click("Sim.readback()")
             assert state()["errors"] == 1 and state()["radio"] == 0
@@ -122,7 +135,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     control("CMD")
     control("A/T")
     tq("flaps", 0)
-    mcp("heading", round(state()["course"] + 20) % 360)
+    mcp("heading", round(state()["heading"] + 20) % 360)
     control("HDG SEL")
     assert state()["ap"] and state()["at"]
     run(4, "f0().motion.bank>10")
