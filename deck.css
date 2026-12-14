@@ -99,3 +99,13 @@ button.pin{width:36px;height:36px;border-radius:50%;margin:2px;background:radial
 #radioBox{border-inline-start:4px solid #81bdec}
 .glass .dynamic{font-size:12px}
 .glass svg text{font-family:monospace}
+
+/* Keep page panning native. Only the vertical thrust sliders capture vertical drags. */
+#cockpitTop{
+ position:fixed;z-index:50;
+ left:calc(10px + env(safe-area-inset-left,0px));
+ bottom:calc(10px + env(safe-area-inset-bottom,0px));
+ width:44px;height:44px;padding:0;border-radius:50%;
+ font-size:24px;line-height:1;background:var(--p);color:var(--c);
+ box-shadow:0 2px 8px #0009;touch-action:manipulation;
+}
