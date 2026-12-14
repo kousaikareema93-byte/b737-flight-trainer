@@ -36,6 +36,25 @@ with sync_playwright() as pw:
         press_control(p.locator(f'[onclick="{cmd}"]').first)
         assert not errors, errors
 
+    def shot(name, selector):
+        if os.getenv("SHOTS"):
+            dest = Path(os.environ["SHOTS"])
+            dest.mkdir(parents=True, exist_ok=True)
+            p.locator(selector).first.screenshot(path=dest / (name + ".png"))
+
+    def locate():
+        if os.getenv("EXAM"):
+            assert not p.locator(".coach").count()
+            return
+        before = E(
+            "JSON.stringify([f0().missionStep,f0().fmc.v,f0().sys?.bat,f0().sys?.eng1,UI.sp])"
+        )
+        click("locateTask()")
+        assert p.locator("[data-spot]").count() == 1, E("nextTask(f0())")
+        assert before == E(
+            "JSON.stringify([f0().missionStep,f0().fmc.v,f0().sys?.bat,f0().sys?.eng1,UI.sp])"
+        )
+
     def go(s):
         click(f"go('{s}')")
         assert E("document.documentElement.scrollWidth<=innerWidth"), s
@@ -58,6 +77,8 @@ with sync_playwright() as pw:
         click("missionAdvance()")
         assert E("f0().missionStep") == i + 1
         print("passed", i + 1)
+        if i < 15:
+            locate()
 
     def resume():
         fid = E("S.active")
@@ -84,6 +105,9 @@ with sync_playwright() as pw:
         key("EXEC")
         assert not E("UI.cduError"), E("[UI.cduPage,UI.cduError]")
 
+    for asset in ("deck.css", "deck.js", "coach.js", "sw.js"):
+        response = p.request.get(p.url.rsplit("/", 1)[0] + "/" + asset)
+        assert response.ok and response.body() == Path(asset).read_bytes(), asset
     go("assign")
     click("assignCustom()")
     go("mission")
@@ -120,6 +144,7 @@ with sync_playwright() as pw:
         click("chooseMode('exam')")
     for s in ["flight", "trainer", "io", "menu", "dispatch"]:
         go(s)
+    locate()
     click("dispTab('RELEASE')")
     while E("f0().loadsheet.tow<60000"):
         click("dispAct('fuel')")
@@ -129,7 +154,12 @@ with sync_playwright() as pw:
             click("confirmReviewed()")
     click("dispAct('accept')")
     stage(0)
+    if not os.getenv("EXAM"):
+        assert "gpu" in p.locator("[data-spot]").get_attribute("onclick")
+        shot("locate", ".ov-scroll")
     go("cockpit")
+    assert not p.locator(".glass svg").count()
+    shot("cold", "#mainPanel")
     ov("eng1")
     ov("packR", "hydElecA")
     assert "NO AIR SUPPLY" in p.locator("#app").inner_text()
@@ -147,14 +177,51 @@ with sync_playwright() as pw:
     assert E("f0().mcp.heading") == 240
     assert E("f0().sys.eng1==='off'")
     ov("bat", "gpu")
+    assert p.locator(".glass svg").count() == 3
+    assert "IRS NOT ALIGNED" in p.locator("#nd").text_content()
+    click("turn('heading',1)")
+    assert "241°" in p.locator("#pfd").text_content()
+    click("turn('heading',-1)")
+    click("turn('range',1)")
+    assert "80 NM" in p.locator("#nd").text_content()
+    click("turn('baro',-1)")
+    assert "1012 HPA" in p.locator("#pfd").text_content()
+    click("toggleStd()")
+    assert "STD" in p.locator("#pfd").text_content()
+    click("turn('mode',-1)")
+    assert "NO RADIO DATA" in p.locator("#nd").text_content()
+    click("turn('mode',1)")
+    click("turn('mode',1)")
+    assert "NO RTE" in p.locator("#nd").text_content()
+    click("turn('com1Standby',1)")
+    click("pedSet('swap1')")
+    assert E("f0().ped.com1") == "121.505"
+    setval("pedSet", "squawk", "9898")
+    assert E("f0().ped.squawk") == "1200"
+    ov("hydElecA")
+    assert "HYD A PRESS" in p.locator("#eng").text_content()
+    ov("gpu")
+    assert not p.locator(".glass svg").count()
+    ov("gpu", "hydElecA")
+    assert "HYD A LOW" in p.locator("#eng").text_content()
+    click("codeWheel(3,-1)")
+    assert E("f0().ped.squawk") == "1207"
+    click("codeWheel(3,1)")
+    assert E("f0().ped.squawk") == "1200"
     stage(1)
     go("cockpit")
     ov("irsL", "irsL", "irsR", "irsR")
+    locate()
     go("cdu")
     for page in "CLB CRZ DES MENU LEGS HOLD PROG FIX INDEX".split():
         key("PAGE:" + page)
         assert E("UI.cduPage") == page
     lsk("2L")
+    entry("XXXX")
+    key("EXEC")
+    assert E("UI.cduError") == "INVALID ENTRY"
+    locate()
+    key("CLR")
     entry("OMDB")
     lsk("6L")
     lsk("4R")
@@ -243,6 +310,7 @@ with sync_playwright() as pw:
     entry("TDX04")
     lsk("6R")
     assert E("f0().fmc.v.refFix") == "TDX02"
+    shot("cdu", ".cdu")
     key("PAGE:CLB")
     key("NEXT")
     assert E("UI.cduPage") == "CRZ"
@@ -270,6 +338,12 @@ with sync_playwright() as pw:
     stage(5)
     go("cockpit")
     ov("eng2", "gen2", "eng1", "gen1")
+    assert p.locator("#eng").text_content().count("RUN") == 2
+    assert "TDX01" in p.locator("#nd").text_content()
+    assert "IRS ALIGNED" in p.locator("#nd").text_content()
+    assert "80 NM" in p.locator("#nd").text_content()
+    shot("overhead", ".ov-scroll" if "DESKTOP" not in os.environ else "#ovBoard")
+    shot("pedestal", "#pedestal")
     stage(6)
     go("cockpit")
     setval("pedSet", "xpdr", "TA/RA")
@@ -287,13 +361,22 @@ with sync_playwright() as pw:
     tq("flaps", 10)
     thrust("End")
     assert not E("missionSteps(f0())[8][2]()")
-    tq("flaps", 5)
+    click("tqSet('flaps','5')")
+    assert "FLAPS SEL 5" in p.locator("#eng").text_content()
+    assert "LEVER 100%" in p.locator("#eng").text_content()
+    shot("quadrant", "#quadrant")
     stage(8)
     resume()
     assert E("f0().missionStep===9")
     go("cockpit")
     setval("mcpSet", "altitude", 35000)
     tq("flaps", 0)
+    assert "35000 FT" in p.locator("#pfd").text_content()
+    click("toggleMeters()")
+    assert "10668 M" in p.locator("#pfd").text_content()
+    shot("panel", "#mainPanel")
+    if not os.getenv("EXAM"):
+        shot("coach", ".coach")
     stage(9)
     resume()
     go("mission")
@@ -319,6 +402,7 @@ with sync_playwright() as pw:
     stage(14)
     go("cockpit")
     ov("LF", "RF", "apuSelector", "bat")
+    assert not p.locator(".glass svg").count()
     stage(15)
     resume()
     assert E("f0().completed && f0().missionStep===16") and not errors

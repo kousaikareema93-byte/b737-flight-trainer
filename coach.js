@@ -1,0 +1,112 @@
+// Re-evaluate the current phase on each render. A locator changes only view state.
+function nextTask(f){
+ const i=f.missionStep||0,steps=missionSteps(f);
+ if(i>=steps.length)return null;
+ const s=f.sys||sysDefault(),m=fmc(f),q=f.tq||{parkingBrake:true,flaps:0},d=f.disp||{},inputs=efbInputs(f);
+ const task=(screen,selector,label,why,page)=>({screen,selector,label,why,page});
+ const button=code=>`[onclick="${code}"]`;
+ const ov=(k,text)=>task('cockpit',`[onclick^="ovAction('${k}'"]`,'Overhead • '+(switchNames[k]||k),text+' '+ovHelp[k]);
+ const field=(k,text)=>task('cockpit',`[onchange*="'${k}'"]`,k==='xpdr'?'Pedestal • ATC':k==='altitude'?'MCP • ALTITUDE':'Throttle • '+k,text+' '+controls[k]);
+ const brake=()=>task('cockpit',button("tqSet('parkingBrake')"),'PARKING BRAKE',steps[i][1]);
+ const dispatch=(tab,action,msg)=>task('dispatch',button(action),'Dispatch • '+tab,msg,tab);
+ const cdu=(page,msg)=>{
+  if(UI.cduError)return task('cdu',button("cduKey('CLR')"),'CDU • CLR','اقرأ خطأ الإدخال ثم امسح الرسالة وراجع القيمة مع مصدرها.',page);
+  const valid={
+   posRef:v=>v===f.dep,irsPos:v=>validIRS(f,v),rteO:v=>v===f.dep,rteD:v=>v===f.arr,
+   rwy:v=>runwaysFor(f.dep).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=500,
+   crzFL:v=>Number.isInteger(+v)&&+v>=100&&+v<=410,n1to:v=>+v>=80&&+v<=100,
+   flaps:v=>+v===+inputs.flaps
+  };
+  const fields=Object.entries(FIELD[page]);
+  const entry=fields.find(([,k])=>!valid[k](fmcVal(m,k)))||(!cduPending(f)&&fields[0]);
+  const activate=page==='RTE'&&!m.rte&&UI.routeActivate!==f.id;
+  const key=entry?entry[0]:activate?'6R':'EXEC';
+  return task('cdu',button(key==='EXEC'?"cduKey('EXEC')":`cduLsk('${key}')`),'CDU • '+page+' • '+key,msg+' '+(entry?'اكتب القيمة ثم انقلها بمفتاح السطر.':activate?'فعّل المسار قبل التنفيذ.':'راجع المدخلات ثم نفّذ التعديل.'),page);
+ };
+ const confirm=task('mission',button('missionAdvance()'),'مراجعة المرحلة','تحققت شروط المحاكي. راجع القائمة ثم أكّد الإتمام بنفسك.');
+ if(steps[i][2]())return confirm;
+ if(i===0||i===8&&d.status!=='accepted'){
+  const tab=DT.slice(0,5).find(t=>!d.seen?.[t]);
+  if(tab)return dispatch(tab,'confirmReviewed()',({
+   ASSIGN:'طابق رقم الرحلة والطائرة والمطارين مع التكليف لتجنب اختيار رحلة أخرى.',
+   OFP:'راجع المسار والارتفاع ونقاط الرحلة في خطة التشغيل قبل إدخالها إلى FMC.',
+   FUEL:'قارن وقود الرحلة والاحتياطي ووقود التاكسي بخطة التشغيل.',
+   LOAD:'راجع الأوزان والحدود. قيمة TOW هنا هي مرجع إدخال الوزن.',
+   WX:'راجع نشرة الطقس لتحديد الرياح والحرارة والضغط قبل حساب EFB.'
+  })[tab]);
+  return dispatch('RELEASE',"dispAct('accept')",f.loadsheet.ok?'اعتمد مستندات الرحلة بعد مراجعة حدود الوزن.':'توجد مخالفة في ورقة الوزن. لا تعتمد الرحلة قبل حلها.');
+ }
+ if([1,2,5,6].includes(i)&&!busPower(s))return ov('gpu','تحقق من توفر المصدر الأرضي في السيناريو لتغذية الشاشات.');
+ if(i===2){
+  for(const k of ['irsL','irsR'])if(s[k]!=='NAV')return ov(k,'اختر NAV لمحاذاة المرجع وفق تمرين البداية.');
+  return cdu('POS INIT','طابق REF AIRPORT مع OFP وموقع IRS مع GPS POS التدريبي.');
+ }
+ if(i===3)return !m.rte?cdu('RTE','انقل مطاري المغادرة والوصول من التكليف.'):cdu('DEP/ARR','اختر مدرج المغادرة من بيانات سيناريو المطار.');
+ if(i===4||i===8&&(!m.to||!efbAccepted(f))){
+  if(!m.perf)return cdu('PERF INIT',pageHelp['PERF INIT']);
+  if(!efbAccepted(f)){
+   const sources={rwyDes:'بيانات المطار ومدرج FMC',rwyLen:'طول المدرج في بيانات السيناريو',cond:'حالة السطح في التمرين',tow:'TOW من LOAD بالكيلوغرام',wdir:'اتجاه الرياح من WX',wspd:'سرعة الرياح من WX',oat:'درجة الحرارة من WX',qnh:'الضغط من WX',flaps:'تهيئة الإقلاع المطلوبة في التمرين',packs:'تكليف التكييف',aice:'تكليف مكافحة الجليد',thrust:'تصنيف الدفع في بطاقة التمرين'};
+   const k=Object.keys(sources).find(k=>inputs[k]==='');
+   if(k)return task('efb',`[onchange^="efbSet('${k}'"]`,'EFB • '+k,'مرجع هذا المدخل هو '+sources[k]+' لمراجعة تهيئة الإقلاع.');
+   const ok=f.efb?.result?.ok;
+   return task('efb',button(ok?'efbAcceptPerf()':'efbCalculate()'),'EFB • '+(ok?'ACCEPT':'CALCULATE'),ok?'راجع النتيجة التدريبية قبل الاعتماد.':'تحقق من القيم والحدود وصحح أي خطأ قبل الحساب.');
+  }
+  if(m.v.rwy!==inputs.rwyDes)return cdu('DEP/ARR','راجع اختلاف المدرج بين EFB وFMC قبل متابعة الإقلاع.');
+  if(!efbMatchFmc(f,inputs.flaps,m.v.towGW))return cdu('PERF INIT','طابق الوزن مع EFB وورقة الحمولة.');
+  if(!m.n1)return cdu('N1 LIMIT',pageHelp['N1 LIMIT']);
+  return cdu('TAKEOFF REF',pageHelp['TAKEOFF REF']);
+ }
+ if(i===5||i===6&&!(s.eng1==='run'&&s.eng2==='run')){
+  if(!s.bat)return ov('bat','راجع مصدر بدء التشغيل في النموذج.');
+  if(!s.apuRun&&i===5)return ov('apuSelector','اختر ON ثم START لتوفير مصدر الهواء في التمرين.');
+  if(!s.pumpL||!s.pumpR)return ov(!s.pumpL?'LF':'RF','تحقق من إمداد الجانب المطلوب وفق مخطط الوقود.');
+  if(!bleedSupply(s,'L')||!bleedSupply(s,'R')){
+   if(!s.apuRun)return ov('apuSelector','راجع توافر مصدر هواء البدء.');
+   return !s.apuBleed?ov('apuBleed','وفّر هواء البدء من المصدر المتاح.'):ov('isolation','راجع اتصال جانبي شبكة الهواء.');
+  }
+ }
+ if([6,7,8].includes(i)){
+  for(const n of [2,1]){
+   if(s['eng'+n]!=='run')return ov('eng'+n,'تحقق من الطاقة والوقود والهواء وراقب حالة ENG.');
+   if(i===6&&!s['gen'+n])return ov('gen'+n,'راجع تغذية AC بعد بدء المحرك.');
+  }
+  if(q.parkingBrake)return brake();
+  if(i===7)return field('xpdr','راجع وضع المراقبة المطلوب للحركة الأرضية.');
+  if(q.flaps!==Number(inputs.flaps))return field('flaps','طابق اختيار الإقلاع مع EFB المعتمد.');
+  return field(!q.thrust1?'thrust1':'thrust2','حرّك الذراع في التمرين بعد مراجعة بيانات الإقلاع.');
+ }
+ if(i===9||i===10&&(f.mcp?.altitude||0)<10000||i===11){
+  if(i===9&&f.mcp?.altitude>=10000)return field('flaps','راجع وضع الرفارف بعد الصعود الافتراضي.');
+  return field('altitude',steps[i][1]);
+ }
+ if(i===10)return task('mission','[onchange^="missionFuelSet"]','OFP • Arrival fuel','قارن المتبقي عند الوصول بخطة الوقود. اطرح Taxi وTrip من Block وأدخل الناتج بالكيلوغرام.');
+ if(i===12||i===13){
+  if(i===13&&(q.thrust1||q.thrust2))return field(q.thrust1?'thrust1':'thrust2',steps[i][1]);
+  return field((i===12?![30,40].includes(q.flaps):q.flaps!==0)?'flaps':'speedBrake',steps[i][1]);
+ }
+ if(i===14)return !q.parkingBrake?brake():ov(s.eng1==='run'?'eng1':'eng2','تحقق من توقف المحرك بعد تثبيت الطائرة.');
+ if(i===15){
+  const pump=Object.keys(s.fuelSwitches||{}).find(k=>s.fuelSwitches[k]&&Object.hasOwn(ovHelp,k));
+  const k=pump||['hydElecA','hydElecB','gen1','gen2','apuRun','gpu','bat'].find(k=>s[k]);
+  if(k)return ov(k==='apuRun'?'apuSelector':k,'راجع فصل المصادر في قائمة التأمين.');
+ }
+ return task('mission','.review','قائمة المرحلة',steps[i][1]);
+}
+function coachView(f){
+ const t=nextTask(f),i=f.missionStep||0;
+ if(!t)return '<div class="coach">اكتملت المراحل التدريبية.</div>';
+ return `<aside class="coach"><b><bdi dir="ltr">${i+1} / ${missionSteps(f).length} · ${missionSteps(f)[i][0]}</bdi> — <bdi>${escCdu(t.label)}</bdi></b>
+ <button class="btn" onclick="locateTask()">أظهر المكان</button>
+ <div>${escCdu(t.why)}</div></aside>`;
+}
+function locateTask(){
+ const f=f0();if(!f||exam(f))return;
+ const t=nextTask(f);if(!t)return;
+ if(t.screen==='dispatch')UI.dispTab=t.page;
+ if(t.screen==='cdu')UI.cduPage=t.page;
+ go(t.screen);
+ const el=document.querySelector('#app '+t.selector);
+ if(!el)return;
+ el.setAttribute('data-spot','');
+ el.scrollIntoView({block:'center',inline:'center'});
+}

@@ -47,10 +47,10 @@ pre{white-space:pre-wrap;font-size:13px;background:#0b0f14;padding:10px;border-r
 #ovBoard>section{min-width:0}
 .review{display:flex;align-items:center;gap:10px;min-height:44px}.review[aria-pressed=true]{color:var(--g);border-color:var(--g)}
 #ovBoard input[type=number]{max-width:100%}
-</style></head>
+</style><link rel="stylesheet" href="./deck.css"></head>
 <body>
 <header>
-  <h1>✈ محاكي Boeing 737-800 NG — المرحلة الأولى (تدريبي)</h1>
+  <h1>✈ محاكي Boeing 737-800 NG — تدريب إجرائي</h1>
   <nav id="nav"></nav>
 </header>
 <main id="app"></main>
@@ -157,10 +157,11 @@ function render(){
   const s=UI.screen;
   if(f&&['trainer','flight','mission'].includes(s))h+=modeBar(f);
   if(f&&exam(f))h+='<div class="card">اختبار مستقل • المساعدة معطلة</div>';
+  if(f&&!exam(f)&&!['menu','assign','io'].includes(s))h+=coachView(f);
   if(s==="menu") h+=menu();
   else if(s==="assign") h+=assign();
   else if(s==="flight") h+=f?flightDocs(f):noFlight();
-  else if(s==="cdu") h+=f?cduView(f):noFlight();
+  else if(s==="cdu") h+=f?('<small>'+(busPower(f.sys||sysDefault())?'AC BUS • ON':'CDU • تدريب مستقل دون تغذية AC')+'</small>')+cduView(f):noFlight();
   else if(s==="efb") h+=f?efbView(f):noFlight();
   else if(s==="trainer") h+=f?(exam(f)?"":guide(f)+trainerView(f)):noFlight();
   else if(s==="cockpit") h+=f?cockpitView(f):noFlight();
@@ -377,7 +378,10 @@ function deviceGuide(e){
  if(!UI.inspect||exam(f0())||UI.screen!=='cockpit')return;
  const target=e.target.closest('button,input,select');
  const code=target?.getAttribute('onclick')||target?.getAttribute('onchange')||'';
- const match=code.match(/^(?:ovAction|overheadSelect|mcpSet|pedSet|tqSet)\('([^']+)'/);
+ if(code.startsWith('codeWheel(')){e.preventDefault();e.stopPropagation();alert(controls.squawk);return;}
+ if(code==='toggleMeters()'){e.preventDefault();e.stopPropagation();alert(controls.meters);return;}
+ if(code==='toggleStd()'){e.preventDefault();e.stopPropagation();alert(controls.baro);return;}
+ const match=code.match(/^(?:turn|ovAction|overheadSelect|mcpSet|pedSet|tqSet)\('([^']+)'/);
  if(!match)return;
  e.preventDefault();e.stopPropagation();
  const k=match[1];
@@ -385,23 +389,9 @@ function deviceGuide(e){
 }
 
 function trainerView(f){
-  const fm=fmc(f), steps=[
-    ["اقرأ OFP وLoad Sheet وتأكد من حدود الوزن", f.loadsheet.ok],
-    ["Dispatch: قبول Release", f.disp&&f.disp.status==='accepted'],
-    ["POS INIT: أدخل مطار المرجع وإحداثيات IRS في FMC", fm.pos],
-    ["RTE: أدخل ORIGIN في 1L وDEST في 1R", fm.rte],
-    ["PERF INIT: أدخل وزن الإقلاع من Load Sheet", fm.perf],
-    ["EFB: احسب V-speeds وتحقق من المدرج", f.efbDone]
-  ];
-  const cur=steps.findIndex(s=>!s[1]);
-  const hint = cur<0?"اكتملت خطوات المرحلة الأولى.":`الخطوة الحالية: ${steps[cur][0]}`;
-  return `<div class="card"><b>المدرّب الافتراضي</b>
-  <ol>${steps.map(s=>`<li class="${s[1]?'ok':''}">${s[1]?'✓ ':''}${s[0]}</li>`).join("")}</ol>
-  <div class="hint">${hint}</div>
-  <p class="muted">ملاحظة: المدرّب يتحقق من القيم المُدخلة في الأنظمة ولا يُدخلها بدلاً منك.</p>
-  <button class="btn" onclick="UI.showHint=!UI.showHint;render()">${UI.showHint?'إخفاء':'تلميح'}</button>
-  ${UI.showHint&&cur>=0?`<p class="muted">تلميح: اقرأ المعلومة من ${['OFP','Dispatch','FMC CDU POS INIT','FMC CDU RTE','FMC CDU PERF INIT','EFB'][cur]} ثم أدخلها بنفسك.</p>`:''}
-  </div>`;
+ const i=f.missionStep||0;
+ return `<div class="card"><b>تقدم التدريب</b><ol>${missionSteps(f).map(([name],j)=>`<li class="${j<i?'ok':''}">${name} ${j<i?'✓':j===i?'← الحالية':''}</li>`).join('')}</ol>
+ <button class="btn" onclick="go('mission')">مراجعة المرحلة</button></div>`;
 }
 
 /* ===================== IO ===================== */
@@ -591,31 +581,30 @@ function ovSetZoom(v){ovZoom=Number(v);const e=document.getElementById('ovBoard'
 function ovFull(){const e=document.getElementById('ovShell');if(document.fullscreenElement){document.exitFullscreen?.();return;}if(e?.requestFullscreen)e.requestFullscreen().then(()=>{try{screen.orientation?.lock?.('landscape')?.catch(()=>{});}catch(_){}}).catch(()=>note('Fullscreen unavailable'));else note('Rotate phone manually');}
 function mcpState(f){return f.mcp||(f.mcp={ias:100,heading:0,altitude:0,vs:0,courseL:0,courseR:0,fdL:false,fdR:false});}
 function mcpSet(k,v){const f=f0();if(!f)return;const m=mcpState(f);const limits={ias:[100,399],heading:[0,359],altitude:[0,42000],vs:[-6000,6000],courseL:[0,359],courseR:[0,359]};if(k==='fdL'||k==='fdR')m[k]=!m[k];else{if(v===null||v===undefined||String(v).trim()==="")return render();const n=Number(v);if(!limits[k]||!Number.isInteger(n)||n<limits[k][0]||n>limits[k][1]){note('Invalid MCP setting');return;}m[k]=n;}saveF(f);render();}
-function mcpView(f){const m=mcpState(f);const field=(k,l,min,max,step)=>`<label class="ov-control"><span class="ov-label">${l}</span><input type="number" min="${min}" max="${max}" step="${step}" value="${m[k]}" onchange="mcpSet('${k}',this.value)"></label>`;return `<div class="card" dir="ltr"><b>GLARESHIELD • MCP — training settings only</b><div class="ov-controls">${field('courseL','COURSE',0,359,1)}<button class="btn" onclick="mcpSet('fdL')">F/D L ${m.fdL?'ON':'OFF'}</button>${field('ias','IAS',100,399,1)}${field('heading','HEADING',0,359,1)}${field('altitude','ALTITUDE',0,42000,100)}${field('vs','VERT SPEED',-6000,6000,100)}<button class="btn" onclick="mcpSet('fdR')">F/D R ${m.fdR?'ON':'OFF'}</button>${field('courseR','COURSE',0,359,1)}</div><p dir="rtl">إعدادات تدريبية محفوظة لكل رحلة. لا يوجد تحكم فعلي بالطيران أو محاكاة AFDS.</p></div>`;}
 function pedState(f){return f.ped||(f.ped={com1:'118.000',com1Standby:'121.500',com2:'118.000',com2Standby:'121.500',squawk:'1200',xpdr:'STBY'});}
 function pedSet(k,v){const f=f0();if(!f)return;const p=pedState(f);if(k==='swap1'||k==='swap2'){const a=k==='swap1'?'com1':'com2',b=a+'Standby';[p[a],p[b]]=[p[b],p[a]];}else if(k==='com1Standby'||k==='com2Standby'){if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(!Number.isFinite(n)||n<118||n>136.99){note('Invalid frequency');return;}p[k]=n.toFixed(3);}else if(k==='squawk'){if(!/^[0-7]{4}$/.test(v)){note('Invalid squawk');return;}p[k]=v;}else if(k==='xpdr'){if(!['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].includes(v))return;p[k]=v;}else return;saveF(f);render();}
-function pedView(f){const p=pedState(f);const radio=(n)=>`<div class="ov-panel"><h4>VHF ${n}</h4><span>ACTIVE ${p['com'+n]}</span><label>STANDBY <input type="number" min="118" max="136.99" step="0.005" value="${p['com'+n+'Standby']}" onchange="pedSet('com${n}Standby',this.value)"></label><button class="btn" onclick="pedSet('swap${n}')">TRANSFER</button></div>`;return `<div class="card" dir="ltr"><b>Pedestal — radio training settings</b><div class="ov-controls">${radio(1)}${radio(2)}<div class="ov-panel"><h4>ATC / TRANSPONDER</h4><input maxlength="4" inputmode="numeric" value="${p.squawk}" onchange="pedSet('squawk',this.value)"><select onchange="pedSet('xpdr',this.value)">${['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].map(x=>'<option '+(p.xpdr===x?'selected':'')+'>'+x+'</option>').join('')}</select></div></div><p dir="rtl">إعدادات تدريبية فقط؛ لا إرسال لاسلكي أو محاكاة TCAS أو تحقق من تخصيص القنوات.</p></div>`;}
+function pedView(f){const p=pedState(f);const radio=(n)=>`<div class="ov-panel"><h4>VHF ${n}</h4><span>ACTIVE ${p['com'+n]}</span>${dial(f,'com'+n+'Standby')}<button class="btn" onclick="pedSet('swap${n}')">TRANSFER</button></div>`;return `<div id="pedestal" dir="ltr"><h4>CENTER PEDESTAL</h4><div class="console">${radio(1)}${radio(2)}<div class="ov-panel"><h4>ATC / TRANSPONDER</h4><input maxlength="4" inputmode="numeric" value="${escCdu(p.squawk)}" onchange="pedSet('squawk',this.value)">${codeWheels()}<select onchange="pedSet('xpdr',this.value)">${['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].map(x=>'<option '+(p.xpdr===x?'selected':'')+'>'+x+'</option>').join('')}</select>${stops(f,'xpdr',['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'])}</div></div><p dir="rtl">إعدادات تدريبية فقط؛ لا إرسال لاسلكي أو محاكاة TCAS أو تحقق من تخصيص القنوات.</p></div>`;}
 function tqState(f){return f.tq||(f.tq={thrust1:0,thrust2:0,flaps:0,speedBrake:'DOWN',parkingBrake:true});}
 function tqSet(k,v){const f=f0();if(!f)return;const q=tqState(f);if(k==='parkingBrake')q[k]=!q[k];else if(k==='flaps'){if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(![0,1,2,5,10,15,25,30,40].includes(n))return;q[k]=n;}else if(k==='speedBrake'){if(!['DOWN','ARMED','FLIGHT DETENT','UP'].includes(v))return;q[k]=v;}else if(k==='thrust1'||k==='thrust2'){if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(!Number.isFinite(n)||n<0||n>100)return;q[k]=n;}else return;saveF(f);render();}
-function tqView(f){const q=tqState(f);const lever=(k,l)=>`<label class="ov-panel"><h4>${l}</h4><input type="range" min="0" max="100" value="${q[k]}" onchange="tqSet('${k}',this.value)"><span>${q[k]}% lever travel</span></label>`;const select=(k,l,opts)=>`<label class="ov-panel"><h4>${l}</h4><select onchange="tqSet('${k}',this.value)">${opts.map(x=>'<option '+(q[k]===x?'selected':'')+'>'+x+'</option>').join('')}</select></label>`;return `<div class="card" dir="ltr"><b>Throttle quadrant — training controls</b><div class="ov-controls">${select('speedBrake','SPEED BRAKE',['DOWN','ARMED','FLIGHT DETENT','UP'])}${lever('thrust1','THRUST 1')}${lever('thrust2','THRUST 2')}${select('flaps','FLAPS',[0,1,2,5,10,15,25,30,40])}<button class="btn" onclick="tqSet('parkingBrake')">PARKING BRAKE ${q.parkingBrake?'SET':'RELEASED'}</button></div><p dir="rtl">مواضع تدريبية فقط؛ نسبة حركة المقبض ليست N1 ولا توجد محاكاة دفع أو حركة أو فرملة فعلية.</p></div>`;}
+function tqView(f){const q=tqState(f);const lever=(k,l)=>`<label class="ov-panel"><h4>${l}</h4><input type="range" min="0" max="100" value="${q[k]}" onchange="tqSet('${k}',this.value)"><span>${q[k]}% lever travel</span></label>`;const select=(k,l,opts)=>`<label class="ov-panel"><h4>${l}</h4><select onchange="tqSet('${k}',this.value)">${opts.map(x=>'<option '+(q[k]===x?'selected':'')+'>'+x+'</option>').join('')}</select>${stops(f,k,opts)}</label>`;return `<div id="quadrant" dir="ltr"><h4>THROTTLE QUADRANT</h4><div class="console">${select('speedBrake','SPEED BRAKE',['DOWN','ARMED','FLIGHT DETENT','UP'])}${lever('thrust1','THRUST 1')}${lever('thrust2','THRUST 2')}${select('flaps','FLAPS',[0,1,2,5,10,15,25,30,40])}<button class="btn" onclick="tqSet('parkingBrake')">PARKING BRAKE ${q.parkingBrake?'SET':'RELEASED'}</button></div><p dir="rtl">مواضع تدريبية فقط؛ نسبة حركة المقبض ليست N1 ولا توجد محاكاة دفع أو حركة أو فرملة فعلية.</p></div>`;}
 function cockpitView(f){
  const s=overheadState(f.sys||(f.sys=sysDefault()));
  const sw=(k,l,on,kind='toggle')=>`<button type="button" class="ov-control ${on?'is-on':''} ${kind}" aria-pressed="${!!on}" onclick="ovAction('${k}')"><span class="ov-label">${l}</span><span class="ov-mech"><i></i></span><span class="ov-state">${kind==='rotary'?(on?'NAV':'OFF'):kind==='engine'?(on?'RUN':'OFF'):(on?'ON':'OFF')}</span></button>`;
  const selector=(k,l,val,opts)=>`<div class="ov-selector"><span class="ov-label">${l}</span><div class="ov-rotary"><button class="ov-dial" aria-label="${l}: ${val}, next position" onclick="ovAction('${k}','${k==='apuSelector'&&s.apuRun?'OFF':opts[(opts.indexOf(val)+1)%opts.length]}')"><i style="transform:rotate(${-110+opts.indexOf(val)*70}deg)"></i></button></div><span class="ov-state">${val}</span><div class="ov-detents">${opts.map(x=>`<span class="${x===val?'selected':''}">${x}</span>`).join(' · ')}</div></div>`;
  const pump=(k,l)=>`<button type="button" class="ov-control ${s.fuelSwitches[k]?'is-on':''}" onclick="ovAction('${k}','${s.fuelSwitches[k]?'OFF':'ON'}')"><span class="ov-label">${l}</span><span class="ov-mech"><i></i></span><span class="ov-state">${s.fuelSwitches[k]?'ON':'OFF'}</span></button>`;
  const lamp=(l,on,amber=false)=>`<span class="ov-lamp ${on?(amber?'amber':'lit'):''}">${l}</span>`;
- const panel=(area,l,body)=>`<section style="grid-area:${area}" class="ov-panel"><h4>${l}</h4><div class="ov-controls">${body}</div></section>`;
+ const panel=(area,l,body)=>`<section data-area="${area}" style="grid-area:${area}" class="ov-panel"><h4>${l}</h4><div class="ov-controls">${body}</div></section>`;
  const inactive=l=>`<section style="grid-area:controls" class="ov-panel ov-inactive"><h4>${l}</h4><span>NOT SIMULATED</span></section>`;
  const warnings=indications(s);
  const explain=exam(f)?'':`<button class="btn" onclick="UI.inspect=!UI.inspect;render()">${UI.inspect?'إنهاء الشرح والعودة للتحكم':'شرح الأجهزة دون تشغيلها'}</button>`;
- return explain+mcpView(f)+tqView(f)+pedView(f)+`<div class="card"><b>737 NG — Aft / Forward Overhead • schematic</b><p class="muted">لوحة تدريبية مستوحاة من 737 NG. محاذاة IRS مشتركة وفورية، ATT غير محاكى وظيفياً، مضخات الوقود مرتبطة بنموذج تغذية مبسط، وتشغيل APU والمحركات مبسط. الهيدروليك والهواء المضغوط مؤشرات منطقية فقط؛ ضغط المقصورة غير محسوب.</p>
+ return stations()+explain+mainPanel(f)+tqView(f)+pedView(f)+`<div class="card"><b>737 NG — Aft / Forward Overhead • schematic</b><p class="muted">لوحة تدريبية مستوحاة من 737 NG. محاذاة IRS مشتركة وفورية، ATT غير محاكى وظيفياً، مضخات الوقود مرتبطة بنموذج تغذية مبسط، وتشغيل APU والمحركات مبسط. الهيدروليك والهواء المضغوط مؤشرات منطقية فقط؛ ضغط المقصورة غير محسوب.</p>
  <div id="ovShell" class="ov-shell"><div class="ov-toolbar"><button class="btn ${ovMode==='training'?'pri':''}" onclick="ovSetMode('training')">Training</button><button class="btn ${ovMode==='pilot'?'pri':''}" onclick="ovSetMode('pilot')">Pilot</button><button class="btn" onclick="ovFull()">⛶ Fullscreen</button><label>Zoom <input type="range" min="65" max="150" step="5" value="${ovZoom}" oninput="ovSetZoom(this.value)"></label></div><div class="ov-scroll"><div id="ovBoard" class="ov-board" dir="ltr" style="zoom:${ovZoom/100}">
  ${panel('irs','IRS • AFT OVERHEAD',lamp('L ALIGN',s.irsL==='ALIGN'||s.irsL==='NAV'&&!s.irsAligned,true)+lamp('R ALIGN',s.irsR==='ALIGN'||s.irsR==='NAV'&&!s.irsAligned,true)+selector('irsL','L IRS',s.irsL,['OFF','ALIGN','NAV','ATT'])+selector('irsR','R IRS',s.irsR,['OFF','ALIGN','NAV','ATT']))}
  ${inactive('FLIGHT CONTROL')}
  ${panel('fuel','FUEL',pump('CL','CTR L')+pump('CR','CTR R')+sw('xfeed','CROSSFEED',s.xfeed,'rotaryValve')+pump('LF','FWD L')+pump('RF','FWD R')+pump('LA','AFT L')+pump('RA','AFT R'))}
  ${panel('electric','ELECTRICAL',lamp('AC BUS',busPower(s))+lamp('GRD POWER',s.gpu)+sw('bat','BATTERY',s.bat,'guarded')+sw('gpu','GRD POWER',s.gpu)+sw('gen1','GEN 1',s.gen1)+sw('apuGen','APU GEN',s.apuGen)+sw('gen2','GEN 2',s.gen2))}
  ${panel('hyd','HYDRAULIC • simplified',lamp('A PRESS',hydPressure(s,'A'))+lamp('B PRESS',hydPressure(s,'B'))+sw('hydEngA','ENG 1',s.hydEngA)+sw('hydElecA','ELEC 2',s.hydElecA)+sw('hydElecB','ELEC 1',s.hydElecB)+sw('hydEngB','ENG 2',s.hydEngB))}
- ${panel('air','AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('isolation','ISOLATION VALVE',s.isolation)+sw('bleed2','ENG 2 BLEED',s.bleed2))}${panel('pressure','PRESSURIZATION • settings only',selector('pressMode','MODE',s.pressMode,['AUTO','ALTN','MAN'])+`<label>FLT ALT <input type="number" min="0" max="42000" step="500" value="${s.fltAlt}" onchange="overheadSelect('fltAlt',this.value)"></label><label>LAND ALT <input type="number" min="-1000" max="14000" step="50" value="${s.landAlt}" onchange="overheadSelect('landAlt',this.value)"></label><span>Cabin pressure dynamics not simulated</span>`)}
+ ${panel('air','AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('isolation','ISOLATION VALVE',s.isolation)+sw('bleed2','ENG 2 BLEED',s.bleed2))}${panel('pressure','PRESSURIZATION • settings only',selector('pressMode','MODE',s.pressMode,['AUTO','ALTN','MAN'])+`${dial(f,'fltAlt')}${dial(f,'landAlt')}<span>Cabin pressure dynamics not simulated</span>`)}
  ${panel('apu','APU',lamp('APU RUN',s.apuRun)+selector('apuSelector','APU',s.apuSelector,['OFF','ON','START'])+(s.apuSelector==='ON'&&!s.apuRun?`<button class="ov-control" onclick="ovAction('apuSelector','OFF')">APU OFF</button>`:''))}
  ${panel('start','ENGINE START • simplified',lamp('PNEUMATIC',pneu(s))+sw('eng1','ENGINE 1',s.eng1==='run','engine')+sw('eng2','ENGINE 2',s.eng2==='run','engine'))}
  </div></div></div><div class="card"><b>Training indications</b>${warnings.length?warnings.map(w=>`<div class="bad">⚠ ${escCdu(w)}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div></div>`;
@@ -992,6 +981,10 @@ function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''
 function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
 function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
+</script>
+<script src="./deck.js"></script>
+<script src="./coach.js"></script>
+<script>
 /* ===================== INIT ===================== */
 document.getElementById('app').addEventListener('click',deviceGuide,true);
 S = load() || newState();
