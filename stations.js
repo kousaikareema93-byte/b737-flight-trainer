@@ -1,0 +1,213 @@
+// Transient views only. All controls share the active flight and its original clock.
+const FlightDeck=(()=>{
+ const names={forward:'Forward Overhead',aft:'Aft Overhead',mcp:'MCP & EFIS',captain:'Captain Instruments',officer:'First Officer Instruments',center:'Center Instruments',cdu:'FMC / CDU',throttle:'Throttle Quadrant',pedestal:'Center Pedestal',flight:'Flight Controls'};
+ let page='home',scale=1,observer;
+ function reset(){page='home';scale=1}
+ function open(key){
+  if(!Object.hasOwn(names,key)&&!['home','all'].includes(key))return;
+  UI.screen='cockpit';UI.inspect=false;page=key;scale=1;render();
+  document.querySelector('.flightdeck')?.scrollIntoView({block:'start'});
+ }
+ function forTask(t){
+  if(t.screen==='cdu')return 'cdu';
+  if(t.selector.includes('ovAction'))return /irs[LR]/.test(t.selector)?'aft':'forward';
+  if(t.selector.includes('xpdr'))return 'pedestal';
+  if(t.selector.includes('altitude'))return 'mcp';
+  return 'throttle';
+ }
+ const buttons=Object.entries(names).map(([key,name],i)=>
+  `<button data-to="${key}" onclick="FlightDeck.open('${key}')"><b>${String(i+1).padStart(2,'0')}</b> ${name}</button>`).join('');
+ function view(f){
+  overheadState(f.sys||(f.sys=sysDefault()));
+  const home=page==='home';
+  const inspect=!exam(f)&&!home&&!['all','cdu','flight'].includes(page)?
+    `<button onclick="UI.inspect=!UI.inspect;render()">${UI.inspect?'إنهاء الشرح':'شرح الأجهزة'}</button>`:'';
+  const body=page==='all'?cockpitView(f):home?scene(f):detail(f);
+  return `<section class="flightdeck" data-page="${page}">
+    <div class="deckBar" dir="ltr">
+    <strong>737–800 <span>/ ${names[page]||(home?'FLIGHT DECK':'ALL PANELS')}</span></strong>
+    <select id="jumpPanel" aria-label="الانتقال بين اللوحات" onchange="FlightDeck.open(this.value)">
+    ${Object.entries({home:'منظر القمرة',...names,all:'جميع الأجهزة'}).map(([key,name])=>`<option value="${key}" ${key===page?'selected':''}>${name}</option>`).join('')}</select>
+    ${page==='all'?'':`<div class="optics"><button aria-label="تصغير" onclick="FlightDeck.zoom(-1)">−</button><button id="ratio" aria-label="الحجم الأصلي" onclick="FlightDeck.zoom(0)">${Math.round(scale*100)}%</button><button aria-label="تكبير" onclick="FlightDeck.zoom(1)">+</button></div>`}
+    ${inspect}
+    </div>
+    ${home?'':`<button id="deckHome" onclick="FlightDeck.open('home')">⌂ القمرة</button>`}
+    ${page==='all'?body:`<div id="stationPort" dir="ltr"><div id="stationFace" dir="rtl" style="zoom:${scale};width:${100/Math.min(1,scale)}%">${body}</div></div>`}
+    ${home?`<div class="stationList" dir="ltr">${buttons}</div><button class="btn" id="allPanels" onclick="FlightDeck.open('all')">عرض الأجهزة المجمّع</button>`:''}
+  </section>`;
+ }
+ function detail(f){
+  const d=f.motion;
+  const pilot=()=>d?Sim.controls(f,page):Sim.panel(f);
+  switch(page){
+   case 'forward':case 'aft':return cockpitView(f,page);
+   case 'captain':case 'officer':return mainPanel(f,page)+glareshieldEFIS(f);
+   case 'center':return mainPanel(f,page)+`<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${f.sys['eng'+n]==='run'?'RUN':'OFF'} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${f.sys['gen'+n]?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}</div></details><div class="rail">${indications(f.sys).map(x=>`<span>${escCdu(x)}</span>`).join('')}</div>`;
+   case 'mcp':return `<div dir="ltr">${glareshield(f)}${pilot()}</div>`;
+   case 'flight':return `<div class="columnFace" dir="ltr"><svg viewBox="0 0 500 300">${defs()}${yoke(250,145,1.85,d)}</svg>${pilot()}<p dir="rtl">اسحب المقود جانبياً للميل أو نحوك لرفع المقدمة. يبقى الأمر في موضع الإفلات. عند تفعيل CMD تتولى الأوضاع النشطة توجيه المحاور.</p></div>`;
+   case 'throttle':return tqView(f);
+   case 'pedestal':return pedView(f);
+   case 'cdu':return `<small>${busPower(f.sys)?'AC BUS • ON':'تدريب مستقل دون تغذية AC'}</small>`+cduView(f);
+  }
+ }
+ function bindYoke(port){
+  const svg=port.querySelector('.columnFace svg'),wheel=svg?.querySelector('.wheel');
+  if(!wheel||!f0()?.motion)return;
+  let grab;
+  const finish=()=>{
+   if(!grab)return;
+   grab=null;saveF(f0());render();
+  };
+  wheel.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   const d=f0().motion;
+   grab={x:e.clientX,y:e.clientY,roll:d.roll,stick:d.stick};
+   wheel.setPointerCapture(e.pointerId);
+  });
+  wheel.addEventListener('pointermove',e=>{
+   if(!grab||!e.isPrimary)return;
+   const unit=svg.getBoundingClientRect().width/420;
+   const roll=Math.round(Air.clamp(grab.roll+(e.clientX-grab.x)/unit/3,-30,30));
+   const stick=Math.round(Air.clamp(grab.stick+(e.clientY-grab.y)/unit/4,-15,15));
+   Sim.control('roll',roll,true);Sim.control('stick',stick,true);
+   wheel.setAttribute('transform',`rotate(${roll*2}) translate(0 ${stick})`);
+   const sliders=port.querySelectorAll('#controls input');
+   sliders[0].value=stick;sliders[1].value=roll;
+  });
+  wheel.addEventListener('lostpointercapture',finish);
+ }
+ function position(){
+  const port=document.querySelector('#stationPort');
+  return port&&{id:port.closest('.flightdeck').dataset.page,x:port.scrollLeft,y:port.scrollTop};
+ }
+ function restore(prev){
+  observer?.disconnect();
+  const port=document.querySelector('#stationPort');
+  if(!port)return;
+  const face=port.firstElementChild;
+  const fit=()=>{face.style.width=port.clientWidth+'px'};fit();
+  observer=new ResizeObserver(fit);observer.observe(port);
+  bindYoke(port);
+  if(prev?.id===page)port.scrollTo(prev.x,prev.y);
+  const distance=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  let pinch;
+  port.addEventListener('touchstart',e=>{
+   if(e.touches.length===2)pinch=distance(e)/scale;
+  },{passive:true});
+  port.addEventListener('touchmove',e=>{
+   if(!pinch||e.touches.length!==2||!e.cancelable)return;
+   e.preventDefault();
+   resize(distance(e)/pinch);
+  },{passive:false});
+ }
+ function resize(value){
+  const port=document.querySelector('#stationPort'),face=document.querySelector('#stationFace');
+  const next=Math.min(3,Math.max(.65,value));
+  const x=(port.scrollLeft+port.clientWidth/2)*next/scale;
+  const y=(port.scrollTop+port.clientHeight/2)*next/scale;
+  scale=next;face.style.zoom=scale;
+  document.querySelector('#ratio').textContent=Math.round(scale*100)+'%';
+  port.scrollTo(x-port.clientWidth/2,y-port.clientHeight/2);
+ }
+ function zoom(step){resize(step?scale+step*.25:1)}
+ const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
+ function defs(){
+  const gradient=(id,a,b)=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  return `<defs>${gradient('sky','#749abd','#f8dac1')}${gradient('steel','#67737b','#27323c')}${gradient('rubber','#303941','#090c11')}${gradient('chrome','#f5edd9','#787e7f')}${gradient('tarmac','#909da6','#39434e')}
+   <pattern id="rack" width="43" height="39" patternUnits="userSpaceOnUse">
+   <rect width="43" height="39" fill="url(#steel)" stroke="#171e24"/>
+   <rect x="5" y="4" width="13" height="6" rx="2" fill="#12191e"/><rect x="24" y="4" width="13" height="6" rx="2" fill="#151d21"/>
+   ${repeat(2,i=>`<circle cx="${11+i*20}" cy="24" r="6" fill="#12161d" stroke="#8a918f"/><rect x="${9+i*20}" y="15" width="4" height="11" rx="2" fill="url(#chrome)"/>`)}
+   </pattern>
+   <pattern id="keys" width="13" height="12" patternUnits="userSpaceOnUse"><rect width="11" height="10" rx="2" fill="#28313a" stroke="#73797d"/><path d="M3 5h4" stroke="#eddfbe"/></pattern>
+  </defs>`;
+ }
+ function yoke(x,y,size,d){
+  return `<g transform="translate(${x} ${y}) scale(${size})">
+  <path d="M-22 15L-30 190H30L22 15" fill="url(#rubber)" stroke="#070b0e" stroke-width="4"/>
+  <g class="wheel" transform="rotate(${(d?.roll||0)*2}) translate(0 ${d?.stick||0})">
+  <path d="M-91 -47Q-99 -28 -78 20L-35 38H35L78 20Q99 -28 91 -47" fill="none" stroke="#090c0f" stroke-linecap="round" stroke-width="27"/>
+  <path d="M-91 -55Q-99 -33 -78 15L-35 33H35L78 15Q99 -33 91 -55" fill="none" stroke="#31383c" stroke-width="14"/>
+  <rect x="-40" y="-29" width="80" height="87" rx="16" fill="url(#rubber)" stroke="#050709" stroke-width="4"/>
+  <rect x="-30" y="-21" width="60" height="56" rx="4" fill="#11171c" stroke="#69717a"/>
+  ${repeat(7,i=>`<path d="M-23 ${-14+i*7}h44" stroke="#c5c0ad" stroke-width="2" stroke-dasharray="12 4 5 3"/>`)}
+  <rect x="-104" y="-61" width="32" height="27" rx="5" fill="#12191d"/><circle cx="-92" cy="-50" r="6" fill="#c52e27"/>
+  <path d="M-79 -60v24M-73 -60v24" stroke="#bbb9b3" stroke-width="4"/></g></g>`;
+ }
+ function instruments(f){
+  if(!busPower(f.sys))return '';
+  const d=f.motion;
+  const glass=(x,y,size,draw)=>`<svg x="${x}" y="${y}" width="${size}" height="${size*.9}" viewBox="0 0 300 270">${draw(f).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'').replaceAll('id="att"','id="att'+x+'"').replaceAll('#att)','#att'+x+')').replaceAll('id="scope"','id="scope'+x+'"').replaceAll('#scope)','#scope'+x+')').replaceAll('id="tapes"','id="tapes'+x+'"').replaceAll('#tapes)','#tapes'+x+')')}</svg>`;
+  return glass(78,429,157,d?motionPFD:pfd)+glass(258,429,157,d?motionND:nd)+glass(566,429,154,d?motionEng:engines)+glass(834,429,136,d?motionND:nd)+glass(992,429,136,d?motionPFD:pfd);
+ }
+ function live(f){
+  const group=document.querySelector('#deckDisplays');
+  if(group)group.innerHTML=instruments(f);
+ }
+ function scene(f){
+  const m=mcpState(f),q=tqState(f),s=f.sys;
+  const zone=(key,x,y,w,h,label,top=false)=>{
+   const n=Object.keys(names).indexOf(key)+1;
+   const width=label.length*9+48;
+   return `<g class="hotspot" role="button" tabindex="0" aria-label="${names[key]}" data-panel="${key}" onclick="FlightDeck.open('${key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.dispatchEvent(new MouseEvent('click'))}">
+    <rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/>
+    <g transform="translate(${x+(w-width)/2} ${top?y+3:y+h-33})">
+    <rect width="${width}" height="29" rx="6" fill="#08141e" stroke="#94c7cc"/><text x="18" y="20" fill="#61e6d6">${String(n).padStart(2,'0')}</text>
+    <text x="${width/2+14}" y="20">${label}</text></g></g>`;
+  };
+  const knob=(x,y,r)=>`<circle cx="${x}" cy="${y+3}" r="${r+2}" fill="#121820"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#chrome)" stroke="#252d30"/><path d="M${x} ${y} v-${r}" stroke="#111" stroke-width="3"/>`;
+  const box=(x,w)=>`<rect x="${x-10}" y="417" width="${w+20}" height="${w*.9+24}" rx="9" fill="url(#rubber)" stroke="#869096"/><rect x="${x}" y="429" width="${w}" height="${w*.9}" fill="#030609"/>`;
+  const cdu=x=>`<g transform="translate(${x} 597) skewX(${x<600?-8:8})">
+  <rect width="126" height="145" rx="7" fill="url(#steel)" stroke="#0d151a" stroke-width="5"/>
+  <rect x="13" y="6" width="100" height="55" fill="#060a0e"/>
+  <rect x="6" y="66" width="114" height="73" fill="url(#keys)"/>
+  ${busPower(s)?`<text x="63" y="23" font-size="10">${escCdu(UI.cduPage)}</text><text x="63" y="44" font-size="10" fill="#67efbc">${f.dep} / ${f.arr}</text>`:''}</g>`;
+  return `<svg id="deckScene" dir="ltr" viewBox="0 0 1200 850" xmlns="http://www.w3.org/2000/svg" aria-label="737 flight deck">
+  ${defs()}
+  <rect width="1200" height="850" fill="#0a1016"/>
+  <path d="M0 65 L1200 98V380H0Z" fill="url(#sky)"/>
+  <path d="M0 242Q78 223 182 244T355 240T542 244T735 240T891 238T1200 246V340H0" fill="#546577"/>
+  <path d="M0 248H1200V345H0Z" fill="url(#tarmac)"/>
+  <path d="M297 248L97 340H548L311 248" fill="#3c4248"/><path d="M304 250L306 336" stroke="#faf6e2" stroke-width="6" stroke-dasharray="9 13"/>
+  <path d="M0 0H1200V126L793 137 660 171 0 102Z" fill="url(#steel)"/>
+  <path d="M0 313L157 77M701 98L686 326M1033 108L1190 317" stroke="#161f25" stroke-width="39"/>
+  <path d="M0 313L157 77M701 98L686 326M1033 108L1190 317" stroke="#4e5c64" stroke-width="23"/>
+  <path d="M401 0H1006L898 222H503Z" fill="url(#rubber)" stroke="#727c86" stroke-width="7"/>
+  <path d="M430 0H973L889 207H514Z" fill="url(#rack)"/>
+  <path d="M457 59H949M566 2L612 203M810 2L790 203" stroke="#161d24" stroke-width="6"/>
+  <g font-size="9" fill="#f0e5cf">
+  ${[['FUEL','pumpL','pumpR'],['ELEC','bat','gpu'],['GEN','gen1','gen2'],['HYD','hydEngA','hydEngB'],['AIR','bleed1','bleed2']].map(([name,...keys],i)=>`<g transform="translate(${523+i*73} 69)"><rect width="70" height="86" fill="url(#steel)" stroke="#acb5b7"/><text x="35" y="14">${name}</text>${keys.map((k,j)=>`<g transform="translate(${18+j*34} 48)"><rect x="-12" y="-28" width="24" height="10" fill="${s[k]?'#83e6bb':'#13191d'}"/><circle r="9" fill="#090c0f" stroke="#929694"/><rect x="-3" y="${s[k]?-19:0}" width="6" height="19" fill="url(#chrome)" rx="3"/></g>`).join('')}</g>`).join('')}</g>
+  <path d="M0 328Q132 280 342 293L1054 296L1200 326V411H0Z" fill="url(#rubber)" stroke="#11161a" stroke-width="8"/>
+  <path d="M0 387H1200V686L1011 632 823 650 864 850H408L461 644 0 704Z" fill="url(#steel)" stroke="#13191f" stroke-width="8"/>
+  <rect x="276" y="306" width="728" height="90" rx="9" fill="url(#steel)" stroke="#050a0f" stroke-width="5"/>
+  ${[287,878].map(x=>`<rect x="${x}" y="310" width="116" height="80" fill="#394551" stroke="#909599"/>${repeat(4,i=>knob(x+27+i%2*61,330+Math.floor(i/2)*36,12))}`).join('')}
+  ${[m.courseL,m.ias,m.heading,m.altitude,m.vs,m.courseR].map((v,i)=>`<g transform="translate(${417+i*76} 315)"><rect width="68" height="24" rx="2" fill="#11181d"/><text x="34" y="17" fill="#ffe0a0">${v}</text>${knob(31,47,14)}<rect x="51" y="40" width="16" height="16" rx="3" fill="#141b21" stroke="#828487"/></g>`).join('')}
+  ${[0,1].map(i=>`<g transform="translate(${131+i*904} 351)"><rect width="38" height="31" rx="4" fill="#852e24"/><rect x="45" width="38" height="31" rx="4" fill="#a05d19"/><rect x="88" width="42" height="31" fill="#11161b"/><text x="19" y="19" font-size="9">FIRE</text><text x="64" y="18" font-size="8">CAUTION</text></g>`).join('')}
+  ${box(78,157)}${box(258,157)}${box(566,154)}${box(834,136)}${box(992,136)}
+  <g id="deckDisplays">${instruments(f)}</g>
+  ${repeat(3,i=>`<circle cx="492" cy="${439+i*55}" r="25" fill="#101921" stroke="#93a0a4" stroke-width="3"/><circle cx="492" cy="${439+i*55}" r="19" stroke="#889595" fill="none" stroke-width="4" stroke-dasharray="2 4"/>`)}
+  <rect x="755" y="417" width="53" height="144" fill="#26303b"/><path d="M781 448v95" stroke="#05090e" stroke-width="13"/>${knob(780,520,16)}
+  <path d="M451 583H815L915 850H332Z" fill="url(#steel)" stroke="#141d24" stroke-width="9"/>
+  <rect x="550" y="589" width="156" height="84" rx="8" fill="#090d11"/>
+  ${cdu(413)}${cdu(725)}
+  <rect x="472" y="758" width="338" height="92" fill="url(#rack)" stroke="#15191e" stroke-width="6"/>
+  <rect x="550" y="669" width="163" height="112" rx="9" fill="url(#rubber)" stroke="#95a1a9"/>
+  ${repeat(4,i=>`<path d="M${575+i*37} 681v88" stroke="#020409" stroke-width="11"/>`)}
+  ${[q.thrust1,q.thrust2].map((v,i)=>`<rect x="${596+i*37}" y="${735-v*.54}" width="33" height="34" rx="6" fill="url(#chrome)" stroke="#222"/><text x="${612+i*37}" y="${756-v*.54}" fill="#10151a">${i+1}</text>`).join('')}
+  ${yoke(235,650,1.22,f.motion)}${yoke(1015,624,1.02,f.motion)}
+  ${zone('aft',463,4,470,53,'AFT OVERHEAD')}
+  ${zone('forward',508,61,382,143,'FWD OVERHEAD')}
+  ${zone('mcp',271,265,739,137,'MCP / EFIS',true)}
+  ${zone('captain',56,405,380,205,'CAPTAIN')}
+  ${zone('center',450,405,361,183,'CENTER')}
+  ${zone('officer',820,405,327,184,'FIRST OFFICER')}
+  <rect class="mirrorHit" x="730" y="596" width="128" height="155" onclick="FlightDeck.open('cdu')"/>
+  <rect class="mirrorHit" x="893" y="596" width="247" height="180" onclick="FlightDeck.open('flight')"/>
+  ${zone('cdu',389,597,150,153,'CDU')}
+  ${zone('throttle',547,663,172,117,'THROTTLE',true)}
+  ${zone('pedestal',465,786,345,61,'PEDESTAL')}
+  ${zone('flight',72,615,300,180,'FLIGHT CONTROLS')}
+  </svg>`;
+ }
+ return {view,open,zoom,live,forTask,position,restore,reset};
+})();

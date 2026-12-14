@@ -110,7 +110,7 @@ const Sim=(()=>{
   if((f.missionStep||0)<7||call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
   owner=f.id;last=checkpoint=performance.now();carry=0;render();
  }
- function control(k,v){
+ function control(k,v,drag=false){
   const f=f0(),d=f?.motion;
   if(!d||UI.inspect)return;
   if(k==='rate'){
@@ -120,6 +120,7 @@ const Sim=(()=>{
    const limit=k==='stick'?15:30;
    if(!String(v).trim()||!Number.isFinite(+v)||Math.abs(+v)>limit)return note('INVALID CONTROL');
    d[k]=+v;
+   if(drag)return;
   }else if(k==='brake')d.brake=!d.brake;
   else{
    const error=Motion.select(f,k);
@@ -140,15 +141,15 @@ const Sim=(()=>{
   <button class="btn" onclick="go('sim')">الطيران</button>
   <div id="telemetry">${status(f)}</div></div>`;
  }
- function controls(f){
+ function controls(f,area="all"){
   const d=f.motion;
   const active=k=>k==='CMD'?d.ap:k==='A/T'?d.at:k===d.vert||k===d.lat;
   const slider=(k,label,limit)=>`<label>${label} ${d[k]}°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
-   ${['CMD','A/T','HDG SEL','LNAV','ALT HOLD','V/S','VNAV'].map(k=>`<button class="btn" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k}</button>`).join('')}
-   ${slider('stick','PITCH',15)}${slider('roll','BANK / STEER',30)}
-   <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>
+   ${area==='flight'?'':['CMD','A/T','HDG SEL','LNAV','ALT HOLD','V/S','VNAV'].map(k=>`<button class="btn" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k}</button>`).join('')}
+   ${area==='mcp'?'':`${slider('stick','PITCH',15)}${slider('roll','BANK / STEER',30)}
+   <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
   </section>`;
  }
  function status(f){
@@ -171,6 +172,7 @@ const Sim=(()=>{
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
+  FlightDeck.live(f);
   const info=document.getElementById('telemetry');
   if(info)info.innerHTML=status(f);
   for(const [id,draw] of [['pfd',motionPFD],['nd',motionND],['eng',motionEng]]){

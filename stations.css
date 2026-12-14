@@ -1,0 +1,78 @@
+#stationFace{margin-inline:auto}
+.flightdeck{--aqua:#72e6d6;max-width:100%;margin:10px auto 60px;border:1px solid #3d505d;border-radius:12px;background:#101921;color:#edf6f9}
+.deckBar,.stationList{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px}
+.deckBar{background:linear-gradient(#25343e,#18242e);border-radius:12px 12px 0 0;position:sticky;top:0;z-index:5}
+.deckBar strong{font:700 14px monospace;letter-spacing:1px;margin-right:auto;color:var(--aqua)}
+.deckBar strong span{color:#e7eced}
+.deckBar select,.deckBar button,.stationList button,#deckHome{border-radius:7px;background:#14212b;border:1px solid #496172;color:#e8eef3;min-height:42px;font-weight:600;padding:6px 10px;cursor:pointer}
+.deckBar select{width:auto;max-width:100%;flex:1 1 135px}
+.optics{display:flex;gap:3px}
+.optics button{min-width:40px;font:700 16px monospace}
+.stationList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
+.stationList button{text-align:left}
+.stationList b{color:var(--aqua);padding-right:5px;font:600 13px monospace}
+.stationList button:hover,.deckBar button:hover{border-color:var(--aqua)}
+#deckHome{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));z-index:53;background:#16373b;border-color:var(--aqua);box-shadow:0 3px 10px #0009}
+#stationPort{overflow:auto;max-height:82dvh;overscroll-behavior-x:contain;scrollbar-color:#567382 #10191f;background:radial-gradient(ellipse,#374653,#10171f);border-radius:0 0 10px 10px}
+#stationFace{padding:16px;min-height:260px}
+[data-page=home] #stationFace{padding:0;min-height:0}
+#deckScene{display:block;width:100%;background:#0b141b;font:600 15px monospace;text-anchor:middle;fill:#e9f5fd}
+#deckDisplays{font:600 14px monospace;fill:#e6eef7}
+.hotspot{cursor:pointer;outline:none}
+.hit{fill:transparent;stroke:transparent;stroke-width:2}
+.hotspot:is(:hover,:focus-visible) .hit{fill:#6cf8ec1c;stroke:var(--aqua)}
+#stationFace .station-du{display:flex;gap:14px;justify-content:center;max-width:960px;margin:0 auto;flex-wrap:wrap}
+.station-du .du{flex:1 1 255px;max-width:490px}
+#stationFace>.efis{max-width:405px;margin:auto;direction:ltr}
+#stationFace #ovBoard{margin:auto}
+[data-page=forward] #ovBoard{grid-template-areas:"controls electric hyd air" "fuel electric hyd air" "fuel electric pressure pressure" "apu start start start"}
+[data-page=aft] #ovBoard{width:690px;grid-template-areas:"irs irs irs irs"}
+#stationFace .ov-control,#stationFace .ov-selector{background:linear-gradient(#46525d,#34424d);border:1px solid #a5a7a2;box-shadow:inset 0 1px 2px #0006}
+#stationFace .ov-label,#stationFace .ov-state{font:600 11px Arial;letter-spacing:.7px;color:#f6eacf}
+#stationFace .ov-panel h4{color:#f2e1c7}
+#stationFace .console{max-width:820px;margin:auto}
+#stationFace #pedestal .console{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+#stationFace #pedestal .ov-panel{display:flex;flex-direction:column;align-items:center;gap:10px}
+#stationFace #pedestal .dial{max-width:100%}
+#stationFace #pedestal span{font:600 18px monospace;color:#ffbd72;background:#0d1418;padding:9px}
+#stationFace #quadrant>h4,#stationFace #pedestal>h4{text-align:center;letter-spacing:3px;color:#e7dbc3}
+.columnFace{max-width:650px;margin:auto}
+.columnFace svg{display:block;width:100%;max-height:40vh}
+#stationFace #controls{justify-content:center;display:flex;flex-wrap:wrap}
+#stationFace #controls button{background:linear-gradient(#3e4c55,#17232b);border:2px solid #10191e;box-shadow:0 2px 2px #000;color:#f8ecd6;font:700 13px Arial;min-height:44px}
+#stationFace #controls button[aria-pressed=true]{border-bottom:5px solid #66ffb8}
+#stationFace .card{margin:0 auto}
+#stationFace .cdu-card{max-width:690px}
+#stationFace [data-spot]{scroll-margin:90px}
+@media(max-width:600px){
+ #stationFace{padding:5px}
+ .deckBar{padding:5px;gap:4px}
+ .deckBar strong{width:100%}
+ .deckBar select{max-width:calc(100% - 148px);flex-basis:100px;font-size:12px}
+ .optics button{padding:5px;min-width:36px}
+ .stationList{grid-template-columns:1fr 1fr;padding:5px;gap:4px}
+ .stationList button{font-size:12px;padding:5px}
+ #stationFace .ov-shell{direction:rtl}
+}
+@media(max-height:500px){.deckBar{position:static}#stationPort{max-height:78dvh}}
+.mirrorHit{cursor:pointer;fill:transparent}
+.mirrorHit:hover{fill:#72e6d62b}
+.columnFace .wheel{touch-action:none;cursor:grab}
+.columnFace .wheel:active{cursor:grabbing}
+.ov-toolbar input[type=range]{touch-action:pan-y}
+[data-page=all] .deckBar{position:static}
+/* Keep overhead-only grid spans off the radio and throttle modules. */
+#stationFace .console>.ov-panel{grid-area:auto}
+#stationFace #pedestal .console{grid-template-columns:repeat(2,minmax(0,1fr))}
+#stationFace #pedestal .ov-panel:last-child{grid-column:1/-1}
+#stationFace #pedestal .stops{width:min(100%,440px)}
+#stationFace #quadrant .console label:has(input[type=range]){display:flex;align-items:center;flex-direction:column;background:linear-gradient(90deg,transparent 47%,#1a232b 47% 53%,transparent 53%) center 48px/100% 205px no-repeat,linear-gradient(165deg,#56636d,#28333d)}
+#stationFace #quadrant input[type=range]{outline:1px solid #8999a2;box-shadow:-15px 0 0 -5px #a2abb1,15px 0 0 -5px #a2abb1}
+#stationFace #quadrant .console input[type=range]::-webkit-slider-thumb{width:70px;height:42px;border-radius:12px;background:linear-gradient(#7c756d,#fff7e6 28%,#c5bdac 65%,#564f47);box-shadow:0 6px 8px #0009}
+#stationFace #quadrant .console label:has(input) span{font:14px monospace;background:#0b131d;padding:5px}
+#stationFace #quadrant .console>.btn{border-left:8px solid #bd5739}
+@media(max-width:600px){
+ #stationFace #quadrant .console label:nth-child(2){grid-area:1/1}
+ #stationFace #quadrant .console label:nth-child(3){grid-area:1/2}
+ #stationFace #pedestal .console{grid-template-columns:1fr}
+}

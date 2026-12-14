@@ -1,0 +1,70 @@
+"""Switch one local origin from stable 4c52b4a to the checkout, including its worker."""
+
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from subprocess import check_output
+from tempfile import TemporaryDirectory
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+with TemporaryDirectory() as folder, sync_playwright() as pw:
+    files = [
+        p
+        for p in Path(".").iterdir()
+        if p.suffix in (".js", ".css", ".webmanifest", ".html", ".png")
+    ]
+    for path in files:
+        if path.name not in ("stations.css", "stations.js"):
+            (Path(folder) / path.name).write_bytes(
+                check_output(["git", "show", "4c52b4a:" + path.name])
+            )
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=folder)
+    )
+    Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path="/usr/bin/chromium")
+    p = browser.new_page()
+    errors = []
+    p.on("pageerror", lambda e: errors.append(e))
+
+    def click(name):
+        p.locator(f'[onclick="{name}"]').first.click()
+
+    p.goto(f"http://127.0.0.1:{server.server_port}/index.html")
+    p.wait_for_function("!!navigator.serviceWorker.controller")
+    assert p.evaluate("caches.has('b737-trainer-v10')")
+    for name in [
+        "go('assign')",
+        "assignCustom()",
+        "Sim.enable()",
+        "go('cockpit')",
+        "turn('heading',1)",
+        "pedSet('swap1')",
+        "tqSet('parkingBrake')",
+    ]:
+        click(name)
+    saved = p.evaluate("f0()")
+    for path in files:
+        (Path(folder) / path.name).write_bytes(path.read_bytes())
+    p.evaluate("""async()=>{
+        const sw=navigator.serviceWorker;
+        const reg=await sw.ready;
+        const changed=new Promise(resolve=>sw.addEventListener('controllerchange',()=>resolve(),{once:true}));
+        await reg.update();
+        await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
+    }""")
+    assert p.evaluate("""async()=>{
+        const cache=await caches.open('b737-trainer-v11');
+        const response=await cache.match('./index.html');
+        return !!response && (await response.text()).includes('stations.js');
+    }""")
+    p.context.set_offline(True)
+    p.reload()
+    click("activate('" + saved["id"] + "')")
+    click("go('cockpit')")
+    assert p.locator(".hotspot").count() == 10
+    assert p.evaluate("f0()") == saved and not errors, errors
+    print("4c52b4a -> v11 offline upgrade passed. Saved flight identical.")
+    browser.close()
+    server.shutdown()

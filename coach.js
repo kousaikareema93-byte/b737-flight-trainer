@@ -105,7 +105,27 @@ function locateTask(){
  const t=nextTask(f);if(!t)return;
  if(t.screen==='dispatch')UI.dispTab=t.page;
  if(t.screen==='cdu')UI.cduPage=t.page;
- go(t.screen);
+ if(['cockpit','cdu'].includes(t.screen))FlightDeck.open(FlightDeck.forTask(t));
+ else if(t.selector==='#controls'){
+  const q=tqState(f),d=f.motion,i=f.missionStep;
+  let key='mcp',selector="[onchange*=\"'altitude'\"]";
+  if(i===7||i===8&&!d.air&&d.speed<100){
+   key='throttle';
+   selector=q.parkingBrake?"[onclick*=parkingBrake]":"[onchange*=thrust1]";
+  }else if(i===8||i===13&&!d.air){
+   key='flight';
+   selector=i===8?'[aria-label=PITCH]':'[onclick*=brake]';
+  }else if(i===10){
+   key='captain';selector='#nd';
+  }else if(i===12){
+   selector="[onchange*=\"'ias'\"]";
+  }else if(i===13&&(!d.ap||d.vert==='PITCH')){
+   key='flight';selector='[aria-label=PITCH]';
+  }
+  t.selector=selector;
+  FlightDeck.open(key);
+ }
+ else go(t.screen);
  const el=document.querySelector('#app '+t.selector);
  if(!el)return;
  el.setAttribute('data-spot','');

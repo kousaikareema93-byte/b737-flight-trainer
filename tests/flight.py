@@ -57,6 +57,8 @@ with sync_playwright() as pw:
 
     def go(s):
         click(f"go('{s}')")
+        if s == "cockpit":
+            click("FlightDeck.open('all')")
         assert E("document.documentElement.scrollWidth<=innerWidth"), s
 
     def setval(fn, k, v):
@@ -108,6 +110,8 @@ with sync_playwright() as pw:
     for asset in (
         "deck.css",
         "deck.js",
+        "stations.js",
+        "stations.css",
         "coach.js",
         "physics.js",
         "airports.js",

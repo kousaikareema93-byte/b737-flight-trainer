@@ -35,11 +35,12 @@ async def check(browser, width, url):
     await p.goto(url)
     for cmd in ["go('assign')", "assignCustom()", "go('cockpit')"]:
         await tap(cmd)
+    await tap("FlightDeck.open('all')")
     board = p.locator(".ov-scroll")
     await E("scrollTo(0,document.body.scrollHeight)")
     await p.wait_for_timeout(250)
     await p.wait_for_function("!!navigator.serviceWorker.controller")
-    assert await E("caches.has('b737-trainer-v10')")
+    assert await E("caches.has('b737-trainer-v11')")
     await p.wait_for_timeout(300)
     bottom = await E("document.scrollingElement.scrollHeight-innerHeight")
     assert await E("innerWidth===document.documentElement.scrollWidth")
@@ -54,7 +55,7 @@ async def check(browser, width, url):
                 y = 610 if down else 115
                 # A deliberate vertical drag on a thrust lever adjusts the lever.
                 start = await E(
-                    """([x,y])=>document.elementFromPoint(x,y).matches('input[type=range]')?x+35:x""",
+                    """([x,y])=>document.elementFromPoint(x,y).matches('input[type=range]')?24:x""",
                     [x, y],
                 )
                 await swipe(start, y, 0, -495 if down else 495)

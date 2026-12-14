@@ -54,11 +54,12 @@ function dial(f,k){
  <button class="pin" aria-label="${name} +" style="--rot:${(v/step*15)%360}deg" onclick="turn('${k}',1)"></button>
  <button aria-label="${name} +" onclick="turn('${k}',1)">+</button></div></div>`;
 }
+function glareshieldEFIS(f){return ` <section class="metal efis"><h4>EFIS <button aria-pressed="${efis(f).meters}" onclick="toggleMeters()">MTRS</button> <button aria-pressed="${efis(f).std}" onclick="toggleStd()">STD</button></h4><div class="rack">${['mode','range','baro'].map(k=>dial(f,k)).join('')}</div></section>`}
 function glareshield(f){
  const m=mcpState(f);
  const fd=k=>`<button class="switch" aria-pressed="${!!m[k]}" onclick="mcpSet('${k}')">F/D<br>${m[k]?'ON':'OFF'}</button>`;
  return `<div class="glareshield">
- <section class="metal efis"><h4>EFIS <button aria-pressed="${efis(f).meters}" onclick="toggleMeters()">MTRS</button> <button aria-pressed="${efis(f).std}" onclick="toggleStd()">STD</button></h4><div class="rack">${['mode','range','baro'].map(k=>dial(f,k)).join('')}</div></section>
+${glareshieldEFIS(f)}
  <section class="metal mcp"><h4>MODE CONTROL PANEL</h4><div class="rack">${dial(f,'courseL')}${fd('fdL')}${['ias','heading','altitude','vs'].map(k=>dial(f,k)).join('')}${fd('fdR')}${dial(f,'courseR')}</div></section></div>`;
 }
 const padHeading=v=>String(+v).padStart(3,'0');
@@ -107,9 +108,17 @@ function engines(f){
  <text x="150" y="239">FLAPS SEL ${+q.flaps} • ${q.parkingBrake?'BRAKE SET':'RELEASED'}</text>
  <text x="150" y="259" fill="#9ebcd4">FUEL QTY — • EGT —</text></svg>`;
 }
-function mainPanel(f){
+function mainPanel(f,area="all"){
  const s=f.sys,on=busPower(s);
  const du=(id,label,draw)=>`<section id="${id}" class="metal du"><h4>${label}</h4><div class="glass">${on?(f.motion?({pfd:motionPFD,nd:motionND,eng:motionEng}[id])(f):draw(f)):''}</div></section>`;
+ if(area!=='all'){
+  const primary=du('pfd','PRIMARY FLIGHT DISPLAY',pfd);
+  const nav=du('nd','NAVIGATION DISPLAY',nd);
+  const pair=area==='officer'?nav+primary:primary+nav;
+  const engine=du('eng','ENGINE / SYSTEMS',engines);
+  return `<div id="mainPanel" dir="ltr" class="station-du">${area==='center'?engine:pair}</div>
+  <p class="muted">${!on?'الشاشات مطفأة حتى توصيل طاقة AC':f.motion?'قراءات نموذج التدريب':'أهداف مختارة فقط • الحركة غير مفعلة'}${area==='officer'?' · عرض مشترك لبيانات القائد بترتيب معكوس':''}</p>`;
+ }
  return `<div id="mainPanel" dir="ltr">${glareshield(f)}
  <div class="screens">${du('pfd',f.motion?'PFD • TRAINING':'PFD • SELECTED TARGETS',pfd)}${du('nd','ND • TRAINING',nd)}${du('eng','ENGINE / SYSTEMS',engines)}</div>
  <div class="rail">${[['AC BUS',on],['BAT',s.bat],['GRD PWR',s.gpu],['APU GEN',s.apuRun&&s.apuGen],['GEN 1',s.gen1],['GEN 2',s.gen2],['IRS',s.irsAligned]].map(([k,b])=>`<span class="${b?'lit':''}">${k}</span>`).join('')}</div></div>

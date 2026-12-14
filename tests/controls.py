@@ -28,6 +28,7 @@ with sync_playwright() as pw:
     click("go('assign')")
     click("assignCustom()")
     click("go('cockpit')")
+    click("FlightDeck.open('all')")
     for name in read("Object.keys(knobs)"):
         value = read("k=>knobValue(f0(),k)", name)
         click(f"turn('{name}',1)")
@@ -79,6 +80,7 @@ with sync_playwright() as pw:
     page.context.set_offline(True)
     page.reload()
     click("go('cockpit')")
+    click("FlightDeck.open('all')")
     assert page.locator(".glass svg").count() == 3
     assert read("f0().ped.com2") == "121.500"
     assert (
