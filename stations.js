@@ -33,7 +33,7 @@ const FlightDeck=(()=>{
  function quick(key){
   if(key==='cockpit')return open('home');
   if(key==='dispatch'||key==='ofp'){
-   UI.dispTab=key==='ofp'?'OFP':'ASSIGN';
+   UI.bagTarget=true;UI.sheet=0;UI.mag=1;UI.dispTab=key==='ofp'?'OFP':f0()?.packet?'MAIL':'ASSIGN';
    key='dispatch';
   }
   go(key);

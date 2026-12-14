@@ -1,0 +1,30 @@
+.bag{max-width:900px;margin:auto;background:#101f30;padding:clamp(9px,2vw,22px);border:6px solid #060b12;border-radius:24px;box-shadow:0 0 0 1px #3b4858,0 15px 45px #0005;line-height:1.65;overflow-wrap:anywhere;scroll-margin:12px}
+.bagbar,.bag article div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:10px 0}
+.bag button{color:#e6f4ff;background:#20354c;border:1px solid #3d5670;padding:9px 12px;font:600 14px system-ui;border-radius:10px;cursor:pointer;min-height:42px}
+.bag button:hover{border-color:#61decd}.bag button:disabled{opacity:.48;cursor:default}
+.bag button.primary{background:#67e1cf;color:#092731}
+.bag .identity{background:linear-gradient(110deg,#16445a,#164064 55%,#1d3050);padding:16px 20px;border-radius:14px;font:600 14px monospace}
+.bag h2{font:700 clamp(22px,5vw,34px) system-ui;margin:6px 0}
+.bag small{color:#8ee0d9;font:600 11px monospace;letter-spacing:.6px;display:block;margin-bottom:5px}
+.bag .tiles,.bag .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:9px;margin:12px 0}
+.bag .tiles button{text-align:left;min-height:88px;padding:14px;background:linear-gradient(135deg,#243e57,#1b3046)}
+.bag .tiles [data-app=LDG] small,.bag .tiles [data-app=CHART] small,.bag .tiles [data-app=NOTAM] small{color:#ffc681}
+.bag .fields label{font:13px system-ui;color:#b6cfe2;min-width:0}
+.bag input,.bag select{font-size:16px;min-height:42px;direction:ltr;margin-top:5px;min-width:0}
+.bag .paperport{overflow:auto;background:#0a141f;max-height:68dvh;padding:6px}
+.bag article{margin:auto;background:#faf9f4;color:#122238;font:14px monospace;max-width:610px;min-width:215px;padding:clamp(10px,3vw,26px);border-top:6px solid #278891}
+.bag article small{color:#356477}.bag article h4{background:#e1eaec;padding:7px}
+.bag article div{border-bottom:1px solid #c4cfd5;padding:5px 0;margin:0}
+.bag article footer{margin-top:23px;color:#55687b;font-size:11px}
+.bag .letter{border-right:3px solid #6bdece;padding:12px;background:#192b40;margin:10px 0}.bag .letter h4{margin:3px 0}
+@media(max-width:430px){.bag .tiles{grid-template-columns:1fr 1fr}.bag .tiles button{padding:9px}.bag button{padding:7px;font-size:13px}.bag article{font-size:12px}}
+@media(orientation:landscape) and (max-height:500px){.bag .paperport{max-height:none}.bag .identity{padding:8px}.bag h2{display:inline;margin-right:10px}}
+.bag .fields label:has(#bagDep),.bag .fields label:has(#bagArr),.bag .fields label:has(#bagAlt){grid-column:1/-1}
+.bag .identity h2+span{display:block;line-height:1.6}
+.bag .identity .status{color:#8ee0d9}
+.bag .bagbar button[aria-current]{background:#18333f;border-color:#4ac0bb}
+#scenario{margin:12px 0;padding:12px;border:1px solid #314763;border-radius:12px}
+#scenario summary{cursor:pointer;color:#9fd8ef}
+#scenario .row{margin-top:10px}
+#scenario label{max-width:100%;min-width:0}
+#scenario input,#scenario select{direction:ltr}

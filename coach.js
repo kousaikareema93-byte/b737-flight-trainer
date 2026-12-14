@@ -27,6 +27,7 @@ function nextTask(f){
  const confirm=task('mission',button('missionAdvance()'),'مراجعة المرحلة','تحققت شروط المحاكي. راجع القائمة ثم أكّد الإتمام بنفسك.');
  if(steps[i][2]())return confirm;
  if(i===0||i===8&&d.status!=='accepted'){
+  if(f.packet)return Bag.task(f);
   const tab=DT.slice(0,5).find(t=>!d.seen?.[t]);
   if(tab)return dispatch(tab,'confirmReviewed()',({
    ASSIGN:'طابق رقم الرحلة والطائرة والمطارين مع التكليف لتجنب اختيار رحلة أخرى.',
@@ -119,7 +120,8 @@ function coachView(f){
 function locateTask(){
  const f=f0();if(!f||exam(f))return;
  const t=nextTask(f);if(!t)return;
- if(t.screen==='dispatch')UI.dispTab=t.page;
+ if(f.packet&&t.screen==='efb'){t.screen='dispatch';t.page='TO'}
+ if(t.screen==='dispatch'){UI.dispTab=t.page;UI.bagTarget=true;UI.sheet=0;UI.mag=1}
  if(t.screen==='cdu')UI.cduPage=t.page;
  if(['cockpit','cdu'].includes(t.screen))FlightDeck.open(FlightDeck.forTask(t));
  else if(t.selector==='#controls'){

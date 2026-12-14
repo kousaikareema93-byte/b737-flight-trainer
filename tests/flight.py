@@ -119,7 +119,7 @@ with sync_playwright() as pw:
         "motion.js",
         "sim.js",
         "instruments.js",
-        "sw.js",
+        "briefing.js","briefing.css","sw.js",
     ):
         assert (
             E("async a=>await (await fetch(a,{cache:'no-store'})).text()", asset)
@@ -127,6 +127,8 @@ with sync_playwright() as pw:
         ), asset
     go("assign")
     dep, arr, nm, wind, direction = os.getenv("ROUTE", "OMDB OSDI 1000 10 90").split()
+    click_scenario = p.locator("#scenario summary")
+    press_control(click_scenario)
     for keyname, val in [("origin", dep), ("destination", arr)]:
         p.locator("#" + keyname).select_option(val)
     for keyname, val in [("distance", nm), ("windKt", wind), ("windDir", direction)]:
@@ -169,18 +171,8 @@ with sync_playwright() as pw:
     for s in ["flight", "trainer", "io", "menu", "dispatch"]:
         go(s)
     locate()
-    click("dispTab('RELEASE')")
-    minimum_tow = int(os.getenv("MIN_TOW", "60000"))
-    assert 60000 <= minimum_tow <= 66000
-    while E("f0().loadsheet.tow") < minimum_tow:
-        previous_tow = E("f0().loadsheet.tow")
-        click("dispAct('fuel')")
-        assert E("f0().loadsheet.tow") > previous_tow
-    for tab in "ASSIGN OFP FUEL LOAD WX RELEASE".split():
-        click(f"dispTab('{tab}')")
-        if tab != "RELEASE":
-            click("confirmReviewed()")
-    click("dispAct('accept')")
+    from packet import verify_packet
+    verify_packet(p, click, int(os.getenv("MIN_TOW","60000")))
     stage(0)
     if not os.getenv("EXAM"):
         assert "gpu" in p.locator("[data-spot]").get_attribute("onclick")
@@ -269,6 +261,7 @@ with sync_playwright() as pw:
     stage(3)
     tow = E("f0().loadsheet.tow")
     go("efb")
+    click("Bag.open('TO')")
     assert E("Object.values(efbInputs(f0())).every(v=>v==='')")
     click("efbCalculate()")
     assert not E("efbAccepted(f0())")

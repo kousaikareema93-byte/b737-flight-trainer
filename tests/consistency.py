@@ -63,9 +63,10 @@ with sync_playwright() as pw:
     }""")
     E("pedSet('com1Standby','123.012');pedSet('squawk','8888');missionAdvance()")
     assert E("!f0().ped.com1Standby&&!f0().ped.squawk&&!f0().missionStep")
-    E("go('dispatch');dispTab('ASSIGN')")
+    E("Bag.receive();Bag.open('EDIT')")
     alt = E("altChoices(f0()).at(-1)")
-    p.locator('[onchange*="changeAlternate"]').select_option(alt)
+    p.locator("#bagAlt").select_option(alt)
+    tap("Bag.revise()")
     assert E("f0().ofp.alt") == alt and E("f0().ofp.block") != first["ofp"]["block"]
     assert E("""() => {
       let f=f0(),l=f.loadsheet,b=f.ofp.fuel;
@@ -84,8 +85,10 @@ with sync_playwright() as pw:
     }""")
     saved = E("f0()")
     E("go('assign')")
+    p.locator("#scenario summary").tap()
     p.locator("#via").fill("XXXX")
     tap("assignCustom()")
+    p.locator("#scenario summary").tap()
     assert E("Object.keys(S.flights).length") == 1
     p.locator("#via").fill("othh")
     tap("assignCustom()")
