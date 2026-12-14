@@ -87,3 +87,15 @@ button.pin{width:36px;height:36px;border-radius:50%;margin:2px;background:radial
 .code-wheels button{display:block;font-size:17px;width:36px;min-height:32px;margin:3px 0}
 .console input[inputmode]{max-width:164px;letter-spacing:21px;text-indent:21px}
 .coach button{margin-inline:10px}
+
+.simbar,#radioBox,#controls{border-radius:8px;background:#16212d;border:1px solid #37495b;margin:8px 0;padding:10px;line-height:1.55}
+.simbar select,#reply{width:auto;max-width:100%;margin:4px}
+#telemetry{color:#a4e8d6;font:600 13px/1.7 monospace;overflow-wrap:anywhere}
+#telemetry small{font:14px system-ui;color:#b6cde0}
+#controls{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px}
+#controls label{color:#d2e5f8;font:11px monospace;text-align:center;max-width:128px}
+#controls input{display:block;width:100%;padding:0}
+#controls [aria-pressed=true]{background:#145745;color:#c0ffe4;border-color:#75edb3}
+#radioBox{border-inline-start:4px solid #81bdec}
+.glass .dynamic{font-size:12px}
+.glass svg text{font-family:monospace}

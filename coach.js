@@ -2,6 +2,7 @@
 function nextTask(f){
  const i=f.missionStep||0,steps=missionSteps(f);
  if(i>=steps.length)return null;
+ const live=Sim.task(f);if(live)return live;
  const s=f.sys||sysDefault(),m=fmc(f),q=f.tq||{parkingBrake:true,flaps:0},d=f.disp||{},inputs=efbInputs(f);
  const task=(screen,selector,label,why,page)=>({screen,selector,label,why,page});
  const button=code=>`[onclick="${code}"]`;

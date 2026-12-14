@@ -1,0 +1,45 @@
+// Run on isolated copies after engine start, without changing the browser flight.
+() => {
+ const sample=()=>structuredClone(f0());
+ const advance=(f,n)=>{for(let i=0;i<n;i++)Motion.tick(f,.1)};
+ const check=(condition,label)=>{if(!condition)throw Error(label)};
+ const before=sample();
+ const ground=sample();
+ ground.tq.thrust1=ground.tq.thrust2=100;
+ advance(ground,100);
+ check(ground.motion.speed===0,'parking brake');
+ const dry=sample();
+ dry.motion.time=10;
+ dry.motion.fuel=.001;
+ advance(dry,3);
+ check(!dry.motion.fuel&&dry.sys.eng1==='off'&&!dry.sys.gen1&&dry.motion.ff1===0,'exhaustion');
+ check(Motion.warnings(dry).includes('FUEL EMPTY'),'empty caution');
+ const lost=sample();
+ lost.motion.ap=lost.motion.at=true;
+ lost.sys.gen1=lost.sys.gen2=lost.sys.gpu=lost.sys.apuGen=false;
+ settle(lost.sys);
+ advance(lost,1);
+ check(!lost.motion.ap&&!lost.motion.at&&!lost.sys.irsAligned,'AC failure');
+ const single=sample();
+ single.sys.pumpR=false;single.sys.xfeed=false;
+ advance(single,20);
+ check(single.motion.ff1>0&&!single.motion.ff2,'feed loss');
+ single.sys.xfeed=true;
+ advance(single,1);
+ check(single.motion.ff2>0,'crossfeed');
+ const clean=sample();
+ clean.tq.parkingBrake=false;
+ clean.tq.flaps=0;
+ clean.motion.speed=150;
+ const flaps=structuredClone(clean);
+ flaps.tq.flaps=30;
+ advance(clean,25);advance(flaps,25);
+ check(clean.motion.speed>flaps.motion.speed,'flap drag');
+ const bad=sample();
+ bad.motion.alt=-1;
+ check(!Motion.valid(bad),'invalid altitude');
+ bad.motion.alt=0;bad.motion.rate=999999;
+ check(!Motion.valid(bad),'invalid multiplier');
+ check(JSON.stringify(f0())===JSON.stringify(before),'isolation');
+ return true;
+}

@@ -135,17 +135,17 @@ function altDistance(a,b){const [x,y]=COORD[a], [u,v]=COORD[b], r=Math.PI/180; c
 function altChoices(f){return Object.keys(AP).filter(a=>a!==f.arr&&a!==f.dep).sort((a,b)=>altDistance(f.arr,a)-altDistance(f.arr,b));}
 function altFor(f){const c=altChoices(f);return c.includes(f.alternate)?f.alternate:c[0];}
 function altFuel(f){return Math.round(600+altDistance(f.arr,altFor(f))*1.15*AC.FUEL_KG_PER_NM);}
-function changeAlternate(a){const f=f0();if(!f||!altChoices(f).includes(a)&&a!=='')return; if(a)f.alternate=a;else delete f.alternate; f.ofp.alt=altFor(f);recalc(f);invalidateFlight(f);resetEfbTrust(f);invalidate(dispState(f),DT);saveF(f);render();}
+function changeAlternate(a){const f=f0();if(f?.motion?.time)return note('الخطة مقفلة بعد بدء الحركة');if(!f||!altChoices(f).includes(a)&&a!=='')return; if(a)f.alternate=a;else delete f.alternate; f.ofp.alt=altFor(f);recalc(f);invalidateFlight(f);resetEfbTrust(f);invalidate(dispState(f),DT);saveF(f);render();}
 function alternatePicker(f){return `<label>Alternate — training only <select onchange="changeAlternate(this.value)"><option value="" ${!f.alternate?'selected':''}>AUTO — ${altChoices(f)[0]}</option>${altChoices(f).map(a=>`<option value="${a}" ${f.alternate===a?'selected':''}>${a} — ${AP[a].name} — ${altDistance(f.arr,a)} NM</option>`).join('')}</select></label><p class="muted">اختيار جغرافي تدريبي فقط؛ لا يتحقق من الطقس أو صلاحية المطار.</p>`;}
 
 function f0(){return S.active?S.flights[S.active]:null;}
 
 /* ===================== NAV ===================== */
 function nav(){
-  const items=[["menu","القائمة"],["assign","تكليف جديد"],["flight","الرحلة الحالية"],["cdu","FMC/CDU"],["cockpit","قمرة القيادة"],["dispatch","Dispatch"],["efb","EFB"],["trainer","المدرّب"],["mission","الرحلة العملية"],["io","حفظ/تصدير"]];
+  const items=[["menu","القائمة"],["assign","تكليف جديد"],["flight","الرحلة الحالية"],["cdu","FMC/CDU"],["cockpit","قمرة القيادة"],["sim","الطيران الديناميكي"],["dispatch","Dispatch"],["efb","EFB"],["trainer","المدرّب"],["mission","الرحلة العملية"],["io","حفظ/تصدير"]];
   document.getElementById("nav").innerHTML = items.map(([k,l])=>`<button class="${UI.screen===k?'on':''}" onclick="go('${k}')">${l}</button>`).join("");
 }
-function go(s){UI.inspect=false;UI.screen=s; render();}
+function go(s){if(["menu","assign","io"].includes(s)){Sim.stop();save(true)}UI.inspect=false;UI.screen=s; render();}
 
 /* ===================== SCREENS ===================== */
 function render(){
@@ -155,6 +155,8 @@ function render(){
   if(recoveryNotice) h+=`<div class="card warn">${recoveryNotice} <button class="btn" onclick="exportRecovery()">تصدير نسخة الاسترداد</button></div>`;
   if(UI.msg) h+=`<div class="card warn">${UI.msg}</div>`;
   const s=UI.screen;
+  if(f?.motion)Motion.sync(f);
+  if(f&&((f.motion&&!['menu','assign','io'].includes(s))||(!f.motion&&s==='flight'))) h+=Sim.panel(f);
   if(f&&['trainer','flight','mission'].includes(s))h+=modeBar(f);
   if(f&&exam(f))h+='<div class="card">اختبار مستقل • المساعدة معطلة</div>';
   if(f&&!exam(f)&&!['menu','assign','io'].includes(s))h+=coachView(f);
@@ -164,9 +166,10 @@ function render(){
   else if(s==="cdu") h+=f?('<small>'+(busPower(f.sys||sysDefault())?'AC BUS • ON':'CDU • تدريب مستقل دون تغذية AC')+'</small>')+cduView(f):noFlight();
   else if(s==="efb") h+=f?efbView(f):noFlight();
   else if(s==="trainer") h+=f?(exam(f)?"":guide(f)+trainerView(f)):noFlight();
+  else if(s==="sim")h+=f?Sim.view(f):noFlight();
   else if(s==="cockpit") h+=f?cockpitView(f):noFlight();
   else if(s==="dispatch") h+=f?dispatchView(f):noFlight();
-  else if(s==="mission") h+=f?missionView(f):noFlight();
+  else if(s==="mission") h+=f?missionView(f)+Sim.review(f):noFlight();
   else if(s==="io") h+=ioView();
   const board=document.querySelector('.ov-scroll');
   const offset=board?.scrollLeft;
@@ -174,7 +177,8 @@ function render(){
   if(board && document.querySelector('.ov-scroll'))document.querySelector('.ov-scroll').scrollLeft=offset;
   if(s==='cockpit'&&exam(f))document.querySelectorAll('[onclick^="ovSetMode"]').forEach(el=>el.remove());
   if(s==='cockpit'&&UI.inspect&&!exam(f)){
-    document.querySelectorAll('#app input[onchange],#app select[onchange]').forEach(el=>{
+    document.querySelectorAll('#controls button,#controls input').forEach(el=>el.disabled=true);
+    document.querySelectorAll('#app input[onchange]:not(#controls input),#app select[onchange]:not(#rate)').forEach(el=>{
       const button=document.createElement('button');
       button.className='btn';button.textContent='؟ '+(el.value||'');
       button.onclick=()=>alert(controls[el.getAttribute('onchange').split("'")[1]]);
@@ -215,12 +219,12 @@ function assign(){
   <div class="row"><label>ORIGIN <select id="origin">${Object.keys(AP).map(a=>`<option ${a==='OMDB'?'selected':''}>${a}</option>`).join('')}</select></label><label>DEST <select id="destination">${Object.keys(AP).map(a=>`<option ${a==='OSDI'?'selected':''}>${a}</option>`).join('')}</select></label><label>Distance NM <input id="distance" type="number" min="50" max="5000" value="1000"></label><button class="btn pri" onclick="assignCustom()">استلام تكليف</button></div><p class="muted">أدخل مسافة السيناريو بنفسك؛ ليست مسافة ملاحية معتمدة.</p></div>`;
 }
 function assignCustom(){try{newFlight({dep:document.getElementById('origin').value,arr:document.getElementById('destination').value,nm:Number(document.getElementById('distance').value)});}catch(e){note(escCdu(e.message));}}
-function newFlight(route){
+function newFlight(route){Sim.stop();
   const f=genFlight(route);
   S.flights[f.id]=f; S.active=f.id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f); save(true);
   UI.screen="flight"; note(`تم استلام التكليف ${f.no}. اقرأ OFP وLoad Sheet قبل إدخال أي شيء في FMC.`);
 }
-function activate(id){S.active=id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(S.flights[id]); save(true); UI.screen="flight"; render();}
+function activate(id){Sim.stop();S.active=id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(S.flights[id]); save(true); UI.screen="flight"; render();}
 
 function flightDocs(f){
   const o=f.ofp, l=f.loadsheet;
@@ -424,6 +428,7 @@ async function shareInstructor(){
 function exportFlight(){const f=f0(); download(f.no+".json",f);}
 function validateFlight(x){
   if(!x||typeof x!=='object'||Array.isArray(x)) return 'بيانات الرحلة غير صالحة';
+  if(Object.hasOwn(x,'motion')&&!Motion.valid(x))return 'حالة حركة غير صالحة';
   if(Object.hasOwn(x,'missionStep')&&(!Number.isInteger(x.missionStep)||x.missionStep<0||x.missionStep>16))return 'مرحلة الرحلة غير صالحة';
   if(Object.hasOwn(x,'alternate')&&(!Object.hasOwn(AP,x.alternate)||x.alternate===x.dep||x.alternate===x.arr))return 'مطار بديل غير صالح';
   if(!Object.hasOwn(AP,x.dep)||!Object.hasOwn(AP,x.arr)||x.dep===x.arr) return 'مطار غير معروف';
@@ -575,7 +580,7 @@ Object.assign(ovHelp,{
  RF:'FWD R • مضخة الوقود الأمامية للخزان 2.',RA:'AFT R • المضخة الخلفية للخزان 2.',
  CL:'CTR L • مضخة الخزان الأوسط اليسرى.',CR:'CTR R • مضخة الخزان الأوسط اليمنى.'
 });
-function ovAction(k,v){if(!exam(f0())&&ovMode==='training'&&!confirm((ovHelp[k]||'مفتاح مضخة وقود؛ يتحكم بالتغذية في النموذج المبسط.')+'\nتنفيذ الإجراء؟'))return;if(v===undefined)cockpitAct(k);else overheadSelect(k,v);}
+function ovAction(k,v){if(f0()?.motion?.fuel===0&&(['eng1','eng2'].includes(k)||v==='START'))return note('FUEL EMPTY');if(!exam(f0())&&ovMode==='training'&&!confirm((ovHelp[k]||'مفتاح مضخة وقود؛ يتحكم بالتغذية في النموذج المبسط.')+'\nتنفيذ الإجراء؟'))return;if(v===undefined)cockpitAct(k);else overheadSelect(k,v);}
 function ovSetMode(v){ovMode=v;render();}
 function ovSetZoom(v){ovZoom=Number(v);const e=document.getElementById('ovBoard');if(e)e.style.zoom=ovZoom/100;}
 function ovFull(){const e=document.getElementById('ovShell');if(document.fullscreenElement){document.exitFullscreen?.();return;}if(e?.requestFullscreen)e.requestFullscreen().then(()=>{try{screen.orientation?.lock?.('landscape')?.catch(()=>{});}catch(_){}}).catch(()=>note('Fullscreen unavailable'));else note('Rotate phone manually');}
@@ -597,7 +602,7 @@ function cockpitView(f){
  const inactive=l=>`<section style="grid-area:controls" class="ov-panel ov-inactive"><h4>${l}</h4><span>NOT SIMULATED</span></section>`;
  const warnings=indications(s);
  const explain=exam(f)?'':`<button class="btn" onclick="UI.inspect=!UI.inspect;render()">${UI.inspect?'إنهاء الشرح والعودة للتحكم':'شرح الأجهزة دون تشغيلها'}</button>`;
- return stations()+explain+mainPanel(f)+tqView(f)+pedView(f)+`<div class="card"><b>737 NG — Aft / Forward Overhead • schematic</b><p class="muted">لوحة تدريبية مستوحاة من 737 NG. محاذاة IRS مشتركة وفورية، ATT غير محاكى وظيفياً، مضخات الوقود مرتبطة بنموذج تغذية مبسط، وتشغيل APU والمحركات مبسط. الهيدروليك والهواء المضغوط مؤشرات منطقية فقط؛ ضغط المقصورة غير محسوب.</p>
+ return stations()+explain+(f.motion?Sim.controls(f):'')+mainPanel(f)+tqView(f)+pedView(f)+`<div class="card"><b>737 NG — Aft / Forward Overhead • schematic</b><p class="muted">لوحة تدريبية مستوحاة من 737 NG. محاذاة IRS مشتركة وفورية، ATT غير محاكى وظيفياً، مضخات الوقود مرتبطة بنموذج تغذية مبسط، وتشغيل APU والمحركات مبسط. الهيدروليك والهواء المضغوط مؤشرات منطقية فقط؛ ضغط المقصورة غير محسوب.</p>
  <div id="ovShell" class="ov-shell"><div class="ov-toolbar"><button class="btn ${ovMode==='training'?'pri':''}" onclick="ovSetMode('training')">Training</button><button class="btn ${ovMode==='pilot'?'pri':''}" onclick="ovSetMode('pilot')">Pilot</button><button class="btn" onclick="ovFull()">⛶ Fullscreen</button><label>Zoom <input type="range" min="65" max="150" step="5" value="${ovZoom}" oninput="ovSetZoom(this.value)"></label></div><div class="ov-scroll"><div id="ovBoard" class="ov-board" dir="ltr" style="zoom:${ovZoom/100}">
  ${panel('irs','IRS • AFT OVERHEAD',lamp('L ALIGN',s.irsL==='ALIGN'||s.irsL==='NAV'&&!s.irsAligned,true)+lamp('R ALIGN',s.irsR==='ALIGN'||s.irsR==='NAV'&&!s.irsAligned,true)+selector('irsL','L IRS',s.irsL,['OFF','ALIGN','NAV','ATT'])+selector('irsR','R IRS',s.irsR,['OFF','ALIGN','NAV','ATT']))}
  ${inactive('FLIGHT CONTROL')}
@@ -656,7 +661,7 @@ function checkWorksheet(f,pg,g){
 }
 const INDEX_MAP={'1L':'IDENT','2L':'POS INIT','3L':'RTE','4L':'DEP/ARR','5L':'LEGS','6L':'PERF INIT','1R':'N1 LIMIT','2R':'TAKEOFF REF','3R':'PROG'};
 function fmc(f){ if(!f.fmc) f.fmc={ident:false,pos:false,rte:false,dep:false,perf:false,n1:false,to:false,v:{},p:{}}; if(!f.fmc.v) f.fmc.v={}; if(!f.fmc.p) f.fmc.p={}; return f.fmc; }
-function saveF(f){ S.flights[f.id]=f; save(true); }
+function saveF(f){ if(f.motion)Motion.sync(f); S.flights[f.id]=f; save(true); }
 function fmcVal(m,k){ return m.p[k]!==undefined?m.p[k]:m.v[k==='targetFL'?'crzFL':k]; }
 function cduScreen(f,pg){
   const m=fmc(f);
@@ -829,6 +834,7 @@ function computeOFP(f){
 function invalidate(d,docs){ docs.forEach(t=>{delete d.seen[t];}); d.status='pending'; d.reason=''; }
 function dispAct(a){
   const f=f0(); if(!f) return; const d=dispState(f);
+  if(f.motion?.time)return note('الخطة مقفلة بعد بدء الحركة');
   if(a==='fuel'){
     const next=d.extra+500;
     if(fuelOf({...f,disp:{extra:next}}).block>FUEL_CAP){ UI.msg='تجاوز سعة الخزانات (تدريبي)'; }
@@ -976,13 +982,16 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Approach','اضبط Flaps 30 أو 40 وSpeed Brake ARMED',()=>[30,40].includes(tqState(f).flaps)&&tqState(f).speedBrake==='ARMED'],
 ['Landing','بعد الهبوط الافتراضي أعد الدفع إلى الصفر وFlaps إلى 0 وSpeed Brake DOWN',()=>tqState(f).thrust1===0&&tqState(f).thrust2===0&&tqState(f).flaps===0&&tqState(f).speedBrake==='DOWN'],
 ['Parking / shutdown','ثبت فرامل الوقوف وأوقف المحركين',()=>s.eng1==='off'&&s.eng2==='off'&&tqState(f).parkingBrake],
-['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]];}
+['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]].map(([name,help,test],i)=>[name,help,()=>test()&&Sim.gate(f,i)]);}
 function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''?null:Number(v);saveF(f);render();}
-function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
-function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية إجرائية — ${escCdu(f.no)}</b><p class="warn">لا توجد فيزياء طيران أو حركة فعلية أو ATC حي. مراحل الطيران مراجعة إجرائية ذاتية وليست اختبار مهارة طيران.</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(!steps[i][2]()){note('لم تتحقق شروط المرحلة الحالية');return;}Sim.stop();f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
+function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية — ${escCdu(f.no)}</b><p class="warn">${f.motion?'نموذج حركة تقريبي واتصالات افتراضية. يتطلب التقدم استجابة الطائرة والرد على المراقب.':'مراجعة إجرائية دون محرك حركة أو مراقبة حية.'}</p><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol>${i<steps.length?`${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
 <script src="./deck.js"></script>
+<script src="./motion.js"></script>
+<script src="./instruments.js"></script>
+<script src="./sim.js"></script>
 <script src="./coach.js"></script>
 <script>
 /* ===================== INIT ===================== */

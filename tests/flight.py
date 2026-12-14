@@ -105,9 +105,19 @@ with sync_playwright() as pw:
         key("EXEC")
         assert not E("UI.cduError"), E("[UI.cduPage,UI.cduError]")
 
-    for asset in ("deck.css", "deck.js", "coach.js", "sw.js"):
-        response = p.request.get(p.url.rsplit("/", 1)[0] + "/" + asset)
-        assert response.ok and response.body() == Path(asset).read_bytes(), asset
+    for asset in (
+        "deck.css",
+        "deck.js",
+        "coach.js",
+        "motion.js",
+        "sim.js",
+        "instruments.js",
+        "sw.js",
+    ):
+        assert (
+            E("async a=>await (await fetch(a,{cache:'no-store'})).text()", asset)
+            == Path(asset).read_text()
+        ), asset
     go("assign")
     click("assignCustom()")
     go("mission")
@@ -319,91 +329,96 @@ with sync_playwright() as pw:
     resume()
     assert E("f0().fmc.v.refFix2") == "TDX03"
     assert E("f0().fmc.v.holdTurn") == "R"
-    go("cockpit")
-    ov(
-        "apuSelector",
-        "apuSelector",
-        "apuGen",
-        "gpu",
-        "apuBleed",
-        "isolation",
-        "LF",
-        "RF",
-    )
-    ov("RF", "xfeed")
-    assert E("fuelFeed(f0().sys, '2')")
-    ov("xfeed")
-    assert not E("fuelFeed(f0().sys, '2')")
-    ov("RF")
-    stage(5)
-    go("cockpit")
-    ov("eng2", "gen2", "eng1", "gen1")
-    assert p.locator("#eng").text_content().count("RUN") == 2
-    assert "TDX01" in p.locator("#nd").text_content()
-    assert "IRS ALIGNED" in p.locator("#nd").text_content()
-    assert "80 NM" in p.locator("#nd").text_content()
-    shot("overhead", ".ov-scroll" if "DESKTOP" not in os.environ else "#ovBoard")
-    shot("pedestal", "#pedestal")
-    stage(6)
-    go("cockpit")
-    setval("pedSet", "xpdr", "TA/RA")
-    click("tqSet('parkingBrake')")
-    stage(7)
-    go("cockpit")
+    if os.getenv("DYNAMIC"):
+        from dynamic_trip import fly
 
-    def tq(k, v):
-        setval("tqSet", k, v)
+        fly(p, click, go, ov, stage, resume, setval, shot)
+    else:
+        go("cockpit")
+        ov(
+            "apuSelector",
+            "apuSelector",
+            "apuGen",
+            "gpu",
+            "apuBleed",
+            "isolation",
+            "LF",
+            "RF",
+        )
+        ov("RF", "xfeed")
+        assert E("fuelFeed(f0().sys, '2')")
+        ov("xfeed")
+        assert not E("fuelFeed(f0().sys, '2')")
+        ov("RF")
+        stage(5)
+        go("cockpit")
+        ov("eng2", "gen2", "eng1", "gen1")
+        assert p.locator("#eng").text_content().count("RUN") == 2
+        assert "TDX01" in p.locator("#nd").text_content()
+        assert "IRS ALIGNED" in p.locator("#nd").text_content()
+        assert "80 NM" in p.locator("#nd").text_content()
+        shot("overhead", ".ov-scroll" if "DESKTOP" not in os.environ else "#ovBoard")
+        shot("pedestal", "#pedestal")
+        stage(6)
+        go("cockpit")
+        setval("pedSet", "xpdr", "TA/RA")
+        click("tqSet('parkingBrake')")
+        stage(7)
+        go("cockpit")
 
-    def thrust(v):
-        for n in "12":
-            p.locator(f'input[type=range][onchange*="thrust{n}"]').press(v)
+        def tq(k, v):
+            setval("tqSet", k, v)
 
-    tq("flaps", 10)
-    thrust("End")
-    assert not E("missionSteps(f0())[8][2]()")
-    click("tqSet('flaps','5')")
-    assert "FLAPS SEL 5" in p.locator("#eng").text_content()
-    assert "LEVER 100%" in p.locator("#eng").text_content()
-    shot("quadrant", "#quadrant")
-    stage(8)
-    resume()
-    assert E("f0().missionStep===9")
-    go("cockpit")
-    setval("mcpSet", "altitude", 35000)
-    tq("flaps", 0)
-    assert "35000 FT" in p.locator("#pfd").text_content()
-    click("toggleMeters()")
-    assert "10668 M" in p.locator("#pfd").text_content()
-    shot("panel", "#mainPanel")
-    if not os.getenv("EXAM"):
-        shot("coach", ".coach")
-    stage(9)
-    resume()
-    go("mission")
-    fuel = p.locator("#app input[type=number]")
-    fuel.fill(str(E("f0().ofp.block-f0().ofp.taxi-f0().ofp.trip")))
-    fuel.blur()
-    stage(10)
-    go("cockpit")
-    setval("mcpSet", "altitude", 3000)
-    stage(11)
-    go("cockpit")
-    tq("flaps", 30)
-    tq("speedBrake", "ARMED")
-    stage(12)
-    go("cockpit")
-    thrust("Home")
-    tq("flaps", 0)
-    tq("speedBrake", "DOWN")
-    stage(13)
-    go("cockpit")
-    click("tqSet('parkingBrake')")
-    ov("eng1", "eng2")
-    stage(14)
-    go("cockpit")
-    ov("LF", "RF", "apuSelector", "bat")
-    assert not p.locator(".glass svg").count()
-    stage(15)
+        def thrust(v):
+            for n in "12":
+                p.locator(f'input[type=range][onchange*="thrust{n}"]').press(v)
+
+        tq("flaps", 10)
+        thrust("End")
+        assert not E("missionSteps(f0())[8][2]()")
+        click("tqSet('flaps','5')")
+        assert "FLAPS SEL 5" in p.locator("#eng").text_content()
+        assert "LEVER 100%" in p.locator("#eng").text_content()
+        shot("quadrant", "#quadrant")
+        stage(8)
+        resume()
+        assert E("f0().missionStep===9")
+        go("cockpit")
+        setval("mcpSet", "altitude", 35000)
+        tq("flaps", 0)
+        assert "35000 FT" in p.locator("#pfd").text_content()
+        click("toggleMeters()")
+        assert "10668 M" in p.locator("#pfd").text_content()
+        shot("panel", "#mainPanel")
+        if not os.getenv("EXAM"):
+            shot("coach", ".coach")
+        stage(9)
+        resume()
+        go("mission")
+        fuel = p.locator("#app input[type=number]")
+        fuel.fill(str(E("f0().ofp.block-f0().ofp.taxi-f0().ofp.trip")))
+        fuel.blur()
+        stage(10)
+        go("cockpit")
+        setval("mcpSet", "altitude", 3000)
+        stage(11)
+        go("cockpit")
+        tq("flaps", 30)
+        tq("speedBrake", "ARMED")
+        stage(12)
+        go("cockpit")
+        thrust("Home")
+        tq("flaps", 0)
+        tq("speedBrake", "DOWN")
+        stage(13)
+        go("cockpit")
+        click("tqSet('parkingBrake')")
+        ov("eng1", "eng2")
+        stage(14)
+        go("cockpit")
+        ov("LF", "RF", "apuSelector", "bat")
+        assert not p.locator(".glass svg").count()
+        stage(15)
     resume()
     assert E("f0().completed && f0().missionStep===16") and not errors
     go("io")

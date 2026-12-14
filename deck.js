@@ -109,11 +109,11 @@ function engines(f){
 }
 function mainPanel(f){
  const s=f.sys,on=busPower(s);
- const du=(id,label,draw)=>`<section id="${id}" class="metal du"><h4>${label}</h4><div class="glass">${on?draw(f):''}</div></section>`;
+ const du=(id,label,draw)=>`<section id="${id}" class="metal du"><h4>${label}</h4><div class="glass">${on?(f.motion?({pfd:motionPFD,nd:motionND,eng:motionEng}[id])(f):draw(f)):''}</div></section>`;
  return `<div id="mainPanel" dir="ltr">${glareshield(f)}
- <div class="screens">${du('pfd','PFD • SELECTED TARGETS',pfd)}${du('nd','ND • TRAINING',nd)}${du('eng','ENGINE / SYSTEMS',engines)}</div>
+ <div class="screens">${du('pfd',f.motion?'PFD • TRAINING':'PFD • SELECTED TARGETS',pfd)}${du('nd','ND • TRAINING',nd)}${du('eng','ENGINE / SYSTEMS',engines)}</div>
  <div class="rail">${[['AC BUS',on],['BAT',s.bat],['GRD PWR',s.gpu],['APU GEN',s.apuRun&&s.apuGen],['GEN 1',s.gen1],['GEN 2',s.gen2],['IRS',s.irsAligned]].map(([k,b])=>`<span class="${b?'lit':''}">${k}</span>`).join('')}</div></div>
- <p class="muted">شاشات القائد والوسط • ${on?'القيم الأرجوانية أهداف مختارة. لا توجد بيانات حركة أو قياسات محرك مستمرة.':'الشاشات مطفأة لغياب تغذية AC.'} تبقى إعدادات التدريب متاحة دون طاقة. مؤشرات التغذية أسفل الشاشات تعليمية.</p>`;
+ <p class="muted">شاشات القائد والوسط • ${on&&f.motion?'حركة محلية تقريبية وقراءات محرك تدريبية.':on?'القيم الأرجوانية أهداف مختارة. لا توجد بيانات حركة أو قياسات محرك مستمرة.':'الشاشات مطفأة لغياب تغذية AC.'} تبقى إعدادات التدريب متاحة دون طاقة. مؤشرات التغذية أسفل الشاشات تعليمية.</p>`;
 }
 
 function codeWheel(index,delta){
