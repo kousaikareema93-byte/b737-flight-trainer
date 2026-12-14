@@ -64,7 +64,7 @@ const FlightDeck=(()=>{
   switch(page){
    case 'forward':case 'aft':return cockpitView(f,page);
    case 'captain':case 'officer':return mainPanel(f,page)+glareshieldEFIS(f);
-   case 'center':return mainPanel(f,page)+`<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${f.sys['eng'+n]==='run'?'RUN':'OFF'} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${onlineGen(f.sys,n)?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}${['L','R'].map(side=>`<span>${side} AIR · ${bleedSupply(f.sys,side)?'SUPPLY':'NONE'} · PACK ${packActive(f.sys,'pack'+side)?'FLOW':'NO FLOW'}</span>`).join('')}
+   case 'center':return mainPanel(f,page)+engineStrip(f.sys,1)+engineStrip(f.sys,2)+`<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${f.sys['eng'+n]==='run'?'RUN':'OFF'} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${onlineGen(f.sys,n)?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}${['L','R'].map(side=>`<span>${side} AIR · ${bleedSupply(f.sys,side)?'SUPPLY':'NONE'} · PACK ${packActive(f.sys,'pack'+side)?'FLOW':'NO FLOW'}</span>`).join('')}
    <span>APU ${f.sys.apuRun?'RUN':'OFF'} · GEN ${f.sys.apuRun&&f.sys.apuGen?'ON':'OFF'}</span>
    <span>IRS · ${busPower(f.sys)&&f.sys.irsAligned?'ALIGNED':'UNAVAILABLE'}</span>
    </div></details><div class="rail">${indications(f.sys).map(x=>`<span>${escCdu(x)}</span>`).join('')}</div>`;
@@ -196,7 +196,7 @@ const FlightDeck=(()=>{
  function instruments(f){
   if(!busPower(f.sys))return '';
   const d=f.motion;
-  const glass=(x,y,size,draw)=>`<svg x="${x}" y="${y}" width="${size}" height="${size*.9}" viewBox="0 0 300 270">${draw(f).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'').replaceAll('id="att"','id="att'+x+'"').replaceAll('#att)','#att'+x+')').replaceAll('id="scope"','id="scope'+x+'"').replaceAll('#scope)','#scope'+x+')').replaceAll('id="tapes"','id="tapes'+x+'"').replaceAll('#tapes)','#tapes'+x+')')}</svg>`;
+  const glass=(x,y,size,draw)=>`<svg x="${x}" y="${y}" width="${size}" height="${size*.9}" viewBox="0 0 300 270">${displayData(f,x===566?'eng':x===258||x===834?'nd':'pfd',x>800?'R':'L',draw).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'').replaceAll('id="att"','id="att'+x+'"').replaceAll('#att)','#att'+x+')').replaceAll('id="scope"','id="scope'+x+'"').replaceAll('#scope)','#scope'+x+')').replaceAll('id="tapes"','id="tapes'+x+'"').replaceAll('#tapes)','#tapes'+x+')')}</svg>`;
   return glass(78,429,157,d?motionPFD:pfd)+glass(258,429,157,d?motionND:nd)+glass(566,429,154,d?motionEng:engines)+glass(834,429,136,d?motionND:nd)+glass(992,429,136,d?motionPFD:pfd);
  }
  function live(f){

@@ -8,6 +8,7 @@ function nextTask(f){
  const button=code=>`[onclick="${code}"]`;
  const ov=(k,text)=>task('cockpit',`[onclick^="ovAction('${k}'"]`,'Overhead • '+(switchNames[k]||k),text+' '+(ovHelp[k]||''));
  const field=(k,text)=>task('cockpit',`[onchange*="'${k}'"]`,k==='xpdr'?'Pedestal • ATC':k==='altitude'?'MCP • ALTITUDE':'Throttle • '+k,text+' '+controls[k]);
+ const lever=n=>task('cockpit',button('startLever('+n+')'),'Throttle · START LEVER '+n,'يتحكم الذراع بإدخال الوقود. راقب FF وEGT وحالة المحرك بعد تقدم ساعة التمرين. عند الإطفاء راقب OFF وزوال مصدر المولد. NP.20.26–27');
  const brake=()=>task('cockpit',button("tqSet('parkingBrake')"),'PARKING BRAKE',steps[i][1]);
  const dispatch=(tab,action,msg)=>task('dispatch',button(action),'Dispatch • '+tab,msg,tab);
  const cdu=(page,msg)=>{
@@ -41,6 +42,7 @@ function nextTask(f){
  if([1,2,3,4,5,6,7,8].includes(i)&&!busPower(s))return ov('gpu','تحقق من توفر المصدر الأرضي في السيناريو لتغذية الشاشات.');
  if(i>=2&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos))){
   for(const k of ['irsL','irsR'])if(s[k]!=='NAV')return ov(k,'اختر NAV لمحاذاة المرجع وفق تمرين البداية.');
+  if(pendingSystems(f))return task('mission','[onclick="pulse(1)"]','IRS · ALIGN','راقب تقدّم المحاذاة على الأرض دون حركة حتى ظهور NAV للجانبين. شغّل ساعة التدريب. 11.20.6–8');
   return cdu('POS INIT','طابق REF AIRPORT مع OFP وموقع IRS مع GPS POS التدريبي.');
  }
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return ov(!fuelFeed(s,'1')?'LF':'RF','انقطعت التغذية في النموذج. تحقق من المصدر ومؤشر FEED في اللوحة الوسطى.');
@@ -62,7 +64,7 @@ function nextTask(f){
   return cdu('TAKEOFF REF','انقل الرفارف من Takeoff Performance المعتمد. لا تحسب هذه النسخة N1 معتمداً، فلا تخمّن قيمة.');
  }
  if((i===5||i===15)&&!q.parkingBrake)return brake();
- if(i===15&&(s.eng1==='run'||s.eng2==='run'))return ov(s.eng1==='run'?'eng1':'eng2','تحقق من توقف المحرك قبل التأمين.');
+ if(i===15&&(s.eng1==='run'||s.eng2==='run'))return lever(s.eng1==='run'?1:2);
  if(i===5||i===6&&!(s.eng1==='run'&&s.eng2==='run')){
   if(!s.bat)return ov('bat','راجع مصدر بدء التشغيل في النموذج.');
   if(!s.apuRun&&i===5)return ov('apuSelector','اختر ON ثم START لتوفير مصدر الهواء في التمرين.');
@@ -74,6 +76,12 @@ function nextTask(f){
  }
  if([6,7,8].includes(i)){
   for(const n of [2,1]){
+   const u=startUnit(s,n);
+   if(u.error)return task('cockpit',button('startLever('+n+')'),'ENG '+n+' · '+u.error,'أوقف التمرين وراجع الحالة. استخدم CUTOFF لإعادة ضبط سيناريو المحاكي. لا يحاكي التمرين قائمة الأعطال الحقيقية.');
+   if(u.starter){
+    if(u.step===1&&!u.lever)return lever(n);
+    return task('mission','[onclick="pulse(1)"]','ENG '+n,'قدّم ساعة الأنظمة وراقب دوران N2 ثم اتجاه مؤشرات التشغيل. انقطاع الهواء أو الكهرباء يوقف المحاولة. NP.20.26–27');
+   }
    if(s['eng'+n]!=='run')return ov('eng'+n,'تحقق من الطاقة والوقود والهواء وراقب حالة ENG.');
    if(i===6&&!s['gen'+n])return ov('gen'+n,'راجع تغذية AC بعد بدء المحرك.');
   }
@@ -91,7 +99,8 @@ function nextTask(f){
   if(i===13&&(q.thrust1||q.thrust2))return field(q.thrust1?'thrust1':'thrust2',steps[i][1]);
   return field((i===12?![30,40].includes(q.flaps):q.flaps!==0)?'flaps':'speedBrake',steps[i][1]);
  }
- if(i===14)return !q.parkingBrake?brake():ov(s.eng1==='run'?'eng1':'eng2','تحقق من توقف المحرك بعد تثبيت الطائرة.');
+ if(i>=14){const n=[1,2].find(k=>startUnit(s,k).starter&&!startUnit(s,k).lever);if(n)return ov('eng'+n,'أوقف محاولة البدء المتبقية في النموذج.')}
+ if(i===14)return !q.parkingBrake?brake():lever(s.eng1==='run'?1:2);
  if(i===15){
   const pump=Object.keys(s.fuelSwitches||{}).find(k=>s.fuelSwitches[k]&&Object.hasOwn(ovHelp,k));
   const k=pump||['hydElecA','hydElecB','gen1','gen2','apuRun','gpu','bat'].find(k=>s[k]);
@@ -104,6 +113,7 @@ function confirmation(t){
  if(/parkingBrake/.test(key))return 'في مجموعة الدفع راقب BRAKE SET أو RELEASED. فرامل الوقوف مستقلة عن فرامل العجلات، وتثبيتها يمنع بدء التدحرج.';
  if(/irs[LR]/.test(key))return 'في اللوحة العلوية الخلفية تحقق من وضع NAV للجانبين ومن اكتمال المحاذاة. غيابها يمنع الملاحة الآلية.';
  if(/ovAction/.test(key)){
+  if(/gpu|apuGen/.test(key))return 'راقب مصدر كل حافلة في المخطط. توفر الطاقة لا يعني توصيلها. 6.20.1–5';
   if(/gen[12]/.test(key))return 'في قسم الكهرباء باللوحة العلوية الأمامية راقب GEN وAC BUS معًا. قد يغذّي مصدر آخر الشبكة رغم عدم اتصال المولد المطلوب.';
   if(/hydElec/.test(key))return 'راقب حالة المضخة الكهربائية في لوحة HYD. قد يظل ضغط النظام متاحًا عبر مضخة المحرك.';
   if(/eng[12]/.test(key)&&f0().missionStep>=14)return 'راجع OFF في ملخص الأنظمة وتوقف تدفق الوقود. بقاء محرك يعمل يمنع التأمين.';

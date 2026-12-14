@@ -19,7 +19,7 @@ function motionPFD(f){
  ${fma.map((text,j)=>`<text x="${50+100*j}" y="14" fill="${j===0?d.at?'#68ffa4':'white':d.ap?'#68ffa4':'#ededed'}">${j>0&&!d.ap?['','ROLL','PITCH'][j]:text}</text>
  <text x="${50+100*j}" y="26" font-size="10">${j&&!d.ap&&!['ROLL','PITCH'].includes(text)?text+' ARM':j===2&&d.ap&&!t.final&&['V/S','VNAV'].includes(d.vert)?'ALT ARM':''}</text>`).join('')}
  <g fill="#fc87ff"><text x="26" y="45">${round(t.ias)}</text><text x="259" y="45">${round(t.alt)}</text></g>
- <text x="142" y="44" fill="#65ffad">${d.ap?'CMD':m.fdL?'F/D SEL':'MANUAL'}</text>
+ <text x="142" y="44" fill="#65ffad">${d.ap?'CMD '+guidance(f).cmd:m.fdL?'F/D SEL':'MANUAL'}</text>
  <g clip-path="url(#att)"><g transform="translate(142 130) rotate(${-d.bank}) translate(0 ${d.pitch*3})">
  <rect x="-170" y="-190" width="340" height="190" fill="#176abe"/>
  <rect x="-170" width="340" height="190" fill="#864725"/>
@@ -41,10 +41,10 @@ function motionPFD(f){
  <text x="43" y="249" fill="#95efb5">${e.std?'STD':e.baro+' HPA'}</text>
  <text x="257" y="248">${e.meters?round(d.alt*.3048)+' M':'FT'}</text></svg>`;
 }
-function motionND(f){
+function motionND(f,side){
  const d=f.motion,e=efis(f),scale=106/e.range,sign=1;
  const x=nm=>150+sign*(nm-d.along)*scale,y=138-sign*d.cross*scale;
- const route=f.fmc.rte,nav=MotionNav(f),labels=[f.dep,...DWPS,f.arr];
+ const route=f.fmc.rte,nav=side?route&&inertial(f.sys,side).nav:MotionNav(f),labels=[f.dep,...DWPS,f.arr];
  const next=Math.min(5,d.leg+1);
  const dist=Math.hypot(f.nm*next/5-d.along,d.cross);
  return `<svg class="dynamic" viewBox="0 0 300 270" aria-label="ND">
@@ -67,13 +67,13 @@ function motionEng(f){
  return `<svg class="dynamic" viewBox="0 0 300 270" aria-label="ENG">
  <text x="150" y="17" fill="#9bdffd">TRAINING · N1 %</text>
  ${[1,2].map((n,i)=>{
-  const rpm=d['n'+n];
+  const rpm=d['n'+n],u=startUnit(s,n);
   return `<g transform="translate(${76+148*i} 0)">
    <circle cy="76" r="44" stroke="#43596d" fill="none" stroke-width="6"/>
    <circle cy="76" r="44" transform="rotate(135 0 76)" pathLength="100" stroke-dasharray="${rpm*.75} 101" stroke="#72eec0" fill="none" stroke-width="6"/>
-   <text y="81" font-size="21">${rpm.toFixed(1)}</text>
-   <text y="114" fill="${s['eng'+n]==='run'?'#82efac':'#ffbc66'}">${s['eng'+n]==='run'?'RUN':'OFF'}</text>
-   <text y="141">FF ${Math.round(d['ff'+n])} KG/H</text>
+   <text y="81" font-size="21">${u.starter?'—':rpm.toFixed(1)}</text>
+   <text y="114" fill="${s['eng'+n]==='run'?'#82efac':'#ffbc66'}">${u.starter?'START':u.error?'ABNORMAL':s['eng'+n]==='run'?'RUN':'OFF'}</text>
+   <text y="141">FF ${u.starter?(u.lever?'FLOW':'—'):Math.round(d['ff'+n])+' KG/H'}</text>
    <text y="161">GEN ${onlineGen(s,n)?'ON':'OFF'}</text>
    <text y="181">HYD ${i?'B':'A'} ${hydPressure(s,i?'B':'A')?'PRESS':'LOW'}</text></g>`;
  }).join('')}

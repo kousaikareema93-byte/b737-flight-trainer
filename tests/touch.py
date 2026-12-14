@@ -42,7 +42,7 @@ async def check(browser, width, url):
     await E("scrollTo(0,document.body.scrollHeight)")
     await p.wait_for_timeout(250)
     await p.wait_for_function("!!navigator.serviceWorker.controller")
-    assert await E("caches.has('b737-trainer-v16')")
+    assert await E("caches.has('b737-trainer-v17')")
     await p.wait_for_timeout(300)
     bottom = await E("document.scrollingElement.scrollHeight-innerHeight")
     assert await E("innerWidth===document.documentElement.scrollWidth")
@@ -74,6 +74,14 @@ async def check(browser, width, url):
             else:
                 raise AssertionError((width, cycle, "stuck"))
     assert state == await E("JSON.stringify(f0())")
+    # The systems diagrams follow the board. Test the bottom separately.
+    assert abs(await E("scrollY") - bottom) < 1
+    await swipe(x, 260, 0, 340)
+    assert await E("scrollY") < bottom - 200
+    await board.evaluate("b=>b.scrollIntoView({block:'center'})")
+    await p.wait_for_timeout(400)
+    assert await board.evaluate("b=>b.contains(document.elementFromPoint(42,260))")
+    board_y = await E("scrollY")
     left = await board.evaluate("b=>b.scrollLeft")
     await swipe(42, 260, width - 85, 0)
     moved = await board.evaluate("b=>b.scrollLeft")
@@ -81,9 +89,9 @@ async def check(browser, width, url):
     await swipe(width - 43, 260, 85 - width, 0)
     returned = await board.evaluate("b=>b.scrollLeft")
     assert abs(returned - left) < abs(moved - left) - 50, (width, left, moved, returned)
-    assert abs(await E("scrollY") - bottom) < 1
+    assert abs(await E("scrollY") - board_y) < 1
     await swipe(x, 260, 0, 340)
-    assert await E("scrollY") < bottom - 200
+    assert await E("scrollY") < board_y - 200
     await p.locator("#cockpitTop").tap()
     await p.wait_for_function("scrollY===0")
     for selector in [

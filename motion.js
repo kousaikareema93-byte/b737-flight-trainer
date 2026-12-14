@@ -17,7 +17,7 @@ const Motion=(()=>{
  }
  function valid(f){
   const d=f.motion;
-  if(!d||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
+  if(!d||(d.channel&&!['A','B'].includes(d.channel))||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
   const defaults=initial(f);
   if(!f.sys||!f.fmc?.v||!f.mcp||!f.tq||!Array.isArray(d.events)||
      d.events.length>32||!d.events.every(a=>typeof a==='string'&&a.length<150))return false;
@@ -47,7 +47,10 @@ const Motion=(()=>{
   return {alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  function transfer(d){d.stick=clip(d.pitch,-15,15);d.roll=d.bank}
- function navReady(f){return f.sys?.irsAligned&&f.fmc?.rte&&f.fmc.pos}
+ function navReady(f){
+  const s=f.sys;
+  return f.fmc?.rte&&(s?.units&&f.motion.ap?inertial(s,f.motion.channel==='B'?'R':'L').nav:s?.irsAligned&&f.fmc.pos);
+ }
  function disconnect(d){
   if(d.ap)transfer(d);
   d.ap=false; d.at=false; d.lat='ROLL';d.vert='PITCH';
@@ -80,14 +83,17 @@ const Motion=(()=>{
   if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
   if(!f.fmc?.perf&&d.vert==='VNAV'){d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
   if(![1,2].some(i=>s['eng'+i]==='run'&&fuelFeed(s,String(i)))||d.fuel<=0)d.at=false;
-  if(d.ap&&!s.irsAligned)disconnect(d);
+  if(d.ap&&!fcc(s,d.channel||'A')){record(d,'CMD LOST • FCC / HYD / IRS');disconnect(d)}
  }
  function select(f,k){
   const d=f.motion,s=f.sys||sysDefault(),m=mcpState(f);
   if(!busPower(s))return 'AC BUS OFF';
-  if(k==='CMD'){
+  if(k==='CMD'||k==='CMD B'){
+   const ch=k==='CMD'?'A':'B';
+   if(d.ap&&ch!==(d.channel||'A'))return 'CMD ALREADY ENGAGED';
    if(d.ap){transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
-   if(!d.air||!s.irsAligned)return 'CMD • AIRBORNE + IRS REQUIRED';
+   if(!d.air||!fcc(s,ch))return 'CMD • AIRBORNE + FCC / IRS / HYD';
+   d.channel=ch;
    d.ap=true;
   }else if(k==='A/T'){
    if(!d.at&&!(d.fuel>0&&[1,2].some(n=>s['eng'+n]==='run'&&fuelFeed(s,String(n)))))return 'A/T • NO POWERED ENGINE';
@@ -154,6 +160,7 @@ const Motion=(()=>{
     pitch=Math.asin(clip(cmd*ft/60/Math.max(30,d.tas*knot),-.25,.25))/rad;
    }
   }
+  if(d.air&&!loads(f.sys).controls){bank=d.bank;pitch=d.pitch}
   d.bank=approach(d.bank,d.air?bank:0,12*h);
   d.pitch=approach(d.pitch,pitch,5*h);
   const turn=d.air?g*Math.tan(d.bank*rad)/Math.max(30,d.tas*knot)/rad:clip(d.roll,-15,15)*Math.min(1,d.gs/15);
@@ -166,11 +173,12 @@ const Motion=(()=>{
  function tick(f,h){
   const d=f.motion,s=f.sys,q=tqState(f);
   sync(f);
+  if(s.units&&!s.irsAligned&&d.gs>0)alignUnits(f);
   const t=target(f),mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
   const w=Air.wind(f,d.course),vertical=d.vs*ft/60;
   const horizontal=()=>Math.sqrt(Math.max(0,d.tas**2-(vertical/knot)**2));
   guide(f,h,t,horizontal(),w);
-  const polar=Air.polar(mass,a.rho,d.tas,d.bank,q.flaps,q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0);
+  const polar=Air.polar(mass,a.rho,d.tas,d.bank,q.flaps,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0);
   d.margin=polar.limit;
   const gravity=g*vertical/Math.max(30,d.tas*knot);
   const max=Air.maxThrust(a.rho);
@@ -187,9 +195,9 @@ const Motion=(()=>{
   d.fuel-=used;d.burn+=used;
   if(!d.fuel){
    s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=s.apuGen=false;s.apuSelector='OFF';d.ff1=d.ff2=0;
-   settle(s);sync(f);
+   if(s.starts)s.starts={};settle(s);if(s.units)alignUnits(f);sync(f);
   }
-  const braking=q.parkingBrake||d.brake;
+  const braking=q.parkingBrake||(d.brake&&!!loads(s).brakes);
   const acc=(thrust-polar.drag)/mass-gravity;
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
   let vx,vy;

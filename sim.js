@@ -167,11 +167,11 @@ const Sim=(()=>{
  }
  function controls(f,area="all"){
   const d=f.motion;
-  const active=k=>k==='CMD'?d.ap:k==='A/T'?d.at:k===d.vert||k===d.lat;
+  const g=guidance(f),active=k=>k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} ${d[k]}°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
-   ${area==='flight'?'':['CMD','A/T','HDG SEL','LNAV','ALT HOLD','V/S','VNAV'].map(k=>`<button class="btn" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k}</button>`).join('')}
+   ${area==='flight'?'':['CMD','CMD B','A/T','HDG SEL','LNAV','ALT HOLD','V/S','VNAV'].map(k=>`<button class="btn" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
    ${area==='mcp'?'':`${slider('stick','PITCH',15)}${slider('roll','BANK / STEER',30)}
    <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
   </section>`;
@@ -201,7 +201,7 @@ const Sim=(()=>{
   if(info)info.innerHTML=status(f);
   for(const [id,draw] of [['pfd',motionPFD],['nd',motionND],['eng',motionEng]]){
    const screen=document.querySelector('#'+id+' .glass');
-   if(screen)screen.innerHTML=busPower(f.sys)?draw(f):'';
+   if(screen)screen.innerHTML=displayData(f,id,screen.closest('[data-page=officer]')?'R':'L',draw);
   }
   const b=document.querySelector('[onclick="missionAdvance()"]');
   if(b)b.disabled=!missionSteps(f)[f.missionStep][2]();

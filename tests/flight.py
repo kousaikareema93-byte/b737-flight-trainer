@@ -109,7 +109,7 @@ with sync_playwright() as pw:
 
     for asset in (
         "deck.css",
-        "deck.js",
+        "systems.js","deck.js",
         "stations.js",
         "stations.css",
         "coach.js",
@@ -250,6 +250,8 @@ with sync_playwright() as pw:
     lsk("6L")
     lsk("4R")
     execute()
+    assert not E("f0().sys.irsAligned")
+    click("pulse(4)")
     stage(2)
     go("cdu")
     key("PAGE:RTE")
@@ -257,7 +259,8 @@ with sync_playwright() as pw:
     entry(arr, "1R")
     lsk("6R")
     execute()
-    key("PAGE:DEP/ARR")
+    key("PAGE:DEP/ARR INDEX")
+    lsk("1L")
     entry(rwy)
     execute()
     stage(3)
@@ -377,7 +380,12 @@ with sync_playwright() as pw:
         ov("RF")
         stage(5)
         go("cockpit")
-        ov("eng2", "gen2", "eng1", "gen1")
+        for i in (2,1):
+            ov(f"eng{i}")
+            click("pulse(1)")
+            click(f"startLever({i})")
+            click("pulse(4)")
+            ov(f"gen{i}")
         assert p.locator("#eng").text_content().count("RUN") == 2
         assert "TDX01" in p.locator("#nd").text_content()
         assert "IRS ALIGNED" in p.locator("#nd").text_content()
@@ -438,7 +446,8 @@ with sync_playwright() as pw:
         stage(13)
         go("cockpit")
         click("tqSet('parkingBrake')")
-        ov("eng1", "eng2")
+        click("startLever(1)")
+        click("startLever(2)")
         stage(14)
         go("cockpit")
         ov("LF", "RF", "apuSelector", "bat")

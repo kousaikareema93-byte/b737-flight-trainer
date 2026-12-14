@@ -80,7 +80,11 @@ with sync_playwright() as pw:
        rect('bleed1').y===rect('bleed2').y;
     }""")
 
-    for k in ("eng1","gen1","hydEngA","hydElecA","gpu"):
+    overhead("eng1")
+    click("pulse(1)")
+    click("startLever(1)")
+    click("pulse(4)")
+    for k in ("gen1" ,"hydEngA","hydElecA","gpu"):
         overhead(k)
     assert read("hydPressure(f0().sys,'A')&&onlineGen(f0().sys,1)")
     read("""() => {
@@ -88,7 +92,7 @@ with sync_playwright() as pw:
       Object.assign(f.motion,{time:1,ff1:440,ap:true,at:true});
       f.sys.irsAligned=true;f.fmc.pos=true;
     }""")
-    overhead("eng1")
+    click("startLever(1)")
     assert read("""() => {
       const f=f0(),s=f.sys,d=f.motion;
       return !s.gen1&&!busPower(s)&&!hydPressure(s,'A')&&!f.fmc.pos&&

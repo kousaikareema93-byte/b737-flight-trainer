@@ -16,11 +16,13 @@ if latest and not os.getenv("FROM_V12"):
     revision,cache="b0290a5","v13"
 if latest and not os.getenv("FROM_V12") and not os.getenv("FROM_V13"):
     revision,cache=("86e55f2","v14") if os.getenv("FROM_V14") else ("95fbe8d","v15")
+if cache=="v15" and not os.getenv("FROM_V15"):
+    revision,cache="d4ee83e","v16"
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     files = [
         p
         for p in Path(".").iterdir()
-        if (cache in ("v14", "v15") or not p.name.startswith("briefing.")) and p.suffix in (".js", ".css", ".webmanifest", ".html", ".png")
+        if p.name!="systems.js" and (cache in ("v14", "v15", "v16") or not p.name.startswith("briefing.")) and p.suffix in (".js", ".css", ".webmanifest", ".html", ".png")
     ]
     for path in files:
         if latest or path.name not in ("stations.css", "stations.js"):
@@ -54,7 +56,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     ]:
         click(name)
     saved = p.evaluate("f0()")
-    for path in set(files+[Path("briefing.js"),Path("briefing.css")]):
+    for path in set(files+[Path("systems.js"),Path("briefing.js"),Path("briefing.css")]):
         (Path(folder) / path.name).write_bytes(path.read_bytes())
     p.evaluate("""async()=>{
         const sw=navigator.serviceWorker;
@@ -64,7 +66,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v16');
+        const cache=await caches.open('b737-trainer-v17');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -74,9 +76,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
     assert p.evaluate("f0()") == saved and not errors, errors
-    if cache in ("v14", "v15"):
+    if cache in ("v14", "v15", "v16"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v16 offline upgrade passed. Saved flight identical.")
+    print(revision,"-> v17 offline upgrade passed. Saved flight identical.")
     browser.close()
     server.shutdown()

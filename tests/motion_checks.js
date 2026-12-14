@@ -39,6 +39,8 @@
  lost.motion.ap=lost.motion.at=true;
  lost.sys.gen1=lost.sys.gen2=lost.sys.gpu=lost.sys.apuGen=false;
  settle(lost.sys);
+ check(lost.sys.irsAligned&&inertial(lost.sys,'L').power==='DC','DC backup');
+ lost.sys.bat=false;settle(lost.sys);
  advance(lost,1);
  check(!lost.motion.ap&&!lost.motion.at&&!lost.sys.irsAligned,'AC failure');
  const single=sample();

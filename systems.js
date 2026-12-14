@@ -1,0 +1,236 @@
+// Training topology. Each transfer bus has a single upstream source.
+function grid(s){
+ const available=s.external!==false, ground=available&&s.gpu, aux=s.apuRun&&s.apuGen;
+ const common=ground?'EXT':aux?'APU':null;
+ const local=[1,2].map(i=>s['eng'+i]==='run'&&s['gen'+i]?'IDG '+i:null);
+ const tie=s.tie!==false;
+ const ac=local.map((x,i)=>x||(tie&&(common||local[1-i]))||null);
+ const tr=[!!ac[0],!!ac[1],!!ac[1]];
+ const dc=[tr[0],tr[1]||tr[2]];
+ const battery=s.batteryAvailable!==false;
+ const hot=battery,switched=hot&&s.bat;
+ const inverter=!ac[0]&&switched;
+ const standby=[!!ac[0]||inverter,dc[0]||switched];
+ return {available,local,common,ac,tr,dc,hot,switched,inverter,standby,
+  batteryBus:tr[2]||switched,btb:local.map((x,i)=>!!(tie&&ac[i]&&(!x||ac[i]===ac[1-i]))),
+  any:!!(ac[0]||ac[1])};
+}
+function scenario(k){
+ const f=f0(),s=f.sys;
+ if(!['external','tie','batteryAvailable'].includes(k))return;
+ s[k]=s[k]===false;
+ if(!grid(s).available)s.gpu=false;
+ settle(s);saveF(f);render();
+}
+function tile(label,value){
+ return `<span class="${value?'ok':'warn'}">${label} · ${value===true?'ON':value||'OFF'}</span>`;
+}
+function powerMap(s){
+ const g=grid(s);
+ return `<section class="card"><b>شبكة تدريبية مبسطة · 6.20</b><div dir="ltr" class="rail">
+ ${tile('EXT AVAIL',g.available)}${tile('APU AVAIL',s.apuRun)}${tile('COMMON',g.ac.includes(g.common)&&g.common)}
+ ${['external','tie','batteryAvailable'].map((k,i)=>`<button class="btn" onclick="scenario('${k}')">SIM · ${['EXT','BUS TIE','BAT AVAILABLE'][i]} ${s[k]===false?'OFF':'ON'}</button>`).join('')}</div>
+ ${[0,1].map(i=>`<div class="rail" dir="ltr">${tile('IDG '+(i+1),s['eng'+(i+1)]==='run')}${tile('GCB',!!g.local[i])}${tile('BTB',g.btb[i])} → ${tile('TRANSFER '+(i+1),g.ac[i])} → ${tile('MAIN '+(i+1),g.ac[i])} → ${tile('TR'+(i+1),g.tr[i])} → ${tile('DC '+(i+1),g.dc[i])}</div>`).join('')}
+ <div dir="ltr" class="rail">${[['TR3',g.tr[2]],['BAT BUS',g.batteryBus],['HOT BAT',g.hot],['SW HOT BAT',g.switched],['STATIC INV',g.inverter],['AC STBY',g.standby[0]],['DC STBY',g.standby[1]]].map(x=>tile(...x)).join('')}</div></section>`;
+}
+
+// One pulse advances an illustrative sequence, not a real-world duration.
+function inertial(s,side){
+ const unit=s.units?.[side],mode=s['irs'+side]||s.irsMode||'OFF',g=grid(s);
+ const power=mode==='OFF'?null:g.ac[side==='L'?0:1]?'AC':g.switched?'DC':null;
+ const fault=!!unit?.fault;
+ const progress=power&&!fault&&['NAV','ALIGN'].includes(mode)?unit?.progress??(s.irsAligned?4:0):0;
+ const nav=mode==='NAV'&&progress===4&&!!unit?.position;
+ return {power,mode,fault,progress,nav,att:nav||!!power&&!fault&&mode==='ATT'};
+}
+function alignUnits(f,ticks=0,pos){
+ const s=f.sys,legacy=s.irsAligned&&!s.units;
+ s.units??={};
+ for(const side of ['L','R']){
+  const u=s.units[side]??={progress:legacy?4:0,position:legacy?f.fmc?.v?.irsPos:null};
+  const r=inertial(s,side);
+  if(!r.power||r.fault||!['NAV','ALIGN'].includes(r.mode)){
+   u.progress=0;u.position=null;continue;
+  }
+  if(pos&&pos!==u.position){u.progress=0;u.position=pos}
+  if(!u.position||!validIRS(f,u.position))u.progress=0;
+  else if(u.progress<4)u.progress=f.motion?.gs>0||f.motion?.air?0:Math.min(4,u.progress+ticks);
+ }
+ // Compatibility projection for v16 mission gates.
+ s.irsAligned=['L','R'].every(k=>inertial(s,k).nav);
+ if(f.fmc)f.fmc.pos=s.irsAligned;
+}
+function irsPanel(s){
+ return ['L','R'].map(k=>{
+  const r=inertial(s,k);
+  return `<div dir="ltr">IRS ${k} · ${r.power||'OFF'} ${r.fault?'FAULT':r.nav?'NAV':r.att?'ATT':r.power?'ALIGN '+r.progress*25+'%':''} ${r.power==='DC'?'ON DC':''}
+  <button class="btn" onclick="unitFault('${k}')">SIM FAULT ${k}</button></div>`;
+ }).join('');
+}
+function unitFault(k){
+ const f=f0();alignUnits(f);
+ const u=f.sys.units[k];u.fault=!u.fault;saveF(f);render();
+}
+function pulse(n=1){
+ const f=f0();if(!f?.sys)return;
+ alignUnits(f,n);
+ if(typeof advanceStarts==='function')advanceStarts(f,n);
+ saveF(f);render();
+}
+function clockView(f){
+ return `<div class="card">ساعة مراحل الأنظمة التدريبية فقط · لا تمثّل توقيت الطائرة
+ <button class="btn" onclick="pulse(1)">+1</button>
+ <button class="btn" onclick="pulse(4)">تسريع ×4</button>
+ <button class="btn" onclick="runClock()">${clockId?'إيقاف':'تشغيل'} الساعة</button>
+ ${irsPanel(f.sys)}</div>`;
+}
+let clockId;
+function runClock(){
+ if(clockId){clearInterval(clockId);clockId=null;render();return}
+ const f=f0();
+ if(!pendingSystems(f))return note('لا توجد عملية زمنية قيد الانتظار');
+ clockId=setInterval(()=>{
+  if(f!==f0()){clearInterval(clockId);clockId=null;return}
+  if(!pendingSystems(f)){clearInterval(clockId);clockId=null;render();return}
+  pulse();
+  if(!pendingSystems(f)){clearInterval(clockId);clockId=null;render()}
+ },1000);
+ render();
+}
+function pendingSystems(f){
+ return Object.values(f.sys.units||{}).some(u=>u.position&&u.progress<4)||Object.values(f.sys.starts||{}).some(u=>u.starter&&(u.lever||!u.step)&&!u.error);
+}
+
+function startUnit(s,i){
+ return s.starts?.[i]||{step:s['eng'+i]==='run'?4:0,lever:s['eng'+i]==='run',starter:false};
+}
+function startAir(s,i){return !!bleedSupply(s,+i===1?'L':'R')}
+function starter(s,i){
+ s.starts??={};
+ if(s['eng'+i]==='run'){s.pend='ENG '+i+' • RUN';return}
+ if(startUnit(s,i).starter){s.starts[i]={step:0,starter:false,lever:false};return}
+ const missing=[!grid(s).switched&&'BATTERY',!grid(s).ac[i-1]&&'AC POWER',!startAir(s,i)&&'START AIR',!fuelFeed(s,String(i))&&'FUEL PUMP'].filter(Boolean);
+ if(missing.length){s.pend='ENG '+i+' • '+missing.join(' + ');return}
+ s.starts[i]={step:0,starter:true,lever:false};
+}
+function leverAction(f,i){
+ const s=f.sys,u=startUnit(s,i);
+ if(u.lever||u.error){
+  s['eng'+i]='off';s.starts??={};s.starts[i]={step:0,starter:false,lever:false};
+  settle(s);return;
+ }
+ if(!u.starter||u.step!==1)return 'STARTER / N2';
+ u.lever=true;
+}
+function startLever(i){
+ const f=f0(),err=leverAction(f,i);
+ if(err){examFault(f,err);note(exam(f)?'REJECTED':err);return}
+ saveF(f);render();
+}
+function advanceStarts(f,n){
+ const s=f.sys;
+ for(const i of [1,2]){
+  const u=startUnit(s,i);
+  if(!u.starter)continue;
+  const fail=msg=>{u.error=msg;u.starter=false};
+  if(!grid(s).ac[i-1]||!startAir(s,i))fail('START INTERRUPTED');
+  else if(!fuelFeed(s,String(i))||f.motion?.fuel===0)fail('NO FUEL FEED');
+  for(let j=0;j<n&&u.starter;j++){
+   if(!u.step){u.step=1;continue}
+   if(!u.lever)break;
+   u.step++;
+   const event=s.startFault?.[i];
+   if((u.step===2&&['NO LIGHT-OFF','HOT START'].includes(event))||
+      (u.step===3&&['HUNG START','OIL PRESSURE'].includes(event)))fail(event);
+   else if(u.step===4){u.starter=false;s['eng'+i]='run'}
+  }
+ }
+}
+function engineStrip(s,i){
+ const u=startUnit(s,i),p=u.step,e=u.error,r=s['eng'+i]==='run',flow=(r||u.lever&&u.starter)&&fuelFeed(s,String(i));
+ const trend=r?'RUN':u.starter?'↑':e==='HUNG START'?'HOLD':e?'↓':'—';
+ return `<div dir="ltr">ENG ${i} · ${escCdu(e||(r?'CUTOUT':u.starter?'STARTER':'OFF'))}
+ · N1 ${p>=2?trend:'—'} · N2 ${p?trend:'—'} · EGT ${e==='HOT START'?'HIGH':e==='NO LIGHT-OFF'?'NO RISE':p>=2?trend:'—'}
+ · FF ${flow?'FLOW':'—'} · OIL ${e==='OIL PRESSURE'?'ABNORMAL':p?trend:'—'}</div>`;
+}
+function leverView(s){
+ return [1,2].map(i=>`<button class="btn" onclick="startLever(${i})">ENG ${i} START LEVER · ${startUnit(s,i).lever?'IDLE':'CUTOFF'}</button>`).join('');
+}
+function engineLab(s){
+ return [1,2].map(i=>engineStrip(s,i)+`<label>سيناريو ${i} <select onchange="const f=f0();f.sys.startFault??={};f.sys.startFault[${i}]=this.value;saveF(f)">${['NORMAL','HOT START','HUNG START','NO LIGHT-OFF','OIL PRESSURE'].map(x=>`<option ${x===s.startFault?.[i]?'selected':''}>${x}</option>`).join('')}</select></label>`).join('');
+}
+
+function hydraulic(s,k){
+ const opt=s.hyd?.[k]||{},g=grid(s),a=k==='A',st=k==='STBY';
+ const engine=!st&&!!s['hydEng'+k]&&s[a?'eng1':'eng2']==='run';
+ const electric=!!(st?opt.request:s['hydElec'+k])&&!!g.ac[a?1:0]&&!opt.hot;
+ const quantity=opt.empty?'EMPTY':opt.low?'LOW':'NORMAL';
+ const press=!opt.empty&&(engine||electric);
+ return {engine,electric,quantity,press,hot:!!opt.hot};
+}
+function loads(s){
+ const a=hydraulic(s,'A').press,b=hydraulic(s,'B').press,st=hydraulic(s,'STBY').press;
+ return {controls:a||b,rudder:a||b||st,brakes:b?'B':a?'A':null,gear:a,spoilers:a&&b?'FULL':a||b?'PARTIAL':null};
+}
+function hydScenario(k,key){
+ const f=f0(),s=f.sys;s.hyd??={};
+ const o=s.hyd[k]??={};o[key]=!o[key];saveF(f);render();
+}
+function hydMap(s){
+ const l=loads(s);
+ return `<section class="card"><b>مصادر الضغط وأحمال التدريب · 13.20</b>
+ ${['A','B','STBY'].map(k=>{
+ const h=hydraulic(s,k);
+ return `<div class="rail" dir="ltr"><b>${k}</b> ${k==='STBY'?'':tile('ENG '+(k==='A'?1:2),h.engine)} ${tile('ELEC '+(k==='A'?2:k==='B'?1:''),h.electric)} → ${tile(h.press?'PRESS':'LOW PRESSURE',h.press)} QTY ${h.quantity} ${h.hot?'OVERHEAT':''}
+ ${(k==='STBY'?['request']:[]).concat('hot','low','empty').map(v=>`<button class="btn" aria-pressed="${!!s.hyd?.[k]?.[v]}" onclick="hydScenario('${k}','${v}')">SIM ${v}</button>`).join('')}</div>`;
+ }).join('')}
+ <div dir="ltr" class="rail">${Object.entries(l).map(([k,v])=>tile(k.toUpperCase(),v)).join('')}</div></section>`;
+}
+
+function fcc(s,ch){
+ const i=ch==='B'?1:0;
+ const ir=s.units?inertial(s,i?'R':'L').nav:s.irsAligned;
+ return !!grid(s).ac[i]&&ir&&hydraulic(s,ch).press;
+}
+function guidance(f){
+ const d=f.motion;
+ return {selected:[d.lat,d.vert],armed:d.ap?[]:[d.lat,d.vert].filter(x=>!['ROLL','PITCH'].includes(x)),
+ active:d.ap?[d.lat,d.vert]:[],cmd:d.ap?(d.channel||'A'):null,at:d.at};
+}
+function fmcStatus(f){
+ const s=f.sys,m=f.fmc;
+ return !s||!grid(s).any?'OFFLINE · PRACTICE':!s.irsAligned||!m?.pos?'NO NAV':!m.rte?'NO ROUTE':!m.perf?'NO PERF':'TRAINING READY';
+}
+
+function displayData(f,id,side,draw){
+ const s=f.sys;
+ if(id==='eng')return grid(s).any?draw(f):'';
+ if(!grid(s).ac[side==='R'?1:0])return '';
+ if(f.motion&&!inertial(s,side)[id==='nd'?'nav':'att'])
+  return '<svg viewBox="0 0 300 270"><text x="150" y="135" fill="#ffb74f">IRS DATA UNAVAILABLE</text></svg>';
+ return draw(f,side);
+}
+function migrateSystems(f){
+ const s=f.sys;if(!s)return;
+ if(s.units||s.irsAligned&&f.fmc?.v?.irsPos){
+  overheadState(s);alignUnits(f);
+ }
+ for(const i of [1,2]){
+  if(s['eng'+i]==='run'&&!s.starts?.[i]){
+   s.starts??={};s.starts[i]={step:4,starter:false,lever:true};
+  }
+ }
+ if(s.starts)advanceStarts(f,0);
+}
+function validSystems(s){
+ if(!s)return true;
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ for(const k of ['units','starts','startFault','hyd'])if(k in s&&!obj(s[k]))return false;
+ for(const [k,u] of Object.entries(s.units||{})){
+  if(!['L','R'].includes(k)||!obj(u)||!Number.isInteger(u.progress)||u.progress<0||u.progress>4)return false;
+ }
+ for(const [k,u] of Object.entries(s.starts||{})){
+  if(!['1','2'].includes(k)||!obj(u)||!Number.isInteger(u.step)||u.step<0||u.step>4||typeof u.starter!=='boolean'||typeof u.lever!=='boolean')return false;
+ }
+ return Object.entries(s.hyd||{}).every(([k,v])=>['A','B','STBY'].includes(k)&&obj(v));
+}

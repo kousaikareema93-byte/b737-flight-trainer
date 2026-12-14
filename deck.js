@@ -113,8 +113,8 @@ function engines(f){
  <text x="150" y="259" fill="#9ebcd4">FUEL QTY — • EGT —</text></svg>`;
 }
 function mainPanel(f,area="all"){
- const s=f.sys,on=busPower(s);
- const du=(id,label,draw)=>`<section id="${id}" class="metal du"><h4>${label}</h4><div class="glass">${on?(f.motion?({pfd:motionPFD,nd:motionND,eng:motionEng}[id])(f):draw(f)):''}</div></section>`;
+ const s=f.sys,on=area==='center'?busPower(s):!!grid(s).ac[area==='officer'?1:0];
+ const du=(id,label,draw)=>`<section id="${id}" class="metal du"><h4>${label}</h4><div class="glass">${displayData(f,id,area==='officer'?'R':'L',f.motion?({pfd:motionPFD,nd:motionND,eng:motionEng}[id]):draw)}</div></section>`;
  if(area!=='all'){
   const primary=du('pfd','PRIMARY FLIGHT DISPLAY',pfd);
   const nav=du('nd','NAVIGATION DISPLAY',nd);
