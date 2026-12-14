@@ -252,7 +252,7 @@ function deleteFlight(id){
 function assign(){
   return `<div class="card"><b>استلام رحلة من العمليات الافتراضية</b>
   <p class="muted">اختر رحلة التدريب. تُعدّ العمليات الخطة وحسابات الوقود والحمولة وترسلها إلى جهاز الطيار للمراجعة.</p>
-  <div class="row"><label>ORIGIN <select id="origin" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OMDB'?'selected':''}>${a}</option>`).join('')}</select></label><label>DEST <select id="destination" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OSDI'?'selected':''}>${a}</option>`).join('')}</select></label></div><details id="scenario"><summary>تخصيص التمرين اختياريًا · المدارج والرياح والمسافة</summary><div class="row"><label>مسافة يدوية اختيارية NM <input id="distance" type="number" min="1" max="5000"></label>${Air.assignment()}</div></details><button class="btn pri" onclick="assignCustom()">استلام تكليف الرحلة</button></div>`;
+  <div class="row"><label>ORIGIN <select id="origin" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OMDB'?'selected':''}>${a}</option>`).join('')}</select></label><label>DEST <select id="destination" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OSDI'?'selected':''}>${a}</option>`).join('')}</select></label></div><details id="scenario"><summary>تخصيص التمرين اختياريًا · المدارج والرياح والمسافة</summary><div class="row"><label>مسافة يدوية اختيارية NM <input id="distance" type="number" min="1" max="5000"></label>${Air.assignment()}</div><label><input style="width:auto" type="checkbox" id="staleLoad"> تمرين اختياري لاكتشاف اختلاف بين الرسائل والمستندات</label></details><button class="btn pri" onclick="assignCustom()">استلام تكليف الرحلة</button></div>`;
 }
 function assignCustom(){try{
  const plan=Air.read(),dep=document.getElementById('origin').value,arr=document.getElementById('destination').value;
@@ -340,7 +340,7 @@ const pageHelp={
  HOLD:'أدخل نقطة من LEGS، ومسار الدخول بالدرجات واتجاه الدوران L أو R وزمن الضلع بالدقائق من تصريح الانتظار الافتراضي.',
  'DEP/ARR':'راجع مدرج المغادرة في بيانات السيناريو وطابقه مع EFB.',
  'PERF INIT':'استخدم TOW بالكيلوغرام من Load Sheet وFL من OFP لمراجعة خطة الرحلة.',
- 'N1 LIMIT':'مصدر N1 هو بطاقة أداء تدريبية يزودك بها المدرّب. لا يحسب التطبيق قيمة معتمدة.',
+ 'N1 LIMIT':'لا تتوفر هنا قيمة N1 محسوبة. إدخاله تمرين منفصل عند توفر بطاقة أداء خارجية، ولا يلزم لاعتماد ملف EFB الجديد.',
  'TAKEOFF REF':'طابق الرفارف مع مدخلات EFB المعتمدة لتفادي تعارض الإعداد.',
  LEGS:'قارن تسلسل النقاط والمسافات بسجل الملاحة التدريبي في OFP.',
  PROG:'راجع حالة تنفيذ مدخلات المسار والأداء والإقلاع.',
@@ -412,7 +412,7 @@ function markReview(i,j,on){
  saveF(f);render();
 }
 function checklist(f,i){
- const rows=reviewItems[i];
+ const rows=i===4&&f.packet?['PERF INIT','EFB / TAKEOFF REF']:reviewItems[i];
  if(!rows)return '';
  return `<section class="card"><b>Checklist • مراجعة ذاتية</b>
  <p class="muted">قائمة مختصرة للتمرين. في التشغيل الحقيقي تختلف الترتيبات والنداءات وأدوار الطاقم حسب دليل المشغّل المعتمد. لا تستخدمها للطيران.</p>
@@ -745,7 +745,7 @@ function cduView(f){
  else if(pg==='RTE'){put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(6,'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':UI.routeActivate===f.id?'EXEC':'ACTIVATE>');}
  else if(pg==='DEP/ARR')put(1,'DEP RWY '+v('rwy'));
  else if(pg==='PERF INIT'){put(1,'GW '+v('towGW'));put(2,'CRZ FL '+v('crzFL'));put(6,'<INDEX','N1 LIMIT>');}
- else if(pg==='N1 LIMIT'){put(1,'TO N1 % '+v('n1to'));put(6,'<INDEX','TAKEOFF>');}
+ else if(pg==='N1 LIMIT'){put(1,'TO N1 % '+v('n1to'));if(f.packet)put(3,'OPTIONAL TRAINING ONLY');put(6,'<INDEX','TAKEOFF>');}
  else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'));put(3,'V SPEEDS','SEE EFB');put(6,'<INDEX');}
  else if(pg==='LEGS'){if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,Math.round(f.nm*(i+1)/5)+' NM'));put(5,f.arr,f.nm+' NM');put(6,'TRAINING ONLY');}else put(1,'NO ACTIVE ROUTE');}
  else if(worksheets[pg]){
@@ -757,7 +757,7 @@ function cduView(f){
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
  const key=(label,k=label,disabled=false)=>`<button ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
  const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','PAGE:CLB'],['CRZ','PAGE:CRZ'],['DES','PAGE:DES'],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR'],['HOLD','PAGE:HOLD'],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','PAGE:FIX'],["PREV PAGE","PREV",!group],["NEXT PAGE","NEXT",!group]];
- return `<div class="card cdu-card"><b>FMC/CDU — B737-800 NG (تدريبي)</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg)}${cduPending(f)?' MOD':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('/')}${key('SP','SP')}${key('DEL')}${key('CLR')}</div></div></div>${exam(f)?'':`<p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT للصفحات المرتبطة فقط؛ الأهداف يدوية للتدريب فقط، دون توجيه VNAV أو رسم المسار أو تنفيذ الانتظار. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p>`}<p class="warn">${escCdu(fmcWarnTxt(f))}</p>${exam(f)?'':`<button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button>`}</div>`;
+ return `<div class="card cdu-card">${Bag.shortcuts(f)}<b>FMC/CDU — B737-800 NG (تدريبي)</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg)}${cduPending(f)?' MOD':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('/')}${key('SP','SP')}${key('DEL')}${key('CLR')}</div></div></div>${exam(f)?'':`<p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT للصفحات المرتبطة فقط؛ الأهداف يدوية للتدريب فقط، دون توجيه VNAV أو رسم المسار أو تنفيذ الانتظار. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p>`}<p class="warn">${escCdu(fmcWarnTxt(f))}</p>${exam(f)?'':`<button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button>`}</div>`;
 }
 function cduLsk(id){
   const f=f0(); if(!f) return; const m=fmc(f), pg=UI.cduPage;
@@ -803,7 +803,7 @@ function fmcExec(f){
   else if(pg==='PERF INIT'){ const w=+g('towGW'), c=+g('crzFL'); if(!Number.isFinite(w)||!w||Math.abs(w-f.loadsheet.tow)>weightTolerance(f)) err='GW NOT = LOAD SHEET'; else if(!Number.isInteger(c)||!(c>=100&&c<=410)) err='INVALID CRZ FL'; else if(f.plan?.version===3&&c!==f.ofp.fl)err='CRZ FL NOT = OFP';
     else if(+m.v.clbAlt>c*100||+m.v.desAlt>=c*100)err='CHECK CLB/DES ALT'; else {if(+m.v.towGW!==w){m.to=false;m.n1=false;} m.perf=true;} }
   else if(pg==='N1 LIMIT'){ const n=+g('n1to'); if(!(n>=80&&n<=100)) err='INVALID N1 %'; else m.n1=true; }
-  else if(pg==='TAKEOFF REF'){ const fl=+g('flaps'); if(![1,5,10,15].includes(fl)) err='INVALID FLAPS'; else if(!m.perf||!m.rte||!m.dep) err='PERF/RTE/DEP REQUIRED'; else if(!m.n1) err='N1 LIMIT REQUIRED FIRST'; else if(!efbAccepted(f)) err='EFB PERFORMANCE NOT ACCEPTED'; else if(String(m.v.rwy)!==String(efbInputs(f).rwyDes)) err='RUNWAY MISMATCH FMC vs EFB'; else if(!efbMatchFmc(f,g('flaps'),g('towGW'))) err='TAKEOFF REF MISMATCH WITH EFB (FLAPS/TOW)'; else m.to=true; }
+  else if(pg==='TAKEOFF REF'){ const fl=+g('flaps'); if(![1,5,10,15].includes(fl)) err='INVALID FLAPS'; else if(!m.perf||!m.rte||!m.dep) err='PERF/RTE/DEP REQUIRED'; else if(!m.n1&&!f.packet) err='N1 LIMIT REQUIRED FIRST'; else if(!efbAccepted(f)) err='EFB PERFORMANCE NOT ACCEPTED'; else if(String(m.v.rwy)!==String(efbInputs(f).rwyDes)) err='RUNWAY MISMATCH FMC vs EFB'; else if(!efbMatchFmc(f,g('flaps'),g('towGW'))) err='TAKEOFF REF MISMATCH WITH EFB (FLAPS/TOW)'; else m.to=true; }
   else if(pg==='IDENT'){ m.ident=true; }
   else err='NOTHING TO EXEC';
   if(err){ UI.cduError=err; return; }
@@ -1046,15 +1046,15 @@ function efbMatchFmc(f,flaps,tow){ const i=efbInputs(f); return String(+flaps)==
 
 /* Guided procedural mission — not a flight dynamics model */
 function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
-['Dispatch release','راجع وثائق الرحلة واقبل Release في Dispatch',()=>f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f))],
+['Dispatch release','طابق مستندات الرحلة واعتمد الخطة من جهاز الطيار',()=>f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f))],
 ['Electrical power','جهز مصدر الكهرباء في قمرة القيادة',()=>busPower(s)],
 ['IRS / POS INIT','حاذِ IRS وأدخل مطار المرجع وموضع التدريب',()=>busPower(s)&&s.irsAligned&&m.pos&&validIRS(f,m.v.irsPos)],
-['Route / departure','أدخل المسار والمدرج في CDU',()=>m.rte&&m.dep],
-['Performance','أدخل الوزن والارتفاع واحسب EFB ثم N1 و TAKEOFF REF',()=>m.perf&&m.n1&&m.to&&efbAccepted(f)],
+['Route / departure','أدخل المسار والمدرج في CDU',()=>busPower(s)&&m.pos&&s.irsAligned&&m.rte&&m.dep],
+['Performance','راجع الأداء في EFB وطابق PERF INIT وTAKEOFF REF',()=>busPower(s)&&m.perf&&(!!f.packet||m.n1)&&m.to&&efbAccepted(f)],
 ['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
 ['Engine start','شغّل المحركين ووصل المولدات',()=>busPower(s)&&fuelFeed(s,"1")&&fuelFeed(s,"2")&&s.eng1==='run'&&s.eng2==='run'&&s.gen1&&s.gen2],
-['Taxi','حرر فرامل الوقوف وشغّل المحركين واضبط Transponder على وضع تدريبي نشط',()=>s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
-['Takeoff','تدريب إجرائي: راجع بيانات الأداء وطابق Flaps مع EFB وحرر الفرامل وارفع الدفع التدريبي',()=>m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'&&tqState(f).flaps===Number(efbInputs(f).flaps)&&f.disp?.status==='accepted'&&f.loadsheet.ok&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
+['Taxi','تحقق من المحركين ووضع المراقبة، وحرّر فرامل الوقوف عند الاستعداد للحركة',()=>busPower(s)&&s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
+['Takeoff','تحقق من تهيئة الإقلاع والرفارف والفرامل قبل تطبيق الدفع التدريبي',()=>busPower(s)&&m.to&&efbAccepted(f)&&s.eng1==='run'&&s.eng2==='run'&&tqState(f).flaps===Number(efbInputs(f).flaps)&&f.disp?.status==='accepted'&&f.loadsheet.ok&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
 ['Climb','اضبط ارتفاع الصعود التدريبي وأعد Flaps إلى 0',()=>mcpState(f).altitude>=10000&&tqState(f).flaps===0],
 ['Cruise','حافظ على ارتفاع الصعود وراجع الوقود المتوقع عند الوصول وأدخل قيمته بالكيلوغرام',()=>mcpState(f).altitude>=10000&&Number.isFinite(f.missionFuel)&&f.missionFuel===(f.ofp.fuel||fuelOf(f)).land],
 ['Descent','اضبط ارتفاع نزول تدريبي أقل من ارتفاع الرحلة المسجل',()=>mcpState(f).altitude>0&&mcpState(f).altitude<(f.missionCruiseAlt||cruiseFL(f)*100)],

@@ -173,7 +173,9 @@ with sync_playwright() as pw:
     locate()
     from packet import verify_packet
     verify_packet(p, click, int(os.getenv("MIN_TOW","60000")))
-    stage(0)
+    assert E("f0().missionStep===1")
+    print("passed 1 via release")
+    locate()
     if not os.getenv("EXAM"):
         assert "gpu" in p.locator("[data-spot]").get_attribute("onclick")
         shot("locate", ".ov-scroll")
@@ -301,8 +303,9 @@ with sync_playwright() as pw:
     entry(E("f0().ofp.fl"), "2L")
     execute()
     lsk("6R")
-    entry(95)
-    execute()
+    if not os.getenv("EXAM"):
+        entry(95)
+        execute()
     lsk("6R")
     entry(5)
     execute()

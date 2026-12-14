@@ -28,3 +28,14 @@
 #scenario .row{margin-top:10px}
 #scenario label{max-width:100%;min-width:0}
 #scenario input,#scenario select{direction:ltr}
+.cross{padding:10px;background:#0b1826;border-radius:14px}
+.cross button[dir]{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin:8px 0;text-align:left}
+.cross button b{display:block;font:700 15px monospace;margin-top:6px}
+.cross button small{grid-column:1/-1;text-align:right;color:#ffcf8a}
+dialog.bag.ref{color:#eff6ff;width:min(95vw,660px);max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+dialog.ref::backdrop{background:#020a14ce}
+dialog.ref form{position:sticky;top:0;background:#101f30;padding:8px}
+.refKeys{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.weather{background:#162c42;padding:14px;margin-top:12px;border-radius:12px}
+.weather a{color:#95f4ef}
+.weather code{white-space:pre-wrap;overflow-wrap:anywhere}

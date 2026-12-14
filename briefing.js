@@ -21,15 +21,18 @@ const Bag=(()=>{
  function issue(f){
   f.fmc.n1=f.fmc.to=false;
   f.packet={rev:1,received:false,mail:[],draft:{}};
+  f.packet.release=references(f);
+  if(document.getElementById('staleLoad')?.checked)f.packet.release.tow-=500;
   dispState(f);
   send(f,titles.ASSIGN,`${f.no} / ${f.reg} / ${f.dep} - ${f.arr}`,'ASSIGN');
  }
  function receive(){
   const f=f0(),b=f.packet;
   if(b.received)return;
+  b.release??=references(f);
   b.received=true;
-  send(f,'Operational Message','Package received / '+f.no+' / '+f.ofp.alt+' alternate','DOCS');
-  send(f,'Updated Loadsheet','TOW '+f.loadsheet.tow+' KG','LOAD');
+  send(f,'Operational Message',summary(b.release),'DOCS');
+  send(f,'Updated Loadsheet','TOW '+f.packet.release.tow+' KG','LOAD');
   weather(f);saveF(f);open('ASSIGN');
  }
  function weather(f){send(f,'Weather Update',f.dep+' / SIM WIND '+windCode(f,'')+' / NO LIVE WX','WX')}
@@ -57,21 +60,44 @@ const Bag=(()=>{
    rows.length<=22?[rows]:[rows.slice(0,17),rows.slice(17)]);
   return data;
  }
- function questions(f){
-  return {ASSIGN:{Flight:f.no,Registration:f.reg,Origin:f.dep,Destination:f.arr},
-   OFP:{'DEP RWY':f.plan.departure,'ARR RWY':f.plan.arrival,Alternate:f.ofp.alt,'Cruise FL':f.ofp.fl},
-   FUEL:{'Block KG':f.ofp.block},LOAD:{'ZFW KG':f.loadsheet.zfw,'TOW KG':f.loadsheet.tow},
-   WX:{'Wind °T':f.plan.direction,'Wind KT':f.plan.wind,'OAT °C':+weatherCard.oat,'QNH hPa':+weatherCard.qnh,'NOTAM status':'Unavailable'}};
+ // Freeze the received references independently of the editable simulator state.
+ function summary(r){
+  return [r.flight,r.route,'RWY '+r.runways,'ALTN '+r.alt,r.level,r.wind,r.surface].join(' · ');
+ }
+ function references(f){
+  const o=f.ofp,w=f.plan;
+  return {issued:Date.now(),flight:f.no+' / '+f.reg,route:f.dep+' → '+f.arr,
+   runways:w.departure+' / '+w.arrival,alt:o.alt,level:'FL'+o.fl,
+   tow:f.loadsheet.tow,wind:windCode(f,''),surface:weatherCard.cond};
+ }
+ function comparisons(f){
+  const o=f.ofp,l=f.loadsheet,w=f.plan,F=o.fuel,r=f.packet.release||references(f);
+  return {
+   ASSIGN:[['Assignment · Flight / Reg',f.no+' / '+f.reg,'Dispatch',r.flight],
+           ['Assignment · Route',f.dep+' → '+f.arr,'Dispatch',r.route]],
+   OFP:[['OFP · RWY',w.departure+' / '+w.arrival,'Dispatch',r.runways],
+        ['OFP · ALTN',o.alt,'Dispatch',r.alt],['OFP · Cruise','FL'+o.fl,'Dispatch',r.level]],
+   FUEL:[['Fuel · Block',F.block,'OFP',o.block],['Fuel · Block',F.block,'Loadsheet · Ramp fuel',l.fuel],
+         ['Block − Taxi',F.block-F.taxi,'Fuel · Takeoff',F.tof]],
+   LOAD:[['Loadsheet · ZFW',l.zfw,'OEW + Payload',AC.OEW+o.payload],
+         ['Loadsheet · TOW',l.tow,'ZFW + Takeoff fuel',l.zfw+F.tof],
+         ['Loadsheet · TOW',l.tow,'Load control message',r.tow]],
+   WX:[['WX · Wind',windCode(f,''),'Dispatch',r.wind],['WX · Surface',weatherCard.cond,'Dispatch',r.surface],
+       ['WX · NOTAM','Unavailable','NOTAMs','Unavailable']]
+  };
  }
  function reviewed(f,k){
-  return f.disp.seen[k]===f.packet.rev&&!mismatches(f,k).length;
+  return f.disp.seen[k]===f.packet.rev&&comparisons(f)[k].every(([,a,,b])=>a===b);
  }
- function mismatches(f,k){
-  return Object.entries(questions(f)[k]).filter(([name,v])=>{
-   const x=(f.packet.draft[name]||'').trim().toUpperCase();
-   return typeof v==='number'?!/^\d+$/.test(x)||+x!==v:x!==String(v).toUpperCase();
-  });
+ function crossView(f,k){
+  const rows=comparisons(f)[k];
+  return `<section class="cross"><h4>مطابقة المستندات · Cross-check</h4>
+   <p>قارن المصدرين. عند وجود فرق اختر السطر المختلف لإبلاغ العمليات. الأوزان بالكيلوغرام.</p>
+   ${rows.map(([name,a,ref,b],i)=>`<button dir="ltr" onclick="Bag.check(${i})"><span>${name}<b>${esc(a)}</b></span><span>${ref}<b>${esc(b)}</b></span><small>إبلاغ عن اختلاف</small></button>`).join('')}
+   <p id="reviewError" class="bad" role="alert"></p>
+   <button class="primary" onclick="Bag.check()">${k==='WX'?'المصادر متوافقة والنشرات غير متاحة':'المصادر متطابقة'}</button></section>`;
  }
+
  function issues(f){
   const i={...weatherCard,wdir:String(f.plan.direction),wspd:String(f.plan.wind),rwyDes:f.plan.departure,
    rwyLen:String(Air.runwayLength(f)),tow:String(f.loadsheet.tow)};
@@ -80,24 +106,35 @@ const Bag=(()=>{
  function ready(f){
   return f.packet.received&&docs.every(k=>reviewed(f,k))&&!issues(f).length&&validDerived(f);
  }
- function draft(el){
-  const f=f0();f.packet.draft[el.dataset.field]=el.value;saveF(f);
- }
- function check(){
+ function check(index){
   const f=f0(),k=UI.dispTab,b=f.packet;
-  if(!docs.includes(k)||!b.received||locked(f))return;
-  const bad=mismatches(f,k);
-  const box=document.querySelector('#reviewError');
-  if(bad.length){
-   box.textContent=exam(f)?'لم تتطابق المراجعة.':'راجع الحقول التالية في المستند الحالي، وتأكد من الوحدة والإصدار. '+bad.map(x=>x[0]).join(' • ');
-   return;
+  if(!docs.includes(k)||!b.received||locked(f)||reviewed(f,k))return;
+  const rows=comparisons(f)[k],box=document.querySelector('#reviewError');
+  if(index!==undefined){
+   const row=rows[index];
+   if(!row||row[1]===row[3]){
+    box.textContent=exam(f)?'راجع المقارنة.':'القيمتان في هذا السطر متساويتان. راجع بقية المستند.';return;
+   }
+   if(!validDerived(f)){box.textContent='بيانات الحساب غير متسقة، تعذر إعادة الإصدار.';return}
+   send(f,'Discrepancy report',row[0]+' / '+row[1]+' vs '+row[3],k);
+   b.rev++;b.release=references(f);b.draft={};
+   invalidate(f.disp,DT);
+   send(f,'OFP Revision',summary(b.release),'OFP');
+   send(f,'Updated Loadsheet','TOW '+f.loadsheet.tow+' KG','LOAD');
+   saveF(f);return open('MAIL');
+  }
+  if(rows.some(([,a,,b])=>a!==b)){
+   box.textContent=exam(f)?'لم تكتمل المطابقة.':'يوجد تعارض. اختر سطر الاختلاف لإرسال طلب تصحيح.';return;
   }
   f.disp.seen[k]=b.rev;saveF(f);open(docs.find(x=>!reviewed(f,x))||'RELEASE');
  }
+
  function accept(){
   const f=f0();
   if(locked(f)||!ready(f))return note('راجع المستندات الخمسة وحدود الحمولة أولاً.');
+  if(f.disp.status==='accepted')return;
   f.disp.status='accepted';f.disp.reason='';
+  if(!f.missionStep){f.missionStep=1;f.checks.confirmed_0=true}
   send(f,'Operational Message',f.no+' / RELEASE ACCEPTED / '+f.ofp.block+' KG','RELEASE');
   saveF(f);open('RELEASE');
  }
@@ -125,8 +162,8 @@ const Bag=(()=>{
   if(departure!==f.plan.departure&&f.fmc.dep)f.fmc.dep=false;
   f.plan=trial.plan;f.disp.extra=extra;f.ofp=trial.ofp;f.loadsheet=trial.loadsheet;
   invalidateFlight(f);resetEfbTrust(f);invalidate(f.disp,DT);
-  b.rev++;b.draft={};
-  send(f,'OFP Revision',`${f.dep} ${departure} - ${f.arr} ${arrival} / ALTN ${f.ofp.alt} / FL${f.ofp.fl}`,'OFP');
+  b.rev++;b.draft={};b.release=references(f);
+  send(f,'OFP Revision',summary(b.release),'OFP');
   send(f,'Updated Loadsheet','TOW '+f.loadsheet.tow+' KG','LOAD');
   send(f,'Fuel Amendment',`BLOCK ${old} -> ${f.ofp.block} KG`,'FUEL');
   if(wx)weather(f);
@@ -149,11 +186,6 @@ const Bag=(()=>{
 
  function reader(f,k){
   const sheets=pages(f)[k],i=Math.min(UI.sheet||0,sheets.length-1),zoom=UI.mag||1;
-  const input=key=>{
-   const val=f.packet.draft[key]||'';
-   const attr=`data-field="${key}" onchange="Bag.draft(this)"`;
-   return `<label>${key}${key==='NOTAM status'?`<select ${attr}><option value="">—</option>${['Available','Unavailable','No restrictions'].map(x=>`<option ${val===x?'selected':''}>${x}</option>`).join('')}</select>`:`<input ${attr} oninput="Bag.draft(this)" maxlength="20" autocomplete="off" value="${esc(val)}">`}</label>`;
-  };
   return `<div class="bagbar" dir="ltr">
   <button onclick="Bag.page(-1)" ${!i?'disabled':''}>‹</button>${i+1}/${sheets.length}<button onclick="Bag.page(1)" ${i===sheets.length-1?'disabled':''}>›</button>
   <button onclick="Bag.zoom(-1)">−</button>${Math.round(zoom*100)}%<button onclick="Bag.zoom(1)">+</button>
@@ -164,8 +196,9 @@ const Bag=(()=>{
   <footer>TRAINING ONLY · ${i+1} / ${sheets.length}</footer></article></div>
   ${k==='OFP'?alternateReason(f):''}
   ${k==='WX'?'غياب النشرات لا يعني عدم وجود قيود. معلومات الطقس افتراضية فقط.':''}
-  ${exam(f)?'':`<p>${help[k]}</p>`}
-  ${reviewed(f,k)?'✓ تمت المطابقة':locked(f)?'':`<h4>أدخل القيم للتحقق من المستند</h4><div class="fields" dir="ltr">${Object.keys(questions(f)[k]).map(input).join('')}</div><p class="bad" role="alert" id="reviewError"></p><button class="primary" onclick="Bag.check()">تحقق وتابع</button>`}`;
+  ${exam(f)||task(f).page===k&&(f.missionStep||0)===0?'':`<p>${help[k]}</p>`}
+  ${reviewed(f,k)?'✓ تمت المطابقة':locked(f)?'':crossView(f,k)}
+  ${k==='WX'?weatherView(f):''}`;
  }
  function page(d){UI.sheet=Math.max(0,(UI.sheet||0)+d);render()}
  function zoom(d){UI.mag=Air.clamp((UI.mag||1)+d*.25,.75,2.5);render()}
@@ -178,7 +211,7 @@ const Bag=(()=>{
   if(k==='MAIL')return (!b.received?btn('HOME','استلام الملف'):'')+b.mail.map(m=>`<section class="letter" dir="ltr"><small>REV ${m.rev} · ${new Date(m.time).toISOString().slice(0,16)}Z</small><h4>${esc(m.title)}</h4>${esc(m.body)} ${b.received&&m.rev===b.rev?btn(m.key,'Open ›'):''}</section>`).join('');
   if(!b.received)return `<h3>ملف الرحلة جاهز للاستلام</h3><p>أرسلت العمليات الافتراضية التكليف وخطة التشغيل وبيان الحمولة والوقود ونشرة التمرين.</p><button class="primary" onclick="Bag.receive()">استلام المستندات</button>`;
   if(docs.includes(k))return reader(f,k);
-  if(k==='TO')return efbView(f);
+  if(k==='TO')return shortcuts(f)+efbView(f);
   if(k==='DOCS')return links(docs)+'<button onclick="Bag.downloadDoc()">↓ كامل الملف PDF</button>';
   if(k==='EDIT'){
    if(locked(f))return 'انتهت فترة التعديل.';
@@ -192,7 +225,7 @@ const Bag=(()=>{
    <p id="requestError" role="alert" class="bad"></p><button class="primary" onclick="Bag.revise()">إرسال طلب إعادة التخطيط</button>`;
   }
   if(k==='RELEASE'){
-   if(f.disp.status==='accepted')return `<h3>✓ اعتُمدت خطة التمرين</h3><p>لم تُنقل أي بيانات إلى أجهزة الطائرة. أكمل قائمة المرحلة ثم ابدأ تجهيز القمرة.</p>${btn('LIST')}`;
+   if(f.disp.status==='accepted')return `<h3>✓ اعتُمدت خطة التمرين</h3><p>لم تُنقل أي بيانات إلى أجهزة الطائرة. ابدأ تجهيز القمرة وفق قائمة المرحلة.</p>${btn('LIST')}`;
    return `${links(docs)}<p class="bad">${issues(f).map(esc).join(' • ')}</p>
     <p>عند وجود مخالفة، اطلب تعديل الخطة ثم راجع الإصدار الجديد. الاعتماد داخل حدود النموذج فقط. لا تتوفر نشرات تشغيلية حية أو تحقق من صلاحية المدرج.</p>
     <button class="primary" onclick="Bag.accept()" ${ready(f)?'':'disabled'}>اعتماد خطة التمرين</button>
@@ -218,16 +251,84 @@ const Bag=(()=>{
   const k=docs.find(id=>!reviewed(f,id));
   const t=(page,selector,why)=>({screen:'dispatch',page,label:'EFB • '+titles[page],selector,why});
   if(!f.packet.received)return t('HOME','[onclick="Bag.receive()"]','استلم ملف العمليات على جهاز الطيار وتحقق من أن التكليف يخص رحلتك.');
-  if(k)return t(k,'[data-field]',help[k]);
+  if(k)return t(k,'.cross button',help[k]);
   return t('RELEASE',!issues(f).length?'[onclick="Bag.accept()"]':'[data-app="EDIT"]','قارن رقم الإصدار وحدود الوزن قبل القبول أو اطلب تصحيحاً من العمليات.');
  }
+ function reference(k){
+  const f=f0();
+  if(!f?.packet?.received||!docs.includes(k))return;
+  const sheets=pages(f)[k],dialog=document.createElement('dialog');
+  dialog.className='bag ref';dialog.dir='rtl';
+  dialog.innerHTML=`<form method="dialog"><button autofocus>إغلاق والعودة</button> ${titles[k]} · REV ${f.packet.rev}</form>
+    ${sheets.map(rows=>`<article dir="ltr"><b>${f.no} · ${f.reg}</b>${rows.map(([a,b])=>b===''?`<h4>${a}</h4>`:`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</article>`).join('')}`;
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+ }
+ function shortcuts(f){
+  return f.packet?.received?`<div class="refKeys" dir="ltr">${['OFP','LOAD','WX'].map(k=>`<button class="btn" onclick="Bag.reference('${k}')">${k==='LOAD'?'Loadsheet':k}</button>`).join('')}</div>`:'';
+ }
+ const stamp=ms=>new Date(ms).toISOString().slice(0,16).replace('T',' ')+' UTC';
+ function weatherView(f){
+  const stations=[f.dep,f.arr,f.ofp.alt],ids=stations.join(',');
+  const links=['metar','taf'].map(type=>`<a target="_blank" rel="noopener noreferrer" href="https://aviationweather.gov/api/data/${type}?ids=${ids}&format=json">NOAA ${type.toUpperCase()} ↗</a>`).join(' · ');
+  const reports=(f.packet.reports||[]).filter(r=>stations.includes(r.station));
+  return `<section class="weather"><b>المصدر التشغيلي للتمرين · بيانات افتراضية</b>
+   <div dir="ltr">${stamp(f.packet.release?.issued||f.createdAt||f.packet.mail.at(-1).time)} · SIM WX · ${windCode(f,'')}</div>
+   <p>تعمل البطاقة دون اتصال. النشرات الخارجية للمقارنة فقط ولا تغيّر الرياح أو إعدادات الأداء.</p>
+   <div dir="ltr">${links}</div>
+   <p>احفظ استجابة JSON من مركز طقس الطيران الأمريكي ثم اختر الملف هنا. الملفات المستوردة غير مصادق عليها ولا تُحدّث تلقائياً.</p>
+   <input aria-label="NOAA JSON" type="file" accept=".json,application/json" multiple onchange="Bag.importWx(this)">
+   <div id="wxError" class="bad" role="alert"></div>
+   ${reports.map(r=>`<section class="letter" dir="ltr"><b>${esc(r.station)} · ${esc(r.type)} · Imported JSON</b>
+    <div>${r.type==='TAF'?'Issued':'Observed'} ${stamp(r.time)}</div>
+    ${r.end?`<div>Valid ${stamp(r.start)} – ${stamp(r.end)} ${Date.now()>r.end?'(expired)':''}</div>`:''}
+    <div>Imported ${stamp(r.loaded)}</div><code>${esc(r.raw)}</code></section>`).join('')}
+   </section>`;
+ }
+ async function importWx(input){
+  const f=f0(),rev=f.packet.rev,records=new Map();
+  try{
+   for(const file of input.files){
+    if(file.size>500000)throw Error();
+    const data=JSON.parse(await file.text());
+    if(!Array.isArray(data))throw Error();
+    for(const r of data){
+     const station=r.icaoId;
+     if(![f.dep,f.arr,f.ofp.alt].includes(station))continue;
+     const type=r.rawTAF?'TAF':'METAR',raw=r.rawTAF||r.rawOb;
+     const time=type==='TAF'?Date.parse(r.issueTime):r.obsTime*1000;
+     const start=type==='TAF'?r.validTimeFrom*1000:0,end=type==='TAF'?r.validTimeTo*1000:0;
+     if(typeof raw!=='string'||raw.length>5000||!raw.split(/\s+/).includes(station)||!Number.isFinite(time)||time<=0||
+       !Number.isFinite(start+end)||type==='TAF'&&!(end>start&&start>0))throw Error();
+     const key=station+type;
+     if(!records.has(key)||records.get(key).time<time)records.set(key,{station,type,raw,time,start,end,loaded:Date.now()});
+    }
+   }
+   if(!records.size)throw Error();
+   if(f!==f0()||rev!==f.packet.rev||!input.isConnected)return;
+   for(const r of f.packet.reports||[]){
+    const key=r.station+r.type;
+    if(!records.has(key)||records.get(key).time<r.time)records.set(key,r);
+   }
+   f.packet.reports=Array.from(records.values()).filter(r=>[f.dep,f.arr,f.ofp.alt].includes(r.station));
+   saveF(f);render();
+  }catch{
+   if(input.isConnected)document.querySelector('#wxError').textContent='تعذر قراءة نشرة مطار من هذه الرحلة. بقيت بيانات التمرين كما هي.';
+  }
+ }
+
+
  function valid(f){
   const b=f.packet;
+  if(b.release&&(!Number.isFinite(b.release.issued)||!Number.isFinite(new Date(b.release.issued).getTime())||
+    !Number.isFinite(b.release.tow)||!['flight','route','runways','alt','level','wind','surface'].every(k=>typeof b.release[k]==='string')))return false;
+  if(b.reports&&(!Array.isArray(b.reports)||!b.reports.every(r=>r&&typeof r.raw==='string'&&typeof r.station==='string'&&['TAF','METAR'].includes(r.type)&&
+   [r.time,r.loaded,r.start,r.end].every(x=>Number.isFinite(x)&&Math.abs(x)<8.64e15))))return false;
   return f.plan?.version===3&&f.disp&&typeof b.received==='boolean'&&Number.isSafeInteger(b.rev)&&b.rev>0&&
    b.draft&&typeof b.draft==='object'&&Object.values(b.draft).every(v=>typeof v==='string')&&
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {valid,issue,view,task,receive,check,accept,revise,draft,ready,page,zoom,pdf,downloadDoc,
+ return {valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

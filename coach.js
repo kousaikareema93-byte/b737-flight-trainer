@@ -38,8 +38,8 @@ function nextTask(f){
   })[tab]);
   return dispatch('RELEASE',"dispAct('accept')",f.loadsheet.ok?'اعتمد مستندات الرحلة بعد مراجعة حدود الوزن.':'توجد مخالفة في ورقة الوزن. لا تعتمد الرحلة قبل حلها.');
  }
- if([1,2,5,6].includes(i)&&!busPower(s))return ov('gpu','تحقق من توفر المصدر الأرضي في السيناريو لتغذية الشاشات.');
- if(i===2){
+ if([1,2,3,4,5,6,7,8].includes(i)&&!busPower(s))return ov('gpu','تحقق من توفر المصدر الأرضي في السيناريو لتغذية الشاشات.');
+ if(i===2||i===3&&!s.irsAligned){
   for(const k of ['irsL','irsR'])if(s[k]!=='NAV')return ov(k,'اختر NAV لمحاذاة المرجع وفق تمرين البداية.');
   return cdu('POS INIT','طابق REF AIRPORT مع OFP وموقع IRS مع GPS POS التدريبي.');
  }
@@ -47,7 +47,7 @@ function nextTask(f){
  if(i===4||i===8&&(!m.to||!efbAccepted(f))){
   if(!m.perf)return cdu('PERF INIT','انقل TOW بالكيلوغرام من LOAD وFL من OFP. اختلافهما يمنع اعتماد الأداء.');
   if(!efbAccepted(f)){
-   const sources={rwyDes:'بيانات المطار ومدرج FMC',rwyLen:'طول المدرج في بيانات السيناريو',cond:'حالة السطح في التمرين',tow:'TOW من LOAD بالكيلوغرام',wdir:'اتجاه الرياح من WX',wspd:'سرعة الرياح من WX',oat:'درجة الحرارة من WX',qnh:'الضغط من WX',flaps:'تهيئة الإقلاع المطلوبة في التمرين',packs:'تكليف التكييف',aice:'تكليف مكافحة الجليد',thrust:'تصنيف الدفع في بطاقة التمرين'};
+   const sources={rwyDes:'مدرج المغادرة في OFP وDEP/ARR',rwyLen:'طول المدرج في OFP',cond:'حالة السطح في التمرين',tow:'TOW من LOAD بالكيلوغرام',wdir:'اتجاه الرياح من WX',wspd:'سرعة الرياح من WX',oat:'درجة الحرارة من WX',qnh:'الضغط من WX',flaps:'بطاقة WX للتمرين',packs:'بطاقة WX للتكييف',aice:'بطاقة WX لمكافحة الجليد',thrust:'تصنيف الدفع في بطاقة WX'};
    const k=Object.keys(sources).find(k=>inputs[k]==='');
    if(k)return task('efb',`[onchange^="efbSet('${k}'"]`,'EFB • '+k,'مرجع هذا المدخل هو '+sources[k]+' لمراجعة تهيئة الإقلاع.');
    const ok=f.efb?.result?.ok;
@@ -55,8 +55,8 @@ function nextTask(f){
   }
   if(m.v.rwy!==inputs.rwyDes)return cdu('DEP/ARR','راجع اختلاف المدرج بين EFB وFMC قبل متابعة الإقلاع.');
   if(!efbMatchFmc(f,inputs.flaps,m.v.towGW))return cdu('PERF INIT','طابق الوزن مع EFB وورقة الحمولة.');
-  if(!m.n1)return cdu('N1 LIMIT',pageHelp['N1 LIMIT']);
-  return cdu('TAKEOFF REF',pageHelp['TAKEOFF REF']);
+  if(!m.n1&&!f.packet)return cdu('N1 LIMIT',pageHelp['N1 LIMIT']);
+  return cdu('TAKEOFF REF','انقل الرفارف من Takeoff Performance المعتمد. لا تحسب هذه النسخة N1 معتمداً، فلا تخمّن قيمة.');
  }
  if(i===5||i===6&&!(s.eng1==='run'&&s.eng2==='run')){
   if(!s.bat)return ov('bat','راجع مصدر بدء التشغيل في النموذج.');
@@ -79,7 +79,7 @@ function nextTask(f){
  }
  if(i===9||i===10&&(f.mcp?.altitude||0)<10000||i===11){
   if(i===9&&f.mcp?.altitude>=10000)return field('flaps','راجع وضع الرفارف بعد الصعود الافتراضي.');
-  return field('altitude',steps[i][1]);
+  return field('altitude',steps[i][1]+' راجع تصريح ATC التدريبي قبل ضبط MCP يدوياً. مستوى OFP للتخطيط ولا يمثّل تصريحاً.');
  }
  if(i===10)return task('mission','[onchange^="missionFuelSet"]','OFP • Arrival fuel','قارن المتبقي عند الوصول بخطة الوقود. اطرح Taxi وTrip من Block وأدخل الناتج بالكيلوغرام.');
  if(i===12||i===13){
