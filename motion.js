@@ -19,7 +19,7 @@ const Motion=(()=>{
   const d=f.motion;
   if(!d||(d.channel&&!['A','B'].includes(d.channel))||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
   if(['toeL','toeR','rudder','tiller'].some(k=>k in d&&(!Number.isFinite(d[k])||d[k]<(k.startsWith('toe')?0:-100)||d[k]>100)))return false;
-  if(d.tug&&(!['approval','attached','moving','stopped','clear'].includes(d.tug.state)||!Number.isInteger(d.tug.m)||d.tug.m<0||d.tug.m>30))return false;
+  if(d.tug&&(('startOK' in d.tug&&typeof d.tug.startOK!=='boolean')||!['approval','attached','moving','stopped','clear'].includes(d.tug.state)||!Number.isInteger(d.tug.m)||d.tug.m<0||d.tug.m>30))return false;
   if(['taxiOffset','taxiAlong','runwayMetres'].some(k=>k in d&&!Number.isFinite(d[k])))return false;
   if(['taxiViolation','atHold','rollVerified'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
   if(d.cabin&&!['alt','rate','valve','diff'].every(k=>Number.isFinite(d.cabin[k])))return false;
@@ -224,6 +224,7 @@ const Motion=(()=>{
  function tick(f,h){
   const d=f.motion,s=f.sys,q=tqState(f);
   const taxi=f.missionStep===7&&!d.air,roll=f.missionStep===8&&!d.air&&!d.touch;
+  if(taxi&&d.tug&&d.tug.state!=='clear'){d.groundStop='TUG CONNECTED';return}
   if(taxi&&d.radio<3){d.groundStop='TAXI CLEARANCE REQUIRED';return}
   if(taxi&&(!loads(s).brakes||!loads(s).gear||![1,2].every(n=>s['eng'+n]==='run'&&onlineGen(s,n)&&fuelFeed(s,n)))){
    d.groundStop='TAXI • ENG / FUEL / GEN / HYD';return;

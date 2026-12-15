@@ -30,7 +30,7 @@ function powerMap(s){
  return `<section class="card"><b>شبكة تدريبية مبسطة · 6.20</b><div dir="ltr" class="rail">
  ${tile('EXT AVAIL',g.available)}${tile('APU AVAIL',s.apuRun)}${tile('COMMON',g.ac.includes(g.common)&&g.common)}
  ${['external','tie','batteryAvailable'].map((k,i)=>`<button class="btn" onclick="scenario('${k}')">SIM · ${['EXT','BUS TIE','BAT AVAILABLE'][i]} ${s[k]===false?'OFF':'ON'}</button>`).join('')}</div>
- ${[0,1].map(i=>`<div class="rail" dir="ltr">${tile('IDG '+(i+1),s['eng'+(i+1)]==='run')}${tile('GCB',!!g.local[i])}${tile('BTB',g.btb[i])} → ${tile('TRANSFER '+(i+1),g.ac[i])} → ${tile('MAIN '+(i+1),g.ac[i])} → ${tile('TR'+(i+1),g.tr[i])} → ${tile('DC '+(i+1),g.dc[i])}</div>`).join('')}
+ ${[0,1].map(i=>`<div class="rail" dir="ltr">${tile('IDG '+(i+1),s['eng'+(i+1)]==='run')}${tile('GCB',!!g.local[i])}${tile('BTB',g.btb[i])} → ${tile('TRANSFER '+(i+1),g.ac[i])} → ${tile('MAIN '+(i+1),g.ac[i])} → ${tile('TR'+(i+1),g.tr[i])} → ${tile('DC '+(i+1),g.dc[i]&&('TR'+(i+1)+' / '+g.ac[i]))}</div>`).join('')}
  <div dir="ltr" class="rail">${[['TR3',g.tr[2]],['BAT BUS',g.batteryBus],['HOT BAT',g.hot],['SW HOT BAT',g.switched],['STATIC INV',g.inverter],['AC STBY',g.standby[0]],['DC STBY',g.standby[1]]].map(x=>tile(...x)).join('')}</div></section>`;
 }
 
@@ -84,7 +84,28 @@ function pendingSystems(f){
 function startUnit(s,i){
  return s.starts?.[i]||{step:s['eng'+i]==='run'?4:0,lever:s['eng'+i]==='run',starter:false};
 }
-function startAir(s,i){return !!bleedSupply(s,+i===1?'L':'R')}
+function duct(s,side){
+ const path=airPath(s);
+ const joined=path.open&&!s.loss?.ductL&&!s.loss?.ductR;
+ const sides=joined?['L','R']:[side];
+ const feeds=[];
+ if(path[side]){
+  if(sides.includes('L')&&s.apuRun&&s.apuBleed)feeds.push('APU');
+  for(const k of sides){
+   const n=k==='L'?1:2;
+   if(s['eng'+n]==='run'&&s['bleed'+n])feeds.push('ENG '+n);
+  }
+ }
+ // Relative classroom loads only. No conversion to real duct pressure.
+ const packs=sides.filter(k=>path[k]&&s['pack'+k]&&!s.loss?.['pack'+k]);
+ const starters=sides.map(k=>k==='L'?1:2).filter(n=>startUnit(s,n).starter);
+ const capacity=feeds.length*3,free=capacity-packs.length-2*starters.length;
+ return {feeds,packs,starters,free,capacity};
+}
+function startAir(s,i){
+ const a=duct(s,+i===1?'L':'R');
+ return a.free>=(a.starters.includes(+i)?0:2)&&a.capacity>0;
+}
 function starter(s,i){
  s.starts??={};
  if(s['eng'+i]==='run'){s.pend='ENG '+i+' • RUN';return}
@@ -114,16 +135,20 @@ function advanceStarts(f,n){
   if(!u.starter)continue;
   const fail=msg=>{u.error=msg;u.starter=false};
   if(n&&['STARTER FAILURE','INSUFFICIENT AIR','FUEL FAILURE'].includes(s.startFault?.[i]))fail(s.startFault[i]);
-  else if(!grid(s).ac[i-1]||!startAir(s,i))fail('START INTERRUPTED');
+  else if(!grid(s).switched||!grid(s).ac[i-1]||!startAir(s,i))fail('START INTERRUPTED');
   else if(!fuelFeed(s,String(i))||f.motion?.fuel===0)fail('NO FUEL FEED');
   for(let j=0;j<n&&u.starter;j++){
    if(!u.step){u.step=1;continue}
    if(!u.lever)break;
-   u.step++;
+   const air=duct(s,i===1?'L':'R');
+   // Reduced air margin slows acceleration without changing the lever gate.
+   u.energy=(u.energy||0)+(air.free===0?.75:1);
+   if(u.energy<1)continue;
+   u.energy-=1;u.step++;
    const event=s.startFault?.[i];
    if((u.step===2&&['NO LIGHT-OFF','HOT START'].includes(event))||
       (u.step===3&&['HUNG START','OIL PRESSURE'].includes(event)))fail(event);
-   else if(u.step===4){u.starter=false;s['eng'+i]='run'}
+   else if(u.step===4){delete u.energy;u.starter=false;s['eng'+i]='run'}
   }
  }
 }
@@ -208,7 +233,7 @@ function validSystems(s){
   if(!['L','R'].includes(k)||!obj(u)||!Number.isInteger(u.progress)||u.progress<0||u.progress>4)return false;
  }
  for(const [k,u] of Object.entries(s.starts||{})){
-  if(!['1','2'].includes(k)||!obj(u)||!Number.isInteger(u.step)||u.step<0||u.step>4||typeof u.starter!=='boolean'||typeof u.lever!=='boolean')return false;
+  if(!['1','2'].includes(k)||!obj(u)||('energy' in u&&(!Number.isFinite(u.energy)||u.energy<0||u.energy>=1))||!Number.isInteger(u.step)||u.step<0||u.step>4||typeof u.starter!=='boolean'||typeof u.lever!=='boolean')return false;
  }
  return Object.entries(s.hyd||{}).every(([k,v])=>['A','B','STBY'].includes(k)&&obj(v));
 }

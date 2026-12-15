@@ -137,10 +137,10 @@ const FlightDeck=(()=>{
   // Layout at a usable panel width before scaling. The overhead has its own
   // horizontal scroller in the combined view, never inside a fitted panel.
   const fit=()=>{
-   const height=Math.max(120,window.innerHeight-bar.offsetHeight-footer.offsetHeight-16);
+   const height=Math.max(120,Math.min(window.innerHeight,window.visualViewport?.height||Infinity)-bar.offsetHeight-footer.offsetHeight-16);
    port.style.maxHeight=height+'px';
    const natural={start:360,forward:940,aft:780,mcp:750,captain:670,officer:670,center:400,throttle:680,pedestal:560,cdu:500,flight:490};
-   const width=Math.max(port.clientWidth,natural[page]||0);
+   const width=page==='cdu'?500:Math.max(port.clientWidth,natural[page]||0);
    face.style.width=width+'px';
    face.style.zoom=1;
    const h=face.offsetHeight;
@@ -150,7 +150,8 @@ const FlightDeck=(()=>{
    for(let i=0;i<4;i++){
     face.style.zoom=base;
     const bounds=face.getBoundingClientRect();
-    if(bounds.height<=height-1 && bounds.width<=port.clientWidth)break;
+    if(bounds.height<=height-1 && bounds.width<=port.clientWidth&&face.scrollWidth<=face.clientWidth+1)break;
+    if(face.scrollWidth>face.clientWidth+1)base*=face.clientWidth/face.scrollWidth;
     base*=Math.min((height-4)/bounds.height,(port.clientWidth-1)/bounds.width);
    }
    paint(face);

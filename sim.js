@@ -39,7 +39,8 @@ const Sim=(()=>{
  }
  function available(f,i){
   const d=f.motion;
-  if(i===6)return (!d.tug||d.tug.state==='clear')&&!d.air&&f.sys.eng1!=='run'&&f.sys.eng2!=='run';
+  if(i===7&&!tugClear(f))return false;
+  if(i===6)return crewStartWindow(f)&&!d.air&&f.sys.eng1!=='run'&&f.sys.eng2!=='run';
   if(i===8)return !!d.atHold&&!d.air;
   if(i>=9&&i<=13)return d.air;
   if(i===14)return !d.air&&d.touch&&d.gs<1;
@@ -131,7 +132,7 @@ const Sim=(()=>{
  function task(f){
   const i=f.missionStep||0;
   if(!f.motion||i>=16)return null;
-  if(f.motion.tug&&f.motion.tug.state!=='clear')return {screen:'sim',selector:'#tug',label:'GROUND CREW',why:'أكمل السحب وثبّت الفرامل ثم تحقق من فصل الجرار قبل طلب التشغيل.'};
+  if(!tugClear(f)&&(!crewStartWindow(f)||[1,2].every(i=>f.sys['eng'+i]==='run')))return {screen:'sim',selector:'#tug',label:'GROUND CREW',why:'أثناء السحب يمكنك تأكيد خلو المنطقة مع الطاقم ثم طلب تصريح التشغيل، أو الانتظار حتى التوقف وتثبيت الفرامل وفصل الجرار.'};
   if(f.motion.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return {screen:'sim',selector:'#radioBox',label:'ATC',why:'بدأ المحرك مسبقاً. سجّل فوات تصريح التشغيل دون إصدار تصريح رجعي.'};
   if(call(f))return tuneTask(f)||{screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
   if(!physical(f,i))return {screen:'sim',selector:'#controls',label:'PFD / ND • '+Math.round(f.motion.alt)+' ft',why:hints[i]};
@@ -168,6 +169,7 @@ const Sim=(()=>{
   if((f.missionStep||0)<7||call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
   if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){
+   if(!tugClear(f))return note('TUG • DISCONNECT BEFORE TAXI');
    if(![1,2].every(n=>f.sys['eng'+n]==='run'&&onlineGen(f.sys,n)&&fuelFeed(f.sys,n)))return note('SIM TAXI • ENG / GEN / FUEL');
    if(!loads(f.sys).brakes||!loads(f.sys).gear)return note('SIM TAXI • HYD A / BRAKES');
    if(d.groundStop&&!d.brake&&!d.toeL&&!d.toeR)return note('SIM • اخفض الدفع واستخدم الفرامل للاستئناف');
@@ -301,7 +303,7 @@ const Sim=(()=>{
  }
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
-  return '<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
+  return readinessView(f)+'<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){

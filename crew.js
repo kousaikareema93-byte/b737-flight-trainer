@@ -216,11 +216,11 @@ function startStation(f){
  const key=(k,label,active)=>`<button class="startKey" aria-pressed="${!!active}" onclick="ovAction('${k}')"><i></i>${label}</button>`;
  return `<div class="startBay" dir="ltr"><header>SIM / ENGINE START <b>${grid(s).ac.map(x=>x||'OFF').join(' · ')}</b></header>
  <div class="pair">${[1,2].map(i=>`<div>${key('eng'+i,'START '+i,startUnit(s,i).starter)}${key('gen'+i,'GEN '+i,onlineGen(s,i))}
- <p>AIR ${air[i===1?'L':'R']?'✓':'—'} · FEED ${fuelFeed(s,String(i))?'✓':'—'}</p></div>`).join('')}</div>
+ <p>AIR ${startAir(s,i)?'✓':'—'} · FEED ${fuelFeed(s,String(i))?'✓':'—'}</p></div>`).join('')}</div>
  <div class="upper" data-upper>${grid(s).any?engines(f):''}</div>
  <div class="startLevers">${leverView(s)}</div>
  <div class="pair">${[1,2].map(i=>`<b>STARTER ${engineData(f,i).valve}</b>`).join('')}</div>
- <p dir="rtl">تجميع للتدريب. المفاتيح الفعلية موزعة بين اللوحة العلوية ومجموعة الدفع. القراءات تمثيلية.</p></div>`;
+ ${exam(f)?'':airDiagram(s)}<p dir="rtl">تجميع للتدريب. المفاتيح الفعلية موزعة بين اللوحة العلوية ومجموعة الدفع. القراءات تمثيلية.</p></div>`;
 }
 
 const Arrival=(()=>{

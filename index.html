@@ -696,8 +696,8 @@ function cockpitAct(k){
   else if(k==="pumpR"){ if(s.pumpR) s.pumpR=false; else if(need(busPower(s),"FUEL PUMP R يحتاج طاقة كهربائية")) s.pumpR=true; }
   else if(k==="xfeed") s.xfeed=!s.xfeed;
   else if(k==="eng1"||k==="eng2"){
-    if(f.motion&&f.missionStep<=6&&f.motion.radio<2&&!startUnit(s,+k.slice(-1)).starter&&s[k]!=='run'){
-     logCrew(f,'FLOW','START BEFORE ATC');saveF(f);return note('SIM • Ground START APPROVAL قبل تشغيل المحركات');
+    if(f.motion&&f.missionStep<=7&&!startPermit(f)&&!startUnit(s,+k.slice(-1)).starter&&s[k]!=='run'){
+     logCrew(f,'FLOW','START BEFORE ATC');saveF(f);return note('SIM • راجع START APPROVAL وموافقة الطاقم أثناء السحب أو ثبّت الفرامل عند الموقف');
     }
     starter(s,k.slice(-1));
     if(!s.pend&&s.starts?.[k.slice(-1)]?.starter){
@@ -760,7 +760,7 @@ function cockpitView(f,area="all"){
  ${panel('hyd','HYDRAULIC • simplified',lamp('A PRESS',hydPressure(s,'A'))+lamp('B PRESS',hydPressure(s,'B'))+sw('hydEngA','ENG 1',s.hydEngA)+sw('hydElecA','ELEC 2',s.hydElecA)+sw('hydElecB','ELEC 1',s.hydElecB)+sw('hydEngB','ENG 2',s.hydEngB))}
  ${panel('air','AIR CONDITIONING • simplified',lamp('L PACK FLOW',packActive(s,'packL'))+lamp('R PACK FLOW',packActive(s,'packR'))+sw('packL','L PACK',s.packL)+sw('packR','R PACK',s.packR)+sw('bleed1','ENG 1 BLEED',s.bleed1)+sw('apuBleed','APU BLEED',s.apuBleed)+sw('isolation','ISOLATION VALVE',airPath(s).open)+`<select aria-label="ISOLATION MODE" onchange="isolationSelect(this.value)">${['OPEN','AUTO','CLOSE'].map(v=>`<option ${(s.isoMode||(s.isolation?'OPEN':'CLOSE'))===v?'selected':''}>${v}</option>`).join('')}</select>`+sw('bleed2','ENG 2 BLEED',s.bleed2))}${panel('pressure','CABIN PRESS · SIM',selector('pressMode','MODE',s.pressMode,['AUTO','ALTN','MAN'])+`${dial(f,'fltAlt')}${dial(f,'landAlt')}<span>SIM · AUTO / ALTN shared controller</span>${pressReview(f)}`)}
  ${panel('apu','APU',lamp('APU RUN',s.apuRun)+selector('apuSelector','APU',s.apuSelector,['OFF','ON','START'])+(s.apuSelector==='ON'&&!s.apuRun?`<button class="ov-control" onclick="ovAction('apuSelector','OFF')">APU OFF</button>`:''))}
- ${panel('start','ENGINE START • simplified',lamp('L START AIR',bleedSupply(s,'L'))+lamp('R START AIR',bleedSupply(s,'R'))+sw('eng1','START 1',startUnit(s,1).starter,'engine')+sw('eng2','START 2',startUnit(s,2).starter,'engine'))}
+ ${panel('start','ENGINE START • simplified',lamp('L START AIR',startAir(s,1))+lamp('R START AIR',startAir(s,2))+sw('eng1','START 1',startUnit(s,1).starter,'engine')+sw('eng2','START 2',startUnit(s,2).starter,'engine'))}
  `}</div></div></div><div class="card"><p class="muted">محاذاة IRS مستقلة بساعة تدريبية. مؤشرات الهواء والهيدروليك مبسّطة. ضغط المقصورة تقديري في الوضع الحركي.</p>${area==='aft'?'':exam(f)||ovMode==='pilot'?'':legacy?engineLab(f)+powerMap(s)+hydMap(s):`<details id="trainingLabs"><summary>مخططات الأنظمة وأعطال المحركات</summary>${engineLab(f)+powerMap(s)+hydMap(s)}</details>`}<b>Training indications</b>${servicePanels(f)}${warnings.length?warnings.map(w=>`<div class="bad">⚠ ${escCdu(w)}</div>`).join(''):'<div class="ok">لا توجد تحذيرات</div>'}</div></div>`;
 }
 /* ===================== FMC/CDU v2 (overrides v1 definitions) ===================== */
@@ -1161,7 +1161,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Electrical power','جهز مصدر الكهرباء في قمرة القيادة',()=>busPower(s)],
 ['IRS / POS INIT','حاذِ IRS وأدخل مطار المرجع وموضع التدريب',()=>busPower(s)&&s.irsAligned&&m.pos&&validIRS(f,m.v.irsPos)],
 ['Route / departure','أدخل المسار والمدرج في CDU',()=>busPower(s)&&m.pos&&s.irsAligned&&m.rte&&m.dep],
-['Performance','راجع الأداء في EFB وطابق PERF INIT وTAKEOFF REF',()=>busPower(s)&&m.perf&&m.to&&configReady(f)],
+['Performance','راجع PERF INIT وTAKEOFF REF. تكفي مراجعة التهيئة للتمرين الأرضي فقط. يلزم تقرير أداء معتمد قبل الإقلاع.',()=>busPower(s)&&m.perf&&m.to&&configReady(f)],
 ['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>grid(s).switched&&tqState(f).parkingBrake&&busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
 ['Engine start','شغّل المحركين ووصل المولدات',()=>busPower(s)&&fuelFeed(s,"1")&&fuelFeed(s,"2")&&s.eng1==='run'&&s.eng2==='run'&&onlineGen(s,1)&&onlineGen(s,2)],
 ['Taxi','تحقق من المحركين ووضع المراقبة، وحرّر فرامل الوقوف عند الاستعداد للحركة',()=>busPower(s)&&s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
@@ -1173,6 +1173,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Landing','بعد الهبوط الافتراضي أعد الدفع إلى الصفر وFlaps إلى 0 وSpeed Brake DOWN',()=>tqState(f).thrust1===0&&tqState(f).thrust2===0&&tqState(f).flaps===0&&tqState(f).speedBrake==='DOWN'],
 ['Parking / shutdown','ثبت فرامل الوقوف وأوقف المحركين',()=>s.eng1==='off'&&s.eng2==='off'&&![1,2].some(n=>startUnit(s,n).starter||startUnit(s,n).lever)&&tqState(f).parkingBrake],
 ['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]].map(([name,help,test],i)=>[name,help,()=>{
+ if((i===6||i===7)&&!tugClear(f))return false;
  if(i===8&&(!f.motion?.air?departureIssues(f).length:!f.motion.rollVerified))return false;
  if(i>=4&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos)))return false;
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return false;
@@ -1182,7 +1183,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''?null:Number(v);saveF(f);render();}
 function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(i===8&&!f.motion?.air&&departureIssues(f).length)return note(departureIssues(f).join(' • '));if(!steps[i][2]()||!crewReady(f,i)){examFault(f,'PHASE INCOMPLETE');note('لم تتحقق شروط المرحلة الحالية');return;}Sim.stop();f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
 function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية — ${escCdu(f.no)}</b><p class="warn">${f.motion?'نموذج حركة تقريبي واتصالات افتراضية. يتطلب التقدم استجابة الطائرة والرد على المراقب.':'مراجعة إجرائية دون محرك حركة أو مراقبة حية.'}</p><details><summary>حدود تسلسل التدريب</summary>
-هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. لا يحاكي التمرين الدفع الخلفي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. لا يحاكي التمرين الدفع الخلفي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
 <script src="./crew.js"></script>

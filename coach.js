@@ -23,7 +23,7 @@ function nextTask(f){
    zfw:v=>f.trainingVersion!==18||+v===f.loadsheet.zfw,reserves:v=>f.trainingVersion!==18||+v===f.ofp.fuel.fr,ci:v=>f.trainingVersion!==18||+v===30,
    ...Object.fromEntries(['v1','vr','v2'].map(k=>[k,v=>!efbAccepted(f)||+v===f.efb.external[k]])),
    rwy:v=>runwaysFor(f.dep,f).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=weightTolerance(f),
-   crzFL:v=>Number.isInteger(+v)&&+v>=100&&+v<=410&&(f.plan?.version!==3||+v===f.ofp.fl),n1to:v=>+v>=80&&+v<=100,
+   crzFL:v=>Number.isInteger(+v)&&+v>=100&&+v<=410&&(f.plan?.version!==3||+v===f.ofp.fl),n1to:v=>efbAccepted(f)&&+v===f.efb.external.n1,
    flaps:v=>+v===+inputs.flaps
   };
   const fields=Object.entries(FIELD[page]);
@@ -72,7 +72,9 @@ function nextTask(f){
   if(m.v.rwy!==inputs.rwyDes)return cdu('DEP/ARR','راجع اختلاف المدرج بين EFB وFMC قبل متابعة الإقلاع.');
   if(!efbMatchFmc(f,inputs.flaps,m.v.towGW))return cdu('PERF INIT','طابق الوزن مع EFB وورقة الحمولة.');
 
-  return cdu('TAKEOFF REF','انقل الرفارف من Takeoff Performance المعتمد. لا تحسب هذه النسخة N1 معتمداً، فلا تخمّن قيمة.');
+  if(!efbAccepted(f))return cdu('TAKEOFF REF','مراجعة أرضية فقط. انقل وضع الرفارف من تهيئة EFB التي راجعتها. لا تدخل سرعات أو N1 دون تقرير معتمد. الإقلاع محظور.');
+  if(f.efb.external.n1&&!m.n1)return cdu('N1 LIMIT','طابق هدف الدفع مع تقرير EFB المقبول. استخدم 1L للمراجعة ونقل القيمة إلى السطر ثم EXEC في هذا التمرين.');
+  return cdu('TAKEOFF REF','طابق الرفارف وV1 وVR وV2 مع بطاقة الأداء المقبولة في EFB. راجع CG وTrim من LOAD قبل ضبط الذراع.');
  }
  if((i===5||i===15)&&!q.parkingBrake)return brake();
  if(i===15&&(s.eng1==='run'||s.eng2==='run'))return lever(s.eng1==='run'?1:2);
@@ -81,6 +83,7 @@ function nextTask(f){
   if(s.apuTicks)return task('mission','[onclick="pulse(1)"]','APU · '+s.apuPhase,'راقب تسارع APU وانتظر AVAILABLE قبل طلب المولد أو هواء البدء.');
   if(!s.apuRun&&i===5)return ov('apuSelector','اختر ON ثم START لتوفير مصدر الهواء في التمرين.');
   if(!fuelFeed(s,'1')||!fuelFeed(s,'2'))return ov(!fuelFeed(s,'1')?'LF':'RF','في FUEL باللوحة العلوية اختر مضخة الخزان الرئيسي للجانب المطلوب. FWD مثال لترتيب الفحص، ويمكن اختيار AFT أولاً. راقب FEED بعد وصول AC.');
+  if(s.packL||s.packR)return ov(s.packL?'packL':'packR','تدفق الحزمة يستهلك هواء من المجرى. في تمرين البدء اختر OFF لتوفير الهواء للبادئ وراقب زوال PACK FLOW. هذا ترتيب سيناريو وليس شرطاً لكل مشغّل.');
   if(!bleedSupply(s,'L')||!bleedSupply(s,'R')){
    if(!s.apuRun)return ov('apuSelector','راجع توافر مصدر هواء البدء.');
    return !s.apuBleed?ov('apuBleed','وفّر هواء البدء من المصدر المتاح.'):ov('isolation','راجع اتصال جانبي شبكة الهواء.');
@@ -177,10 +180,11 @@ function locateTask(){
  else go(t.screen);
  const el=document.querySelector('#app '+t.selector);
  if(!el)return;
- if(el.closest('#stationPort')){
+ if(el.closest('[data-page=cdu]'))FlightDeck.zoom(0);
+ else if(el.closest('#stationPort')){
   const size=el.getBoundingClientRect();
   if(size.width<32||size.height<26)FlightDeck.zoom(2);
  }
  el.setAttribute('data-spot','');
- el.scrollIntoView({block:'center',inline:'center'});
+ if(!el.closest('[data-page=cdu]'))el.scrollIntoView({block:'center',inline:'center'});
 }

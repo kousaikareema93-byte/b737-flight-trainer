@@ -19,8 +19,9 @@ assert.ok(inertial(f.sys,'L').nav&&!inertial(f.sys,'R').nav);
 console.log('B2 OK')
 eval(require('fs').readFileSync('systems.js','utf8')+'\nObject.assign(globalThis,{starter,advanceStarts,leverAction})');
 globalThis.bleedSupply=globalThis.fuelFeed=()=>true;
+globalThis.airPath=()=>({L:true,R:true,open:true});
 for(const fault of ['NORMAL','HOT START','HUNG START','OIL PRESSURE','NO LIGHT-OFF']){
- const x={sys:{bat:true,gpu:true,startFault:{1:fault}}};
+ const x={sys:{bat:true,gpu:true,apuRun:true,apuBleed:true,startFault:{1:fault}}};
  starter(x.sys,1);assert.ok(leverAction(x,1));
  advanceStarts(x,4);assert.equal(x.sys.starts[1].step,1);
  leverAction(x,1);advanceStarts(x,4);

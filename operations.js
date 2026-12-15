@@ -8,11 +8,15 @@ function engineData(f,i){
  const feed=fuelFeed(s,String(i)),flow=feed&&!error&&(run||u.starter&&u.lever);
  let [n1,n2,egt,oil]=animation[step]||animation[0];
  if(run&&d?.time){n1=d['n'+i];n2=Math.min(100,60+(n1-20)*.45);egt+=Math.max(0,n1-20)*4}
+ if(!error&&u.starter&&u.lever&&u.energy){
+  const next=animation[step+1]||animation[step];
+  [n1,n2,egt,oil]=[n1,n2,egt,oil].map((x,j)=>+(x+(next[j]-x)*u.energy).toFixed(1));
+ }
  if(error==='HOT START')egt=790;
  if(error==='NO LIGHT-OFF'){egt=20;n2=18;n1=4}
  if(error==='HUNG START')n2=32;
  if(error==='OIL PRESSURE')oil=0;
- const ff=flow?(run&&d?.time?d['ff'+i]:Air.flow(1,f)*Math.min(1,step/4)):0;
+ const ff=flow?(run&&d?.time?d['ff'+i]:Air.flow(1,f)*Math.min(1,(step+(u.energy||0))/4)):0;
  return {phase,run,error,n1,n2,egt,oil,ff,valve:u.starter?'OPEN':run?'CUTOUT':'CLOSED',ign:u.starter&&u.lever};
 }
 function engineStrip(f,i){
@@ -112,7 +116,7 @@ function clockView(f){
  <button class="btn" onclick="runClock()">${f.pauseSys?'استئناف':'إيقاف مؤقت'}</button>
  ${[1,4].map(x=>`<button class="btn" aria-pressed="${!f.pauseSys&&(f.rateSys||1)===x}" onclick="rateClock(${x})">×${x}</button>`).join('')}
  <button class="btn" onclick="pulse(1)">+1</button><button class="btn" onclick="pulse(4)">+4</button>
- ${sourcePanel(f)}${irsPanel(s,!exam(f))}
+ ${sourcePanel(f)}${exam(f)?'':airDiagram(s)}${irsPanel(s,!exam(f))}
  ${[1,2].some(i=>startUnit(s,i).starter||startUnit(s,i).error)?motorPanel(f):''}</div>`;
 }
 let clockId,clockOwner;
@@ -200,6 +204,7 @@ function departureIssues(f,pm=true){
  need(f.mcp?.altitude>0&&f.mcp.altitude<=f.ofp.fl*100&&f.mcp.ias===r?.v2,'MCP • ALT / IAS = V2 (SIM)');
  need(!s.fireSim&&!s.fireTest,'FIRE');
  if(d){
+  need(tugClear(f),'TUG • DISCONNECT');
   need(d.radio>=4&&!d.requested,'TOWER • takeoff clearance');
   need(!d.taxiViolation&&d.atHold&&d.taxi>=.06&&d.taxi<=.1&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
  }
@@ -328,7 +333,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v24</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v25</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -558,7 +563,7 @@ function restoreRelease(f){
 const Tug=(()=>{
  function panel(f){
   const d=f.motion,t=d?.tug;
-  if(!d||f.missionStep!==6||d.radio!==1||t?.state==='clear')return '';
+  if(!d||f.missionStep!==6||(!t&&d.radio!==1)||t?.state==='clear')return '';
   const action=(k,v)=>`<button class="btn" onclick="Tug.act('${k}')">${v}</button>`;
   if(!t)return `<section class="card">SIM · الموقف الافتراضي يسمح بالخروج المباشر. لتجربة سحب مستقيم قبل التشغيل اختر موقف السحب بعد ضبط Ground. ${action('request','Request pushback')}</section>`;
   const q=tqState(f);
@@ -568,12 +573,14 @@ const Tug=(()=>{
     t.state==='attached'?'افصل الطاقة الخارجية وتحقق من المصدر البديل. الطاقم يطلب تحرير الفرامل.'+action('move','Brakes released, commence push'):
     t.state==='moving'?'سحب مستقيم على محور محلي. راقب العدّاد ثم ثبّت الفرامل.':
     'توقف الجرار. ثبّت الفرامل قبل تأكيد فصل معدات السحب.'+action('disconnect','Brakes set, disconnect tug')}
+   ${t.state==='moving'&&d.radio===1&&!t.startOK?action('crew','Ground crew · Confirm clear for start'):''}
+   ${t.startOK?'<p>CREW CLEAR · '+(d.radio>=2?'START APPROVED':'اطلب تصريح التشغيل من Ground وأعد قراءته')+'</p>':''}
    ${t.state!=='approval'&&t.state!=='stopped'?action('pause',f.pauseSys?'Resume':'Pause'):''}
   </section>`;
  }
  function act(k){
   const f=f0(),s=f.sys,d=f.motion,t=d?.tug,q=tqState(f);
-  if(!d||f.missionStep!==6||d.radio!==1||d.air)return;
+  if(!d||f.missionStep!==6||(!t&&d.radio!==1)||d.air)return;
   const fail=()=>note('SIM TUG • راجع النداء وACTIVE والتغذية والفرامل ومرحلة السحب.');
   if(k==='pause'){runClock();return}
   if(!t&&k==='request'&&q.parkingBrake&&busPower(s)&&f.ped?.com1===Sim.assignment(f)?.frequency&&!d.requested)d.tug={state:'approval',m:0};
@@ -582,6 +589,7 @@ const Tug=(()=>{
    if(![f.no+' PUSHBACK APPROVED','PUSHBACK APPROVED '+f.no].includes(v))return fail();
    t.state='attached';
   }else if(k==='move'&&t?.state==='attached'&&!q.parkingBrake&&!s.gpu&&busPower(s)&&!q.thrust1&&!q.thrust2){t.state='moving';f.pauseSys=false}
+  else if(k==='crew'&&t?.state==='moving'&&d.radio===1&&!s.gpu&&busPower(s))t.startOK=true;
   else if(k==='disconnect'&&t?.state==='stopped'&&q.parkingBrake)t.state='clear';
   else return fail();
   logCrew(f,'TUG',d.tug.state);saveF(f);render();
@@ -748,4 +756,39 @@ function routeSheetExec(f,m){
  if(!m.rte||!rows.length)return 'CHECK RTE / NAVLOG';
  if(rows.some((r,j)=>m.refMod[j]?.to!==r[0].toUpperCase()||m.refMod[j]?.via!==String(r[1]||'DCT').toUpperCase()||r[2]<(rows[j-1]?.[2]||0)))return 'ROUTE DISCONTINUITY';
  m.refAct=m.refMod;delete m.refMod;return '';
+}
+
+function tugClear(f){
+ const t=f.motion?.tug;
+ return !t||t.state==='clear';
+}
+function crewStartWindow(f){
+ const t=f.motion?.tug;
+ return tugClear(f)||t.state==='moving'&&t.startOK===true&&!f.tq.parkingBrake&&!f.sys.gpu;
+}
+function startPermit(f){
+ return !f.motion||f.motion.radio>=2&&crewStartWindow(f)&&(!tugClear(f)||f.tq.parkingBrake);
+}
+function readiness(f){
+ const s=f.sys,d=f.motion,q=f.tq,g=grid(s),stage=f.missionStep||0;
+ const ground=!d?.air&&!d?.gs&&g.any&&g.switched&&f.disp?.status==='accepted'&&f.loadsheet.ok;
+ const both=[1,2].every(n=>s['eng'+n]==='run'&&onlineGen(s,n)&&fuelFeed(s,String(n)));
+ const push=ground&&stage===6&&d?.tug?.state==='attached'&&!s.gpu&&!q.parkingBrake&&!q.thrust1&&!q.thrust2;
+ const start=ground&&stage===6&&startPermit(f)&&[1,2].some(n=>s['eng'+n]!=='run'&&!startUnit(s,n).starter&&!startUnit(s,n).error&&g.ac[n-1]&&startAir(s,n)&&fuelFeed(s,String(n)));
+ const taxi=ground&&stage===7&&tugClear(f)&&both&&!q.parkingBrake&&['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&(!d||d.radio>=3&&loads(s).brakes&&loads(s).gear&&!d.taxiViolation);
+ const takeoff=stage===8&&!d?.air&&!departureIssues(f).length;
+ return {'Ground Operations':ground,Pushback:push,'Engine Start':start,Taxi:taxi,Takeoff:takeoff};
+}
+function readinessView(f){
+ if(!f.sys||!f.tq||f.missionStep>8||f.motion?.air)return '';
+ return `<section dir="ltr" class="systemsLine" data-ready>${Object.entries(readiness(f)).map(([name,ok])=>`<b class="${ok?'ok':'muted'}">${name} · ${ok?'READY':'—'}</b>`).join('')}</section>`;
+}
+function airDiagram(s){
+ const rows=['L','R'].map(side=>{
+  const a=duct(s,side);
+  const mode=!a.capacity?'NO SOURCE':a.free<0?'LOW':a.free===0?'LOADED':'SUPPLY';
+  return `<p dir="ltr">${a.feeds.join(' + ')||'—'} → DUCT ${side} · ${mode} → PACK ${a.packs.join('/')||'—'} · STARTER ${a.starters.join('/')||'—'}</p>`;
+ });
+ return `<details class="card"><summary>AIR · مسار الهواء واستهلاكه</summary>${rows.join('')}<p>صمام العزل ${airPath(s).open?'مفتوح، الجانبان يتشاركان الحمل':'مغلق، كل جانب مستقل'}. المؤشر نسبي ولا يقيس PSI. ضغط المقصورة يعتمد أيضاً على تدفق الحزم وصمام التصريف.</p>
+ <p>يوفّر GPU الكهرباء فقط. مولد APU يغذي الشبكة عند اتصاله واختياره فعلياً. صمام APU BLEED يوصل الهواء عندما يعمل APU حتى مع فصل مولده. راقب DUCT وSTART AIR قبل طلب البادئ. عند فقد الهواء أثناء الدوران يتوقف تمرين البدء.</p></details>`;
 }
