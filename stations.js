@@ -5,7 +5,7 @@ const FlightDeck=(()=>{
  let page='home',scale=1,base=1,observer;
  function reset(){page='home';scale=1}
  function open(key){
-  if(!Object.hasOwn(names,key)&&!['home','all','start'].includes(key))return;
+  if(!Object.hasOwn(names,key)&&!['home','all','start','explorer'].includes(key))return;
   UI.screen='cockpit';UI.inspect=false;page=key;scale=1;
   if(f0()?.trainingVersion===18&&key!=='home'){f0().lastPanel=key;save(true)}
   render();
@@ -53,9 +53,10 @@ const FlightDeck=(()=>{
     <div class="deckBar" dir="ltr">
     <strong>737–800 <span>/ ${names[page]||(page==='start'?'START':home?'FLIGHT DECK':'ALL PANELS')}</span></strong>
     <select id="jumpPanel" aria-label="الانتقال بين اللوحات" onchange="FlightDeck.open(this.value)">
-    ${Object.entries({home:'منظر القمرة',...names,start:'SIM · Engine Start',all:'جميع الأجهزة'}).map(([key,name])=>`<option value="${key}" ${key===page?'selected':''}>${name}</option>`).join('')}</select>
+    ${Object.entries({home:'منظر القمرة',...names,start:'SIM · Engine Start',...(!exam(f)?{explorer:'Systems Explorer'}:{}),all:'جميع الأجهزة'}).map(([key,name])=>`<option value="${key}" ${key===page?'selected':''}>${name}</option>`).join('')}</select>
     ${page==='all'?'':`<div class="optics"><button aria-label="تصغير" onclick="FlightDeck.zoom(-1)">−</button><button id="ratio" aria-label="Fit to Screen" onclick="FlightDeck.zoom(0)">Fit to Screen</button><button aria-label="تكبير" onclick="FlightDeck.zoom(1)">+</button></div>`}
     ${['forward','center','throttle'].includes(page)?`<button onclick="FlightDeck.open('start')">ENG START</button>`:''}
+    ${!exam(f)&&['forward','home','start'].includes(page)?`<button onclick="FlightDeck.open('explorer')">SYSTEMS</button>`:''}
     ${inspect}
     </div>
     ${page==='all'?body:`<div id="stationPort" dir="ltr"><div id="stationFace" dir="rtl" style="zoom:${scale};width:${100/Math.min(1,scale)}%">${body}</div></div>`}
@@ -66,11 +67,12 @@ const FlightDeck=(()=>{
   const d=f.motion;
   const pilot=()=>d?Sim.controls(f,page):Sim.panel(f);
   switch(page){
+   case 'explorer':return exam(f)?scene(f):explorer(f);
    case 'start':return startStation(f);
    case 'forward':case 'aft':return cockpitView(f,page);
    case 'captain':case 'officer':return mainPanel(f,page)+glareshieldEFIS(f);
    case 'center':return mainPanel(f,page)+Crew.gearView(f)+`<div data-motors>${motorPanel(f)}</div>${servicePanels(f)}<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${engineData(f,n).phase} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${onlineGen(f.sys,n)?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}${['L','R'].map(side=>`<span>${side} AIR · ${bleedSupply(f.sys,side)?'SUPPLY':'NONE'} · PACK ${packActive(f.sys,'pack'+side)?'FLOW':'NO FLOW'}</span>`).join('')}
-   <span>APU ${f.sys.apuRun?'RUN':'OFF'} · GEN ${f.sys.apuRun&&f.sys.apuGen?'ON':'OFF'}</span>
+   <span>APU ${f.sys.apuRun?'RUN':'OFF'} · GEN ${grid(f.sys).ac.includes('APU')?'FEED':'OFF BUS'}</span>
    <span>IRS · ${busPower(f.sys)&&f.sys.irsAligned?'ALIGNED':'UNAVAILABLE'}</span>
    </div></details><div class="rail">${indications(f.sys).map(x=>`<span>${escCdu(x)}</span>`).join('')}</div>`;
    case 'mcp':return `<div dir="ltr">${glareshield(f)}${f.motion?Crew.button('ilsExercise','SIM LOC / GS',f.sys.ilsExercise):''}${pilot()}</div>`;
@@ -122,6 +124,14 @@ const FlightDeck=(()=>{
   const saved=views.get(S.active+':'+page);
   if(saved)scale=Number(saved.zoom);
   const face=port.firstElementChild;
+  const board=face.querySelector('#ovBoard');
+  if(page==='forward'&&board&&!board.querySelector('.bay')){
+   for(const areas of [['controls','fuel'],['electric','apu'],['ice','hyd','start'],['air','pressure']]){
+    const bay=document.createElement('div');bay.className='bay';
+    for(const area of areas)bay.append(board.querySelector('[data-area="'+area+'"]'));
+    board.append(bay);
+   }
+  }
   const bar=port.previousElementSibling;
   const footer=document.getElementById('flightNav');
   // Layout at a usable panel width before scaling. The overhead has its own
@@ -215,6 +225,30 @@ const FlightDeck=(()=>{
  function live(f){
   const group=document.querySelector('#deckDisplays');
   if(group)group.innerHTML=instruments(f);
+  const paths=document.querySelector('#paths');
+  if(paths)paths.innerHTML=pathRows(f,document.querySelector('#network').value);
+ }
+ function pathRows(f,key){
+  const s=f.sys,g=grid(s),a=airPath(s),q=tanks(f);
+  const row=(src,mid,dest,power)=>`<div class="pathRow ${power?'fed':''}"><b>${src}</b><span>${mid}</span><b>${dest}</b></div>`;
+  if(key==='AC')return g.ac.map((src,i)=>row(src||'NO SOURCE','AC '+(i+1),g.dc[i]?'DC '+(i+1):'DC OFF',src)).join('')+
+   row(g.ac[0]|| (g.inverter?'BAT':'OFF'),g.inverter?'INVERTER':'AC 1','AC STBY',g.standby[0]);
+  if(key==='HYD')return ['A','B','STBY'].map(k=>{
+   const h=hydraulic(s,k);
+   return row([h.engine?'EDP':'',h.electric?'ELEC':''].filter(Boolean).join(' + ')||'OFF',k+' · '+h.quantity,h.press?'PRESS':'LOW',h.press);
+  }).join('')+row('BRAKES',loads(s).brakes||'OFF','SUPPLY',loads(s).brakes);
+  if(key==='AIR')return ['L','R'].map(k=>row('DUCT '+k,a[k]?'AIR':'LOW','PACK '+(packActive(s,'pack'+k)?'FLOW':'OFF'),packActive(s,'pack'+k))).join('')+row('L',a.open?'OPEN':'CLOSED','R',a.open);
+  return [1,2].map(i=>{
+   const local=pumpPath(s,i),j=local??(s.xfeed?pumpPath(s,3-i):null);
+   return row(j==null?'NO FEED':['L','CTR','R'][j]+' '+q[j].toFixed(1)+' KG',j==null?'OFF':local==null?'XFEED':'DIRECT','ENG '+i,j!=null);
+  }).join('');
+ }
+ function explorer(f){
+  const k=['AC','AIR','HYD','FUEL'].includes(UI.network)?UI.network:'AC';
+  return `<section class="flowMap" dir="ltr"><h3>737 / SYSTEMS · SIM</h3>
+   <select id="network" aria-label="System" onchange="UI.network=this.value;FlightDeck.live(f0())">${['AC','AIR','HYD','FUEL'].map(x=>'<option '+(x===k?'selected':'')+'>'+x+'</option>').join('')}</select>
+   <div id="paths">${pathRows(f,k)}</div><p dir="rtl">الأخضر يبيّن اتصال المسار أو توفر التغذية. لا يقيس معدل التدفق أو الضغط. غيّر المفاتيح من اللوحة ثم قارن النتائج هنا.</p>
+   <button class="btn" onclick="FlightDeck.open('forward')">FWD OVERHEAD</button></section>`;
  }
  function scene(f){
   const m=mcpState(f),q=tqState(f),s=f.sys;

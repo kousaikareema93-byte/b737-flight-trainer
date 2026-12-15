@@ -26,17 +26,14 @@ if cache=='v18' and not os.getenv('FROM_V18'):
     revision,cache='c3ce625','v19'
 if cache=='v19' and not os.getenv('FROM_V19'):
     revision,cache='5c4055b','v19.1'
+if cache=='v19.1' and not os.getenv('FROM_V191'):
+    revision,cache='7d22a0d','v20'
 with TemporaryDirectory() as folder, sync_playwright() as pw:
-    files = [
-        p
-        for p in Path(".").iterdir()
-        if (cache in ("v19","v19.1") or p.name!="crew.js") and (cache in ("v18","v19","v19.1") or p.name!="operations.js") and (cache in ("v17","v18","v19","v19.1") or p.name!="systems.js") and (cache in ("v14", "v15", "v16","v17","v18","v19","v19.1") or not p.name.startswith("briefing.")) and p.suffix in (".js", ".css", ".webmanifest", ".html", ".png")
-    ]
-    for path in files:
-        if latest or path.name not in ("stations.css", "stations.js"):
-            (Path(folder) / path.name).write_bytes(
-                check_output(["git", "show", revision + ":" + path.name])
-            )
+    assets = (".js", ".css", ".webmanifest", ".html", ".png")
+    files = [path for path in Path(".").iterdir() if path.suffix in assets]
+    for name in check_output(["git", "ls-tree", "--name-only", revision],text=True).splitlines():
+        if Path(name).suffix in assets:
+            (Path(folder) / name).write_bytes(check_output(["git","show",revision+":"+name]))
     server = ThreadingHTTPServer(
         ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=folder)
     )
@@ -64,7 +61,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     ]:
         click(name)
     saved = p.evaluate("f0()")
-    for path in set(files+[Path("crew.js"),Path("operations.js"),Path("systems.js"),Path("briefing.js"),Path("briefing.css")]):
+    for path in files:
         (Path(folder) / path.name).write_bytes(path.read_bytes())
     p.evaluate("""async()=>{
         const sw=navigator.serviceWorker;
@@ -74,7 +71,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v20');
+        const cache=await caches.open('b737-trainer-v21');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -84,9 +81,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
     assert p.evaluate("f0()") == saved and not errors, errors
-    if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1"):
+    if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v20 offline upgrade passed. Saved flight identical.")
+    print(revision,"-> v21 offline upgrade passed. Saved flight identical.")
     browser.close()
     server.shutdown()

@@ -1,6 +1,6 @@
 // Pilot-side training packet. Dispatch figures always come from the flight ledger.
 const Bag=(()=>{
- const titles={TECH:'Technical Log · MEL/CDL',SCENARIO:'Training Scenario',HOME:'Flight Briefing',ASSIGN:'Flight Assignment',OFP:'Operational Flight Plan',LOAD:'Loadsheet',FUEL:'Fuel Planning',WX:'Weather Briefing',NOTAM:'NOTAMs',CHART:'Airport Charts',TO:'Takeoff Performance',LDG:'Landing Performance',DOCS:'Flight Documents',LIST:'Checklists',MAIL:'Dispatch Inbox',EDIT:'Request Revision',RELEASE:'Flight Release'};
+ const titles={DATA:'Data Source Manager',TECH:'Technical Log · MEL/CDL',SCENARIO:'Training Scenario',HOME:'Flight Briefing',ASSIGN:'Flight Assignment',OFP:'Operational Flight Plan',LOAD:'Loadsheet',FUEL:'Fuel Planning',WX:'Weather Briefing',NOTAM:'NOTAMs',CHART:'Airport Charts',TO:'Takeoff Performance',LDG:'Landing Performance',DOCS:'Flight Documents',LIST:'Checklists',MAIL:'Dispatch Inbox',EDIT:'Request Revision',RELEASE:'Flight Release'};
  // Scenario inputs belong to the briefing, never to the pilot's EFB form.
  const weatherCard={cond:'DRY',oat:'20',qnh:'1013',flaps:'5',packs:'ON',aice:'OFF',thrust:'TO'};
  const docs=['ASSIGN','OFP','FUEL','LOAD','WX'];
@@ -243,11 +243,68 @@ const Bag=(()=>{
  function runwayOptions(f,code,key){
   return Air.ranked(code,f.plan).map(r=>`<option value="${r.name}" ${r.name===f.plan[key]?'selected':''}>${r.name} · ${r.heading}°T · ${r.length} m</option>`).join('');
  }
+ // Local user-supplied evidence. Never promotes imported values to active guidance.
+ const schemas={
+  AIRPORT:{units:'DEG/FT',latitude:[-90,90],longitude:[-180,180],elevation:[-2000,30000]},
+  RUNWAY:{units:'DEG/M',trueHeading:[0,360],length:[1,20000],tora:[1,20000],toda:[1,30000],asda:[1,30000],lda:[1,20000]},
+  APPROACH:{units:'DEG/MHZ',latitude:[-90,90],longitude:[-180,180],courseTrue:[0,360],glideAngle:[0.1,10],frequency:[108,112]},
+  BALANCE:{units:'KG/%MAC',zfw:[1,100000],tow:[1,100000],cg:[0,100]},
+  PROFILE:{units:'KG',mtow:[1,100000],mlw:[1,100000],mzfw:[1,100000]}
+ };
+ function sourceKey(f,k){
+  const meta={type:k,units:schemas[k].units,flight:f.no,registration:f.reg,revision:f.packet.rev};
+  if(['AIRPORT','RUNWAY','APPROACH'].includes(k))meta.airport=f.arr;
+  if(['RUNWAY','APPROACH'].includes(k))meta.runway=f.plan.arrival;
+  return meta;
+ }
+ function checkSource(f,k,r){
+  if(!Object.hasOwn(schemas,k)||!r||!['source','edition','from','until'].every(x=>typeof r[x]==='string'&&r[x].trim()&&r[x].length<=120))return 'METADATA';
+  if(!Object.entries(sourceKey(f,k)).every(([x,v])=>r[x]===v))return 'FLIGHT / UNITS';
+  const date=x=>/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+  if(!date(r.from)||!date(r.until)||r.from>=r.until)return 'DATES';
+  for(const [x,range] of Object.entries(schemas[k])){
+   if(x!=='units'&&(!Number.isFinite(r[x])||r[x]<range[0]||r[x]>range[1]))return 'FIELD '+x;
+  }
+  if(k==='RUNWAY'&&(r.tora>r.length||r.lda>r.length||r.toda<r.tora||r.asda<r.tora))return 'DISTANCES';
+  if(k==='BALANCE'&&(r.zfw!==f.loadsheet.zfw||r.tow!==f.loadsheet.tow))return 'WEIGHT';
+  if(k==='PROFILE'&&(r.mzfw>r.mlw||r.mlw>r.mtow||f.loadsheet.tow>r.mtow||f.loadsheet.zfw>r.mzfw||f.loadsheet.ldw>r.mlw))return 'LIMITS';
+  if(Date.now()<Date.parse(r.from)||Date.now()>=Date.parse(r.until))return 'OUT OF DATE';
+  return '';
+ }
+ async function addSource(el){
+  const f=f0(),file=el.files[0],rev=f.packet.rev;
+  if(!file)return;
+  let r;
+  try{if(file.size<=10000)r=JSON.parse(await file.text())}catch{}
+  if(f!==f0()||rev!==f.packet.rev)return;
+  const why=checkSource(f,r?.type,r);
+  if(why){el.value='';return note('ملف غير متوافق • '+why)}
+  f.packet.sources??={};f.packet.sources[r.type]=r;
+  saveF(f);open('DATA');
+ }
+ function sources(f){
+  const b=f.packet,plan=f.referencePlan;
+  const item=(title,info)=>`<article class="letter" dir="ltr" style="overflow-wrap:anywhere"><strong>${esc(title)}</strong><p>${esc(info)}</p></article>`;
+  const evidence=[['OFP',plan&&'SimBrief · '+plan.cycle+' · '+plan.units+(plan.rev===b.rev?' · REV MATCH':' · STALE')],
+   ['TO',f.efb?.external&&f.efb.external.source+' · KG/M/KT · '+(perfValid(f,f.efb.external)?'MATCH':'CHECK')],
+   ['LDG',f.landing?.report&&f.landing.report.source+' · KG/M/KT · '+(Arrival.valid(f,f.landing.report)?'MATCH':'CHECK')],
+   ...extras.map(k=>[k,b.extra?.[k]&&b.extra[k].source+' · '+b.extra[k].issuedUTC+' · '+(pending(f).includes(k)?'CHECK':'REVIEWED')])];
+  return `<p>مراجع محلية للمقارنة فقط. لا يتحقق المحاكي من الترخيص أو أصالة المصدر. لا يُنسخ شيء إلى FMC أو أوضاع التوجيه. ملفات المطار والمدرج والاقتراب تخص الوصول. التواريخ UTC بصيغة YYYY-MM-DD حتى بداية يوم الانتهاء.</p>
+   <input id="sourceFile" type="file" accept=".json" onchange="Bag.addSource(this)">
+   ${Object.keys(schemas).map(k=>{
+    const r=b.sources?.[k],example={...sourceKey(f,k),source:'',edition:'',from:'',until:''};
+    for(const field of Object.keys(schemas[k]))if(field!=='units')example[field]=null;
+    return `<details dir="ltr"><summary>${k} · ${r?esc(checkSource(f,k,r)||'MATCH · REFERENCE ONLY'):'JSON TEMPLATE'}</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(r||example,null,2))}</pre></details>`;
+   }).join('')}
+   ${evidence.map(([k,v])=>btn(k)+item(titles[k],v||'NO FILE')).join('')}
+   ${btn('WX')}${(b.reports||[]).map(r=>item(r.station+' '+r.type,stamp(r.time)+' · '+r.raw)).join('')}`;
+ }
  function panel(f,k){
   const b=f.packet,l=f.loadsheet;
   const links=keys=>`<div class="tiles" dir="ltr">${keys.map(id=>btn(id,`<small>${docs.includes(id)?reviewed(f,id)?'✓ VERIFIED':'REVIEW':id==='LDG'?(Arrival.active(f)?'REVIEWED':'IMPORT'):extras.includes(id)?(pending(f).includes(id)?'REVIEW / HOLD':b.extra?.[id]?'REVIEWED':'IMPORT'):id==='CHART'?'DATA UNAVAILABLE':'TRAINING'}</small>${titles[id]}`)).join('')}</div>`;
   if(k==='MAIL')return Company.view(f)+(!b.received?btn('HOME','استلام الملف'):'')+b.mail.map(m=>`<section class="letter" dir="ltr"><small>REV ${m.rev} · ${new Date(m.time).toISOString().slice(0,16)}Z</small><h4>${esc(m.title)}</h4>${esc(m.body)} ${b.received&&m.rev===b.rev?btn(m.key,'Open ›'):''}</section>`).join('');
   if(!b.received)return `<h3>ملف الرحلة جاهز للاستلام</h3><p>أرسلت العمليات الافتراضية التكليف وخطة التشغيل وبيان الحمولة والوقود ونشرة التمرين.</p><button class="primary" onclick="Bag.receive()">استلام المستندات</button>`;
+  if(k==='DATA')return sources(f);
   if(k==='SCENARIO')return scenarioCard();
   if(docs.includes(k))return reader(f,k)+(k==='OFP'?refPlanView(f):'');
   if(k==='TO')return shortcuts(f)+efbView(f);
@@ -273,7 +330,7 @@ const Bag=(()=>{
   if(extras.includes(k))return extraPanel(f,k);
   if(k==='CHART')return `لا تتوفر خرائط AIP أو إجراءات منشورة. المتاح أطوال هندسية من OurAirports فقط.<p dir="ltr">${f.dep} RWY ${f.plan.departure} · ${Air.runwayLength(f)} m<br>${f.arr} RWY ${f.plan.arrival} · ${Air.end(f).length} m</p>`;
   if(k==='LDG')return Arrival.view(f);
-  return links([...docs,'SCENARIO','TECH','NOTAM','CHART','TO','LDG','DOCS','LIST','RELEASE']);
+  return links([...docs,'DATA','SCENARIO','TECH','NOTAM','CHART','TO','LDG','DOCS','LIST','RELEASE']);
  }
  function view(f,k){
   const b=f.packet;
@@ -360,6 +417,7 @@ const Bag=(()=>{
 
  function valid(f){
   const b=f.packet;
+  if(b.sources&&(typeof b.sources!=="object"||Array.isArray(b.sources)||Object.keys(b.sources).some(k=>!Object.hasOwn(schemas,k))))return false;
   if(f.referencePlan&&(!Array.isArray(f.referencePlan.rows)||f.referencePlan.rows.length>400||!f.referencePlan.rows.every(r=>Array.isArray(r)&&r.length===7)))return false;
   if(b.release&&(!Number.isFinite(b.release.issued)||!Number.isFinite(new Date(b.release.issued).getTime())||
     !Number.isFinite(b.release.tow)||!['flight','route','runways','alt','level','wind','surface'].every(k=>typeof b.release[k]==='string')))return false;
@@ -370,6 +428,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();
