@@ -64,6 +64,15 @@ with sync_playwright() as pw:
     jump("forward")
     assert p.locator("[onclick=\"ovAction('gen1')\"]").first.get_attribute("aria-pressed")=='true'
     assert E("grid(f0().sys).ac[0]==='EXT'")
+    jump('home')
+    assert '---- / ----' in p.text_content('#deckScene')
+    assert '#f52f1d' not in p.inner_html('#deckAlerts')
+    E("()=>{const f=f0();f.sys.fireTest=true;FlightDeck.live(f)}")
+    assert '#f52f1d' in p.inner_html('#deckAlerts')
+    assert E("""()=>{const f=structuredClone(f0()),s=f.sys;
+      s.loss={feedL:true};s.fuelSwitches={LF:true};s.pumpL=true;
+      return !fuelFeed(s,1)&&indications(s).includes('LF PUMP LOW PRESSURE')
+    }""")
     assert not errors,errors
     print("5 source packages, 25 rejection checks, manual FMC, refresh, explorer and generator isolation passed")
     b.close()

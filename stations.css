@@ -165,3 +165,10 @@ body.night .dial input,body.night .ov-label,body.night .ov-state{color:#ffce92;t
 .pathRow span{border-bottom:2px dashed;padding-bottom:5px}
 .pathRow.fed{color:#77f2b3}
 .pathRow.fed span{border-bottom-style:solid}
+#stationFace .gearRack{display:grid;grid-template-columns:1fr 115px;max-width:330px;margin:auto;border:6px ridge #535f68}
+.gearRack>div{grid-row:1/4;text-align:center}
+.gearRack button.btn{position:relative;background:linear-gradient(90deg,transparent 18px,#151a1c 18px 29px,transparent 29px);border:none;color:#eee0c1;text-align:right;padding-right:16px;box-shadow:none}
+.gearRack button[aria-pressed=true]::before{content:"";position:absolute;left:1px;top:0;width:44px;height:35px;border-radius:10px;background:repeating-linear-gradient(90deg,#242424 0 4px,#454749 4px 7px);box-shadow:0 4px 6px #12171a;border:2px solid #10161a}
+.fireLenses{display:flex;gap:22px;width:100%;justify-content:center;padding:10px;background:#242d34}
+.fireLenses span{width:78px;padding:11px 0;border-radius:6px;text-align:center;font:bold 16px monospace;background:linear-gradient(#752d2b,#390c10);border:4px ridge #6c4945;box-shadow:0 4px 5px #111}
+.fireLenses .alarm{background:#f32c20;color:white;box-shadow:0 0 16px #ff3825}

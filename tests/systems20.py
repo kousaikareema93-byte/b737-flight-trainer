@@ -35,6 +35,19 @@ with sync_playwright() as pw:
            pumpL:true,pumpR:true,bleed1:true,bleed2:true,packL:true,packR:true,
            fuelSwitches:{LF:true,RF:true},irsL:'NAV',irsR:'NAV'});
         alignUnits(f,4,trainingPos(f));f.pauseSys=true;saveF(f);render()}""")
+    tap("FaultLab.challenge(true)")
+    selected=E("f0().drill.key")
+    assert E("f0().sys.loss[f0().drill.key]")
+    tap("FaultLab.answer('"+('idg2' if selected=='idg1' else 'idg1')+"')")
+    assert "راجع المؤشرات" in p.inner_text('#diagnosis')
+    tap("FaultLab.finish()")
+    assert not E("Object.values(f0().sys.loss).some(Boolean)")
+    E("alignUnits(f0(),4,trainingPos(f0()))")
+    tap("FaultLab.challenge()")
+    tap("FaultLab.answer('"+E("f0().drill.key")+"')")
+    assert 'تشخيص صحيح' in p.inner_text('#diagnosis')
+    tap("FaultLab.finish()")
+    E("alignUnits(f0(),4,trainingPos(f0()))")
     for key,normal in dict(idg1="onlineGen(s,1)",idg2="onlineGen(s,2)",hydA="loads(s).gear",hydB="hydPressure(s,'B')",feedL="fuelFeed(s,1)",feedR="fuelFeed(s,2)",ductL="startAir(s,1)",ductR="startAir(s,2)",packL="packActive(s,'packL')",packR="packActive(s,'packR')",irsR="inertial(s,'R').nav").items():
         state="()=>{const s=f0().sys;return "+normal+"}"
         assert E(state),key

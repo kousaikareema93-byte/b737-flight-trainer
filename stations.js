@@ -224,7 +224,7 @@ const FlightDeck=(()=>{
  }
  function live(f){
   const group=document.querySelector('#deckDisplays');
-  if(group)group.innerHTML=instruments(f);
+  if(group){group.innerHTML=instruments(f);document.querySelector('#deckRoof').innerHTML=roof(f);document.querySelector('#lowerGlass').innerHTML=lowerGlass(f);document.querySelector('#deckAlerts').innerHTML=alerts(f)}
   const paths=document.querySelector('#paths');
   if(paths)paths.innerHTML=pathRows(f,document.querySelector('#network').value);
  }
@@ -250,6 +250,36 @@ const FlightDeck=(()=>{
    <div id="paths">${pathRows(f,k)}</div><p dir="rtl">الأخضر يبيّن اتصال المسار أو توفر التغذية. لا يقيس معدل التدفق أو الضغط. غيّر المفاتيح من اللوحة ثم قارن النتائج هنا.</p>
    <button class="btn" onclick="FlightDeck.open('forward')">FWD OVERHEAD</button></section>`;
  }
+ function alerts(f){
+  const list=Crew.alertState(f),fire=list.some(x=>x.includes('FIRE'));
+  const caution=grid(f.sys).switched&&list.some(x=>!x.includes('FIRE'));
+  return `  ${[0,1].map(i=>`<g transform="translate(${131+i*904} 351)"><rect width="38" height="31" rx="4" fill="${fire?'#f52f1d':'#391f20'}" /><rect x="45" width="38" height="31" rx="4" fill="${caution?'#e09a21':'#352d22'}" /><rect x="88" width="42" height="31" fill="#11161b"/><text x="19" y="19" font-size="9">FIRE</text><text x="64" y="18" font-size="8">CAUTION</text></g>`).join('')}`;
+ }
+ function lowerGlass(f){
+  if(!grid(f.sys).any)return '';
+  const data=[engineData(f,1),engineData(f,2)];
+  return [['N2 %','n2'],['FF KG/H','ff'],['OIL PSI','oil']].map(([name,k],i)=>
+   `<g transform="translate(628,${606+i*20})"><text>${name}</text>${data.map((e,j)=>`<text fill="#b5e8d5" x="${j?51:-51}">${Math.round(e[k])}</text>`).join('')}</g>`).join('');
+ }
+ function roof(f){
+  const s=f.sys,g=grid(s),a=airPath(s);
+  const bay=(x,y,w,h,name,values)=>`<g transform="translate(${x},${y})">
+   <rect width="${w}" height="${h}" fill="url(#steel)" stroke="#151c22" stroke-width="3"/>
+   <path d="M5 15H${w-5}" stroke="#dccfb3"/><text x="${w/2}" y="11">${name}</text>
+   ${values.map(([pos,on],i)=>`<g transform="translate(${w*(i+.5)/values.length},${h*.69})">
+   <rect x="-10" y="-23" width="20" height="8" fill="${on?'#75bdb8':'#191d23'}"/>
+   <circle r="7" fill="#10171c" stroke="#969891" stroke-width="2"/>
+   <rect x="-3" y="${pos?0:-13}" width="6" height="14" rx="2" fill="url(#chrome)"/></g>`).join('')}</g>`;
+  return `<g font-size="9" fill="#f0e5cf" text-anchor="middle">
+   ${bay(495,1,366,55,'IRS',['L','R'].map(k=>[s['irs'+k]==='NAV',inertial(s,k).nav]))}
+   ${bay(492,57,97,65,'FUEL',[[s.pumpL,pumpPath(s,1)!=null],[s.pumpR,pumpPath(s,2)!=null]])}
+   ${bay(589,57,109,65,'ELEC',[[s.bat,g.switched],[s.gpu,g.ac.includes('EXT')],[s.apuGen,g.ac.includes('APU')]])}
+   ${bay(698,57,91,65,'HYD',['A','B'].map(k=>[s['hydEng'+k],hydPressure(s,k)]))}
+   ${bay(789,57,134,65,'AIR',[[s.packL,packActive(s,'packL')],[s.apuBleed,s.apuRun&&s.apuBleed],[s.packR,packActive(s,'packR')]])}
+   ${bay(509,122,132,72,'GEN',[1,2].map(i=>[s['gen'+i],onlineGen(s,i)]))}
+   ${bay(641,122,123,72,'ENGINE START',[1,2].map(i=>[startUnit(s,i).starter,s['eng'+i]==='run']))}
+   ${bay(764,122,125,72,'BLEED',[[s.bleed1,a.L],[s.bleed2,a.R]])}</g>`;
+ }
  function scene(f){
   const m=mcpState(f),q=tqState(f),s=f.sys;
   const zone=(key,x,y,w,h,label,top=false)=>{
@@ -267,7 +297,7 @@ const FlightDeck=(()=>{
   <rect width="126" height="145" rx="7" fill="url(#steel)" stroke="#0d151a" stroke-width="5"/>
   <rect x="13" y="6" width="100" height="55" fill="#060a0e"/>
   <rect x="6" y="66" width="114" height="73" fill="url(#keys)"/>
-  ${busPower(s)?`<text x="63" y="23" font-size="10">${escCdu(UI.cduPage)}</text><text x="63" y="44" font-size="10" fill="#67efbc">${f.dep} / ${f.arr}</text>`:''}</g>`;
+  ${busPower(s)?`<text x="63" y="23" font-size="10">${escCdu(UI.cduPage)}</text><text x="63" y="44" font-size="10" fill="#67efbc">${escCdu(f.fmc?.v?.rteO||'----')} / ${escCdu(f.fmc?.v?.rteD||'----')}</text>`:''}</g>`;
   return `<svg id="deckScene" dir="ltr" viewBox="0 0 1200 850" xmlns="http://www.w3.org/2000/svg" aria-label="737 flight deck">
   ${defs()}
   <rect width="1200" height="850" fill="#0a1016"/>
@@ -279,24 +309,24 @@ const FlightDeck=(()=>{
   <path d="M0 313L157 77M701 98L686 326M1033 108L1190 317" stroke="#161f25" stroke-width="39"/>
   <path d="M0 313L157 77M701 98L686 326M1033 108L1190 317" stroke="#4e5c64" stroke-width="23"/>
   <path d="M401 0H1006L898 222H503Z" fill="url(#rubber)" stroke="#727c86" stroke-width="7"/>
-  <path d="M430 0H973L889 207H514Z" fill="url(#rack)"/>
-  <path d="M457 59H949M566 2L612 203M810 2L790 203" stroke="#161d24" stroke-width="6"/>
-  <g font-size="9" fill="#f0e5cf">
-  ${[['FUEL','pumpL','pumpR'],['ELEC','bat','gpu'],['GEN','gen1','gen2'],['HYD','hydEngA','hydEngB'],['AIR','bleed1','bleed2']].map(([name,...keys],i)=>`<g transform="translate(${523+i*73} 69)"><rect width="70" height="86" fill="url(#steel)" stroke="#acb5b7"/><text x="35" y="14">${name}</text>${keys.map((k,j)=>`<g transform="translate(${18+j*34} 48)"><rect x="-12" y="-28" width="24" height="10" fill="${s[k]?'#83e6bb':'#13191d'}"/><circle r="9" fill="#090c0f" stroke="#929694"/><rect x="-3" y="${s[k]?-19:0}" width="6" height="19" fill="url(#chrome)" rx="3"/></g>`).join('')}</g>`).join('')}</g>
+  <g id="deckRoof">${roof(f)}</g>
   <path d="M0 328Q132 280 342 293L1054 296L1200 326V411H0Z" fill="url(#rubber)" stroke="#11161a" stroke-width="8"/>
   <path d="M0 387H1200V686L1011 632 823 650 864 850H408L461 644 0 704Z" fill="url(#steel)" stroke="#13191f" stroke-width="8"/>
   <rect x="276" y="306" width="728" height="90" rx="9" fill="url(#steel)" stroke="#050a0f" stroke-width="5"/>
   ${[287,878].map(x=>`<rect x="${x}" y="310" width="116" height="80" fill="#394551" stroke="#909599"/>${repeat(4,i=>knob(x+27+i%2*61,330+Math.floor(i/2)*36,12))}`).join('')}
-  ${[m.courseL,m.ias,m.heading,m.altitude,m.vs,m.courseR].map((v,i)=>`<g transform="translate(${417+i*76} 315)"><rect width="68" height="24" rx="2" fill="#11181d"/><text x="34" y="17" fill="#ffe0a0">${v}</text>${knob(31,47,14)}<rect x="51" y="40" width="16" height="16" rx="3" fill="#141b21" stroke="#828487"/></g>`).join('')}
-  ${[0,1].map(i=>`<g transform="translate(${131+i*904} 351)"><rect width="38" height="31" rx="4" fill="#852e24"/><rect x="45" width="38" height="31" rx="4" fill="#a05d19"/><rect x="88" width="42" height="31" fill="#11161b"/><text x="19" y="19" font-size="9">FIRE</text><text x="64" y="18" font-size="8">CAUTION</text></g>`).join('')}
+  ${[m.courseL,m.ias,m.heading,m.altitude,m.vs,m.courseR].map((v,i)=>`<g transform="translate(${417+i*76} 315)"><rect width="68" height="24" rx="2" fill="#11181d"/><text x="34" y="17" fill="#ffe0a0">${busPower(s)?v:""}</text>${knob(31,47,14)}<rect x="51" y="40" width="16" height="16" rx="3" fill="#141b21" stroke="#828487"/></g>`).join('')}
+  <g id="deckAlerts">${alerts(f)}</g>
   ${box(78,157)}${box(258,157)}${box(566,154)}${box(834,136)}${box(992,136)}
   <g id="deckDisplays">${instruments(f)}</g>
   ${repeat(3,i=>`<circle cx="492" cy="${439+i*55}" r="25" fill="#101921" stroke="#93a0a4" stroke-width="3"/><circle cx="492" cy="${439+i*55}" r="19" stroke="#889595" fill="none" stroke-width="4" stroke-dasharray="2 4"/>`)}
-  <rect x="755" y="417" width="53" height="144" fill="#26303b"/><path d="M781 448v95" stroke="#05090e" stroke-width="13"/>${knob(780,520,16)}
+  <rect x="755" y="417" width="53" height="144" fill="#26303b"/><path d="M781 448v95" stroke="#05090e" stroke-width="13"/><g font-size="8" fill="#eee"><text x="797" y="456">UP</text><text x="797" y="490">OFF</text><text x="797" y="535">DN</text></g>
+  ${knob(780,({UP:455,OFF:489,DOWN:532})[f.motion?.gearSel]||532,13)}
   <path d="M451 583H815L915 850H332Z" fill="url(#steel)" stroke="#141d24" stroke-width="9"/>
   <rect x="550" y="589" width="156" height="84" rx="8" fill="#090d11"/>
+  <g font-size="11" fill="#ece4d6" id="lowerGlass">${lowerGlass(f)}</g>
   ${cdu(413)}${cdu(725)}
-  <rect x="472" y="758" width="338" height="92" fill="url(#rack)" stroke="#15191e" stroke-width="6"/>
+  <rect x="472" y="758" width="338" height="92" fill="url(#steel)" stroke="#15191e" stroke-width="6"/>
+  ${[1,2].map(i=>`<g transform="translate(${i===1?477:706} 787)"><rect width="99" height="59" rx="4" fill="#303944" stroke="#a1a1a1"/><rect x="6" y="4" width="87" height="21" fill="#14110d"/><text x="49" y="19" fill="#f3bb73">${busPower(s)?escCdu(f.ped?.['com'+i]||'---.---'):''}</text><text x="31" y="45" font-size="11">VHF ${i}</text>${knob(76,40,11)}</g>`).join('')}
   <rect x="550" y="669" width="163" height="112" rx="9" fill="url(#rubber)" stroke="#95a1a9"/>
   ${repeat(4,i=>`<path d="M${575+i*37} 681v88" stroke="#020409" stroke-width="11"/>`)}
   ${[q.thrust1,q.thrust2].map((v,i)=>`<rect x="${596+i*37}" y="${735-v*.54}" width="33" height="34" rx="6" fill="url(#chrome)" stroke="#222"/><text x="${612+i*37}" y="${756-v*.54}" fill="#10151a">${i+1}</text>`).join('')}

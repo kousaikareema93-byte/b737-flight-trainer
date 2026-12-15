@@ -282,7 +282,7 @@ function tanks(f){
 function fillCenter(v){
  const f=f0(),n=Number(v);
  if(!v.trim()||!Number.isFinite(n)||n<0||n>fuelNow(f)||f.motion?.time||f.sys.apuRun||f.sys.starts)return note('توزيع التدريب متاح قبل التشغيل فقط');
- f.sys.distribution={center:n,delta:0};saveF(f);render();
+ f.sys.distribution={center:n,delta:0,emptyL:n===fuelNow(f),emptyR:n===fuelNow(f)};saveF(f);render();
 }
 function pumpPath(s,i){
  const g=grid(s),left=+i===1,k=left?'L':'R',b=s.distribution||{};
@@ -345,6 +345,7 @@ function servicePanels(f){
 }
 function refreshMeters(f){
  Crew.refresh(f);
+ if(document.querySelector('#paths'))FlightDeck.live(f);
  const upper=document.querySelector('[data-upper]');
  if(upper)upper.innerHTML=grid(f.sys).any?engines(f):'';
  const tick=document.getElementById('ticks');if(tick)tick.textContent=f.sysTime||0;

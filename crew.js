@@ -95,7 +95,7 @@ const Crew=(()=>{
  function gearView(f){
   if(!f.motion)return '';
   const p=f.motion.gearSel||'DOWN';
-  return `<section class="gearUnit metal" dir="ltr"><div>LANDING GEAR · SIM<br>
+  return `<section class="gearUnit metal gearRack" dir="ltr"><div>LANDING GEAR · SIM<br>
    <strong data-gear>${gearText(f)}</strong></div>
    ${['UP','OFF','DOWN'].map(k=>`<button class="btn" aria-pressed="${p===k}" onclick="Crew.selectGear('${k}')">${k}</button>`).join('')}</section>`;
  }
@@ -126,6 +126,7 @@ const Crew=(()=>{
  const button=(k,l,on)=>`<button class="switch" aria-pressed="${!!on}" onclick="Crew.set('${k}')">${l}<br>${on?'ON':'OFF'}</button>`;
  function fire(f){
   return `<section class="metal fireUnit" dir="ltr">FIRE PROTECTION · SIM
+   <div class="fireLenses">${['1','APU','2'].map(k=>`<span class="${grid(f.sys).switched&&(f.sys.fireTest||k==='2'&&f.sys.fireSim)?'alarm':''}">${k}</span>`).join('')}</div>
    ${button('fireTest','TEST',f.sys.fireTest)}
    ${level(f)===4||f.sys.fireSim?button('fireSim','SIM ENG 2 FIRE',f.sys.fireSim):''}
    <output>${alertState(f).filter(x=>x.includes('FIRE')).join(' · ')}</output></section>`;
@@ -302,17 +303,54 @@ const FaultLab=(()=>{
   logCrew(f,'SCENARIO',cases[k][0]+(s.loss[k]?' LOST':' RESET'));
   settle(s);saveF(f);render();
  }
+ // Only draw from observable, initially healthy systems; an exercise never resets the aircraft.
+ function challenge(hard=false){
+  const f=f0(),s=f.sys;
+  if(Crew.level(f)!==4||f.drill||Object.values(s.loss||{}).some(Boolean))return;
+  const ok={idg1:onlineGen(s,1),idg2:onlineGen(s,2),hydA:hydPressure(s,'A'),hydB:hydPressure(s,'B'),
+   ductL:startAir(s,1),ductR:startAir(s,2),feedL:pumpPath(s,1)!=null,feedR:pumpPath(s,2)!=null,
+   packL:packActive(s,'packL'),packR:packActive(s,'packR'),irsR:inertial(s,'R').nav};
+  const pool=Object.keys(ok).filter(k=>ok[k]);
+  if(!pool.length)return note('جهّز مصدراً عاملاً أولاً. لا يمكن قياس فقد مورد غير متاح.');
+  const key=pool[Math.floor(Math.random()*pool.length)];
+  f.drill={key,hard,stage:f.missionStep||0};
+  set(key);
+ }
+ function answer(k){
+  const f=f0(),d=f.drill;
+  if(!d||!Object.hasOwn(cases,d.key)||!Object.hasOwn(cases,k)||d.answer)return;
+  d.answer=k;
+  logCrew(f,'DIAGNOSIS',cases[k][0]+' / '+(k===d.key?'MATCH':'REVIEW'));
+  saveF(f);render();
+ }
+ function finish(){
+  const f=f0(),k=f.drill?.key;
+  if(!Object.hasOwn(cases,k))return;
+  delete f.drill;
+  if(f.sys.loss?.[k])set(k);
+  else {saveF(f);render()}
+ }
+ function exercise(d){
+  const [name,reason]=cases[d.key],done=Object.hasOwn(cases,d.answer);
+  return `<section class="card" id="diagnosis"><strong>تشخيص فقد مورد · SIM</strong>
+  ${done?`<p>${d.key===d.answer?'تشخيص صحيح':'راجع المؤشرات'} · ${name} — ${reason}</p>`:
+  `<p>راقب تغيّر المؤشرات في القمرة، ثم اختر المورد المتأثر. ${d.hard?'':reason}</p>
+   <div class="faultGrid">${Object.keys(cases).filter(k=>k!=='leak').map(k=>`<button class="btn" onclick="FaultLab.answer('${k}')">${cases[k][0]}</button>`).join('')}</div>`}
+  <button class="btn" onclick="FaultLab.finish()">إنهاء التمرين ورفع العطل فقط</button></section>`;
+ }
  function view(f){
   const s=f.sys;
   if(!s)return '';
+  if(f.drill&&Object.hasOwn(cases,f.drill.key))return exercise(f.drill);
   const present=Object.keys(cases).filter(k=>s.loss?.[k]);
   if(Crew.level(f)!==4&&!present.length)return '';
   return `<section class="card"><b>SIM · أعطال الأنظمة</b>
+   ${!present.length?`<button class="btn" onclick="FaultLab.challenge()">تشخيص مع تلميح</button><button class="btn" onclick="FaultLab.challenge(true)">عطل مفاجئ دون تلميح</button>`:''}
    <p>التفعيل يسحب المورد من النموذج ولا يحرّك مفتاح الطيار. إعادة المورد لا تعيد المحاذاة أو الوصلات تلقائياً. هذا تمرين تشخيص دون إجراءات طوارئ.</p>
    <div class="faultGrid" dir="ltr">${Object.entries(cases).filter(([k])=>Crew.level(f)===4||s.loss?.[k]).map(([k,[label]])=>`<button class="btn" aria-pressed="${!!s.loss?.[k]}" onclick="FaultLab.set('${k}')">${label} · ${s.loss?.[k]?'RESET':'FAIL'}</button>`).join('')}</div>
    ${present.map(k=>`<p>${cases[k][0]} · ${exam(f)?'SIM':cases[k][1]}</p>`).join('')}</section>`;
  }
- return {set,view};
+ return {set,view,challenge,answer,finish};
 })();
 
 function progressLedger(list){

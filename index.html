@@ -590,7 +590,7 @@ function indications(s){
  const alerts=new Set(s.warn||[]),g=grid(s);
  for(const [key,on] of Object.entries(s.fuelSwitches||{})){
   const left=['LF','LA','CL'].includes(key);
-  if(on&&(!g.ac[left?0:1]||(key.startsWith('C')?!s.distribution?.center:s.distribution?.[left?'emptyL':'emptyR'])))alerts.add(key+' PUMP LOW PRESSURE');
+  if(on&&(s.loss?.[left?'feedL':'feedR']||!g.ac[left?0:1]||(key.startsWith('C')?!s.distribution?.center:s.distribution?.[left?'emptyL':'emptyR'])))alerts.add(key+' PUMP LOW PRESSURE');
  }
  for(const i of [0,1]){
   if(!g.ac[i])alerts.add('TRANSFER BUS OFF '+(i+1));
