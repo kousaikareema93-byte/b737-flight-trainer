@@ -47,6 +47,7 @@ with sync_playwright() as pw:
     click("FlightDeck.open('all')")
     for k in ("bat","gpu","hydElecA","packR","LF","RF","apuSelector","apuSelector","apuBleed"):
         overhead(k)
+    click("pulse(4)")
     assert read("hydPressure(f0().sys,'A')&&!packActive(f0().sys,'packR')")
     assert read("indications(f0().sys).some(x=>x.includes('R PACK'))")
     assert read("pressReview(f0()).includes('OFP')")
@@ -101,6 +102,7 @@ with sync_playwright() as pw:
     overhead("apuGen")
     assert read("busPower(f0().sys)&&!f0().sys.irsAligned")
     overhead("apuSelector")
+    click("pulse(4)")
     assert read("!busPower(f0().sys)&&!packActive(f0().sys,'packR')")
     page.locator('#jumpPanel').select_option('center')
     page.locator("#systemReadout summary").click()

@@ -1,0 +1,339 @@
+// Display exercise only. Synthetic animation anchors, never operating limits.
+// N1 %, N2 %, EGT C, oil psi. Fuel uses the existing training idle curve.
+const animation=[[0,0,20,0],[4,18,20,9],[9,32,340,17],[15,47,460,30],[20,60,390,38]];
+function engineData(f,i){
+ const s=f.sys,u=startUnit(s,i),d=f.motion,run=s['eng'+i]==='run';
+ const error=u.error,step=run?4:u.step;
+ const phase=error?'ABORTED':run?'RUN':u.starter?(!step?'ENGAGEMENT':step===1?(u.lever?'FUEL INTRO':'MOTORING'):step===2?'LIGHT-OFF':'ACCEL'):'OFF';
+ const feed=fuelFeed(s,String(i)),flow=feed&&!error&&(run||u.starter&&u.lever);
+ let [n1,n2,egt,oil]=animation[step]||animation[0];
+ if(run&&d?.time){n1=d['n'+i];n2=Math.min(100,60+(n1-20)*.45);egt+=Math.max(0,n1-20)*4}
+ if(error==='HOT START')egt=790;
+ if(error==='NO LIGHT-OFF'){egt=20;n2=18;n1=4}
+ if(error==='HUNG START')n2=32;
+ if(error==='OIL PRESSURE')oil=0;
+ const ff=flow?(run&&d?.time?d['ff'+i]:Air.flow(1,f)*Math.min(1,step/4)):0;
+ return {phase,run,error,n1,n2,egt,oil,ff,valve:u.starter?'OPEN':run?'CUTOUT':'CLOSED',ign:u.starter&&u.lever};
+}
+function engineStrip(f,i){
+ const e=engineData(f,i);
+ return `<section class="motor" dir="ltr"><strong>ENG ${i} · ${e.phase}</strong>
+ <div>STARTER ${e.valve} · IGN ${e.ign?'ON':'OFF'}</div>
+ ${[['N1',e.n1,'%'],['N2',e.n2,'%'],['EGT',e.egt,'°C'],['FF',e.ff,'KG/H'],['OIL',e.oil,'PSI']].map(([k,v,unit])=>`<div><span>${k}</span> <b>${v.toFixed(k[0]==='N'?1:0)}</b> ${unit}</div>`).join('')}
+ ${e.error?`<strong class="bad">${escCdu(e.error)}</strong>`:''}</section>`;
+}
+function engines(f){
+ return `<svg viewBox="0 0 300 270" aria-label="ENG" class="dynamic"><text x="150" y="14">SIM · SYNTHETIC / N1 %</text>
+ ${[1,2].map(i=>{
+  const e=engineData(f,i),a=i===1?'A':'B';
+  return `<g transform="translate(${i===1?75:225} 0)">
+  <circle cy="60" r="36" fill="#0a161d" stroke="#465465" stroke-width="4"/>
+  <circle cy="60" r="36" fill="none" pathLength="100" stroke="#80f0bd" stroke-width="4" transform="rotate(135 0 60)" stroke-dasharray="${e.n1*.75} 101"/>
+  <text y="66" font-size="19">${e.n1.toFixed(1)}</text>
+  ${[e.phase,'N2 '+e.n2.toFixed(1)+' %','EGT '+Math.round(e.egt)+' °C','FF '+Math.round(e.ff)+' KG/H','OIL '+e.oil+' PSI','GEN '+(onlineGen(f.sys,i)?'ON':'OFF'),'HYD '+a+(hydPressure(f.sys,a)?' PRESS':' LOW')].map((x,j)=>`<text y="${113+j*18}" fill="${e.error?'#ffb248':'#bdffdf'}">${x}</text>`).join('')}</g>`;
+ }).join('')}
+ <text x="150" y="245">FUEL ${fuelNow(f).toFixed(1)} KG</text>
+ <text x="150" y="262">FLAPS SEL ${f.tq?.flaps||0} · LEVER ${f.tq?.thrust1||0}% / ${f.tq?.thrust2||0}%</text></svg>`;
+}
+function motorPanel(f){
+ return `<div class="motors">${engineStrip(f,1)+engineStrip(f,2)}</div><small>قراءات تمثيلية لمراقبة الاتجاه فقط، لا حدود تشغيلية أو بيانات محرك معتمدة.</small>`;
+}
+function logCrew(f,kind,message){
+ const log=f.crewLog??=[];
+ log.push({stage:f.missionStep||0,kind,message,at:Date.now()});
+ if(log.length>250)log.shift();
+}
+function fuelNow(f){return f.motion?.fuel??Math.max(0,f.ofp.block-(f.groundBurn||0))}
+function apuSelect(f,v){
+ const s=f.sys;
+ if(v==='OFF'){
+  if(s.apuRun&&((s.apuGen&&grid(s).ac.includes('APU'))||s.apuBleed)){
+   logCrew(f,'SOURCE','APU OFF under load');UI.msg='فصل APU أثناء تغذية الشبكة أو الهواء. راقب الحافلات ومصدر هواء البدء.';
+  }
+  s.apuPhase=s.apuRun?'COOLDOWN':'OFF';s.apuTicks=s.apuRun?2:0;
+  s.apuRun=false;s.apuSelector='OFF';
+ }else if(v==='ON'&&!s.apuTicks)s.apuSelector='ON';
+ else if(v==='START'&&s.apuSelector==='ON'&&!s.apuTicks&&(grid(s).switched||grid(s).ac.includes('EXT'))&&tanks(f)[0]>0){
+  s.apuPhase='STARTING';s.apuTicks=3;s.apuSelector='ON';
+ }else return false;
+ return true;
+}
+function advanceApu(f,n){
+ const s=f.sys;
+ if(!s.apuTicks)return;
+ if(s.apuPhase==='STARTING'&&(!(grid(s).switched||grid(s).ac.includes('EXT'))||fuelNow(f)<=0)){
+  s.apuPhase='FAULT';s.apuTicks=0;s.apuSelector='OFF';return;
+ }
+ s.apuTicks=Math.max(0,s.apuTicks-n);
+ if(!s.apuTicks){s.apuRun=s.apuPhase==='STARTING';s.apuPhase=s.apuRun?'AVAILABLE':'OFF'}
+}
+function apuRead(s){
+ const n=s.apuRun?100:s.apuPhase==='STARTING'?(3-s.apuTicks)*33:s.apuPhase==='COOLDOWN'?s.apuTicks*30:0;
+ return `<b dir="ltr">APU ${s.apuRun?'AVAILABLE':escCdu(s.apuPhase||'OFF')} · SIM ${n}% · EGT ${20+4*n}°C</b>`;
+}
+function airPath(s){
+ const left=!!(s.apuRun&&s.apuBleed||s.eng1==='run'&&s.bleed1);
+ const right=!!(s.eng2==='run'&&s.bleed2);
+ const open=s.isoMode==='AUTO'?!(s.bleed1&&s.bleed2&&s.packL&&s.packR):!!s.isolation;
+ return {open,L:left||open&&right,R:right||open&&left};
+}
+function isolationSelect(value){
+ const f=f0(),s=f.sys;
+ s.isoMode=value;s.isolation=value==='OPEN';saveF(f);render();
+}
+function sourcePanel(f){
+ const s=f.sys,g=grid(s),a=airPath(s);
+ return `<div class="systemsLine" dir="ltr">${g.ac.map((src,i)=>`<b>${src||'OFF'} → BUS ${i+1}</b>`).join('')}${apuRead(s)}
+ <b>AIR L ${a.L?'SUPPLY':'LOW'} · ISO ${a.open?'OPEN':'CLOSED'} · R ${a.R?'SUPPLY':'LOW'}</b></div>`;
+}
+function rateClock(v){
+ const f=f0();clearInterval(clockId);clockId=null;f.rateSys=Number(v);f.pauseSys=false;saveF(f);render();
+}
+function pulse(n=1){
+ const f=f0();if(!f?.sys)return;
+ f.sysTime=(f.sysTime||0)+n;
+ const changing=pendingSystems(f);
+ if(!f.motion?.time&&!Sim.running(f))drawFuel(f,n,engineData(f,1).ff,engineData(f,2).ff);
+ advanceApu(f,n);alignUnits(f,n);advanceStarts(f,n);
+ saveF(f);
+ if(!changing){refreshMeters(f);return}
+ if(['cockpit','mission','cdu'].includes(UI.screen)&&!document.activeElement.matches('input,select,textarea'))render();
+}
+function clockView(f){
+ const s=f.sys;
+ return `<div class="card chronos">ساعة الأنظمة · نبضات تدريبية ${f.sysTime||0}
+ <button class="btn" onclick="runClock()">${f.pauseSys?'استئناف':'إيقاف مؤقت'}</button>
+ ${[1,4].map(x=>`<button class="btn" aria-pressed="${!f.pauseSys&&(f.rateSys||1)===x}" onclick="rateClock(${x})">×${x}</button>`).join('')}
+ <button class="btn" onclick="pulse(1)">+1</button><button class="btn" onclick="pulse(4)">+4</button>
+ ${sourcePanel(f)}${irsPanel(s)}
+ ${[1,2].some(i=>startUnit(s,i).starter||startUnit(s,i).error)?motorPanel(f):''}</div>`;
+}
+let clockId,clockOwner;
+function runClock(){
+ const f=f0();f.pauseSys=!f.pauseSys;saveF(f);render();
+}
+function ticking(f){
+ const s=f.sys;
+ return pendingSystems(f)||!f.motion?.time&&(s.apuRun||s.eng1==='run'||s.eng2==='run');
+}
+function syncClock(f){
+ if(clockOwner!==f||!f?.sys||f.pauseSys||!ticking(f)){
+  clearInterval(clockId);clockId=null;clockOwner=f;
+ }
+ if(f?.sys&&!f.pauseSys&&!clockId&&ticking(f)){
+  clockId=setInterval(()=>{if(f0()===f)pulse(1);else syncClock(f0())},1000/(f.rateSys===4?4:1));
+ }
+}
+
+
+function scenarioCard(){
+ return '<article dir="ltr" class="letter"><h3>Training Scenario · SIM ONLY</h3>Full runway · DRY (exercise) · FLAPS 5 · PACKS ON · ANTI-ICE OFF · TO<p dir="rtl">إعداد تمرين اختاره مصمم السيناريو. لا تقدمه نشرة الطقس ولا يحدد أفضل أداء.</p></article>';
+}
+function perfValid(f,r){
+ const i=efbInputs(f);
+ return !!(r&&typeof r.source==='string'&&r.source.trim()&&r.source.length<=100&&r.airport===f.dep&&r.registration===f.reg&&r.flight===f.no&&r.revision===(f.packet?.rev||1)&&
+ r.units==='KG/M/KT'&&r.windReference==='TRUE'&&r.intersection==='FULL'&&
+ Object.keys(EFB_BLANK).every(k=>String(r.inputs?.[k])===String(i[k]))&&
+ ['v1','vr','v2','required','tora','toda','asda'].every(k=>Number.isFinite(r[k])&&r[k]>0)&&
+ r.v1<=r.vr&&r.vr<=r.v2&&r.tora<=+i.rwyLen&&r.toda>=r.tora&&r.asda>=r.tora&&r.required<=r.tora&&
+ (r.n1===undefined||Number.isFinite(r.n1)&&r.n1>0&&r.n1<=100)&&!efbValidate(f,i).length&&f.loadsheet.ok);
+}
+function perfTemplate(f){
+ return {source:'',flight:f.no,registration:f.reg,airport:f.dep,revision:f.packet?.rev||1,units:'KG/M/KT',windReference:'TRUE',intersection:'FULL',inputs:efbInputs(f),v1:null,vr:null,v2:null,required:null,tora:null,toda:null,asda:null};
+}
+async function readPerformance(el){
+ const f=f0(),file=el.files[0];if(!file)return;
+ try{
+  if(file.size>50000)throw Error();
+  const r=JSON.parse(await file.text());
+  if(f!==f0())return;
+  if(!perfValid(f,r))throw Error();
+  const i=efbInputs(f);
+  f.efb={inputs:i,external:r,result:efbCalc(f,i),resSig:efbSig(f,i)};
+  f.fmc.to=f.fmc.n1=f.efbDone=false;
+  UI.msg='تمت مطابقة الملف مع المدخلات. راجع مصدره ونتائجه قبل الاعتماد.';
+  saveF(f);render();
+ }catch{if(f===f0())note('ملف غير متوافق. تحقق من المصدر والرحلة والمراجعة والوحدات والمدخلات وتسلسل السرعات والمسافات.')}
+}
+function configMatch(i){
+ return i.cond==='DRY'&&i.flaps==='5'&&i.packs==='ON'&&i.aice==='OFF'&&i.thrust==='TO'&&+i.oat===20&&+i.qnh===1013;
+}
+function configReady(f){
+ return efbAccepted(f)||!!(f.efb?.reviewed&&f.efb.reviewed===efbSig(f,efbInputs(f))&&configMatch(efbInputs(f))&&!efbValidate(f,efbInputs(f)).length&&f.loadsheet.ok);
+}
+function reviewSetup(){
+ const f=f0(),i=efbInputs(f);
+ if(!f.efb?.result||f.efb.resSig!==efbSig(f,i)||!configMatch(i)||efbValidate(f,i).length||!f.loadsheet.ok||f.efb.external)return note('راجع إعدادات السيناريو والوزن أولًا');
+ f.efb.reviewed=f.efb.resSig;saveF(f);render();
+}
+function perfView(f){
+ const e=f.efb||{},i=efbInputs(f),r=e.result,x=e.external;
+ if(!r||e.resSig!==efbSig(f,i))return '';
+ return `<div class="letter" dir="ltr">RWY ${escCdu(i.rwyDes)} · ${Air.end(f,false).heading}°T · ${i.rwyLen} m physical · THR ${Air.end(f,false).elev} ft
+ <p>Headwind ${r.headwind} KT · Crosswind (right +) ${r.cross} KT</p>
+ ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">لا توجد نتيجة أداء خارجية مطابقة. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
+}
+function efbCalc(f,i){
+ const angle=(+i.wdir-Air.end(f,false).heading)*Math.PI/180;
+ return {headwind:(+i.wspd*Math.cos(angle)).toFixed(1),cross:(+i.wspd*Math.sin(angle)).toFixed(1),
+ ok:perfValid(f,f.efb?.external),reasons:['يلزم ملف أداء مطابق من مصدر تدريبي خارجي.']};
+}
+
+
+function importedRoute(f,json){
+ if(json?.origin?.icao_code!==f.dep||json?.destination?.icao_code!==f.arr||!Array.isArray(json.navlog?.fix))throw Error('ROUTE');
+ const fixes=json.navlog.fix;
+ if(!fixes.length||fixes.length>400)throw Error('SIZE');
+ let total=0;
+ const number=(v,min,max)=>{
+  if(!['number','string'].includes(typeof v)||!String(v).trim()||!Number.isFinite(+v)||+v<min||+v>max)throw Error('FIELD');
+  return +v;
+ };
+ return {loaded:Date.now(),cycle:String(json.params?.airac||'N/A').slice(0,16),
+ route:String(json.general?.route||'').slice(0,2000),rows:fixes.map(p=>{
+  if(!/^[A-Z0-9_-]{1,16}$/i.test(p.ident))throw Error('FIX');
+  total+=number(p.distance,0,20000);
+  const opt=(v,max)=>v==null||v===''?'—':number(v,0,max);
+  return [p.ident,String(p.via_airway||'').slice(0,16),Math.round(total),opt(p.track_true,360),opt(p.track_mag,360),opt(p.time_total,864000),opt(p.fuel_plan_onboard,1000000)];
+ }),units:String(json.params?.units||'?').slice(0,8)};
+}
+async function readNavlog(el){
+ const f=f0(),rev=f.packet.rev,file=el.files[0];if(!file)return;
+ try{
+  if(file.size>5000000)throw Error();
+  const r=importedRoute(f,JSON.parse(await file.text()));
+  if(f!==f0()||f.packet.rev!==rev)return;
+  r.rev=rev;f.referencePlan=r;saveF(f);render();
+ }catch{note('راجع مطاري ملف SimBrief وبيانات المقاطع الرقمية. لم تتغير خطة المحاكي.')}
+}
+function refPlanView(f){
+ const r=f.referencePlan;
+ return `<details><summary>SimBrief · مقارنة مسار مستورد</summary>
+ <p>اختر JSON مصرحًا لك باستخدامه. المقارنة مستقلة عن مسار الحركة وبيانات FMC وخطة الوقود، ولا تتحقق من صلاحية AIRAC.</p>
+ <input id="navlogFile" type="file" accept=".json" onchange="readNavlog(this)">
+ ${r&&r.rev===f.packet.rev?`<div dir="ltr" style="overflow:auto"><p>REV ${r.rev} · AIRAC ${escCdu(r.cycle)} · ${escCdu(r.route)}</p>
+ <table><tr><th>FIX</th><th>VIA</th><th>Σ NM</th><th>°T</th><th>°M</th><th>ETE s</th><th>Fuel ${escCdu(r.units)}</th></tr>
+ ${r.rows.map(row=>'<tr>'+row.map(v=>'<td>'+escCdu(v)+'</td>').join('')+'</tr>').join('')}</table></div>`:''}</details>`;
+}
+
+
+function crewReady(f,i){
+ return f.trainingVersion!==18||!i||[0,1].every(j=>f.checks?.['review_'+i+'_'+j]);
+}
+function trainingReport(f){
+ const logs=Array.isArray(f.crewLog)?f.crewLog:[],done=f.missionStep||0;
+ const mistakes=logs.filter(x=>['CDU','EFB','SYSTEM','CHECK'].includes(x.kind));
+ return `<details class="card"><summary>تقرير التدريب · ${done}/16</summary>
+ <p>وقت الحركة ${Math.round(f.motion?.time||0)} ثانية · نبضات الأنظمة ${f.sysTime||0} · طلبات المساعدة ${f.helpCount||0}</p>
+ <p>المحاولات المرفوضة ${mistakes.length} · اختلافات ترتيب التمرين ${logs.filter(e=>e.kind==='FLOW').length}</p>
+ ${Object.entries({CDU:'راجع مصادر القيم ووحداتها قبل EXEC.',EFB:'طابق بيانات التهيئة مع المراجعة الحالية للوثائق.',SYSTEM:'تدرّب على التحقق من مصدر الطاقة والهواء قبل نقل المفتاح.',CHECK:'نفّذ التجهيز أولاً ثم تحقق من حالة الأجهزة.'}).filter(([k])=>mistakes.some(x=>x.kind===k)).map(([,t])=>`<p>${t}</p>`).join('')}
+ <ol>${logs.map(e=>`<li>${Number(e.stage)+1} · ${escCdu(e.kind)} · <bdi>${escCdu(e.message)}</bdi></li>`).join('')}</ol></details>`;
+}
+function dashboard(list){
+ const f=f0();
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v18</strong>
+ <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
+ ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
+ ${f.sys?sourcePanel(f):''}<button class="btn" onclick="resumeDeck()">استئناف آخر لوحة</button>${trainingReport(f)}`:''}
+ </section>`;
+}
+function saveDesk(f){
+ if(f?.trainingVersion!==18)return;
+ f.desk={sp:UI.sp||'',page:UI.cduPage,activate:UI.routeActivate===f.id};
+}
+function loadDesk(f){
+ UI.sp=f?.desk?.sp||'';UI.cduPage=f?.desk?.page||'IDENT';UI.routeActivate=f?.desk?.activate?f.id:false;
+}
+function resumeDeck(){
+ const f=f0();if(!f)return;
+ loadDesk(f);
+ FlightDeck.open(f.lastPanel||'home');
+}
+function challenge(f,i){
+ if(!f.sys||!f.ofp)return "";
+ const s=f.sys||{},q=f.tq||{};
+ const state=['',grid(s).ac.join(' / '),s.irsAligned?'NAV':'ALIGN',f.fmc?.v?.rwy,
+  efbAccepted(f)?'IMPORTED':'CONFIG ONLY',s.apuRun?'APU AVAILABLE':'APU OFF',
+  'ENG 1 '+engineData(f,1).phase+' / ENG 2 '+engineData(f,2).phase,
+  f.ped?.xpdr,'FLAPS '+q.flaps,'ALT '+f.mcp?.altitude,'FUEL '+Math.round(fuelNow(f))+' KG',
+  'ALT '+f.mcp?.altitude,'FLAPS '+q.flaps,q.speedBrake,q.parkingBrake?'BRAKE SET':'RELEASED',grid(s).any?'AC':'AC OFF'];
+ return i?`<p dir="ltr">PF · ${escCdu(state[i]||'—')} / PM · ${missionSteps(f)[i][2]()?'CHECKED STATE':'NOT READY'}</p>`:'';
+}
+
+
+// Fuel is accounted once, in Motion when enabled, otherwise in the ground ledger.
+// The distribution is a synthetic loading exercise, not a 737 tank capacity model.
+function tanks(f){
+ const q=fuelNow(f),s=f.sys,b=s.distribution||{};
+ const c=Math.min(q,b.center||0),l=Air.clamp((q-c+(b.delta||0))/2,0,q-c);
+ return [l,c,q-c-l];
+}
+function fillCenter(v){
+ const f=f0(),n=Number(v);
+ if(!v.trim()||!Number.isFinite(n)||n<0||n>fuelNow(f)||f.motion?.time||f.sys.apuRun||f.sys.starts)return note('توزيع التدريب متاح قبل التشغيل فقط');
+ f.sys.distribution={center:n,delta:0};saveF(f);render();
+}
+function pumpPath(s,i){
+ const g=grid(s),left=+i===1,k=left?'L':'R',b=s.distribution||{};
+ if(!g.ac[i-1])return null;
+ const p=s.fuelSwitches;
+ if(p?.['C'+k]&&b.center>0)return 1;
+ if(s['pump'+k]&&!b['empty'+k]&&(!p||p[k+'F']||p[k+'A']))return left?0:2;
+ return null;
+}
+function drawFuel(f,h,a,b){
+ const s=f.sys,t=tanks(f),d=f.motion;
+ if(!h||!(a||b||s.apuRun))return 0;
+ const initial=t.reduce((x,y)=>x+y,0);
+ function drain(j,amount){
+  if(j==null||!amount)return;
+  t[j]=Math.max(0,t[j]-amount*h/3600);
+ }
+ // APU is an illustrative scenario load of one half of a simulated idle engine.
+ if(s.apuRun)drain(0,Air.flow(1,f)/2);
+ drain(pumpPath(s,1)??(s.xfeed?pumpPath(s,2):null),a);
+ drain(pumpPath(s,2)??(s.xfeed?pumpPath(s,1):null),b);
+ const used=Math.max(0,initial-t.reduce((x,y)=>x+y,0));
+ s.distribution={center:t[1],delta:t[0]-t[2],emptyL:!t[0],emptyR:!t[2]};
+ if(d){d.fuel=Math.max(0,d.fuel-used);d.burn+=used}
+ else f.groundBurn=(f.groundBurn||0)+used;
+ if(!t[0]&&s.apuRun){s.apuRun=s.apuGen=false;s.apuPhase='FUEL LOST';s.apuSelector='OFF'}
+ for(const i of [1,2])if(!fuelFeed(s,String(i))&&s['eng'+i]==='run'&&(!t[i===1?0:2]||!fuelNow(f))){
+  s['eng'+i]='off';s['gen'+i]=false;
+  if(s.starts)delete s.starts[i];
+ }
+ return used;
+}
+function fuelPanel(f){
+ const [l,c,r]=tanks(f);
+ return `<div dir="ltr" class="systemsLine"><b>1 · ${l.toFixed(1)} kg</b><b>CTR · ${c.toFixed(1)} kg</b><b>2 · ${r.toFixed(1)} kg</b><b>Δ ${(l-r).toFixed(1)} kg</b><b>GW ${Math.round(f.loadsheet.zfw+fuelNow(f))} kg</b></div>`;
+}
+function cabinTick(f,h){
+ const d=f.motion,s=f.sys;
+ if(!s||!d)return;
+ const c=d.cabin??={alt:d.alt,rate:0,diff:0,valve:1};
+ const air=packActive(s,'packL')||packActive(s,'packR');
+ const aim=s.fltAlt>0?Air.clamp((d.alt-s.landAlt)/Math.max(1,s.fltAlt-s.landAlt),0,1):0;
+ const target=!d.air||!air||!s.fltAlt?d.alt:Math.min(d.alt,s.landAlt+aim*(8000-s.landAlt));
+ // First-order educational controller. No operational limits or warning thresholds.
+ const prev=c.alt;
+ c.valve=!air||!d.air?1:s.pressMode==='MAN'?(s.outflow??1):Air.clamp(.5+(target-c.alt)/3000,0,1);
+ c.alt+=(!d.air||!air?d.alt-c.alt:s.pressMode==='MAN'?(c.valve-.5)*3000:target-c.alt)*(1-Math.exp(-h/60));
+ c.alt=Air.clamp(c.alt,-1000,Math.max(d.alt,prev));c.rate=60*(c.alt-prev)/h;
+ c.diff=(Air.atmosphere(c.alt).p-Air.atmosphere(d.alt).p)/6894.757;
+}
+function cabinText(f){
+ const c=f.motion?.cabin;
+ return c?`SIM CABIN ${Math.round(c.alt)} FT · ${Math.round(c.rate)} FPM · Δ ${c.diff.toFixed(2)} PSI · OUTFLOW ${Math.round(c.valve*100)}%`:'SIM CABIN · DYNAMIC MODE';
+}
+function servicePanels(f){
+ const s=f.sys;
+ return `<div data-fuel>${fuelPanel(f)}</div><div data-cabin dir="ltr">${cabinText(f)}</div>
+ ${s.pressMode==='MAN'?`<label>SIM OUTFLOW<input type="range" value="${(s.outflow??1)*100}" onchange="f0().sys.outflow=Number(this.value)/100;saveF(f0())"></label>`:''}
+ ${exam(f)||ovMode==='pilot'?'':`<label>توزيع فقط قبل التشغيل · SIM CENTER KG<input id="centerLoad" type="number" min="0" onchange="fillCenter(this.value)"></label>`}`;
+}
+function refreshMeters(f){
+ document.querySelectorAll('[data-fuel]').forEach(el=>el.innerHTML=fuelPanel(f));
+ document.querySelectorAll('[data-cabin]').forEach(el=>el.textContent=cabinText(f));
+ document.querySelectorAll('[data-motors]').forEach(el=>el.innerHTML=motorPanel(f));
+}

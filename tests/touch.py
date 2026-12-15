@@ -42,7 +42,7 @@ async def check(browser, width, url):
     await E("scrollTo(0,document.body.scrollHeight)")
     await p.wait_for_timeout(250)
     await p.wait_for_function("!!navigator.serviceWorker.controller")
-    assert await E("caches.has('b737-trainer-v17')")
+    assert await E("caches.has('b737-trainer-v18')")
     await p.wait_for_timeout(300)
     bottom = await E("document.scrollingElement.scrollHeight-innerHeight")
     assert await E("innerWidth===document.documentElement.scrollWidth")

@@ -76,6 +76,9 @@ with sync_playwright() as pw:
             assert E("exam(f0())")
         assert p.locator(".review").count() == 2
         assert E("missionSteps(f0())[f0().missionStep||0][2]()"), (i, E("f0()"))
+        assert p.locator('[onclick="missionAdvance()"]').is_disabled()
+        for row in range(2):
+            press_control(p.locator(".review").nth(row))
         click("missionAdvance()")
         assert E("f0().missionStep") == i + 1
         print("passed", i + 1)
@@ -109,7 +112,7 @@ with sync_playwright() as pw:
 
     for asset in (
         "deck.css",
-        "systems.js","deck.js",
+        "operations.js","systems.js","deck.js",
         "stations.js",
         "stations.css",
         "coach.js",
@@ -133,9 +136,13 @@ with sync_playwright() as pw:
         p.locator("#" + keyname).select_option(val)
     for keyname, val in [("distance", nm), ("windKt", wind), ("windDir", direction)]:
         p.locator("#" + keyname).fill(val)
-    click("assignCustom()")
+    if os.getenv("VAW314"):
+        click("replay314()")
+        assert E("f0().no==='VAW314'&&f0().reg==='A6-VAW77'&&f0().ofp.alt==='OJAI'&&f0().ofp.fl===350&&f0().nm===1099")
+    else:
+        click("assignCustom()")
     rwy = E("f0().plan.departure")
-    print(dep, arr, nm, rwy, E("f0().ofp"))
+    print(dep, arr, E("f0().nm"), rwy, E("f0().ofp"))
     go("mission")
     assert p.locator(".hint").count() == 1
     assert p.locator('[onclick="missionAdvance()"]').is_disabled()
@@ -234,6 +241,7 @@ with sync_playwright() as pw:
     assert E("f0().ped.squawk") == "4030"
     stage(1)
     go("cockpit")
+    click("runClock()")
     ov("irsL", "irsL", "irsR", "irsR")
     locate()
     go("cdu")
@@ -257,6 +265,7 @@ with sync_playwright() as pw:
     key("PAGE:RTE")
     entry(dep)
     entry(arr, "1R")
+    entry(E("f0().no"), "2R")
     lsk("6R")
     execute()
     key("PAGE:DEP/ARR INDEX")
@@ -286,15 +295,19 @@ with sync_playwright() as pw:
     ).items():
         setval("efbSet", k, v)
     click("efbCalculate()")
-    click("efbAcceptPerf()")
-    assert E("efbAccepted(f0())"), E("efbInputs(f0())")
+    assert not E("efbAccepted(f0())")
+    click("reviewSetup()")
+    assert E("configReady(f0())&&!efbAccepted(f0())"), E("efbInputs(f0())")
     click("efbCalculate()")
-    assert E("efbAccepted(f0())")
+    assert E("configReady(f0())&&!efbAccepted(f0())")
     go("cdu")
     key("PAGE:INDEX")
     lsk("6L")
     entry(tow+1)
     entry(E("f0().ofp.fl"), "2L")
+    entry(E("f0().loadsheet.zfw"),"3L")
+    entry(E("f0().ofp.fuel.fr"),"4L")
+    entry(30,"5L")
     key("EXEC")
     assert E("UI.cduError") == "GW NOT = LOAD SHEET" and not E("f0().fmc.perf")
     key("CLR")
@@ -304,11 +317,17 @@ with sync_playwright() as pw:
     assert E("UI.cduError") == "CRZ FL NOT = OFP" and not E("f0().fmc.perf")
     key("CLR")
     entry(E("f0().ofp.fl"), "2L")
+    entry(E("f0().loadsheet.zfw"),"3L")
+    entry(E("f0().ofp.fuel.fr"),"4L")
+    entry(30,"5L")
     execute()
     lsk("6R")
     if not os.getenv("EXAM"):
         entry(95)
-        execute()
+        assert E("UI.cduError")=="NO PERFORMANCE DATA"
+        key("CLR")
+        key("CLR")
+        key("CLR")
     lsk("6R")
     entry(5)
     execute()
@@ -366,6 +385,9 @@ with sync_playwright() as pw:
         ov(
             "apuSelector",
             "apuSelector",
+        )
+        click("pulse(4)")
+        ov(
             "apuGen",
             "gpu",
             "apuBleed",
@@ -451,6 +473,7 @@ with sync_playwright() as pw:
         stage(14)
         go("cockpit")
         ov("LF", "RF", "apuSelector", "bat")
+        click("pulse(4)")
         assert not p.locator(".glass svg").count()
         stage(15)
     resume()

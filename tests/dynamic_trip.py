@@ -84,6 +84,9 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     ov(
         "apuSelector",
         "apuSelector",
+    )
+    click("pulse(4)")
+    ov(
         "apuGen",
         "gpu",
         "apuBleed",
@@ -246,6 +249,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     stage(14)
     go("cockpit")
     ov("LF", "RF", "apuSelector", "bat")
+    click("pulse(4)")
     stage(15)
     print(
         "report",

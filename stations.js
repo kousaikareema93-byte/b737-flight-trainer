@@ -5,7 +5,9 @@ const FlightDeck=(()=>{
  function reset(){page='home';scale=1}
  function open(key){
   if(!Object.hasOwn(names,key)&&!['home','all'].includes(key))return;
-  UI.screen='cockpit';UI.inspect=false;page=key;scale=1;render();
+  UI.screen='cockpit';UI.inspect=false;page=key;scale=1;
+  if(f0()?.trainingVersion===18&&key!=='home'){f0().lastPanel=key;save(true)}
+  render();
   document.querySelector('.flightdeck')?.scrollIntoView({block:'start'});
  }
  function forTask(t){
@@ -64,7 +66,7 @@ const FlightDeck=(()=>{
   switch(page){
    case 'forward':case 'aft':return cockpitView(f,page);
    case 'captain':case 'officer':return mainPanel(f,page)+glareshieldEFIS(f);
-   case 'center':return mainPanel(f,page)+engineStrip(f.sys,1)+engineStrip(f.sys,2)+`<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${f.sys['eng'+n]==='run'?'RUN':'OFF'} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${onlineGen(f.sys,n)?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}${['L','R'].map(side=>`<span>${side} AIR · ${bleedSupply(f.sys,side)?'SUPPLY':'NONE'} · PACK ${packActive(f.sys,'pack'+side)?'FLOW':'NO FLOW'}</span>`).join('')}
+   case 'center':return mainPanel(f,page)+`<div data-motors>${motorPanel(f)}</div>${servicePanels(f)}<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${engineData(f,n).phase} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${onlineGen(f.sys,n)?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}${['L','R'].map(side=>`<span>${side} AIR · ${bleedSupply(f.sys,side)?'SUPPLY':'NONE'} · PACK ${packActive(f.sys,'pack'+side)?'FLOW':'NO FLOW'}</span>`).join('')}
    <span>APU ${f.sys.apuRun?'RUN':'OFF'} · GEN ${f.sys.apuRun&&f.sys.apuGen?'ON':'OFF'}</span>
    <span>IRS · ${busPower(f.sys)&&f.sys.irsAligned?'ALIGNED':'UNAVAILABLE'}</span>
    </div></details><div class="rail">${indications(f.sys).map(x=>`<span>${escCdu(x)}</span>`).join('')}</div>`;

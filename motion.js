@@ -18,6 +18,7 @@ const Motion=(()=>{
  function valid(f){
   const d=f.motion;
   if(!d||(d.channel&&!['A','B'].includes(d.channel))||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
+  if(d.cabin&&!['alt','rate','valve','diff'].every(k=>Number.isFinite(d.cabin[k])))return false;
   const defaults=initial(f);
   if(!f.sys||!f.fmc?.v||!f.mcp||!f.tq||!Array.isArray(d.events)||
      d.events.length>32||!d.events.every(a=>typeof a==='string'&&a.length<150))return false;
@@ -69,7 +70,7 @@ const Motion=(()=>{
   if(!d)return;
   Assessment.init(d);
   if(!d.time){
-   d.fuel=f.ofp.block;d.course=d.heading=Air.end(f,f.plan?.version!==3).heading;d.alt=Air.end(f,false).elev;
+   d.burn=d.burn||f.groundBurn||0;d.fuel=Math.max(0,f.ofp.block-d.burn);d.course=d.heading=Air.end(f,f.plan?.version!==3).heading;d.alt=Air.end(f,false).elev;
    const a=Air.atmosphere(d.alt);
 
    if(f.plan?.version===3)groundAir(f,d,a);
@@ -191,8 +192,7 @@ const Motion=(()=>{
    const force=run?Math.max(1,max/2*clip((d[n]-20)/80,0,1)):0;
    thrust+=force;d['ff'+i]=Air.flow(force,f);
   }
-  const used=Math.min(d.fuel,(d.ff1+d.ff2)*h/3600);
-  d.fuel-=used;d.burn+=used;
+  drawFuel(f,h,d.ff1,d.ff2);
   if(!d.fuel){
    s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=s.apuGen=false;s.apuSelector='OFF';d.ff1=d.ff2=0;
    if(s.starts)s.starts={};settle(s);if(s.units)alignUnits(f);sync(f);
@@ -235,7 +235,7 @@ const Motion=(()=>{
   if(!d.air)groundAir(f,d,next);
   else {delete d.headwind;delete d.crosswind;d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);}
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(d.cross)<=3)d.leg++;
-  d.time+=h;Assessment.sample(f,h);
+  cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
  }
  return {record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

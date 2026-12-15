@@ -97,21 +97,6 @@ function nd(f){
  <text x="150" y="198" fill="#d89aff">${route?escCdu(f.dep)+' / '+escCdu(f.arr):'NO ACTIVE ROUTE'}</text>`}
  <text x="150" y="250" fill="#97c8e7">${s.irsAligned?'IRS ALIGNED':'IRS UNAVAILABLE'}</text></svg>`;
 }
-function engines(f){
- const s=f.sys,q=tqState(f);
- return `<svg viewBox="0 0 300 270" aria-label="ENG">
- ${['1','2'].map((n,i)=>`<g transform="translate(${76+148*i} 0)">
- <text y="24">ENG ${n}</text>
- <path d="M-41 102a47 47 0 1 1 82 0" fill="none" stroke="#91a4b3" stroke-width="3"/>
- <text y="65">N1 —</text><text y="89" fill="${s['eng'+n]==='run'?'#74efb4':'#ffd36b'}">${s['eng'+n]==='run'?'RUN':'OFF'}</text>
- <text y="126">LEVER ${+q['thrust'+n]}%</text>
- <text y="152" fill="${fuelFeed(s,n)?'#74efb4':'#ffbf4d'}">FEED ${fuelFeed(s,n)?'ON':'OFF'}</text>
- <text y="177">GEN ${onlineGen(s,n)?'ON':'OFF'}</text>
- <text y="203">HYD ${i?'B':'A'} ${hydPressure(s,i?'B':'A')?'PRESS':'LOW'}</text></g>`).join('')}
- <path d="M10 216H290" stroke="#789"/>
- <text x="150" y="239">FLAPS SEL ${+q.flaps} • ${q.parkingBrake?'BRAKE SET':'RELEASED'}</text>
- <text x="150" y="259" fill="#9ebcd4">FUEL QTY — • EGT —</text></svg>`;
-}
 function mainPanel(f,area="all"){
  const s=f.sys,on=area==='center'?busPower(s):!!grid(s).ac[area==='officer'?1:0];
  const du=(id,label,draw)=>`<section id="${id}" class="metal du"><h4>${label}</h4><div class="glass">${displayData(f,id,area==='officer'?'R':'L',f.motion?({pfd:motionPFD,nd:motionND,eng:motionEng}[id]):draw)}</div></section>`;

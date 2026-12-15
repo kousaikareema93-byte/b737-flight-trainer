@@ -1,6 +1,6 @@
 // Pilot-side training packet. Dispatch figures always come from the flight ledger.
 const Bag=(()=>{
- const titles={HOME:'Flight Briefing',ASSIGN:'Flight Assignment',OFP:'Operational Flight Plan',LOAD:'Loadsheet',FUEL:'Fuel Planning',WX:'Weather Briefing',NOTAM:'NOTAMs',CHART:'Airport Charts',TO:'Takeoff Performance',LDG:'Landing Performance',DOCS:'Flight Documents',LIST:'Checklists',MAIL:'Dispatch Inbox',EDIT:'Request Revision',RELEASE:'Flight Release'};
+ const titles={SCENARIO:'Training Scenario',HOME:'Flight Briefing',ASSIGN:'Flight Assignment',OFP:'Operational Flight Plan',LOAD:'Loadsheet',FUEL:'Fuel Planning',WX:'Weather Briefing',NOTAM:'NOTAMs',CHART:'Airport Charts',TO:'Takeoff Performance',LDG:'Landing Performance',DOCS:'Flight Documents',LIST:'Checklists',MAIL:'Dispatch Inbox',EDIT:'Request Revision',RELEASE:'Flight Release'};
  // Scenario inputs belong to the briefing, never to the pilot's EFB form.
  const weatherCard={cond:'DRY',oat:'20',qnh:'1013',flaps:'5',packs:'ON',aice:'OFF',thrust:'TO'};
  const docs=['ASSIGN','OFP','FUEL','LOAD','WX'];
@@ -45,15 +45,15 @@ const Bag=(()=>{
   const zoneA=Math.round(l.pax*.25),zoneB=Math.round(l.pax*.4),forward=Math.round(l.cargo*.6);
   const markers=DWPS.map((id,i)=>{
    const nm=Math.round(f.nm*(i+1)/5);
-   return [id,nm+' NM / '+Air.phase(f,nm)+' / '+mass(fuelAt(f,nm))];
+   return [id,nm+' NM / ~'+Math.round(o.ete*nm/f.nm)+' min / '+Air.phase(f,nm)+' / '+mass(fuelAt(f,nm))];
   });
   const data={
-   ASSIGN:[[['CREW ASSIGNMENT',''],['Flight',f.no],['Registration',f.reg],['Equipment','B737-800 NG'],['Origin / Destination',pair],['Scenario STD / ETA',utc(start)+' / '+utc(start+o.ete)],['Source','Virtual Dispatch']]],
+   ASSIGN:[[['CREW ASSIGNMENT',''],['Flight',f.no],['Registration',f.reg],['Equipment','B737-800 NG / CFM56-7B (SIM)'],['Ground Ops / stand','Not assigned'],['Maintenance / tech log / MEL-CDL','Not supplied'],['Origin / Destination',pair],['Scenario STD / ETA',utc(start)+' / '+utc(start+o.ete)],['Source','Virtual Dispatch']]],
    OFP:[[['FLIGHT PLAN',''],['Departure',f.dep+' RWY '+w.departure+' / '+Air.runwayLength(f)+' m'],['Arrival',f.arr+' RWY '+w.arrival+' / '+Air.end(f).length+' m'],['Alternate',o.alt+' / '+o.altNm+' NM'],['Cruise','FL'+o.fl],['Training cost index',30],['Distance',f.nm+' NM'],['Basis',w.source==='entered'?'Manual exercise':w.via.length?'Estimated airport legs':'Great-circle estimate'],['ETE',o.ete+' MIN'],['Block',mass(F.block)],['Profile',o.short?'Procedural only':'Training projection']],
     [['ROUTE SUMMARY',''],...route.slice(1).map((c,i)=>[route[i]+' - '+c,altDistance(route[i],c,true)+' NM direct']),['TOC / TOD',o.toc.toFixed(1)+' / '+o.tod.toFixed(1)+' NM'],['SID / STAR / AIRAC','Unavailable'],['Track','Local training axis only'],['SYNTHETIC MARKERS / EST. FUEL',''],...markers,[f.arr,f.nm+' NM / '+mass(F.land)]]],
-   FUEL:[[['FUEL RELEASE',''],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK':F.block,Takeoff:F.tof,'Est. landing':F.land,Capacity:FUEL_CAP}).map(([k,v])=>[k,mass(v)])]],
-   LOAD:[[['LOAD CONTROL',''],['Passengers',l.pax],['Zones A / B / C (sim)',[zoneA,zoneB,l.pax-zoneA-zoneB].join(' / ')],['Fwd / aft KG (sim)',forward+' / '+(l.cargo-forward)],['Cargo',mass(l.cargo)],['OEW',mass(AC.OEW)],['Payload',mass(o.payload)],['Ramp fuel',mass(l.fuel)],['Ramp weight',mass(l.ramp)],['WEIGHT / LIMIT (KG)',''],['ZFW',l.zfw+' / '+l.mzfw],['TOW',l.tow+' / '+l.mtow],['LDW',l.ldw+' / '+l.mlw],['Status',l.ok?'Within weight limits':'LIMIT EXCEEDED'],['FIXED EXERCISE VALUES ONLY',''],['ZFW / TOW CG','24 / 25 % MAC'],['Trim','4.5 units - not calculated']]],
-   WX:[[['SIMULATED CONDITIONS',''],['Wind from (true)',windCode(f,'')],['OAT / QNH',weatherCard.oat+' C / '+weatherCard.qnh+' hPa'],['Surface',weatherCard.cond],['Exercise only',`Flaps ${weatherCard.flaps} / Packs ${weatherCard.packs} / A-I ${weatherCard.aice} / ${weatherCard.thrust}`],['METAR / TAF','Unavailable'],['NOTAM','Unavailable'],['Restrictions','Weight, fuel & EFB training limits only']]]
+   FUEL:[[['FUEL ORDER / SIM',''],['Additional','Not specified'],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK':F.block,Takeoff:F.tof,'Est. landing':F.land,Capacity:FUEL_CAP}).map(([k,v])=>[k,mass(v)])]],
+   LOAD:[[['LOAD CONTROL',''],['Passengers',l.pax],['PAX allowance',mass(l.pax*AC.PAX_KG)],['Separate bag weights / DOW','Not supplied'],['Zones A / B / C (sim)',[zoneA,zoneB,l.pax-zoneA-zoneB].join(' / ')],['Fwd / aft KG (sim)',forward+' / '+(l.cargo-forward)],['Cargo',mass(l.cargo)],['OEW',mass(AC.OEW)],['Payload',mass(o.payload)],['Ramp fuel',mass(l.fuel)],['Ramp weight',mass(l.ramp)],['WEIGHT / LIMIT (KG)',''],['ZFW',l.zfw+' / '+l.mzfw],['TOW',l.tow+' / '+l.mtow],['LDW',l.ldw+' / '+l.mlw],['Status',l.ok?'Within weight limits':'LIMIT EXCEEDED'],['ZFW / TOW / LDG CG','Not supplied'],['Trim','Not supplied']]],
+   WX:[[['SIMULATED CONDITIONS',''],['Wind from (true)',windCode(f,'')],['OAT / QNH',weatherCard.oat+' C / '+weatherCard.qnh+' hPa'],['Surface (scenario only)',weatherCard.cond],['Arrival / alternate',f.arr+' / '+o.alt+' - no verified WX'],['METAR / TAF','Unavailable'],['NOTAM','Unavailable'],['Restrictions','Weight, fuel & EFB training limits only']]]
   };
   // Keep the paper reader and the fixed-height PDF generator on the same pages.
   for(const key of docs)data[key]=data[key].flatMap(rows=>
@@ -147,20 +147,22 @@ const Bag=(()=>{
   const fail=msg=>document.getElementById('requestError').textContent=msg;
   if(['extra','dir','kt'].some(id=>!/^\d+$/.test(el(id)))||extra>FUEL_CAP||direction>360||wind>30||alt&&!altChoices(f).includes(alt))return fail('تحقق من الوقود والرياح والبديل ضمن حدود التمرين.');
   const trial=structuredClone(f);
+  if(!/^\d+$/.test(el('revPax'))||!/^\d+$/.test(el('revCargo'))||+el('revPax')>AC.MAX_PAX||+el('revCargo')>10000)return fail('تحقق من أعداد الركاب والشحن.');
+  trial.pax=+el('revPax');trial.cargo=+el('revCargo');
   trial.disp.extra=extra;
   if(alt)trial.alternate=alt;else delete trial.alternate;
   Object.assign(trial.plan,{direction,wind,departure,arrival});
   if(!Air.valid(trial))return fail('تعذّر التحقق من الخطة.');
   computeOFP(trial);
   if(!trial.loadsheet.ok)return fail(trial.loadsheet.violations.join(' • '));
-  if(departure===f.plan.departure&&arrival===f.plan.arrival&&extra===f.disp.extra&&alt===(f.alternate||'')&&direction===f.plan.direction&&wind===f.plan.wind){
+  if(trial.pax===f.pax&&trial.cargo===f.cargo&&departure===f.plan.departure&&arrival===f.plan.arrival&&extra===f.disp.extra&&alt===(f.alternate||'')&&direction===f.plan.direction&&wind===f.plan.wind){
    send(f,'Operational Message','Rechecked / '+f.no+' / no change / TOW '+f.loadsheet.tow+' KG','LOAD');
    saveF(f);return open('MAIL');
   }
   const wx=direction!==f.plan.direction||wind!==f.plan.wind,old=f.ofp.block;
   if(alt)f.alternate=alt;else delete f.alternate;
   if(departure!==f.plan.departure&&f.fmc.dep)f.fmc.dep=false;
-  f.plan=trial.plan;f.disp.extra=extra;f.ofp=trial.ofp;f.loadsheet=trial.loadsheet;
+  f.pax=trial.pax;f.cargo=trial.cargo;f.plan=trial.plan;f.disp.extra=extra;f.ofp=trial.ofp;f.loadsheet=trial.loadsheet;
   invalidateFlight(f);resetEfbTrust(f);invalidate(f.disp,DT);
   b.rev++;b.draft={};b.release=references(f);
   send(f,'OFP Revision',summary(b.release),'OFP');
@@ -190,7 +192,7 @@ const Bag=(()=>{
   <button onclick="Bag.page(-1)" ${!i?'disabled':''}>‹</button>${i+1}/${sheets.length}<button onclick="Bag.page(1)" ${i===sheets.length-1?'disabled':''}>›</button>
   <button onclick="Bag.zoom(-1)">−</button>${Math.round(zoom*100)}%<button onclick="Bag.zoom(1)">+</button>
   <button onclick="Bag.downloadDoc()">↓ PDF</button></div>
-  <div class="paperport" dir="ltr"><article style="zoom:${zoom}"><small>VIRTUAL AIRWAYS / REV ${f.packet.rev}</small>
+  <div class="paperport" dir="ltr"><article style="zoom:${zoom}"><small>VIRTUAL AIRWAYS / REV ${f.packet.rev} · ${({FUEL:'Fueling Team',LOAD:'Load Control',ASSIGN:'Ground Ops / Dispatch'})[k]||'Dispatch'} · ${stamp(f.packet.release.issued)} · ${reviewed(f,k)?'VERIFIED':'REVIEW'}</small>
   <h3>${titles[k]}</h3><strong>${f.no} · ${f.reg}</strong>
   ${sheets[i].map(([a,b])=>b===''?`<h4>${a}</h4>`:`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
   <footer>TRAINING ONLY · ${i+1} / ${sheets.length}</footer></article></div>
@@ -210,13 +212,14 @@ const Bag=(()=>{
   const links=keys=>`<div class="tiles" dir="ltr">${keys.map(id=>btn(id,`<small>${docs.includes(id)?reviewed(f,id)?'✓ VERIFIED':'REVIEW':['LDG','CHART','NOTAM'].includes(id)?'DATA UNAVAILABLE':'TRAINING'}</small>${titles[id]}`)).join('')}</div>`;
   if(k==='MAIL')return (!b.received?btn('HOME','استلام الملف'):'')+b.mail.map(m=>`<section class="letter" dir="ltr"><small>REV ${m.rev} · ${new Date(m.time).toISOString().slice(0,16)}Z</small><h4>${esc(m.title)}</h4>${esc(m.body)} ${b.received&&m.rev===b.rev?btn(m.key,'Open ›'):''}</section>`).join('');
   if(!b.received)return `<h3>ملف الرحلة جاهز للاستلام</h3><p>أرسلت العمليات الافتراضية التكليف وخطة التشغيل وبيان الحمولة والوقود ونشرة التمرين.</p><button class="primary" onclick="Bag.receive()">استلام المستندات</button>`;
-  if(docs.includes(k))return reader(f,k);
+  if(k==='SCENARIO')return scenarioCard();
+  if(docs.includes(k))return reader(f,k)+(k==='OFP'?refPlanView(f):'');
   if(k==='TO')return shortcuts(f)+efbView(f);
   if(k==='DOCS')return links(docs)+'<button onclick="Bag.downloadDoc()">↓ كامل الملف PDF</button>';
   if(k==='EDIT'){
    if(locked(f))return 'انتهت فترة التعديل.';
    return `<p>اطلب من العمليات إعادة الحساب. أدخل إجمالي الوقود الإضافي المطلوب بالكيلوغرام. تغيير رياح التمرين لا يغيّر المدرج المختار. راجع ملاءمته مجدداً.</p>
-   <div class="fields" dir="ltr"><label>Extra KG<input type="number" id="extra" min="0" value="${f.disp.extra}"></label>
+   <div class="fields" dir="ltr"><label>Request LMC · PAX<input type="number" min="0" id="revPax" value="${f.pax}"></label><label>Request LMC · Cargo KG<input type="number" min="0" id="revCargo" value="${f.cargo}"></label><label>Extra KG<input type="number" id="extra" min="0" value="${f.disp.extra}"></label>
    <label>Alternate<select id="bagAlt"><option value="">AUTO</option>${altChoices(f).map(c=>`<option ${f.alternate===c?'selected':''} value="${c}">${c} · ${altDistance(f.arr,c,true)} NM</option>`).join('')}</select></label>
    <label>DEP RWY<select id="bagDep">${runwayOptions(f,f.dep,'departure')}</select></label>
    <label>ARR RWY<select id="bagArr">${runwayOptions(f,f.arr,'arrival')}</select></label>
@@ -234,7 +237,7 @@ const Bag=(()=>{
   if(k==='NOTAM')return 'لا توجد نشرات موثّقة لهذه الرحلة. يلزم مصدر NOTAM ساري المفعول. لا يمكن تأكيد خلو المطار من القيود.';
   if(k==='CHART')return `لا تتوفر خرائط AIP أو إجراءات منشورة. المتاح أطوال هندسية من OurAirports فقط.<p dir="ltr">${f.dep} RWY ${f.plan.departure} · ${Air.runwayLength(f)} m<br>${f.arr} RWY ${f.plan.arrival} · ${Air.end(f).length} m</p>`;
   if(k==='LDG')return `وزن الهبوط المخطط <bdi>${l.ldw} / ${l.mlw} kg</bdi>. لا تتوفر جداول أداء معتمدة لحساب مسافة الهبوط أو سرعاته.`;
-  return links([...docs,'NOTAM','CHART','TO','LDG','DOCS','LIST','RELEASE']);
+  return links([...docs,'SCENARIO','NOTAM','CHART','TO','LDG','DOCS','LIST','RELEASE']);
  }
  function view(f,k){
   const b=f.packet;
@@ -320,6 +323,7 @@ const Bag=(()=>{
 
  function valid(f){
   const b=f.packet;
+  if(f.referencePlan&&(!Array.isArray(f.referencePlan.rows)||f.referencePlan.rows.length>400||!f.referencePlan.rows.every(r=>Array.isArray(r)&&r.length===7)))return false;
   if(b.release&&(!Number.isFinite(b.release.issued)||!Number.isFinite(new Date(b.release.issued).getTime())||
     !Number.isFinite(b.release.tow)||!['flight','route','runways','alt','level','wind','surface'].every(k=>typeof b.release[k]==='string')))return false;
   if(b.reports&&(!Array.isArray(b.reports)||!b.reports.every(r=>r&&typeof r.raw==='string'&&typeof r.station==='string'&&['TAF','METAR'].includes(r.type)&&

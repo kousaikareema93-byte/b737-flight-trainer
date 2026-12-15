@@ -71,34 +71,8 @@ function unitFault(k){
  const f=f0();alignUnits(f);
  const u=f.sys.units[k];u.fault=!u.fault;saveF(f);render();
 }
-function pulse(n=1){
- const f=f0();if(!f?.sys)return;
- alignUnits(f,n);
- if(typeof advanceStarts==='function')advanceStarts(f,n);
- saveF(f);render();
-}
-function clockView(f){
- return `<div class="card">ساعة مراحل الأنظمة التدريبية فقط · لا تمثّل توقيت الطائرة
- <button class="btn" onclick="pulse(1)">+1</button>
- <button class="btn" onclick="pulse(4)">تسريع ×4</button>
- <button class="btn" onclick="runClock()">${clockId?'إيقاف':'تشغيل'} الساعة</button>
- ${irsPanel(f.sys)}</div>`;
-}
-let clockId;
-function runClock(){
- if(clockId){clearInterval(clockId);clockId=null;render();return}
- const f=f0();
- if(!pendingSystems(f))return note('لا توجد عملية زمنية قيد الانتظار');
- clockId=setInterval(()=>{
-  if(f!==f0()){clearInterval(clockId);clockId=null;return}
-  if(!pendingSystems(f)){clearInterval(clockId);clockId=null;render();return}
-  pulse();
-  if(!pendingSystems(f)){clearInterval(clockId);clockId=null;render()}
- },1000);
- render();
-}
 function pendingSystems(f){
- return Object.values(f.sys.units||{}).some(u=>u.position&&u.progress<4)||Object.values(f.sys.starts||{}).some(u=>u.starter&&(u.lever||!u.step)&&!u.error);
+ return !!f.sys.apuTicks||Object.values(f.sys.units||{}).some(u=>u.position&&u.progress<4)||Object.values(f.sys.starts||{}).some(u=>u.starter&&(u.lever||!u.step)&&!u.error);
 }
 
 function startUnit(s,i){
@@ -133,7 +107,8 @@ function advanceStarts(f,n){
   const u=startUnit(s,i);
   if(!u.starter)continue;
   const fail=msg=>{u.error=msg;u.starter=false};
-  if(!grid(s).ac[i-1]||!startAir(s,i))fail('START INTERRUPTED');
+  if(n&&['STARTER FAILURE','INSUFFICIENT AIR','FUEL FAILURE'].includes(s.startFault?.[i]))fail(s.startFault[i]);
+  else if(!grid(s).ac[i-1]||!startAir(s,i))fail('START INTERRUPTED');
   else if(!fuelFeed(s,String(i))||f.motion?.fuel===0)fail('NO FUEL FEED');
   for(let j=0;j<n&&u.starter;j++){
    if(!u.step){u.step=1;continue}
@@ -146,18 +121,11 @@ function advanceStarts(f,n){
   }
  }
 }
-function engineStrip(s,i){
- const u=startUnit(s,i),p=u.step,e=u.error,r=s['eng'+i]==='run',flow=(r||u.lever&&u.starter)&&fuelFeed(s,String(i));
- const trend=r?'RUN':u.starter?'↑':e==='HUNG START'?'HOLD':e?'↓':'—';
- return `<div dir="ltr">ENG ${i} · ${escCdu(e||(r?'CUTOUT':u.starter?'STARTER':'OFF'))}
- · N1 ${p>=2?trend:'—'} · N2 ${p?trend:'—'} · EGT ${e==='HOT START'?'HIGH':e==='NO LIGHT-OFF'?'NO RISE':p>=2?trend:'—'}
- · FF ${flow?'FLOW':'—'} · OIL ${e==='OIL PRESSURE'?'ABNORMAL':p?trend:'—'}</div>`;
-}
 function leverView(s){
- return [1,2].map(i=>`<button class="btn" onclick="startLever(${i})">ENG ${i} START LEVER · ${startUnit(s,i).lever?'IDLE':'CUTOFF'}</button>`).join('');
+ return [1,2].map(i=>`<button class="btn" aria-pressed="${!!startUnit(s,i).lever}" onclick="startLever(${i})"><i></i>ENG ${i} START LEVER · ${startUnit(s,i).lever?'IDLE':'CUTOFF'}</button>`).join('');
 }
-function engineLab(s){
- return [1,2].map(i=>engineStrip(s,i)+`<label>سيناريو ${i} <select onchange="const f=f0();f.sys.startFault??={};f.sys.startFault[${i}]=this.value;saveF(f)">${['NORMAL','HOT START','HUNG START','NO LIGHT-OFF','OIL PRESSURE'].map(x=>`<option ${x===s.startFault?.[i]?'selected':''}>${x}</option>`).join('')}</select></label>`).join('');
+function engineLab(f){const s=f.sys;
+ return [1,2].map(i=>engineStrip(f,i)+`<label>سيناريو ${i} <select onchange="const f=f0();f.sys.startFault??={};f.sys.startFault[${i}]=this.value;saveF(f)">${['NORMAL','STARTER FAILURE','INSUFFICIENT AIR','FUEL FAILURE','HOT START','HUNG START','NO LIGHT-OFF','OIL PRESSURE'].map(x=>`<option ${x===s.startFault?.[i]?'selected':''}>${x}</option>`).join('')}</select></label>`).join('');
 }
 
 function hydraulic(s,k){
@@ -224,6 +192,8 @@ function migrateSystems(f){
 }
 function validSystems(s){
  if(!s)return true;
+ if(s.distribution&&(!Number.isFinite(s.distribution.center)||s.distribution.center<0||!Number.isFinite(s.distribution.delta)))return false;
+ if(s.apuTicks!==undefined&&(!Number.isInteger(s.apuTicks)||s.apuTicks<0||s.apuTicks>3))return false;
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
  for(const k of ['units','starts','startFault','hyd'])if(k in s&&!obj(s[k]))return false;
  for(const [k,u] of Object.entries(s.units||{})){

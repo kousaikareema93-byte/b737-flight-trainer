@@ -35,6 +35,7 @@ with sync_playwright() as pw:
         tap(cmd)
     for k in ("bat","gpu","irsL","irsL","irsR","irsR"):
         ov(k)
+    tap("runClock()")
     # Exercise POS INIT with the CDU keys and training GPS copy.
     tap("go('cdu')")
     tap("cduKey('PAGE:INDEX')")
@@ -56,8 +57,11 @@ with sync_playwright() as pw:
     tap("unitFault('R')")
     assert not E("inertial(f0().sys,'R').nav")
     p.locator("#jumpPanel").select_option("all")
-    for k in ("LF","apuSelector","apuSelector","apuBleed","eng1"):
+    tap("runClock()")
+    for k in ("LF","apuSelector","apuSelector","apuBleed"):
         ov(k)
+    tap("pulse(4)")
+    ov("eng1")
     tap("pulse(1)")
     resume()
     assert E("startUnit(f0().sys,1).step===1&&!startUnit(f0().sys,1).lever")

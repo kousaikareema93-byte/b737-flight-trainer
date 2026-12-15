@@ -196,7 +196,7 @@ const Sim=(()=>{
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
-  FlightDeck.live(f);
+  FlightDeck.live(f);refreshMeters(f);
   const info=document.getElementById('telemetry');
   if(info)info.innerHTML=status(f);
   for(const [id,draw] of [['pfd',motionPFD],['nd',motionND],['eng',motionEng]]){
@@ -204,7 +204,7 @@ const Sim=(()=>{
    if(screen)screen.innerHTML=displayData(f,id,screen.closest('[data-page=officer]')?'R':'L',draw);
   }
   const b=document.querySelector('[onclick="missionAdvance()"]');
-  if(b)b.disabled=!missionSteps(f)[f.missionStep][2]();
+  if(b)b.disabled=!missionSteps(f)[f.missionStep][2]()||!crewReady(f,f.missionStep);
  }
  function frame(){
   if(!owner)return;

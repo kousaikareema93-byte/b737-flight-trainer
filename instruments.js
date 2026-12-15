@@ -62,23 +62,4 @@ function motionND(f,side){
  <text x="150" y="262" fill="#91d7f0">ALONG ${d.along.toFixed(1)} · XTK ${d.cross.toFixed(2)} NM</text></svg>`;
 }
 function MotionNav(f){return f.sys.irsAligned&&f.fmc.rte&&f.fmc.pos}
-function motionEng(f){
- const d=f.motion,s=f.sys,q=tqState(f);
- return `<svg class="dynamic" viewBox="0 0 300 270" aria-label="ENG">
- <text x="150" y="17" fill="#9bdffd">TRAINING · N1 %</text>
- ${[1,2].map((n,i)=>{
-  const rpm=d['n'+n],u=startUnit(s,n);
-  return `<g transform="translate(${76+148*i} 0)">
-   <circle cy="76" r="44" stroke="#43596d" fill="none" stroke-width="6"/>
-   <circle cy="76" r="44" transform="rotate(135 0 76)" pathLength="100" stroke-dasharray="${rpm*.75} 101" stroke="#72eec0" fill="none" stroke-width="6"/>
-   <text y="81" font-size="21">${u.starter?'—':rpm.toFixed(1)}</text>
-   <text y="114" fill="${s['eng'+n]==='run'?'#82efac':'#ffbc66'}">${u.starter?'START':u.error?'ABNORMAL':s['eng'+n]==='run'?'RUN':'OFF'}</text>
-   <text y="141">FF ${u.starter?(u.lever?'FLOW':'—'):Math.round(d['ff'+n])+' KG/H'}</text>
-   <text y="161">GEN ${onlineGen(s,n)?'ON':'OFF'}</text>
-   <text y="181">HYD ${i?'B':'A'} ${hydPressure(s,i?'B':'A')?'PRESS':'LOW'}</text></g>`;
- }).join('')}
- <path d="M10 193H290" stroke="#598197"/>
- <text x="150" y="212" fill="#94e8bc">FUEL ${d.fuel.toFixed(1)} KG</text>
- <text x="150" y="233">GW ${Math.round(f.loadsheet.zfw+d.fuel)} KG</text>
- <text x="150" y="254">FLAPS ${+q.flaps} · ${q.parkingBrake||d.brake?'BRAKES':'RELEASED'}</text></svg>`;
-}
+function motionEng(f){return engines(f)}
