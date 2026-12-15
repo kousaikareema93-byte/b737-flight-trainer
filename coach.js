@@ -64,9 +64,9 @@ function nextTask(f){
   if(!configReady(f)){
    const sources={rwyDes:'مدرج المغادرة في OFP وDEP/ARR',rwyLen:'طول المدرج في OFP',cond:'حالة السطح في التمرين',tow:'TOW من LOAD بالكيلوغرام',wdir:'اتجاه الرياح من WX',wspd:'سرعة الرياح من WX',oat:'درجة الحرارة من WX',qnh:'الضغط من WX',flaps:'Training Scenario للتمرين',packs:'Training Scenario للتكييف',aice:'Training Scenario لمكافحة الجليد',thrust:'تصنيف الدفع في Training Scenario'};
    const k=Object.keys(sources).find(k=>inputs[k]==='');
-   if(k)return task('efb',`[onchange^="efbSet('${k}'"]`,'EFB • '+k,'مرجع هذا المدخل هو '+sources[k]+' لمراجعة تهيئة الإقلاع.');
+   if(k)return task('efb',`[onchange^="efbSet('${k}'"]`,'EFB • '+({rwyDes:'Runway',rwyLen:'Runway length',cond:'Surface',tow:'Takeoff weight',wdir:'Wind direction',wspd:'Wind speed',oat:'OAT',qnh:'QNH',flaps:'Flaps',packs:'Packs',aice:'Anti-ice',thrust:'Thrust rating'})[k],'مرجع هذا المدخل هو '+sources[k]+' لمراجعة تهيئة الإقلاع.');
    const ok=!!f.efb?.result;
-   if(ok&&!f.efb.external&&classroomReport(f))return task('efb',button('requestClassroom()'),'Dispatch • CLASSROOM 1','اطلب بطاقة التمرين. طابق CG وTrim مع LOAD والوزن والمدرج مع OFP قبل الاعتماد. أدخل السرعات يدوياً في TAKEOFF REF.');
+   if(ok&&!f.efb.external&&classroomReport(f))return task('efb',button('requestClassroom()'),'Dispatch • CLASSROOM 2','اطلب بطاقة التمرين. طابق CG وTrim مع LOAD والوزن والمدرج مع OFP قبل الاعتماد. أدخل السرعات يدوياً في TAKEOFF REF.');
    return task('efb',button(ok?(f.efb.external?'efbAcceptPerf()':'reviewSetup()'):'efbCalculate()'),'EFB • '+(ok?'ACCEPT':'CALCULATE'),ok?'راجع النتيجة التدريبية قبل الاعتماد.':'تحقق من القيم والحدود وصحح أي خطأ قبل الحساب.');
   }
   if(m.v.rwy!==inputs.rwyDes)return cdu('DEP/ARR','راجع اختلاف المدرج بين EFB وFMC قبل متابعة الإقلاع.');

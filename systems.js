@@ -50,11 +50,17 @@ function alignUnits(f,ticks=0,pos){
   const u=s.units[side]??={progress:legacy?4:0,position:legacy?f.fmc?.v?.irsPos:null};
   const r=inertial(s,side);
   if(!r.power||r.fault||!['NAV','ALIGN'].includes(r.mode)){
-   u.progress=0;u.position=null;continue;
+   u.progress=0;u.position=null;delete u.fast;continue;
   }
-  if(pos&&pos!==u.position){u.progress=0;u.position=pos}
-  if(!u.position||!validIRS(f,u.position))u.progress=0;
-  else if(u.progress<4)u.progress=f.motion?.gs>0||f.motion?.air?0:Math.min(4,u.progress+ticks);
+  if(pos&&pos!==u.position){
+   if(!u.fast)u.progress=0;
+   u.position=pos;
+  }
+  if(u.progress<4&&(f.motion?.gs>0||f.motion?.air)){u.progress=0;delete u.fast;continue}
+  if(!u.position||!validIRS(f,u.position)){
+   u.position=null;u.progress=u.fast?3:0;
+  }else if(u.progress<4)u.progress=Math.min(4,u.progress+ticks);
+  if(u.progress===4)delete u.fast;
  }
  // Compatibility projection for v16 mission gates.
  s.irsAligned=['L','R'].every(k=>inertial(s,k).nav);
@@ -63,7 +69,7 @@ function alignUnits(f,ticks=0,pos){
 function irsPanel(s,allowFault=true){
  return ['L','R'].map(k=>{
   const r=inertial(s,k);
-  return `<div dir="ltr">IRS ${k} · ${r.power||'OFF'} ${r.fault?'FAULT':r.nav?'NAV':r.att?'ATT':r.power?'ALIGN '+r.progress*25+'%':''} ${r.power==='DC'?'ON DC':''}
+  return `<div dir="ltr">IRS ${k} · ${r.power||'OFF'} ${r.fault?'FAULT':r.nav?'NAV':r.att?'ATT':r.power?(s.units?.[k]?.fast?'FAST ':'')+'ALIGN '+r.progress*25+'% · '+(!s.units?.[k]?.position?'SET POS':(4-r.progress)+' SIM TICKS LEFT'):''} ${r.power==='DC'?'ON DC':''}
   ${allowFault?`<button class="btn" onclick="unitFault('${k}')">SIM FAULT ${k}</button>`:''}</div>`;
  }).join('');
 }

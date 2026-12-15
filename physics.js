@@ -124,7 +124,7 @@ const Air=(()=>{
   const src=get('origin'),dst=get('destination'),plan={wind:+get('windKt'),direction:+get('windDir')};
   if(reset)for(const id of ['distance','via'])document.getElementById(id).value='';
   document.querySelector('#departure').innerHTML=options(src,plan);
-  document.querySelector('#arrival').innerHTML=options(dst,plan);
+  document.querySelector('#arrival').innerHTML=options(dst,stationWind({dep:src,plan:{...plan,wxModel:1}},dst));
   document.querySelector('#direct').textContent='المسافة المباشرة التقريبية '+altDistance(src,dst,true)+' NM';
  }
  function assignment(){
@@ -135,7 +135,7 @@ const Air=(()=>{
   <label>Wind kt<input onchange="Air.update(false)" id="windKt" type="number" min="0" max="30" value="10"></label>
   <label>VIA ICAO · رموز مطارات تفصلها مسافة لتقدير مجموع المقاطع<input id="via" dir="ltr"></label>
   </div><p id="direct">المسافة المباشرة التقريبية ${altDistance('OMDB','OSDI',true)} NM</p>
-  <p class="muted">OurAirports • أطوال هندسية وليست مسافات معلنة. رياح افتراضية موحدة حتى 30 عقدة. تحقق من المدرجين والرياح قبل استلام التكليف.</p>`;
+  <p class="muted">OurAirports • أطوال هندسية وليست مسافات معلنة. رياح افتراضية مستقلة للمحطات، ورياح المغادرة لنموذج المسار المبسط. تحقق من المدرجين والرياح قبل استلام التكليف.</p>`;
  }
  function read(){
   const via=get('via').trim().toUpperCase().split(/\s+/).filter(Boolean);

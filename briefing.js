@@ -53,7 +53,7 @@ const Bag=(()=>{
     [['ROUTE SUMMARY',''],...route.slice(1).map((c,i)=>[route[i]+' - '+c,altDistance(route[i],c,true)+' NM direct']),['TOC / TOD',o.toc.toFixed(1)+' / '+o.tod.toFixed(1)+' NM'],['SID / STAR / AIRAC','Unavailable'],['Track','Local training axis only'],['SYNTHETIC MARKERS / EST. FUEL',''],...markers,[f.arr,f.nm+' NM / '+mass(F.land)]]],
    FUEL:[[['FUEL ORDER / SIM',''],['Additional','Not specified'],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK':F.block,Takeoff:F.tof,'Est. landing':F.land,Capacity:FUEL_CAP}).map(([k,v])=>[k,mass(v)])]],
    LOAD:[[['LOAD CONTROL',''],['Passengers',l.pax],['PAX allowance',mass(l.pax*AC.PAX_KG)],['Separate bag weights / DOW','Not supplied'],['Zones A / B / C (sim)',[zoneA,zoneB,l.pax-zoneA-zoneB].join(' / ')],['Fwd / aft KG (sim)',forward+' / '+(l.cargo-forward)],['Cargo',mass(l.cargo)],['OEW',mass(AC.OEW)],['Payload',mass(o.payload)],['Ramp fuel',mass(l.fuel)],['Ramp weight',mass(l.ramp)],['WEIGHT / LIMIT (KG)',''],['ZFW',l.zfw+' / '+l.mzfw],['TOW',l.tow+' / '+l.mtow],['LDW',l.ldw+' / '+l.mlw],['Status',l.ok?'Within weight limits':'LIMIT EXCEEDED'],['CLASSROOM ONLY · ZFW / LDG %MAC',zCG+' / '+ldCG],['LAB TO %MAC / TRIM',cg+' / '+trim],['TO CG / TRIM',efbAccepted(f)&&balanceOK(f)?f.efb.external.cg+' %MAC / '+f.efb.external.trim+ ' units · '+f.efb.external.source:'Weight review only - pending balance']]],
-   WX:[[['SIMULATED CONDITIONS',''],['Wind from (true)',windCode(f,'')],['OAT / QNH',weatherCard.oat+' C / '+weatherCard.qnh+' hPa'],['Surface (scenario only)',weatherCard.cond],['Arrival / alternate',f.arr+' / '+o.alt+' - no verified WX'],['METAR / TAF','Unavailable'],['NOTAM','Unavailable'],['Restrictions','Weight, fuel & EFB training limits only']]]
+   WX:[[['SIMULATED CONDITIONS',''],['Wind from (true)',windCode(f,'')],['OAT / QNH',weatherCard.oat+' C / '+weatherCard.qnh+' hPa'],['Surface (scenario only)',weatherCard.cond],['Arrival '+f.arr+' SIM',windLabel(f,f.arr)],['Alternate '+o.alt+' SIM',windLabel(f,o.alt)],['METAR / TAF','Unavailable'],['NOTAM','Unavailable'],['Restrictions','Weight, fuel & EFB training limits only']]]
   };
   // Keep the paper reader and the fixed-height PDF generator on the same pages.
   for(const key of docs)data[key]=data[key].flatMap(rows=>
@@ -197,6 +197,8 @@ const Bag=(()=>{
   }
   const wx=direction!==f.plan.direction||wind!==f.plan.wind,old=f.ofp.block;
   if(alt)f.alternate=alt;else delete f.alternate;
+  if(arrival!==f.plan.arrival){delete f.fmc.v.arrivalRwy;delete f.fmc.p.arrivalRwy}
+  delete f.fmc.refMod;delete f.fmc.refAct;f.fmc.refPage=0;
   if(departure!==f.plan.departure&&f.fmc.dep)f.fmc.dep=false;
   f.pax=trial.pax;f.cargo=trial.cargo;f.plan=trial.plan;f.disp.extra=extra;f.ofp=trial.ofp;f.loadsheet=trial.loadsheet;
   invalidateFlight(f);resetEfbTrust(f);invalidate(f.disp,DT);
@@ -241,7 +243,7 @@ const Bag=(()=>{
  function page(d){UI.sheet=Math.max(0,(UI.sheet||0)+d);render()}
  function zoom(d){UI.mag=Air.clamp((UI.mag||1)+d*.25,.75,2.5);render()}
  function runwayOptions(f,code,key){
-  return Air.ranked(code,f.plan).map(r=>`<option value="${r.name}" ${r.name===f.plan[key]?'selected':''}>${r.name} · ${r.heading}°T · ${r.length} m</option>`).join('');
+  return Air.ranked(code,stationWind(f,code)).map(r=>`<option value="${r.name}" ${r.name===f.plan[key]?'selected':''}>${r.name} · ${r.heading}°T · ${r.length} m</option>`).join('');
  }
  // Local user-supplied evidence. Never promotes imported values to active guidance.
  const schemas={
@@ -371,6 +373,7 @@ const Bag=(()=>{
   const reports=(f.packet.reports||[]).filter(r=>stations.includes(r.station));
   return `<section class="weather"><b>المصدر التشغيلي للتمرين · بيانات افتراضية</b>
    <div dir="ltr">${stamp(f.packet.release?.issued||f.createdAt||f.packet.mail.at(-1).time)} · SIM WX · ${windCode(f,'')}</div>
+   <p dir="ltr">${stations.map(c=>c+' '+windLabel(f,c)).join(' · ')} · ${f.plan.wxModel?'STATION SIM':'LEGACY UNIFORM SIM'}</p>
    <p>تعمل البطاقة دون اتصال. النشرات الخارجية للمقارنة فقط ولا تغيّر الرياح أو إعدادات الأداء.</p>
    <div dir="ltr">${links}</div>
    <p>احفظ استجابة JSON من مركز طقس الطيران الأمريكي ثم اختر الملف هنا. الملفات المستوردة غير مصادق عليها ولا تُحدّث تلقائياً.</p>

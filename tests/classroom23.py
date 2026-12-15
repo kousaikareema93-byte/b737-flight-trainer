@@ -27,10 +27,14 @@ with sync_playwright() as pw:
       if(!r||!perfValid(f,r)||!balanceOK(f,r)||!(r.v1<r.vr&&r.vr<r.v2))return false;
       for(const k of ['cg','trim','n1','zfw','block','v1','vr','v2','required','revision'])
         if(perfValid(f,{...r,[k]:r[k]+1}))return false;
-      for(const [k,v] of Object.entries({flaps:'1',aice:'ON',packs:'OFF',oat:'35',thrust:'TO-1',rwyDes:'00',tow:String(+i.tow+1)})){
+      for(const [k,v] of Object.entries({flaps:'1',cond:'WET',oat:'35',intersection:'UNKNOWN',rwyDes:'00',tow:String(+i.tow+1)})){
         const old=i[k];i[k]=v;
         if(classroomReport(f)||perfValid(f,r))return false;
         i[k]=old;
+      }
+      for(const [k,v] of Object.entries({flaps:'10',aice:'ON',packs:'OFF',thrust:'TO-1',intersection:'SIM-500'})){
+        const q=classroomReport(f,{...i,[k]:v});
+        if(!q||q.required===r.required&&q.tora===r.tora&&q.vr===r.vr)return false;
       }
       f.efb.external=r;
       const missing=()=>departureIssues(f,false).some(x=>x.startsWith('STAB TRIM'));
@@ -42,5 +46,5 @@ with sync_playwright() as pw:
       const tail=classroomReport(f);
       return tail.required>r.required&&!perfValid(f,r);
     }""")
-    print("LAB1 integrity, trim, wind, mismatched inputs and revision passed")
+    print("LAB2 configuration comparison, integrity, trim, wind, mismatched inputs and revision passed")
     b.close()

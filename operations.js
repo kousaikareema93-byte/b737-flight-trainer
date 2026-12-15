@@ -134,7 +134,7 @@ function syncClock(f){
 
 
 function scenarioCard(){
- return '<article dir="ltr" class="letter"><h3>Training Scenario · SIM ONLY</h3>Full runway · DRY (exercise) · FLAPS 5 · PACKS ON · ANTI-ICE OFF · TO<p dir="rtl">إعداد تمرين اختاره مصمم السيناريو. لا تقدمه نشرة الطقس ولا يحدد أفضل أداء.</p></article>';
+ return '<article dir="ltr" class="letter"><h3>Training Scenario · SIM ONLY</h3>Virtual SOP · FULL · DRY · FLAPS 5 · PACKS ON · ANTI-ICE OFF · TO<p dir="rtl">هذا إعداد الشركة الافتراضية للمقارنة. زيادة الرفارف تغيّر الرفع والمقاومة. سحب الهواء للتكييف أو مكافحة الجليد يقلل الدفع المتاح في التمرين. TO دفع التمرين الكامل وTO-1 وTO-2 تخفيضان افتراضيان. الحرارة المفترضة طريقة أخرى غير مدعومة. لا توقف الحماية لمجرد تحسين نتيجة المسافة.</p></article>';
 }
 // Each release applies only to the matching exercise.
 function balanceOK(f,r=f.efb?.external){
@@ -177,7 +177,7 @@ function departureIssues(f,pm=true){
  need(f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f)),'Dispatch / Loadsheet');
  need(efbAccepted(f),'EFB • ACCEPT PERFORMANCE');
  need(balanceOK(f,r),'T/O CG + TRIM • تقرير الاتزان وحدوده');
- if(r?.model==='LAB1')need(q.labTrim===r.trim,'STAB TRIM • Quadrant ← TAKEOFF REF');
+ if(['LAB1','LAB2'].includes(r?.model))need(q.labTrim===r.trim,'STAB TRIM • Quadrant ← TAKEOFF REF');
  need(r?.n1>0,'N1 • تقرير الدفع');
  need(m.rte&&m.dep&&m.perf&&m.pos&&m.to&&v.rwy===i.rwyDes&&+v.towGW===f.loadsheet.tow&&+v.crzFL===f.ofp.fl,'CDU • RTE / PERF INIT / TAKEOFF REF');
  need(r&&['v1','vr','v2'].every(k=>+v[k]===r[k]),'CDU • V1 / VR / V2');
@@ -222,13 +222,13 @@ function departureCard(f){
 }
 
 function perfValid(f,r){
- if(r?.model==='LAB1'){
-  const expected=classroomReport(f);
+ if(['LAB1','LAB2'].includes(r?.model)){
+  const expected=classroomReport(f,efbInputs(f),r.model);
   if(!expected||Object.keys(expected).some(k=>k!=='inputs'&&expected[k]!==r[k]))return false;
  }
  const i=efbInputs(f);
  return !!(r&&typeof r.source==='string'&&r.source.trim()&&r.source.length<=100&&r.airport===f.dep&&r.registration===f.reg&&r.flight===f.no&&r.revision===(f.packet?.rev||1)&&
- r.units==='KG/M/KT'&&r.windReference==='TRUE'&&r.intersection==='FULL'&&
+ r.units==='KG/M/KT'&&r.windReference==='TRUE'&&r.intersection===(i.intersection||'FULL')&&
  Object.keys(EFB_BLANK).every(k=>String(r.inputs?.[k])===String(i[k]))&&
  ['v1','vr','v2','required','tora','toda','asda'].every(k=>Number.isFinite(r[k])&&r[k]>0)&&
  ['v1','vr','v2'].every(k=>Number.isInteger(r[k])&&r[k]<1000)&&r.v1<=r.vr&&r.vr<=r.v2&&r.tora<=+i.rwyLen&&r.toda>=r.tora&&r.asda>=r.tora&&r.required<=r.tora&&
@@ -262,8 +262,8 @@ function perfView(f){
  const e=f.efb||{},i=efbInputs(f),r=efbCalc(f,i),x=e.external;
  if(!e.result||e.resSig!==efbSig(f,i))return '';
  return `<div class="letter" dir="ltr">RWY ${escCdu(i.rwyDes)} · ${Air.end(f,false).heading}°T · ${i.rwyLen} m physical · THR ${Air.end(f,false).elev} ft
- <p>${+r.headwind<0?'Tailwind':'Headwind'} ${Math.abs(+r.headwind)} KT · Crosswind (right +) ${r.cross} KT</p>
- ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>N1 ${x.n1??'—'}% · ${balanceOK(f,x)?'CG '+x.cg+' %MAC / TRIM '+x.trim:'CG / TRIM MISSING'}<br>Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">اطلب بطاقة CLASSROOM أو استورد تقريراً مطابقاً. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
+ <p>${+r.headwind<0?'Tailwind':'Headwind'} ${Math.abs(+r.headwind)} KT · Crosswind ${Math.abs(+r.cross)} KT ${+r.cross>0?'FROM RIGHT':+r.cross<0?'FROM LEFT':'NONE'}</p>
+ ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>N1 ${x.n1??'—'}% · ${balanceOK(f,x)?'CG '+x.cg+' %MAC / TRIM '+x.trim:'CG / TRIM MISSING'}<br>${x.model?'SIM STRIP · '+x.intersection+' · ':''}Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">اطلب بطاقة CLASSROOM أو استورد تقريراً مطابقاً. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
 }
 function efbCalc(f,i){
  const w=Air.wind({plan:{direction:+i.wdir,wind:+i.wspd}},Air.end(f,false).heading);
@@ -300,7 +300,7 @@ async function readNavlog(el){
   if(file.size>5000000)throw Error();
   const r=importedRoute(f,JSON.parse(await file.text()));
   if(f!==f0()||f.packet.rev!==rev)return;
-  r.rev=rev;f.referencePlan=r;saveF(f);render();
+  r.rev=rev;f.referencePlan=r;delete f.fmc.refMod;delete f.fmc.refAct;f.fmc.refPage=0;saveF(f);render();
  }catch{note('راجع مطاري ملف SimBrief وبيانات المقاطع الرقمية. لم تتغير خطة المحاكي.')}
 }
 function refPlanView(f){
@@ -328,7 +328,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v23</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v24</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -599,15 +599,17 @@ function classroomLoad(l){
  const cg=cgAt(l.tow);
  return {a,b,c,front,cg,zCG:cgAt(l.zfw),ldCG:cgAt(l.ldw),trim:+(5+(25-cg)/5).toFixed(1)};
 }
-function classroomReport(f){
- const l=f.loadsheet,i=efbInputs(f),b=classroomLoad(l);
- if(!configMatch(i)||efbValidate(f,i).length||!l.ok||+i.tow!==l.tow||i.rwyDes!==f.plan?.departure||
+function classroomReport(f,i=efbInputs(f),model='LAB2'){
+ const l=f.loadsheet,b=classroomLoad(l);
+ const entry=i.intersection||'FULL';
+ if(!['FULL','SIM-500'].includes(entry)||model==='LAB1'&&(!configMatch(i)||entry!=='FULL'))return null;
+ if(!['5','10','15'].includes(i.flaps)||i.cond!=='DRY'||+i.oat!==20||+i.qnh!==1013||efbValidate(f,i).length||!l.ok||+i.tow!==l.tow||i.rwyDes!==f.plan?.departure||
     f.disp.status!=='accepted'||![b.zCG,b.cg,b.ldCG].every(x=>x>=15&&x<=35))return null;
  const end=Air.end(f,false),air=Air.atmosphere(end.elev),wind=Air.wind(f,end.heading);
  const polar=tas=>Air.polar(l.tow,air.rho,tas,0,+i.flaps,0,1);
  const stall=polar(0).stall;
  const vr=Math.ceil(Air.ias(stall*1.1,air)),v2=Math.ceil(Air.ias(stall*1.2,air));
- const strip=+i.rwyLen,n1=Air.spoolTarget(1),dt=.1;
+ const strip=+i.rwyLen-(entry==='FULL'?0:500),n1=+Air.spoolTarget(model==='LAB1'?1:ratingLever(i)).toFixed(1),dt=.1;
  let gs=0,dist=0,rpm=Air.spoolTarget(0),v1=0,stop=0;
  for(let n=0;n<1200;n++){
   const forward=gs/Air.kt-wind.along;
@@ -623,7 +625,7 @@ function classroomReport(f){
  }
  const required=Math.ceil(Math.max(dist,stop));
  if(!v1||required>strip)return null;
- return {...perfTemplate(f),source:'CLASSROOM 1 · fictional strip / virtual aircraft · NOT BOEING',model:'LAB1',
+ return {...perfTemplate(f),inputs:i,intersection:entry,source:'CLASSROOM '+(model==='LAB1'?1:2)+' · fictional strip / virtual aircraft · NOT BOEING',model,
    zfw:l.zfw,block:f.ofp.block,...b,minCG:15,maxCG:35,minTrim:3,maxTrim:7,
    v1,vr,v2,n1,required,tora:strip,toda:strip,asda:strip};
 }
@@ -636,4 +638,83 @@ function setLabTrim(value){
  const f=f0();
  if(!value||!Number.isFinite(+value)||+value<3||+value>7)return note('SIM TRIM 3–7');
  f.tq.labTrim=+value;saveF(f);render();
+}
+
+// Dispatch forecast. Until the roll, reserve only the unspent taxi allowance.
+function arrivalFuel(f){
+ const d=f.motion,pre=!d?.air&&!d?.touch&&(f.missionStep||0)<8;
+ const allowance=pre?Math.max(0,f.ofp.taxi-(f.ofp.block-fuelNow(f))):0;
+ return Math.round(fuelNow(f)-allowance-Air.remaining(f,d?.along||0));
+}
+function massCheck(f,tow,zfw=f.loadsheet.zfw){
+ const l=f.loadsheet,F=f.ofp.fuel||fuelOf(f);
+ return Number.isInteger(tow)&&tow>zfw&&tow===l.tow&&zfw===l.zfw&&
+   zfw+F.tof===tow&&F.tof===F.block-F.taxi&&l.ramp===zfw+F.block&&l.ramp-F.taxi===tow&&l.ok;
+}
+function fieldAdvice(f,m,pg){
+ if(exam(f))return '';
+ const w=fmcVal(m,'towGW'),l=f.loadsheet,F=f.ofp.fuel;
+ if(pg==='PERF INIT'&&F)return `<div class="letter" dir="ltr">LOAD · ZFW ${l.zfw} + T/O FUEL ${F.tof} = TOW ${l.tow} KG<br>RAMP ${l.ramp} − TAXI ${F.taxi} · GW NOW ${Math.round(l.zfw+fuelNow(f))} KG
+ ${w!==undefined&&!massCheck(f,+w)?`<p class="bad">CHECK TOW · ${escCdu(w)} → ${l.tow} KG ${+w===F.tof?' · FUEL ONLY':''}</p>`:''}
+ <p dir="rtl">التمرين يطلب وزن الإقلاع المخطط من LOAD. الوزن الحالي يتغير مع الاستهلاك. خانة FINAL هنا احتياطي الخطة النهائي فقط ولا تحاكي سياسة FMC RESERVES للمشغّل.</p></div>`;
+ if(pg==='POS INIT')return '<p>الموقع من GPS POS التدريبي. استخدم 6L للنسخ ثم 4R للإدخال. يتطلب هذا الإصدار التدريبي EXEC لتسجيل الموقع. راقب اكتمال المحاذاة للطرفين.</p>';
+ if(f.missionStep===3&&m.rte&&m.dep)return '<p>اكتمل إدخال المسار والمدرج. راجع بندي PM وأكد المرحلة الرابعة في Checklists قبل متابعة التدريب.</p>';
+ return '';
+}
+
+// Dimensionless exercise controls only. These ratios are not engine ratings.
+function ratingLever(i){
+ const percent={TO:100,'TO-1':92,'TO-2':84}[i.thrust]-(i.aice==='ON'?4:0)-(i.packs==='ON'?2:0);
+ return percent/100;
+}
+function compareLab(f,i){
+ if(!f.plan||efbValidate(f,i).length||f.disp.status!=='accepted')return '';
+ const end=Air.end(f,false);
+ return `<details><summary>مقارنة الرفارف والدفع · SIM ONLY</summary>
+ <p dir="ltr">737-800 NG · CFM56-7B virtual · ${end.elev} FT THR · level strip · ${i.intersection||'FULL'} · LDA unknown</p>
+ <p>مصدر الطول الهندسي OurAirports وفق لقطة المشروع. مسافات التمرين متساوية على شريط مستوٍ افتراضي. SIM-500 يخصم 500 م من بدايته. لا تتوفر بيانات عوائق أو أعطال محرك أو قيود تشغيلية. المقارنة لا تعدّل الأجهزة.</p>
+ <div dir="ltr">${['5','10','15'].map(flaps=>['TO','TO-1','TO-2'].map(thrust=>{
+  const x=classroomReport(f,{...i,flaps,thrust});
+  return `<p>F${flaps} · ${thrust} · ${x?x.required+' / '+x.tora+' m · VR '+x.vr+' KT · N1 '+x.n1.toFixed(1)+'%':'OUTSIDE MODEL / STRIP'}</p>`;
+ }).join('')).join('')}</div></details>`;
+}
+
+function navRows(f){
+ const p=f.referencePlan;
+ return p&&p.rev===f.packet?.rev?p.rows:[];
+}
+function routeSheet(f,m,put,legs){
+ const rows=navRows(f),first=(m.refPage||0)*4;
+ put(1,legs?'LEG NM / °T':'VIA       TO','REF ONLY');
+ if(!rows.length){put(2,'NO NAVLOG');put(3,'EFB OFP / SIMBRIEF');return}
+ for(let n=0;n<4;n++){
+  const j=first+n,row=rows[j];if(!row)break;
+  const distance=row[2]-(rows[j-1]?.[2]||0);
+  if(legs)put(n+2,row[0],distance>0?distance+' NM '+row[3]+'T':'CHECK GAP');
+  else{
+   const segment=m.refMod?.[j]??m.refAct?.[j];
+   put(n+2,segment?.via||'□□□□',segment?.to||'□□□□');
+  }
+ }
+ put(6,'< '+(1+first/4)+'/'+Math.ceil(rows.length/4),'NEXT >');
+}
+function routeSheetKey(f,m,id){
+ const rows=navRows(f),page=m.refPage||0;
+ if(id==='6L'||id==='6R'){
+  m.refPage=Math.max(0,Math.min(Math.ceil(rows.length/4)-1,page+(id==='6R'?1:-1)));return;
+ }
+ const j=page*4+Number(id[0])-2;
+ if(UI.cduPage!=='RTE REF'||!rows[j]||+id[0]<2)return;
+ const k=id[1]==='L'?'via':'to',expected=String(rows[j][k==='via'?1:0]||'DCT').toUpperCase();
+ if(!UI.sp){UI.sp=(m.refMod?.[j]??m.refAct?.[j])?.[k]||'';return}
+ if(UI.sp!==expected&&UI.sp!=='DELETE'){UI.cduError='CHECK NAVLOG '+k.toUpperCase();return}
+ m.refMod??=structuredClone(m.refAct||{});
+ (m.refMod[j]??={})[k]=UI.sp==='DELETE'?'':UI.sp;
+ UI.sp='';
+}
+function routeSheetExec(f,m){
+ const rows=navRows(f);
+ if(!m.rte||!rows.length)return 'CHECK RTE / NAVLOG';
+ if(rows.some((r,j)=>m.refMod[j]?.to!==r[0].toUpperCase()||m.refMod[j]?.via!==String(r[1]||'DCT').toUpperCase()||r[2]<(rows[j-1]?.[2]||0)))return 'ROUTE DISCONTINUITY';
+ m.refAct=m.refMod;delete m.refMod;return '';
 }

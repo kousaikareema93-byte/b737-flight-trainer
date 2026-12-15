@@ -252,8 +252,9 @@ const Motion=(()=>{
   for(const i of [1,2]){
    const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));
    const lever=d.at?demand:q['thrust'+i]/100,n='n'+i;
+   const thrustScale=roll&&f.efb?.external?.model==='LAB2'?ratingLever(f.efb.external.inputs):1;
    if(d.at)q['thrust'+i]=Math.round(100*lever);
-   d[n]=approach(d[n],run?Air.spoolTarget(lever):0,h*Air.spoolRate);
+   d[n]=approach(d[n],run?Air.spoolTarget(lever*thrustScale):0,h*Air.spoolRate);
    const force=run?Math.max(1,Air.netThrust(a.rho,d[n])/2):0;
    thrust+=force;d['ff'+i]=Air.flow(force,f);
   }

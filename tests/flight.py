@@ -258,7 +258,7 @@ with sync_playwright() as pw:
     lsk("2L")
     entry("XXXX")
     key("EXEC")
-    assert E("UI.cduError") == "INVALID ENTRY"
+    assert E("UI.cduError") == "UNKNOWN REF AIRPORT"
     locate()
     key("CLR")
     entry(dep)

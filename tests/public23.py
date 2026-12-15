@@ -43,7 +43,7 @@ with sync_playwright() as pw:
         go('assign')
         if os.getenv('SECOND_ROUTE'):
             p.locator('#scenario summary').tap()
-            p.locator('#destination').select_option('OTHH')
+            p.locator('#destination').select_option(os.getenv('SECOND_ROUTE') if len(os.getenv('SECOND_ROUTE'))==4 else 'OTHH')
             click('assignCustom()')
         else:
             click('replay314()')
