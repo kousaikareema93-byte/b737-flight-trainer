@@ -44,6 +44,10 @@ with sync_playwright() as pw:
         if os.getenv('SECOND_ROUTE'):
             p.locator('#scenario summary').tap()
             p.locator('#destination').select_option(os.getenv('SECOND_ROUTE') if len(os.getenv('SECOND_ROUTE'))==4 else 'OTHH')
+            if os.getenv("WEST"):
+                for selector,value in [('#windDir','300'),('#windKt','14')]:
+                    p.fill(selector,value)
+                    p.locator(selector).blur()
             click('assignCustom()')
         else:
             click('replay314()')
@@ -89,10 +93,15 @@ with sync_playwright() as pw:
         entry(dep);entry(arr,'1R');entry(flight,'2R')
         lsk('6R');key('EXEC')
         key('PAGE:DEP/ARR INDEX');lsk('1L');entry(rwy);key('EXEC')
+        key('PAGE:DEP/ARR INDEX');lsk('2R')
+        arr_rwy=read('OFP',r'Arrival\s+\w+ RWY (\w+)')
+        entry(arr_rwy,'1R');key('EXEC')
+        assert arr_rwy in p.locator('.cdu-display').inner_text()
         stage(4)
         go('efb')
         click("Bag.open('TO')")
-        for k,v in dict(rwyDes=rwy,rwyLen=length,cond='DRY',tow=tow,wdir=int(wind[:3]),wspd=int(wind[3:]),oat=20,qnh=1013,flaps=5,packs='ON',aice='OFF',thrust='TO').items():
+        flap=10 if os.getenv('WEST') else 5
+        for k,v in dict(rwyDes=rwy,rwyLen=length,cond='DRY',tow=tow,wdir=int(wind[:3]),wspd=int(wind[3:]),oat=20,qnh=1013,flaps=flap,packs='ON',aice='OFF',thrust='TO').items():
             field('efbSet',k,v)
         click('efbCalculate()')
         click('requestClassroom()')
@@ -100,13 +109,16 @@ with sync_playwright() as pw:
         speeds=re.search(r'V1 (\d+) · VR (\d+) · V2 (\d+)',report).groups()
         trim=re.search(r'TRIM ([\d.]+)',report).group(1)
         assert float(trim)==float(read('LOAD',r'LAB TO %MAC / TRIM\s+[\d.]+ / ([\d.]+)'))
-        assert 'NOT BOEING' in report
+        assert 'NOT BOEING' in report and 'weight ceiling' in report
+        print('Card',tow,speeds,trim)
+        if os.getenv('FIELD_SHOTS'):
+            p.locator('.bag').screenshot(path='/tmp/field-efb.png')
         click('efbAcceptPerf()')
         go('cdu')
         key('PAGE:INDEX');lsk('6L')
         for j,v in enumerate([tow,fl,zfw,reserve,30],1):entry(v,str(j)+'L')
         key('EXEC');lsk('6R');lsk('6R')
-        entry(5)
+        entry(flap)
         for j,v in enumerate(speeds,1):entry(v,str(j)+'R')
         key('EXEC')
         stage(5)
@@ -125,7 +137,7 @@ with sync_playwright() as pw:
         stage(8)
         go('cockpit')
         p.fill('#labTrim',trim);p.locator('#labTrim').blur()
-        click("tqSet('flaps','5')")
+        field("tqSet","flaps",flap)
         ov('bleed1','bleed2','hydEngA','hydEngB','packL','packR')
         field('overheadSelect','fltAlt',int(fl)*100)
         field('overheadSelect','landAlt',land)

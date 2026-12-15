@@ -41,5 +41,22 @@ with sync_playwright() as pw:
       return m.v.arrivalRwy===f.plan.arrival&&altChoices(f).length>2&&windLabel(f,f.dep)!==windLabel(f,f.arr);
     }""")
     print("Mass sample, taxi budget, IRS movement, realignment, reference route gaps, arrival and weather passed")
+    E("go('assign');replay314();go('efb');Bag.receive();Bag.open('EDIT')")
+    before=E("classroomLoad(f0().loadsheet,true).cg")
+    p.fill('#centerOrder','1200')
+    p.locator('[onclick="Bag.revise()"]').first.tap()
+    assert E("f0().packet.rev===2&&tanks(f0())[1]===1200&&f0().centerOrder===1200&&!efbAccepted(f0())")
+    assert E("classroomLoad(f0().loadsheet,true,f0().centerOrder).cg")!=before
+    assert E("""()=>{
+      const f=structuredClone(f0()); f.disp.status='accepted';
+      const i={rwyDes:f.plan.departure,rwyLen:String(Air.runwayLength(f)),cond:'DRY',tow:String(f.loadsheet.tow),wdir:'90',wspd:'10',oat:'20',qnh:'1013',flaps:'5',packs:'ON',aice:'OFF',thrust:'TO'};
+      f.efb={inputs:i};
+      const q=stripLimit(f,i);
+      if(!(q.kg>=f.loadsheet.tow&&q.kg<=AC.MTOW&&stripRun(f,i,q.kg,'LAB2')))return false;
+      const card=classroomReport(f);if(!card||!perfValid(f,card))return false;
+      f.centerOrder=0;
+      return !perfValid(f,card)&&compareLab(f,i).includes('weight ceiling');
+    }""")
+    print("Center order, tank totals, CG, stale balance and strip ceiling passed")
     assert not errors,errors
     b.close()

@@ -100,7 +100,8 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if field:
         assert saved['loadsheet']['zfw']==54625 and saved['no']=='VAW773'
         print("Recreated v22",saved["plan"],saved["ofp"]["block"],saved["loadsheet"]["tow"])
-        assert p.evaluate("arrivalFuel(f0())===f0().ofp.fuel.land&&!massCheck(f0(),12023)")
+        assert saved['ofp']['block']==12323 and saved['loadsheet']['tow']==66648
+        assert p.evaluate("arrivalFuel(f0())===5604&&f0().ofp.fuel.land===5604&&!massCheck(f0(),12023)&&massCheck(f0(),66648)")
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors

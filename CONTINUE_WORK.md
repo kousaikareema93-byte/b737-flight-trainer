@@ -15,3 +15,4 @@ DYNAMIC=1 GA=1 DESKTOP=1 WIDTH=1440 python tests/flight.py
 v22 — راجع MASTER_ISSUE_TRACKER.md وdocs/v22. أعد اختبار حفظ v21 أثناء الإقلاع دون rollVerified، ثم اختبر الأجهزة الفعلية.
 
 v23 · Start with CLASSROOM.md and MASTER_ISSUE_TRACKER.md. Run python tests/public23.py with TRAINER_URL for clean procedural acceptance. SECOND_ROUTE=1 selects Doha. LAB=1 VAW314=1 DYNAMIC=1 APP_SIM=1 DESKTOP=1 WIDTH=1440 python tests/flight.py is separate instrumented QA. Never substitute its outcome for the public run.
+v24 · Field tests with FIELD773=1 or FROM_V23=1 in tests/upgrade_deck.py. Run tests/field24.py and SECOND_ROUTE=OEJN python tests/public23.py. See MASTER_ISSUE_TRACKER.md and VIRTUAL_SOP.md.

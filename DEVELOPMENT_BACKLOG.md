@@ -16,3 +16,4 @@
 |P2|اختبارات المتصفح تستخدم حقن الحالة في بعض المواضع|رحلات بلا حقن مع مقارنات مرجعية لكل مؤشر، تغطية الأجهزة الضعيفة وتسرب الذاكرة عبر جلسة طويلة وقياس الاستجابة أثناء العمل دون اتصال|
 v22 — MASTER_ISSUE_TRACKER.md يحدد الفجوات. الأولوية لمصدر أداء وتوازن مرخص، وترحيل حالة الإقلاع الجارية.
 v23 · Verify aircraft-specific envelope and trim only with authorized tables. Test interrupted legacy roll and real handset profiles. See CLASSROOM.md for model boundaries.
+v24 · Need approved navdata for procedure and constraint validation. Keep REF routes isolated from guidance until cross-track logic and source validity have tests. Verify POS INIT against exact CDU software and obtain authorized W&B/performance data.

@@ -204,7 +204,7 @@ const Bag=(()=>{
    f.sys.distribution={center,delta:0,emptyL:center===trial.ofp.block,emptyR:center===trial.ofp.block};
   }
   if(arrival!==f.plan.arrival){delete f.fmc.v.arrivalRwy;delete f.fmc.p.arrivalRwy}
-  delete f.fmc.refMod;delete f.fmc.refAct;f.fmc.refPage=0;
+  delete f.fmc.refMod;delete f.fmc.refAct;delete f.fmc.refPage;
   if(departure!==f.plan.departure&&f.fmc.dep)f.fmc.dep=false;
   f.pax=trial.pax;f.cargo=trial.cargo;f.plan=trial.plan;f.disp.extra=extra;f.ofp=trial.ofp;f.loadsheet=trial.loadsheet;
   invalidateFlight(f);resetEfbTrust(f);invalidate(f.disp,DT);
