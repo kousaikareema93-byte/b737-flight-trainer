@@ -27,6 +27,8 @@ with sync_playwright() as pw:
         assert p.locator("#crewLevel").input_value()==str(n)
         assert p.locator(".coach").count()==(0 if n==3 else 2 if n in (1,2,4) else 1)
     tap("go('mission')")
+    p.get_by_text("قراءة البنود صوتياً",exact=True).tap()
+    assert 'Audio' in p.locator("small[role=alert]").inner_text()
     tap("Practice.answer(0,true)")
     assert "راجع السبب" in p.inner_text('[role=status]')
     tap("Practice.answer(0,false)")
@@ -37,11 +39,13 @@ with sync_playwright() as pw:
     tap("Bag.open('HOME')")
     tap("Bag.open('OFP')")
     p.locator("details:has(#navlogFile) summary").tap()
-    data=dict(origin=dict(icao_code='OMDB'),destination=dict(icao_code='OSDI'),navlog=dict(fix=[
+    data=dict(params=dict(units='lbs'),weights=dict(est_tow=135000),origin=dict(icao_code='OMDB',plan_rwy='99X'),destination=dict(icao_code='OSDI'),navlog=dict(fix=[
         dict(ident='TESTA',pos_lat=1,pos_long=179,distance=1),
         dict(ident='TESTB',pos_lat=2,pos_long=-179,distance=20)]))
     p.locator("#navlogFile").set_input_files(dict(name="fixture.json",mimeType="application/json",buffer=json.dumps(data).encode()))
     p.locator("svg[aria-label='Imported route sketch']").wait_for(state="attached")
+    assert 'CHECK' in p.inner_text('#briefCompare')
+    assert 'UNITS' in p.inner_text('#briefCompare')
     assert not E("f0().fmc.rte")
     tap("go('sim')")
     tap("Company.send('dispatch')")

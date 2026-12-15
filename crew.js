@@ -101,6 +101,7 @@ const Crew=(()=>{
  function alertState(f){
   const s=f.sys,d=f.motion,faults=[];
   if(!s)return faults;
+  if(f.fmc?.to&&f.missionStep===8&&+(d?.flapActual??f.tq?.flaps)!==+f.fmc.v.flaps)faults.push('SIM · FLAPS ≠ TAKEOFF REF');
   if(s.fireTest&&grid(s).switched)faults.push('FIRE WARN · TEST');
   if(s.fireSim&&grid(s).switched)faults.push('ENG 2 FIRE · SIM');
   for(const i of [1,2])if(s['ice'+i]&&!heated(s,i))faults.push('ENG '+i+' ANTI-ICE · NO SUPPLY');
@@ -128,7 +129,7 @@ const Crew=(()=>{
  }
  function deviations(f){
   const d=f.motion,remaining=f.nm-d.along;
-  if(!f.sys.ilsExercise||!d.air||!f.sys.irsAligned||!grid(f.sys).any||remaining<=0||d.ga)return null;
+  if(!f.sys.ilsExercise||!d.air||!f.sys.irsAligned||!grid(f.sys).any||remaining<=0||remaining>10||d.ga)return null;
   return {loc:Math.atan2(d.cross,remaining)*180/Math.PI,gs:Math.atan2(d.alt-Air.end(f).elev,remaining*6076.11549)*180/Math.PI-3};
  }
  function bars(f,side){
@@ -186,3 +187,17 @@ const Practice=(()=>{
  }
  return {answer,view,retry};
 })();
+
+function compareBrief(f,r){
+ if(!r.summary)return '';
+ const kg=['KG','KGS'].includes(String(r.units).toUpperCase());
+ const plan={departure:f.plan.departure,arrival:f.plan.arrival,alternate:f.ofp.alt,registration:f.reg,
+  altitude:f.ofp.fl*100,block:f.ofp.block,zfw:f.loadsheet.zfw,tow:f.loadsheet.tow};
+ const rows=Object.keys(plan).filter(k=>r.summary[k]!=null).map(k=>{
+  const mass=['block','zfw','tow'].includes(k);
+  const v=String(r.summary[k]);
+  const state=mass&&!kg?'UNITS':String(plan[k])===v?'MATCH':'CHECK';
+  return `<tr><td>${k}</td><td>${escCdu(v)}${mass?' '+escCdu(r.units):''}</td><td>${escCdu(String(plan[k]))}${mass?' KG':''}</td><td>${state}</td></tr>`;
+ });
+ return rows.length?`<table id="briefCompare"><tr><th>Field</th><th>File</th><th>Dispatch</th><th>Review</th></tr>${rows.join('')}</table><p dir="rtl">المقارنة لا تغير وثائق الرحلة. راجع الوحدات واطلب تعديلاً من العمليات عند الحاجة.</p>`:'';
+}

@@ -60,11 +60,11 @@ function alignUnits(f,ticks=0,pos){
  s.irsAligned=['L','R'].every(k=>inertial(s,k).nav);
  if(f.fmc)f.fmc.pos=s.irsAligned;
 }
-function irsPanel(s){
+function irsPanel(s,allowFault=true){
  return ['L','R'].map(k=>{
   const r=inertial(s,k);
   return `<div dir="ltr">IRS ${k} · ${r.power||'OFF'} ${r.fault?'FAULT':r.nav?'NAV':r.att?'ATT':r.power?'ALIGN '+r.progress*25+'%':''} ${r.power==='DC'?'ON DC':''}
-  <button class="btn" onclick="unitFault('${k}')">SIM FAULT ${k}</button></div>`;
+  ${allowFault?`<button class="btn" onclick="unitFault('${k}')">SIM FAULT ${k}</button>`:''}</div>`;
  }).join('');
 }
 function unitFault(k){

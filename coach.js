@@ -74,7 +74,7 @@ function nextTask(f){
   if(!s.bat)return ov('bat','راجع مصدر بدء التشغيل في النموذج.');
   if(s.apuTicks)return task('mission','[onclick="pulse(1)"]','APU · '+s.apuPhase,'راقب تسارع APU وانتظر AVAILABLE قبل طلب المولد أو هواء البدء.');
   if(!s.apuRun&&i===5)return ov('apuSelector','اختر ON ثم START لتوفير مصدر الهواء في التمرين.');
-  if(!s.pumpL||!s.pumpR)return ov(!s.pumpL?'LF':'RF','في FUEL باللوحة العلوية اختر مضخة الخزان الرئيسي للجانب المطلوب. FWD مثال لترتيب الفحص، ويمكن اختيار AFT أولاً. راقب FEED بعد وصول AC.');
+  if(!fuelFeed(s,'1')||!fuelFeed(s,'2'))return ov(!fuelFeed(s,'1')?'LF':'RF','في FUEL باللوحة العلوية اختر مضخة الخزان الرئيسي للجانب المطلوب. FWD مثال لترتيب الفحص، ويمكن اختيار AFT أولاً. راقب FEED بعد وصول AC.');
   if(!bleedSupply(s,'L')||!bleedSupply(s,'R')){
    if(!s.apuRun)return ov('apuSelector','راجع توافر مصدر هواء البدء.');
    return !s.apuBleed?ov('apuBleed','وفّر هواء البدء من المصدر المتاح.'):ov('isolation','راجع اتصال جانبي شبكة الهواء.');
@@ -86,7 +86,7 @@ function nextTask(f){
    if(u.error)return task('cockpit',button('startLever('+n+')'),'ENG '+n+' · '+u.error,'أوقف التمرين وراجع الحالة. استخدم CUTOFF لإعادة ضبط سيناريو المحاكي. لا يحاكي التمرين قائمة الأعطال الحقيقية.');
    if(u.starter){
     if(u.step===1&&!u.lever)return lever(n);
-    return task('mission','[onclick="pulse(1)"]','ENG '+n,'قدّم ساعة الأنظمة وراقب دوران N2 ثم اتجاه مؤشرات التشغيل. انقطاع الهواء أو الكهرباء يوقف المحاولة. NP.20.26–27');
+    return task('mission','[onclick="pulse(1)"]','ENG '+n,'راقب ساعة الأنظمة التلقائية أو استأنفها عند الإيقاف. تابع دوران N2 ثم اتجاه مؤشرات التشغيل. انقطاع الهواء أو الكهرباء يوقف المحاولة. NP.20.26–27');
    }
    if(s['eng'+n]!=='run')return ov('eng'+n,'بدء المحرك الثاني أولًا اختيار للتمرين وقد يختلف حسب المشغل. تحقق من الطاقة والوقود والهواء وراقب حالة ENG.');
    if(i===6&&!s['gen'+n])return ov('gen'+n,'راجع تغذية AC بعد بدء المحرك.');

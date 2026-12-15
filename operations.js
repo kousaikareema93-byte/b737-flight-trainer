@@ -108,7 +108,7 @@ function clockView(f){
  <button class="btn" onclick="runClock()">${f.pauseSys?'استئناف':'إيقاف مؤقت'}</button>
  ${[1,4].map(x=>`<button class="btn" aria-pressed="${!f.pauseSys&&(f.rateSys||1)===x}" onclick="rateClock(${x})">×${x}</button>`).join('')}
  <button class="btn" onclick="pulse(1)">+1</button><button class="btn" onclick="pulse(4)">+4</button>
- ${sourcePanel(f)}${irsPanel(s)}
+ ${sourcePanel(f)}${irsPanel(s,!exam(f))}
  ${[1,2].some(i=>startUnit(s,i).starter||startUnit(s,i).error)?motorPanel(f):''}</div>`;
 }
 let clockId,clockOwner;
@@ -138,7 +138,7 @@ function perfValid(f,r){
  r.units==='KG/M/KT'&&r.windReference==='TRUE'&&r.intersection==='FULL'&&
  Object.keys(EFB_BLANK).every(k=>String(r.inputs?.[k])===String(i[k]))&&
  ['v1','vr','v2','required','tora','toda','asda'].every(k=>Number.isFinite(r[k])&&r[k]>0)&&
- r.v1<=r.vr&&r.vr<=r.v2&&r.tora<=+i.rwyLen&&r.toda>=r.tora&&r.asda>=r.tora&&r.required<=r.tora&&
+ ['v1','vr','v2'].every(k=>Number.isInteger(r[k])&&r[k]<1000)&&r.v1<=r.vr&&r.vr<=r.v2&&r.tora<=+i.rwyLen&&r.toda>=r.tora&&r.asda>=r.tora&&r.required<=r.tora&&
  (r.n1===undefined||Number.isFinite(r.n1)&&r.n1>0&&r.n1<=100)&&!efbValidate(f,i).length&&f.loadsheet.ok);
 }
 function perfTemplate(f){
@@ -194,7 +194,11 @@ function importedRoute(f,json){
   return +v;
  };
  const points=fixes.map(p=>p.pos_lat==null||p.pos_long==null?null:[number(p.pos_lat,-90,90),number(p.pos_long,-180,180)]);
- return {points,loaded:Date.now(),cycle:String(json.params?.airac||'N/A').slice(0,16),
+ const summary={};
+ for(const [key,value] of Object.entries({departure:json.origin.plan_rwy,arrival:json.destination.plan_rwy,alternate:json.alternate?.icao_code,flight:json.general?.flight_number,registration:json.aircraft?.reg,altitude:json.general?.initial_altitude,block:json.fuel?.plan_ramp,zfw:json.weights?.est_zfw,tow:json.weights?.est_tow})){
+  if(['number','string'].includes(typeof value)&&String(value).trim())summary[key]=String(value).trim().slice(0,32);
+ }
+ return {summary,points,loaded:Date.now(),cycle:String(json.params?.airac||'N/A').slice(0,16),
  route:String(json.general?.route||'').slice(0,2000),rows:fixes.map(p=>{
   if(typeof p.ident!=='string'||!/^[A-Z0-9_-]{1,16}$/i.test(p.ident))throw Error('FIX');
   total+=number(p.distance,0,20000);
@@ -213,11 +217,11 @@ async function readNavlog(el){
 }
 function refPlanView(f){
  const r=f.referencePlan;
- return `<details><summary>SimBrief · مقارنة مسار مستورد</summary>
+ return `<details ${r&&r.rev===f.packet.rev?'open':''}><summary>SimBrief · مقارنة مسار مستورد</summary>
  <p>اختر JSON مصرحًا لك باستخدامه. المقارنة مستقلة عن مسار الحركة وبيانات FMC وخطة الوقود، ولا تتحقق من صلاحية AIRAC.</p>
  <input id="navlogFile" type="file" accept=".json" onchange="readNavlog(this)">
  ${r&&r.rev===f.packet.rev?`<div dir="ltr" style="overflow:auto"><p>REV ${r.rev} · AIRAC ${escCdu(r.cycle)} · ${escCdu(r.route)}</p>
- ${routeSketch(r)}<table><tr><th>FIX</th><th>VIA</th><th>Σ NM</th><th>°T</th><th>°M</th><th>ETE s</th><th>Fuel ${escCdu(r.units)}</th></tr>
+ ${compareBrief(f,r)}${routeSketch(r)}<table><tr><th>FIX</th><th>VIA</th><th>Σ NM</th><th>°T</th><th>°M</th><th>ETE s</th><th>Fuel ${escCdu(r.units)}</th></tr>
  ${r.rows.map(row=>'<tr>'+row.map(v=>'<td>'+escCdu(v)+'</td>').join('')+'</tr>').join('')}</table></div>`:''}</details>`;
 }
 
@@ -334,7 +338,7 @@ function cabinText(f){
 }
 function servicePanels(f){
  const s=f.sys;
- return `${f.fmc?.to&&f.missionStep===8&&+(f.motion?.flapActual??f.tq?.flaps)!==+f.fmc.v.flaps?'<b class="warn">SIM · FLAPS ≠ TAKEOFF REF</b>':''}<div data-fuel>${fuelPanel(f)}</div><div data-cabin dir="ltr">${cabinText(f)}</div>
+ return `<div data-fuel>${fuelPanel(f)}</div><div data-cabin dir="ltr">${cabinText(f)}</div>
  ${s.pressMode==='MAN'?`<label>SIM OUTFLOW<input type="range" value="${(s.outflow??1)*100}" onchange="f0().sys.outflow=Number(this.value)/100;saveF(f0())"></label>`:''}
  ${exam(f)||ovMode==='pilot'?'':`<label>توزيع فقط قبل التشغيل · SIM CENTER KG<input id="centerLoad" type="number" min="0" onchange="fillCenter(this.value)"></label>`}`;
 }
@@ -399,12 +403,12 @@ const ambience=(()=>{
   el.setAttribute('aria-pressed',String(!!ctx));
  }
  function speak(text){
-  if(!ctx||!levels.voice||!text||!window.speechSynthesis)return;
+  if(!ctx||!levels.voice||!text||!window.speechSynthesis)return false;
   const lang=/[ء-ي]/.test(text)?'ar':'en';
   const v=speechSynthesis.getVoices().find(x=>x.localService&&x.lang.startsWith(lang));
-  if(!v)return;
+  if(!v)return false;
   const a=new SpeechSynthesisUtterance(text);a.voice=v;a.lang=v.lang;a.volume=levels.voice/100;
-  speechSynthesis.cancel();speechSynthesis.speak(a);
+  speechSynthesis.cancel();speechSynthesis.speak(a);return true;
  }
  document.addEventListener('click',e=>{
   if(!ctx)return;
