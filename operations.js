@@ -77,7 +77,7 @@ function airPath(s){
  const left=!!(s.apuRun&&s.apuBleed||s.eng1==='run'&&s.bleed1);
  const right=!!(s.eng2==='run'&&s.bleed2);
  const open=s.isoMode==='AUTO'?!(s.bleed1&&s.bleed2&&s.packL&&s.packR):!!s.isolation;
- return {open,L:left||open&&right,R:right||open&&left};
+ return {open,L:!s.loss?.ductL&&(left||open&&right&&!s.loss?.ductR),R:!s.loss?.ductR&&(right||open&&left&&!s.loss?.ductL)};
 }
 function isolationSelect(value){
  const f=f0(),s=f.sys;
@@ -242,7 +242,7 @@ function trainingReport(f){
 function dashboard(list){
  const f=f0();
  return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v20</strong>
- ${ambience.settings()}
+ ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
  ${f.sys?sourcePanel(f):''}<button class="btn" onclick="resumeDeck()">استئناف آخر لوحة</button>${trainingReport(f)}`:''}
@@ -286,7 +286,7 @@ function fillCenter(v){
 }
 function pumpPath(s,i){
  const g=grid(s),left=+i===1,k=left?'L':'R',b=s.distribution||{};
- if(!g.ac[i-1])return null;
+ if(!g.ac[i-1]||s.loss?.['feed'+k])return null;
  const p=s.fuelSwitches;
  if(p?.['C'+k]&&b.center>0)return 1;
  if(s['pump'+k]&&!b['empty'+k]&&(!p||p[k+'F']||p[k+'A']))return left?0:2;
@@ -323,7 +323,7 @@ function cabinTick(f,h){
  const d=f.motion,s=f.sys;
  if(!s||!d)return;
  const c=d.cabin??={alt:d.alt,rate:0,diff:0,valve:1};
- const air=packActive(s,'packL')||packActive(s,'packR');
+ const air=!s.loss?.leak&&(packActive(s,'packL')||packActive(s,'packR'));
  const aim=s.fltAlt>0?Air.clamp((d.alt-s.landAlt)/Math.max(1,s.fltAlt-s.landAlt),0,1):0;
  const target=!d.air||!air||!s.fltAlt?d.alt:Math.min(d.alt,s.landAlt+aim*(8000-s.landAlt));
  // First-order educational controller. No operational limits or warning thresholds.

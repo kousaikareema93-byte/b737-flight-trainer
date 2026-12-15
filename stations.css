@@ -140,3 +140,5 @@ body.night .dial input,body.night .ov-label,body.night .ov-state{color:#ffce92;t
 #stationFace .deckSwitch:before{content:'';display:block;margin:0 auto 5px;width:22px;height:5px;background:#131a20}
 #stationFace .deckSwitch[aria-pressed=true]:before{background:#72ffa2;box-shadow:0 0 7px #7affbd}
 #stationFace [onclick^="pedSet('swap"]{font:700 21px monospace;padding:2px 13px;background:linear-gradient(#56636b,#28303a);box-shadow:1px 3px 3px #12171a}
+.faultGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.faultGrid [aria-pressed=true]{border-color:#ffb23b;color:#ffca78;background:#462819}

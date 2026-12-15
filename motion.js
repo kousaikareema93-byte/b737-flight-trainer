@@ -6,7 +6,7 @@ const Motion=(()=>{
  const wrap=x=>(x%360+360)%360;
  const delta=(target,current)=>wrap(target-current+180)-180;
  const approach=(x,y,step)=>x+clip(y-x,-step,step);
- const lateral=['ROLL','HDG SEL','LNAV'],vertical=['PITCH','ALT HOLD','V/S','VNAV'];
+ const lateral=['ROLL','HDG SEL','LNAV'],vertical=['PITCH','ALT HOLD','V/S','VNAV','LVL CHG'];
  function initial(f){
   const course=f.plan?.version===3?Air.end(f,false).heading:f.fmc?.v?.rwy==='27'?270:90;
   return {v:1,time:0,speed:0,alt:0,vs:0,heading:course,course,along:0,cross:0,
@@ -87,6 +87,9 @@ const Motion=(()=>{
   if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
   if(!f.fmc?.perf&&d.vert==='VNAV'){d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
   if(![1,2].some(i=>s['eng'+i]==='run'&&fuelFeed(s,String(i)))||d.fuel<=0)d.at=false;
+  if(d.vert==='LVL CHG'&&(!d.at||!d.ap)){
+   d.stick=d.pitch;d.vert='PITCH';record(d,'LVL CHG LOST');
+  }
   if(d.ap&&!fcc(s,d.channel||'A')){record(d,'CMD LOST • FCC / HYD / IRS');disconnect(d)}
  }
  function select(f,k){
@@ -106,6 +109,7 @@ const Motion=(()=>{
    if(k==='LNAV'&&!navReady(f))return 'LNAV • RTE / IRS REQUIRED';
    d.lat=d.lat===k?'ROLL':k;
   }else if(vertical.includes(k)){
+   if(k==='LVL CHG'&&(!d.air||!d.ap||!d.at||Math.abs(m.altitude-d.alt)<4))return 'LVL CHG • AIR / CMD / A/T / ALT';
    if(k==='VNAV'&&(!f.fmc.perf||!+f.fmc.v.crzFL))return 'VNAV • PERF INIT REQUIRED';
    if(k==='V/S'&&(!m.vs||Math.sign(m.vs)!==Math.sign(m.altitude-d.alt)))return 'V/S • CHECK SIGN AND ALTITUDE';
    if(k==='ALT HOLD'){
@@ -149,6 +153,8 @@ const Motion=(()=>{
    if(d.vert!=='PITCH'){
     const err=t.alt-d.alt;
     let cmd=d.vert==='V/S'?m.vs:err>0?2000:-1800;
+    // Energy feedback in training mode. Bias pitch to trade excess IAS for height.
+    if(d.vert==='LVL CHG')cmd=clip((err>0?1800:-1400)+(d.speed-t.ias)*80,-3500,3500);
     if(t.final){
      const path=(f.nm+.22-d.along)*318;
      cmd=clip(-d.gs*5.3+(path+err)*4,-1500,0);
@@ -188,11 +194,11 @@ const Motion=(()=>{
   Crew.tick(f,h);
   if(!Number.isFinite(d.flapActual))d.flapActual=q.flaps;
   if(hydraulic(s,'B').press)d.flapActual+=clip(q.flaps-d.flapActual,-3*h,3*h);
-  const polar=Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0);
+  const polar=Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0,f.gearExercise?Crew.gear(f):0);
   d.margin=polar.limit;
   const gravity=g*vertical/Math.max(30,d.tas*knot);
   const max=Air.maxThrust(a.rho);
-  const demand=clip((polar.drag+mass*(gravity+(Air.tas(t.ias,a)-d.tas)*knot*.065))/max,0,1);
+  const demand=d.vert==='LVL CHG'?(t.alt>d.alt?1:0):clip((polar.drag+mass*(gravity+(Air.tas(t.ias,a)-d.tas)*knot*.065))/max,0,1);
   let thrust=0;
   for(const i of [1,2]){
    const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));

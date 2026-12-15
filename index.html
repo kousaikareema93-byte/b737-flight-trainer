@@ -272,7 +272,7 @@ function newFlight(route){Sim.stop();
   if(route.replay){
    Object.assign(f,{no:'VAW314',reg:'A6-VAW77',alternate:'OJAI',pax:145,cargo:1000});computeOFP(f);
   }
-  f.trainingVersion=18;
+  f.trainingVersion=18;f.gearExercise=true;
   if(f.plan?.version===3)Bag.issue(f);
   S.flights[f.id]=f; S.active=f.id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f); save(true);
   UI.screen="flight"; note(`تم استلام التكليف ${f.no}. افتح جهاز الطيار لاستلام الملف ومراجعته.`);
@@ -344,7 +344,7 @@ function chooseMode(mode){
 function modeBar(f){
  return `<div class="card"><b>نمط الرحلة</b>
  ${[['guided','تدريب موجّه'],['exam','اختبار مستقل']].map(([k,label])=>`<button class="btn ${exam(f)===(k==='exam')?'pri':''}" onclick="chooseMode('${k}')">${label}</button>`).join('')}
- ${Crew.menu(f)}</div>`;
+ ${Crew.menu(f)}${FaultLab.view(f)}</div>`;
 }
 const pageHelp={
  CLB:'أدخل هدف السرعة بالعقد والارتفاع بالقدم من تكليف الصعود. راجع مستوى الرحلة في PERF INIT.',
@@ -555,12 +555,12 @@ function trainingPos(f){
 }
 function validIRS(f,v){return !!trainingPos(f)&&String(v||'').replace(/\s/g,'').toUpperCase()===trainingPos(f);}
 function sysDefault(){return {bat:false,gpu:false,apuRun:false,apuGen:false,irsAligned:false,irsMode:'OFF',gen1:false,gen2:false,pumpL:false,pumpR:false,xfeed:false,eng1:"off",eng2:"off",warn:[]};}
-function onlineGen(s,i){return s['eng'+i]==='run'&&!!s['gen'+i]}
+function onlineGen(s,i){return !!grid(s).local[Number(i)-1]}
 function busPower(s){return grid(s).any;}
 function pneu(s){return !!((s.apuRun&&s.apuBleed)||(s.eng1==='run'&&s.bleed1)||(s.eng2==='run'&&s.bleed2));}
 function hydPressure(s,side){return hydraulic(s,side).press}
 function bleedSupply(s,side){return airPath(s)[side]}
-function packActive(s,side){return !!(s[side]&&bleedSupply(s,side==='packL'?'L':'R'));}
+function packActive(s,side){return !!(s[side]&&!s.loss?.[side]&&bleedSupply(s,side==='packL'?'L':'R'));}
 function fuelFeed(s,i){
  return pumpPath(s,i)!==null||!!s.xfeed&&pumpPath(s,+i===1?2:1)!==null;
 }
@@ -1117,7 +1117,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Route / departure','أدخل المسار والمدرج في CDU',()=>busPower(s)&&m.pos&&s.irsAligned&&m.rte&&m.dep],
 ['Performance','راجع الأداء في EFB وطابق PERF INIT وTAKEOFF REF',()=>busPower(s)&&m.perf&&m.to&&configReady(f)],
 ['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>grid(s).switched&&tqState(f).parkingBrake&&busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
-['Engine start','شغّل المحركين ووصل المولدات',()=>busPower(s)&&fuelFeed(s,"1")&&fuelFeed(s,"2")&&s.eng1==='run'&&s.eng2==='run'&&s.gen1&&s.gen2],
+['Engine start','شغّل المحركين ووصل المولدات',()=>busPower(s)&&fuelFeed(s,"1")&&fuelFeed(s,"2")&&s.eng1==='run'&&s.eng2==='run'&&onlineGen(s,1)&&onlineGen(s,2)],
 ['Taxi','تحقق من المحركين ووضع المراقبة، وحرّر فرامل الوقوف عند الاستعداد للحركة',()=>busPower(s)&&s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
 ['Takeoff','تحقق من تهيئة الإقلاع والرفارف والفرامل قبل تطبيق الدفع التدريبي',()=>busPower(s)&&m.to&&configReady(f)&&s.eng1==='run'&&s.eng2==='run'&&tqState(f).flaps===Number(efbInputs(f).flaps)&&f.disp?.status==='accepted'&&f.loadsheet.ok&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
 ['Climb','اضبط ارتفاع الصعود التدريبي وأعد Flaps إلى 0',()=>mcpState(f).altitude>=10000&&tqState(f).flaps===0],

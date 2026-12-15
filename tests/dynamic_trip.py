@@ -138,6 +138,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     assert state()["air"] and state()["alt"] >= 50
     stage(8)
     go("sim")
+    click("Crew.selectGear('UP')")
     mcp("altitude", cruise)
     mcp("ias", 250)
     radio("FL" + str(cruise // 100))
@@ -207,6 +208,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     stage(11)
     radio(arr)
     mcp("ias", 150)
+    click("Crew.selectGear('DOWN')")
     tq("flaps", 30)
     tq("speedBrake", "ARMED")
     run(256)

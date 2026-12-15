@@ -89,11 +89,11 @@ const Sim=(()=>{
   switch(i){
    case 7:return !d.air&&d.taxi>=.02&&d.gs>=3&&d.gs<=30;
    case 8:return d.air&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
-   case 9:return d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
+   case 9:return (!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
    case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
    case 11:return d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
-   case 12:return d.air&&!d.ga&&d.along<f.nm&&d.alt<=intercept(f)+100&&Math.hypot(f.nm-d.along,d.cross)<=9.6&&d.speed<=175;
+   case 12:return (!f.gearExercise||Crew.gear(f)===1&&d.gearSel==='DOWN')&&d.air&&!d.ga&&d.along<f.nm&&d.alt<=intercept(f)+100&&Math.hypot(f.nm-d.along,d.cross)<=9.6&&d.speed<=175;
    case 13:return d.touch&&!d.air&&d.gs<1;
    case 14:case 15:return d.touch&&!d.air&&d.gs<1&&q.parkingBrake;
    default:return true;
@@ -102,10 +102,10 @@ const Sim=(()=>{
  const hints={
   7:'حرّك الطائرة بالدفع بعد تحرير الفرامل. راقب السرعة الأرضية والمسافة. نافذة التمرين 3–30 عقدة لمسافة 0.02 ميل بحري.',
   8:'طابق الرفارف مع EFB وارفع الدفع. حرّك أمر الميل للأعلى عند سرعة الإقلاع التدريبية. يلزم تجاوز 50 قدمًا أثناء الصعود.',
-  9:'اضبط ارتفاع MCP حسب مستوى OFP. راقب التقاط الارتفاع، وأعد الرفارف إلى الصفر. يمكن تفعيل CMD بعد الإقلاع.',
+  9:'بعد تحقق الصعود في التمرين اختر GEAR UP من Center وتحقق من اكتمال الانتقال. اضبط ارتفاع MCP حسب مستوى OFP. راقب التقاط الارتفاع، وأعد الرفارف إلى الصفر. يمكن تفعيل CMD بعد الإقلاع.',
   10:'ثبّت الارتفاع 20 ثانية وتابع التقدم حتى نافذة النزول. قارن وقود الخطة بالمتبقي في النموذج.',
   11:'اختر ارتفاع الاعتراض المعروض ومعدل نزول سالب أو VNAV. راقب تناقص الارتفاع الفعلي حتى التقاط المستوى.',
-  12:'راقب المسافة إلى الوجهة والسرعة. يلزم دخول نطاق 9.6 ميلًا بسرعة لا تتجاوز 175 عقدة مع إعدادات الاقتراب.',
+  12:'راجع GEAR DOWN من Center وتحقق من DOWN & LOCKED. راقب المسافة إلى الوجهة والسرعة. يلزم دخول نطاق 9.6 ميلًا بسرعة لا تتجاوز 175 عقدة مع إعدادات الاقتراب.',
   13:'وجّه النزول نحو سطح التمرين باختيار صفر على MCP ثم VNAV لمسار تمرين 3 درجات. تحقق من المحاذاة والسرعة ومعدل النزول قبل اللمس. خفّض الدفع واستخدم المكابح الأرضية وأعد التهيئة بعد التوقف.',
   14:'تحقق من التوقف وفرامل الوقوف قبل إنهاء تشغيل المحركين.',
   15:'افصل المصادر وفق قائمة التأمين.'
@@ -171,7 +171,7 @@ const Sim=(()=>{
   const slider=(k,label,limit)=>`<label>${label} ${d[k]}°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
-   ${area==='flight'?'':['CMD','CMD B','A/T','HDG SEL','LNAV','ALT HOLD','V/S','VNAV'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
+   ${area==='flight'?'':['A/T','LVL CHG','HDG SEL','LNAV','VNAV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
    ${area==='mcp'?'':`${slider('stick','PITCH',15)}${slider('roll','BANK / STEER',30)}
    <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
   </section>`;
@@ -192,7 +192,7 @@ const Sim=(()=>{
  }
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
-  return atc(f)+Company.view(f)+controls(f)+mainPanel(f)+tqView(f)+review(f)+
+  return atc(f)+Company.view(f)+Crew.gearView(f)+controls(f)+mainPanel(f)+tqView(f)+review(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){

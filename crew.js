@@ -3,6 +3,10 @@
 const Company=(()=>{
  function challenge(f,role){
   const s=f.sys,q=f.tq||{parkingBrake:true},rev=f.packet?.rev||1;
+  if(role==='cabin'){
+   if(!f.packet?.received||f.completed)return null;
+   return ['Cabin crew',`${f.no}, confirm passenger count ${f.pax}`,`${f.no} PAX ${f.pax}`];
+  }
   if(role==='dispatch')return f.packet?.received?['Dispatch',`${f.no}, confirm release revision ${rev}, block ${f.ofp.block} kilograms`,`${f.no} REV ${rev} BLOCK ${f.ofp.block}`]:null;
   if(!s||!q||f.motion?.air||f.motion?.gs>0)return null;
   const brake=q.parkingBrake?'SET':'RELEASED';
@@ -30,9 +34,10 @@ const Company=(()=>{
  function view(f){
   const m=f.company;
   return `<section class="card" id="company"><b>SIM · Ground Crew / Dispatch</b>
+  <button class="btn" onclick="Company.send('cabin')">Cabin crew</button>
   <button class="btn" onclick="Company.send('ground')">Brake check</button>
   <button class="btn" onclick="Company.send('dispatch')">Fuel order</button>
-  ${m?`<p dir="ltr">${escCdu(m.call)}</p>${m.ok?'READBACK OK':`${exam(f)?'':m.role==='ground'?'راجع ذراع فرامل الوقوف. أعد النداء ثم BRAKE والحالة.':'راجع رقم النسخة في OFP والكمية في Fuel Order. أعد النداء ثم REV ورقم النسخة ثم BLOCK والكمية.'}
+  ${m?`<p dir="ltr">${escCdu(m.call)}</p>${m.ok?'READBACK OK':`${exam(f)?'':m.role==='cabin'?'راجع عدد الركاب في Loadsheet ثم أعد النداء و PAX والعدد.':m.role==='ground'?'راجع ذراع فرامل الوقوف. أعد النداء ثم BRAKE والحالة.':'راجع رقم النسخة في OFP والكمية في Fuel Order. أعد النداء ثم REV ورقم النسخة ثم BLOCK والكمية.'}
   <input id="companyReply" dir="ltr" aria-label="Company readback" maxlength="90"><button class="btn" onclick="Company.reply()">Read back</button>${m.retry?'RETRY':''}`}`:''}</section>`;
  }
  return {view,send,reply};
@@ -102,6 +107,7 @@ const Crew=(()=>{
   const s=f.sys,d=f.motion,faults=[];
   if(!s)return faults;
   if(f.fmc?.to&&f.missionStep===8&&+(d?.flapActual??f.tq?.flaps)!==+f.fmc.v.flaps)faults.push('SIM · FLAPS ≠ TAKEOFF REF');
+  if(s.loss?.leak&&d?.air)faults.push('SIM CABIN · PRESSURE LOSS');
   if(s.fireTest&&grid(s).switched)faults.push('FIRE WARN · TEST');
   if(s.fireSim&&grid(s).switched)faults.push('ENG 2 FIRE · SIM');
   for(const i of [1,2])if(s['ice'+i]&&!heated(s,i))faults.push('ENG '+i+' ANTI-ICE · NO SUPPLY');
@@ -271,3 +277,56 @@ const Arrival=(()=>{
  }
  return {template,valid,active,entered,read,accept,view,transfer};
 })();
+
+// Faults are persistent instructor overrides, distinct from the pilot's selectors.
+const FaultLab=(()=>{
+ const cases={
+  idg1:['IDG 1','راقب مصدر TRANSFER 1. قد يتولى مصدر آخر التغذية.'],
+  idg2:['IDG 2','قارن GEN مع مصدر TRANSFER 2 وحالة الربط.'],
+  hydA:['HYD A','راقب الحمل على معدات الهبوط وتوفر FCC A.'],
+  hydB:['HYD B','قارن حركة الرفارف وتغذية الفرامل وحالة FCC B.'],
+  ductL:['L DUCT','راقب توفر الهواء الأيسر واستجابة البادئ والحزمة.'],
+  ductR:['R DUCT','قارن مسار الهواء عبر العزل مع قدرة بدء المحرك الثاني.'],
+  feedL:['L PUMP PATH','قارن التغذية المتاحة مع وضع المضخة والصمام المتقاطع.'],
+  feedR:['R PUMP PATH','راقب FF وتوفر المسار البديل في التمرين.'],
+  packL:['L PACK','افحص توفر الهواء والتدفق على اليسار.'],
+  packR:['R PACK','قارن حالة الحزمة اليمنى مع ضغط المقصورة.'],
+  leak:['CABIN LEAK','راقب تقارب ارتفاع المقصورة من ارتفاع الطائرة في المحاكاة الحركية.'],
+  irsR:['IRS R','قارن بيانات اليمين باليسار وراقب أثرها على FCC B.']
+ };
+ function set(k){
+  const f=f0(),s=f.sys;
+  if(!s||!Object.hasOwn(cases,k)||Crew.level(f)!==4&&!s.loss?.[k])return;
+  s.loss??={};s.loss[k]=!s.loss[k];
+  if(s.loss[k]&&k==='irsR')alignUnits(f);
+  logCrew(f,'SCENARIO',cases[k][0]+(s.loss[k]?' LOST':' RESET'));
+  settle(s);saveF(f);render();
+ }
+ function view(f){
+  const s=f.sys;
+  if(!s)return '';
+  const present=Object.keys(cases).filter(k=>s.loss?.[k]);
+  if(Crew.level(f)!==4&&!present.length)return '';
+  return `<section class="card"><b>SIM · أعطال الأنظمة</b>
+   <p>التفعيل يسحب المورد من النموذج ولا يحرّك مفتاح الطيار. إعادة المورد لا تعيد المحاذاة أو الوصلات تلقائياً. هذا تمرين تشخيص دون إجراءات طوارئ.</p>
+   <div class="faultGrid" dir="ltr">${Object.entries(cases).filter(([k])=>Crew.level(f)===4||s.loss?.[k]).map(([k,[label]])=>`<button class="btn" aria-pressed="${!!s.loss?.[k]}" onclick="FaultLab.set('${k}')">${label} · ${s.loss?.[k]?'RESET':'FAIL'}</button>`).join('')}</div>
+   ${present.map(k=>`<p>${cases[k][0]} · ${exam(f)?'SIM':cases[k][1]}</p>`).join('')}</section>`;
+ }
+ return {set,view};
+})();
+
+function progressLedger(list){
+ const counts=new Map();
+ for(const f of list)for(const e of f.crewLog||[]){
+  if(!['CHECK','CDU','EFB','SYSTEM','FLOW'].includes(e.kind))continue;
+  const key=e.kind+' · '+e.message;
+  counts.set(key,(counts.get(key)||0)+1);
+ }
+ const weak=[...counts].filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ return `<details class="card"><summary>سجل التدريب · ${list.length} رحلات</summary>
+ <table><tr><th>الرحلة</th><th>المراحل</th><th>أسئلة صحيحة</th><th>مساعدة</th></tr>
+ ${list.map(f=>`<tr><td>${escCdu(f.no)}</td><td>${f.missionStep||0}/16</td><td>${Object.values(f.quiz||{}).filter(x=>x.correct).length}/${Object.keys(f.quiz||{}).length}</td><td>${Number(f.helpCount)||0}</td></tr>`).join('')}</table>
+ <h4>محاولات متكررة ضمن السجلات المحفوظة</h4>
+ ${weak.map(([key,n])=>`<p>${n} × ${escCdu(key)}</p>`).join('')||'لا توجد محاولات مكررة.'}
+ </details>`;
+}

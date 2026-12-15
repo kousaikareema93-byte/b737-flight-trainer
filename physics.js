@@ -21,12 +21,14 @@ const Air=(()=>{
   const w=f.plan||{wind:0,direction:0},angle=(w.direction-course)*rad;
   return {along:-w.wind*Math.cos(angle),cross:-w.wind*Math.sin(angle)};
  }
- function polar(mass,rho,v,bank,flaps,brake){
+ function polar(mass,rho,v,bank,flaps,brake,extension=0){
   const qs=.5*rho*(v*kt)**2*S;
   const clMax=1.50+.035*flaps;
   const load=mass*g/Math.max(.6,Math.cos(bank*rad));
   const cl=Math.min(clMax,load/Math.max(qs,1));
-  const drag=qs*(.021+.001*flaps+.045*cl*cl+brake);
+  // OpenAP drag.nonclean, Mair & Birdsall Eq 6.1. Linear travel blend is a simulator assumption.
+  const gearCd=AC.MTOW*g/S*3.16e-5*AC.MTOW**(-.215)*clamp(extension,0,1);
+  const drag=qs*(.021+.001*flaps+.045*cl*cl+brake+gearCd);
   return {drag,limit:qs*clMax/load,lift:qs*cl,stall:Math.sqrt(2*load/(rho*S*clMax))/kt};
  }
  const maxThrust=rho=>220000*(rho/1.225)**.72;

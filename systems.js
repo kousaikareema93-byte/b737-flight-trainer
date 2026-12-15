@@ -2,7 +2,7 @@
 function grid(s){
  const available=s.external!==false, ground=available&&s.gpu, aux=s.apuRun&&s.apuGen;
  const common=ground?'EXT':aux?'APU':null;
- const local=[1,2].map(i=>s['eng'+i]==='run'&&s['gen'+i]?'IDG '+i:null);
+ const local=[1,2].map(i=>s['eng'+i]==='run'&&s['gen'+i]&&!s.loss?.['idg'+i]?'IDG '+i:null);
  const tie=s.tie!==false;
  const ac=local.map((x,i)=>x||(tie&&(common||local[1-i]))||null);
  const tr=[!!ac[0],!!ac[1],!!ac[1]];
@@ -38,7 +38,7 @@ function powerMap(s){
 function inertial(s,side){
  const unit=s.units?.[side],mode=s['irs'+side]||s.irsMode||'OFF',g=grid(s);
  const power=mode==='OFF'?null:g.ac[side==='L'?0:1]?'AC':g.switched?'DC':null;
- const fault=!!unit?.fault;
+ const fault=!!unit?.fault||!!s.loss?.['irs'+side];
  const progress=power&&!fault&&['NAV','ALIGN'].includes(mode)?unit?.progress??(s.irsAligned?4:0):0;
  const nav=mode==='NAV'&&progress===4&&!!unit?.position;
  return {power,mode,fault,progress,nav,att:nav||!!power&&!fault&&mode==='ATT'};
@@ -133,7 +133,7 @@ function hydraulic(s,k){
  const engine=!st&&!!s['hydEng'+k]&&s[a?'eng1':'eng2']==='run';
  const electric=!!(st?opt.request:s['hydElec'+k])&&!!g.ac[a?1:0]&&!opt.hot;
  const quantity=opt.empty?'EMPTY':opt.low?'LOW':'NORMAL';
- const press=!opt.empty&&(engine||electric);
+ const press=!s.loss?.['hyd'+k]&&!opt.empty&&(engine||electric);
  return {engine,electric,quantity,press,hot:!!opt.hot};
 }
 function loads(s){
@@ -193,6 +193,7 @@ function migrateSystems(f){
 function validSystems(s){
  if(!s)return true;
  if(['fireSim','fireTest','ice1','ice2','ilsExercise'].some(k=>k in s&&typeof s[k]!=='boolean'))return false;
+ if(s.loss&&(typeof s.loss!=='object'||Array.isArray(s.loss)||Object.values(s.loss).some(v=>typeof v!=='boolean')))return false;
  if(s.distribution&&(!Number.isFinite(s.distribution.center)||s.distribution.center<0||!Number.isFinite(s.distribution.delta)))return false;
  if(s.apuTicks!==undefined&&(!Number.isInteger(s.apuTicks)||s.apuTicks<0||s.apuTicks>3))return false;
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
