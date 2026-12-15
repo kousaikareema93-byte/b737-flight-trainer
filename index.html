@@ -422,14 +422,14 @@ function markReview(i,j,on){
  const f=f0();
  if(!f||i!==(f.missionStep||0)||!reviewItems[i]?.[j])return;
  f.checks??={};
- if(on&&i&&!missionSteps(f)[i][2]()){logCrew(f,'CHECK','STATE NOT READY');saveF(f);return note('لم تتحقق حالة الأجهزة. أكمل التجهيز أولًا.')}
+ if(on&&i&&(i===8?departureIssues(f,false).length:!missionSteps(f)[i][2]())){logCrew(f,'CHECK','STATE NOT READY');saveF(f);return note('لم تتحقق حالة الأجهزة. أكمل التجهيز أولًا.')}
  f.checks['review_'+i+'_'+j]=on;
  saveF(f);render();
 }
 function checklist(f,i){
- const rows=i===4&&f.packet?['PERF INIT','EFB / TAKEOFF REF']:reviewItems[i];
+ const rows=i===8?['V SPEEDS / CG / TRIM','FLAPS / CLEARANCE / BRAKES']:i===4&&f.packet?['PERF INIT','EFB / TAKEOFF REF']:reviewItems[i];
  if(!rows)return '';
- return `${Practice.view(f,i)}<section class="card"><b>PM · Challenge / PF · Response</b>
+ return `${i===8&&!f.motion?.air?departureCard(f):''}${Practice.view(f,i)}<section class="card"><b>PM · Challenge / PF · Response</b>
  <button class="btn" onclick="if(!ambience.speak(Array.from(this.parentElement.querySelectorAll('.review'),x=>x.innerText).join('، ')))this.nextElementSibling.textContent='فعّل Audio وارفع مستوى الصوت المحلي. يلزم صوت مناسب على الجهاز.'">قراءة البنود صوتياً</button><small role="alert"></small>${challenge(f,i)}
  <p class="muted">قائمة مختصرة للتمرين. في التشغيل الحقيقي تختلف الترتيبات والنداءات وأدوار الطاقم حسب دليل المشغّل المعتمد. لا تستخدمها للطيران.</p>
  ${rows.map((label,j)=>{
@@ -801,7 +801,7 @@ function cduView(f){
  else if(pg==='DEP/ARR'){put(1,'DEP RWY '+v('rwy'));put(6,'<DEP/ARR INDEX');}
  else if(pg==='PERF INIT'){put(1,'TOW KG '+v('towGW'),'FUEL KG '+Math.round(fuelNow(f)));put(2,'CRZ FL '+v('crzFL'));put(3,'ZFW KG '+v('zfw'));put(4,'FINAL KG '+v('reserves'));put(5,'COST INDEX '+v('ci'));put(6,'<INDEX','N1 LIMIT>');}
  else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
- else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'RWY '+v('rwy'),'VR '+v('vr'));put(3,'CG/TRIM N/A','V2 '+v('v2'));put(5,efbAccepted(f)?'IMPORT · KT':'NO SPEED DATA');put(6,'<INDEX');}
+ else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'RWY '+v('rwy'),'VR '+v('vr'));put(3,efbAccepted(f)&&balanceOK(f)?'CG '+f.efb.external.cg+'% / TRIM '+f.efb.external.trim:'CG/TRIM N/A','V2 '+v('v2'));put(5,efbAccepted(f)?'IMPORT · KT':'NO SPEED DATA');put(6,'<INDEX');}
  else if(pg==='LEGS'){if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,Math.round(f.nm*(i+1)/5)+' NM'));put(5,f.arr,f.nm+' NM');put(6,'TRAINING ONLY');}else put(1,'NO ACTIVE ROUTE');}
  else if(worksheets[pg]){
    worksheets[pg].forEach(([label,k],i)=>put(i+1,label,String(v(k))));
@@ -1096,6 +1096,7 @@ function efbView(f){
   <div class="row"><button class="btn pri" onclick="efbCalculate()">تحقق واحسب الرياح</button><button class="btn" onclick="reviewSetup()" ${fresh&&configMatch(i)&&!e.external?'':'disabled'}>تأكيد التهيئة فقط</button>
   <button class="btn" onclick="efbAcceptPerf()" ${fresh&&perfValid(f,e.external)?'':'disabled'}>ACCEPT PERFORMANCE</button></div>
   ${res}
+  ${manualReport(f)}
   <details><summary>استيراد أداء تدريبي JSON · قالب مرتبط بهذه المدخلات</summary>
   <pre dir="ltr" style="white-space:pre-wrap">${escCdu(JSON.stringify(perfTemplate(f),null,2))}</pre><input id="perfFile" type="file" accept=".json" onchange="readPerformance(this)"></details>
   ${!acc&&configReady(f)?'تمت مراجعة التهيئة فقط. لا توجد موافقة أداء.':''}
@@ -1127,6 +1128,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Landing','بعد الهبوط الافتراضي أعد الدفع إلى الصفر وFlaps إلى 0 وSpeed Brake DOWN',()=>tqState(f).thrust1===0&&tqState(f).thrust2===0&&tqState(f).flaps===0&&tqState(f).speedBrake==='DOWN'],
 ['Parking / shutdown','ثبت فرامل الوقوف وأوقف المحركين',()=>s.eng1==='off'&&s.eng2==='off'&&![1,2].some(n=>startUnit(s,n).starter||startUnit(s,n).lever)&&tqState(f).parkingBrake],
 ['Secure aircraft','أوقف APU ومصادر الطاقة ومضخات الوقود والهيدروليك الكهربائية في النموذج التدريبي',()=>!s.apuRun&&!s.gpu&&!s.bat&&!s.gen1&&!s.gen2&&!s.pumpL&&!s.pumpR&&!s.hydElecA&&!s.hydElecB]].map(([name,help,test],i)=>[name,help,()=>{
+ if(i===8&&(!f.motion?.air?departureIssues(f).length:!f.motion.rollVerified))return false;
  if(i>=4&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos)))return false;
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return false;
  if(i===15&&([1,2].some(n=>startUnit(s,n).starter||startUnit(s,n).lever)||s.eng1!=='off'||s.eng2!=='off'||!tqState(f).parkingBrake))return false;

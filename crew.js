@@ -28,6 +28,7 @@ const Company=(()=>{
   const [id,...words]=c[2].split(' ');
   m.ok=[c[2],[...words,id].join(' ')].includes(value);
   m.retry=!m.ok;
+  if(m.role==='cabin'&&m.ok)f.cabinKey=releaseKey(f);
   logCrew(f,m.ok?'READBACK':'CHECK',c[0]+' / '+(m.ok?'OK':'RETRY'));
   saveF(f);render();
  }

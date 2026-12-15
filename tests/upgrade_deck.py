@@ -28,6 +28,8 @@ if cache=='v19' and not os.getenv('FROM_V19'):
     revision,cache='5c4055b','v19.1'
 if cache=='v19.1' and not os.getenv('FROM_V191'):
     revision,cache='7d22a0d','v20'
+if cache=='v20' and not os.getenv('FROM_V20'):
+    revision,cache='93ab452','v21'
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     assets = (".js", ".css", ".webmanifest", ".html", ".png")
     files = [path for path in Path(".").iterdir() if path.suffix in assets]
@@ -71,7 +73,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v21');
+        const cache=await caches.open('b737-trainer-v22');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -84,6 +86,6 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v21 offline upgrade passed. Saved flight identical.")
+    print(revision,"-> v22 offline upgrade passed. Saved flight identical.")
     browser.close()
     server.shutdown()

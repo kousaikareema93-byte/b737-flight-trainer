@@ -2,6 +2,10 @@
 function nextTask(f){
  const i=f.missionStep||0,steps=missionSteps(f);
  if(i>=steps.length)return null;
+ if(i===8&&!f.motion?.air){
+  const reasons=departureIssues(f);
+  if(reasons.length)return {screen:'mission',selector:'#departure',label:'BEFORE TAKEOFF • HOLD',why:reasons.join(' · ')};
+ }
  const live=Sim.task(f);
  const s=f.sys||sysDefault(),m=fmc(f),q=f.tq||{parkingBrake:true,flaps:0},d=f.disp||{},inputs=efbInputs(f);
  const task=(screen,selector,label,why,page)=>({screen,selector,label,why,page});

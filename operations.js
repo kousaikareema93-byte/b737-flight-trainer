@@ -132,6 +132,77 @@ function syncClock(f){
 function scenarioCard(){
  return '<article dir="ltr" class="letter"><h3>Training Scenario · SIM ONLY</h3>Full runway · DRY (exercise) · FLAPS 5 · PACKS ON · ANTI-ICE OFF · TO<p dir="rtl">إعداد تمرين اختاره مصمم السيناريو. لا تقدمه نشرة الطقس ولا يحدد أفضل أداء.</p></article>';
 }
+// A release is evidence for the matching exercise only. No speeds or trim are generated.
+function balanceOK(f,r=f.efb?.external){
+ return !!r&&['cg','trim','minCG','maxCG','minTrim','maxTrim','zfw','block'].every(k=>Number.isFinite(r[k]))&&
+  r.zfw===f.loadsheet.zfw&&r.block===f.ofp.block&&r.minCG>=0&&r.maxCG<=100&&r.minCG<r.maxCG&&
+  r.cg>=r.minCG&&r.cg<=r.maxCG&&r.minTrim<r.maxTrim&&r.trim>=r.minTrim&&r.trim<=r.maxTrim;
+}
+function manualReport(f){
+ const names={source:'Report source & edition',v1:'V1 KT',vr:'VR KT',v2:'V2 KT',n1:'N1 %',required:'Required m',tora:'TORA m',toda:'TODA m',asda:'ASDA m',zfw:'ZFW KG',block:'Block KG',minCG:'Min CG %MAC',cg:'T/O CG %MAC',maxCG:'Max CG %MAC',minTrim:'Min trim units',trim:'Stab trim units',maxTrim:'Max trim units'};
+ return `<details id="reportEntry"><summary>نقل تقرير أداء واتزان خارجي دون JSON</summary>
+ <p>انقل القيم وحدود الوزن الحالي من تقرير تدريبي مأذون يطابق هذه الرحلة والطقس والتهيئة. لا يمكن إثبات صحة المصدر هنا. لا تخمّن القيم. تتوفر مراجعة التهيئة وحدها للتدريب الأرضي.</p>
+ <b dir="ltr">${escCdu(f.no)} · REV ${f.packet?.rev||1} · ${escCdu(f.dep)} FULL · ${escCdu(efbInputs(f).rwyDes)}</b>
+ <form dir="ltr" onsubmit="event.preventDefault();enterPerformance(this)">
+ ${Object.entries(names).map(([k,l])=>`<label>${l}<input required maxlength="100" name="${k}" ${k==='source'?'':'type="number" step="any"'}></label>`).join('')}
+ <button class="btn">Review report</button><p role="alert"></p></form></details>`;
+}
+function enterPerformance(form){
+ const f=f0(),r=perfTemplate(f);
+ for(const [k,v] of new FormData(form))r[k]=k==='source'?v.trim():Number(v);
+ if(!perfValid(f,r)||!balanceOK(f,r)){
+  form.querySelector('[role=alert]').textContent='راجع الأوزان وحدود الاتزان والسرعات والمسافات ومدخلات الطقس والتهيئة.';return;
+ }
+ storePerformance(f,r);
+}
+function storePerformance(f,r){
+ const i=efbInputs(f);
+ clearSpeedEntries(f);
+ f.efb={inputs:i,external:r,resSig:efbSig(f,i)};
+ f.efb.result=efbCalc(f,i);
+ f.fmc.to=f.fmc.n1=f.efbDone=false;
+ UI.msg='راجع المصدر والأرقام والحدود قبل الاعتماد. أدخل السرعات يدوياً في TAKEOFF REF.';
+ saveF(f);render();
+}
+function releaseKey(f){
+ return JSON.stringify([f.no,f.reg,f.packet?.rev,f.ofp.block,f.loadsheet.zfw,f.loadsheet.tow,f.pax,f.plan?.departure]);
+}
+function departureIssues(f,pm=true){
+ const s=f.sys||{},q=f.tq||{},m=f.fmc||{},v=m.v||{},d=f.motion,i=efbInputs(f),r=f.efb?.external,out=[];
+ const need=(ok,msg)=>{if(!ok)out.push(msg)};
+ need(f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f)),'Dispatch / Loadsheet');
+ need(efbAccepted(f),'EFB • ACCEPT PERFORMANCE');
+ need(balanceOK(f,r),'T/O CG + TRIM • تقرير الاتزان وحدوده');
+ need(r?.n1>0,'N1 • تقرير الدفع');
+ need(m.rte&&m.dep&&m.perf&&m.pos&&m.to&&v.rwy===i.rwyDes&&+v.towGW===f.loadsheet.tow&&+v.crzFL===f.ofp.fl,'CDU • RTE / PERF INIT / TAKEOFF REF');
+ need(r&&['v1','vr','v2'].every(k=>+v[k]===r[k]),'CDU • V1 / VR / V2');
+ need(s.irsAligned&&validIRS(f,v.irsPos)&&grid(s).ac.every(Boolean),'IRS / AC BUS');
+ for(const n of [1,2]){
+  need(s['eng'+n]==='run'&&!startUnit(s,n).starter&&onlineGen(s,n)&&fuelFeed(s,n),'ENG '+n+' / GEN / FUEL');
+  need(!!s['ice'+n]===(i.aice==='ON'),'ENG '+n+' ANTI-ICE');
+ }
+ need(hydPressure(s,'A')&&hydPressure(s,'B'),'HYD A / B');
+ need(['packL','packR'].every(k=>packActive(s,k)===(i.packs==='ON')),'PACK FLOW / EFB');
+ need(q.flaps===+i.flaps&&+v.flaps===q.flaps&&(!d||d.flapActual===q.flaps),'FLAPS SEL / ACT / CDU');
+ need(q.speedBrake==='DOWN'&&!q.parkingBrake&&!d?.brake&&!d?.toeL&&!d?.toeR,'BRAKES / SPEED BRAKE');
+ need(['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr),'ATC • XPDR');
+ need(f.cabinKey===releaseKey(f),'Cabin crew • PAX');
+ need(f.mcp?.altitude>0&&f.mcp.altitude<=f.ofp.fl*100&&f.mcp.ias===r?.v2,'MCP • ALT / IAS = V2 (SIM)');
+ need(!s.fireSim&&!s.fireTest,'FIRE');
+ if(d){
+  need(d.radio>=4&&!d.requested,'TOWER • takeoff clearance');
+  need(d.atHold&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
+ }
+ if(pm)need(crewReady(f,8),'PM • Before takeoff');
+ return out;
+}
+function departureCard(f){
+ const issues=departureIssues(f);
+ return `<section class="card" id="departure"><b>SIM · BEFORE TAKEOFF</b>
+ ${issues.length?'<ul>'+issues.map(v=>'<li>'+escCdu(v)+'</li>').join('')+'</ul>':'<p>تم التحقق من متطلبات التمرين المحدودة</p>'}
+ <button class="btn" onclick="Bag.open('TO')">EFB</button><button class="btn" onclick="go('sim')">Controls / Cabin / ATC</button></section>`;
+}
+
 function perfValid(f,r){
  const i=efbInputs(f);
  return !!(r&&typeof r.source==='string'&&r.source.trim()&&r.source.length<=100&&r.airport===f.dep&&r.registration===f.reg&&r.flight===f.no&&r.revision===(f.packet?.rev||1)&&
@@ -151,13 +222,7 @@ async function readPerformance(el){
   const r=JSON.parse(await file.text());
   if(f!==f0())return;
   if(!perfValid(f,r))throw Error();
-  const i=efbInputs(f);
-  clearSpeedEntries(f);
-  f.efb={inputs:i,external:r,resSig:efbSig(f,i)};
-  f.efb.result=efbCalc(f,i);
-  f.fmc.to=f.fmc.n1=f.efbDone=false;
-  UI.msg='تمت مطابقة الملف مع المدخلات. راجع مصدره ونتائجه قبل الاعتماد.';
-  saveF(f);render();
+  storePerformance(f,r);
  }catch{if(f===f0())note('ملف غير متوافق. تحقق من المصدر والرحلة والمراجعة والوحدات والمدخلات وتسلسل السرعات والمسافات.')}
 }
 function configMatch(i){
@@ -172,15 +237,15 @@ function reviewSetup(){
  f.efb.reviewed=f.efb.resSig;saveF(f);render();
 }
 function perfView(f){
- const e=f.efb||{},i=efbInputs(f),r=e.result,x=e.external;
- if(!r||e.resSig!==efbSig(f,i))return '';
+ const e=f.efb||{},i=efbInputs(f),r=efbCalc(f,i),x=e.external;
+ if(!e.result||e.resSig!==efbSig(f,i))return '';
  return `<div class="letter" dir="ltr">RWY ${escCdu(i.rwyDes)} · ${Air.end(f,false).heading}°T · ${i.rwyLen} m physical · THR ${Air.end(f,false).elev} ft
- <p>Headwind ${r.headwind} KT · Crosswind (right +) ${r.cross} KT</p>
- ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">لا توجد نتيجة أداء خارجية مطابقة. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
+ <p>${+r.headwind<0?'Tailwind':'Headwind'} ${Math.abs(+r.headwind)} KT · Crosswind (right +) ${r.cross} KT</p>
+ ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>N1 ${x.n1??'—'}% · ${balanceOK(f,x)?'CG '+x.cg+' %MAC / TRIM '+x.trim:'CG / TRIM MISSING'}<br>Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">لا توجد نتيجة أداء خارجية مطابقة. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
 }
 function efbCalc(f,i){
- const angle=(+i.wdir-Air.end(f,false).heading)*Math.PI/180;
- return {headwind:(+i.wspd*Math.cos(angle)).toFixed(1),cross:(+i.wspd*Math.sin(angle)).toFixed(1),
+ const w=Air.wind({plan:{direction:+i.wdir,wind:+i.wspd}},Air.end(f,false).heading);
+ return {headwind:(-w.along).toFixed(1),cross:(-w.cross).toFixed(1),
  ok:perfValid(f,f.efb?.external),reasons:['يلزم ملف أداء مطابق من مصدر تدريبي خارجي.']};
 }
 
@@ -241,7 +306,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v20</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v22</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
