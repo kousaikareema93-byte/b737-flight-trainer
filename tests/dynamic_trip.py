@@ -229,9 +229,21 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
         assert state()["ga"] == 0 and state()["attempts"] == 1
         stage(12)
         radio(runway)
-    mcp("altitude", 0)
-    control("VNAV")
+    if os.getenv("APP_SIM"):
+        go("cockpit")
+        p.select_option("#jumpPanel","mcp")
+        click("Crew.set('ilsExercise')")
+        go("sim")
+        control("APP")
+        assert E("guidance(f0()).armed.join(',')==='LOC,G/S'")
+    else:
+        mcp("altitude", 0)
+        control("VNAV")
     run(16, "f0().motion.alt<Air.end(f0()).elev+1200")
+    if os.getenv("APP_SIM"):
+        assert state()["lat"]=="LOC" and state()["vert"]=="G/S"
+        assert "G/S" in p.locator("#pfd").text_content()
+        print("SIM APP armed, LOC and G/S captured on final")
     shot("final", "#mainPanel")
     run(16)
     assert state()["touch"] and not state()["air"] and not state()["ap"], state()

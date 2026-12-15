@@ -6,7 +6,7 @@ const Motion=(()=>{
  const wrap=x=>(x%360+360)%360;
  const delta=(target,current)=>wrap(target-current+180)-180;
  const approach=(x,y,step)=>x+clip(y-x,-step,step);
- const lateral=['ROLL','HDG SEL','LNAV'],vertical=['PITCH','ALT HOLD','V/S','VNAV','LVL CHG'];
+ const lateral=['ROLL','HDG SEL','LNAV','LOC'],vertical=['PITCH','ALT HOLD','V/S','VNAV','LVL CHG','G/S'];
  function initial(f){
   const course=f.plan?.version===3?Air.end(f,false).heading:f.fmc?.v?.rwy==='27'?270:90;
   return {v:1,time:0,speed:0,alt:0,vs:0,heading:course,course,along:0,cross:0,
@@ -57,6 +57,7 @@ const Motion=(()=>{
  }
  function disconnect(d){
   if(d.ap)transfer(d);
+  if(d.app)d.app=false;
   d.ap=false; d.at=false; d.lat='ROLL';d.vert='PITCH';
  }
  function groundAir(f,d,a){
@@ -84,6 +85,8 @@ const Motion=(()=>{
    if(s['eng'+i]!=='run'||!fuelFeed(s,i)||d.fuel<=0)d['ff'+i]=0;
   }
   if(!busPower(s)){disconnect(d);return}
+  if((d.lat==='LOC'||d.vert==='G/S')&&!d.app)cancelApp(d);
+  if(d.app&&!Crew.deviations(f)){cancelApp(d);record(d,'SIM APP LOST')}
   if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
   if(!f.fmc?.perf&&d.vert==='VNAV'){d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
   if(![1,2].some(i=>s['eng'+i]==='run'&&fuelFeed(s,String(i)))||d.fuel<=0)d.at=false;
@@ -92,13 +95,37 @@ const Motion=(()=>{
   }
   if(d.ap&&!fcc(s,d.channel||'A')){record(d,'CMD LOST • FCC / HYD / IRS');disconnect(d)}
  }
+ function cancelApp(d){
+  d.app=false;
+  if(d.lat==='LOC'){d.lat='ROLL';d.roll=d.bank}
+  if(d.vert==='G/S'){d.vert='PITCH';d.stick=d.pitch}
+ }
+ // Local navigation exercise, not a radio receiver or a certified approach mode.
+ function capture(f){
+  const d=f.motion;
+  if(!d.app)return;
+  const e=Crew.deviations(f);
+  if(!e||!d.ap){cancelApp(d);record(d,'SIM APP LOST');return}
+  if(d.lat!=='LOC'&&Math.abs(e.loc)<1&&Math.abs(delta(d.course,d.heading))<25){
+   d.lat='LOC';record(d,'SIM LOC CAPTURE');
+  }
+  if(d.lat==='LOC'&&d.vert!=='G/S'&&e.gs>=-.2&&e.gs<=.01){
+   d.vert='G/S';record(d,'SIM G/S CAPTURE');
+  }
+ }
  function select(f,k){
   const d=f.motion,s=f.sys||sysDefault(),m=mcpState(f);
   if(!busPower(s))return 'AC BUS OFF';
+  if(k==='APP'){
+   if(d.app){cancelApp(d);return}
+   if(!d.ap||!Crew.deviations(f))return 'SIM APP • CMD + SIM LOC / GS + FINAL AXIS';
+   d.app=true;return;
+  }
+  if(k==='LOC'||k==='G/S')return 'CAPTURE ONLY';
   if(k==='CMD'||k==='CMD B'){
    const ch=k==='CMD'?'A':'B';
    if(d.ap&&ch!==(d.channel||'A'))return 'CMD ALREADY ENGAGED';
-   if(d.ap){transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
+   if(d.ap){cancelApp(d);transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
    if(!d.air||!fcc(s,ch))return 'CMD • AIRBORNE + FCC / IRS / HYD';
    d.channel=ch;
    d.ap=true;
@@ -107,6 +134,7 @@ const Motion=(()=>{
    d.at=!d.at;
   }else if(lateral.includes(k)){
    if(k==='LNAV'&&!navReady(f))return 'LNAV • RTE / IRS REQUIRED';
+   if(d.app)cancelApp(d);
    d.lat=d.lat===k?'ROLL':k;
   }else if(vertical.includes(k)){
    if(k==='LVL CHG'&&(!d.air||!d.ap||!d.at||Math.abs(m.altitude-d.alt)<4))return 'LVL CHG • AIR / CMD / A/T / ALT';
@@ -116,6 +144,7 @@ const Motion=(()=>{
     if(!d.air)return 'ALT HOLD • AIRBORNE ONLY';
     d.hold=d.alt;
    }
+   if(d.app)cancelApp(d);
    d.vert=k;
   }else return 'INVALID MODE';
  }
@@ -148,14 +177,17 @@ const Motion=(()=>{
     const intercept=clip(Math.atan2(d.cross,Math.max(.7,v/95))/rad,-45,45);
     const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
     const course=d.ga===1?d.course+180-crab:d.course+crab-intercept;
-    bank=clip(delta(d.lat==='LNAV'?course:m.heading,d.heading)*1.3,-25,25);
+    bank=clip(delta((d.lat==='LNAV'||d.lat==='LOC')?course:m.heading,d.heading)*1.3,-25,25);
    }
    if(d.vert!=='PITCH'){
     const err=t.alt-d.alt;
     let cmd=d.vert==='V/S'?m.vs:err>0?2000:-1800;
     // Energy feedback in training mode. Bias pitch to trade excess IAS for height.
     if(d.vert==='LVL CHG')cmd=clip((err>0?1800:-1400)+(d.speed-t.ias)*80,-3500,3500);
-    if(t.final){
+    if(d.vert==='G/S'){
+     const rise=6076.11549*Math.tan(3*rad);
+     cmd=clip(-d.gs*rise/60+(Air.end(f).elev+(f.nm-d.along)*rise-d.alt)*4,-1600,0);
+    }else if(t.final){
      const path=(f.nm+.22-d.along)*318;
      cmd=clip(-d.gs*5.3+(path+err)*4,-1500,0);
     }else{
@@ -184,7 +216,7 @@ const Motion=(()=>{
  }
  function tick(f,h){
   const d=f.motion,s=f.sys,q=tqState(f);
-  sync(f);
+  sync(f);capture(f);
   if(s.units&&!s.irsAligned&&d.gs>0)alignUnits(f);
   const t=target(f),mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
   const w=Air.wind(f,d.course),vertical=d.vs*ft/60;

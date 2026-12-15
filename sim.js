@@ -35,7 +35,7 @@ const Sim=(()=>{
  function goAround(){
   const f=f0(),d=f.motion;
   if(!d.air||![12,13].includes(f.missionStep)||d.ga||!d.ap||!d.at||!MotionNav(f)||!f.fmc.perf)return note('GA • CMD + A/T + RTE + PERF');
-  stop();d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
+  stop();d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
   f.missionStep=12;delete f.checks.confirmed_12;delete f.checks.review_12_0;delete f.checks.review_12_1;d.radio=7;d.requested=false;d.issue='';
   Motion.record(d,'GO AROUND • outbound / inbound');saveF(f);render();
  }
@@ -167,11 +167,11 @@ const Sim=(()=>{
  }
  function controls(f,area="all"){
   const d=f.motion;
-  const g=guidance(f),active=k=>k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
+  const g=guidance(f),active=k=>k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} ${d[k]}°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
-   ${area==='flight'?'':['A/T','LVL CHG','HDG SEL','LNAV','VNAV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
+   ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
    ${area==='mcp'?'':`${slider('stick','PITCH',15)}${slider('roll','BANK / STEER',30)}
    <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
   </section>`;

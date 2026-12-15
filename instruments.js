@@ -17,7 +17,7 @@ function motionPFD(f,side='L'){
  <clipPath id="tapes"><rect y="53" width="300" height="153"/></clipPath></defs>
  <rect x="3" y="2" width="294" height="28" fill="#16232b"/>
  ${fma.map((text,j)=>`<text x="${50+100*j}" y="14" fill="${j===0?d.at?'#68ffa4':'white':d.ap?'#68ffa4':'#ededed'}">${j>0&&!d.ap?['','ROLL','PITCH'][j]:text}</text>
- <text x="${50+100*j}" y="26" font-size="10">${j&&!d.ap&&!['ROLL','PITCH'].includes(text)?text+' ARM':j===2&&d.ap&&!t.final&&['V/S','VNAV','LVL CHG'].includes(d.vert)?'ALT ARM':''}</text>`).join('')}
+ <text x="${50+100*j}" y="26" font-size="10">${d.app&&j?guidance(f).armed.includes(j===1?'LOC':'G/S')?(j===1?'LOC ARM':'G/S ARM'):'':j&&!d.ap&&!['ROLL','PITCH'].includes(text)?text+' ARM':j===2&&d.ap&&!t.final&&['V/S','VNAV','LVL CHG'].includes(d.vert)?'ALT ARM':''}</text>`).join('')}
  <g fill="#fc87ff"><text x="26" y="45">${round(t.ias)}</text><text x="259" y="45">${round(t.alt)}</text></g>
  <text x="142" y="44" fill="#65ffad">${d.ap?'CMD '+guidance(f).cmd:m[side==='R'?'fdR':'fdL']?'F/D SEL':'MANUAL'}</text>
  <g clip-path="url(#att)"><g transform="translate(142 130) rotate(${-d.bank}) translate(0 ${d.pitch*3})">

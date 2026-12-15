@@ -55,12 +55,20 @@ with sync_playwright() as pw:
       const expected=.5*(200*1852/3600)**2*79015*9.80665*3.16e-5*79015**(-.215);
       if(Math.abs(p(1)-p(0)-expected)>.01)return false;
       if(!Motion.select(f,'LVL CHG'))return false;
-      s.loss={};alignUnits(f,4,trainingPos(f));
+      s.loss={};d.air=false;d.gs=0;alignUnits(f,4,trainingPos(f));d.air=true;d.gs=230;
       Object.assign(d,{ap:true,at:true,channel:'A'});Object.assign(f.mcp,{altitude:24000,ias:180});
       if(Motion.select(f,'LVL CHG'))return false;
       Motion.tick(f,.1);
       if(d.vert!=='LVL CHG'||d.pitch<=0||!motionPFD(f).includes('SIM THR'))return false;
-      d.at=false;Motion.sync(f);return d.vert==='PITCH';
+      d.at=false;Motion.sync(f);
+      if(d.vert!=='PITCH'||!Motion.select(f,'APP'))return false;
+      Object.assign(d,{alt:Air.end(f).elev+3170,along:f.nm-10,cross:0,heading:d.course});
+      s.ilsExercise=true;
+      if(Motion.select(f,'APP')||guidance(f).armed.length!==2)return false;
+      Motion.tick(f,.1);
+      if(d.lat!=='LOC'||d.vert!=='G/S')return false;
+      s.ilsExercise=false;Motion.sync(f);
+      return !d.app&&d.lat==='ROLL'&&d.vert==='PITCH'&&!guidance(f).armed.length;
     }""")
     assert not errors,errors
     print("Cabin readback, twelve system failures, gear drag, LVL CHG command and reversion passed")
