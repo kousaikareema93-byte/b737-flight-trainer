@@ -1,6 +1,6 @@
 // Pilot-side training packet. Dispatch figures always come from the flight ledger.
 const Bag=(()=>{
- const titles={SCENARIO:'Training Scenario',HOME:'Flight Briefing',ASSIGN:'Flight Assignment',OFP:'Operational Flight Plan',LOAD:'Loadsheet',FUEL:'Fuel Planning',WX:'Weather Briefing',NOTAM:'NOTAMs',CHART:'Airport Charts',TO:'Takeoff Performance',LDG:'Landing Performance',DOCS:'Flight Documents',LIST:'Checklists',MAIL:'Dispatch Inbox',EDIT:'Request Revision',RELEASE:'Flight Release'};
+ const titles={TECH:'Technical Log · MEL/CDL',SCENARIO:'Training Scenario',HOME:'Flight Briefing',ASSIGN:'Flight Assignment',OFP:'Operational Flight Plan',LOAD:'Loadsheet',FUEL:'Fuel Planning',WX:'Weather Briefing',NOTAM:'NOTAMs',CHART:'Airport Charts',TO:'Takeoff Performance',LDG:'Landing Performance',DOCS:'Flight Documents',LIST:'Checklists',MAIL:'Dispatch Inbox',EDIT:'Request Revision',RELEASE:'Flight Release'};
  // Scenario inputs belong to the briefing, never to the pilot's EFB form.
  const weatherCard={cond:'DRY',oat:'20',qnh:'1013',flaps:'5',packs:'ON',aice:'OFF',thrust:'TO'};
  const docs=['ASSIGN','OFP','FUEL','LOAD','WX'];
@@ -98,10 +98,46 @@ const Bag=(()=>{
    <button class="primary" onclick="Bag.check()">${k==='WX'?'المصادر متوافقة والنشرات غير متاحة':'المصادر متطابقة'}</button></section>`;
  }
 
+ const extras=['NOTAM','TECH'];
+ const binding=(f,type)=>({type,flight:f.no,registration:f.reg,departure:f.dep,destination:f.arr,alternate:f.ofp.alt,revision:f.packet.rev});
+ function validExtra(f,type,r){
+  return extras.includes(type)&&r&&Object.entries(binding(f,type)).every(([k,v])=>r[k]===v)&&
+   ['source','issuedUTC','text'].every(k=>typeof r[k]==='string'&&r[k].trim()&&r[k].length<=8000)&&
+   /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(r.issuedUTC)&&Number.isFinite(Date.parse(r.issuedUTC))&&
+   new Date(r.issuedUTC).toISOString()===r.issuedUTC.replace('Z','.000Z')&&['REVIEW','HOLD'].includes(r.status);
+ }
+ const pending=f=>extras.filter(k=>f.packet.extra?.[k]&&(!validExtra(f,k,f.packet.extra[k])||f.packet.extra[k].checked!==true||f.packet.extra[k].status==='HOLD'));
+ const editable=f=>f.packet.received&&!locked(f)&&f.disp.status!=='accepted';
+ async function supplement(type,file){
+  const f=f0(),rev=f.packet.rev;
+  if(!file||!editable(f))return;
+  let r;
+  try{if(file.size<=40000)r=JSON.parse(await file.text())}catch{}
+  if(f0()!==f||f.packet.rev!==rev||!editable(f))return;
+  if(!validExtra(f,type,r))return note('تحقق من المصدر والتاريخ والمراجعة والتسجيل والمطارات وحالة القيد.');
+  const {source,issuedUTC,text,status}=r;
+  f.packet.extra??={};
+  f.packet.extra[type]={...binding(f,type),source,issuedUTC,text,status,checked:false};
+  send(f,titles[type],status+' • '+issuedUTC,type);
+  saveF(f);open(type);
+ }
+ function reviewExtra(type){
+  const f=f0(),r=f.packet.extra?.[type];
+  if(!editable(f)||!validExtra(f,type,r)||r.status!=='REVIEW')return;
+  r.checked=true;saveF(f);open(type);
+ }
+ function extraPanel(f,k){
+  const r=f.packet.extra?.[k];
+  const sample={...binding(f,k),source:'',issuedUTC:'',text:'',status:'REVIEW'};
+  return `<p>${k==='TECH'?'طابق تسجيل الطائرة مع التكليف وراجع ملاحظات الصيانة وقيود MEL/CDL مع العمليات.':'راجع المطارات والمدارج وفترة سريان النشرة مقابل وقت الرحلة.'} الملف لا يثبت صلاحية الطائرة أو خلو المسار من القيود.</p>
+   ${r?`<section class="letter" dir="ltr" style="overflow-wrap:anywhere"><b>SIM • ${esc(r.source)} · REV ${esc(r.revision)}</b><p>${esc(r.issuedUTC)} · ${esc(r.status)}</p><div dir="auto" style="white-space:pre-wrap">${esc(r.text)}</div></section>
+   ${r.revision!==f.packet.rev?'أعد الاستيراد للمراجعة الحالية':r.status==='HOLD'?'الاعتماد معلّق حتى استلام ملحق مصحح من المصدر':r.checked?'✓ تمت المراجعة':`<button onclick="Bag.reviewExtra('${k}')">راجعت القيود وتوافقها مع التكليف</button>`}`:'لا توجد بيانات مستوردة.'}
+   ${editable(f)?`<p>ملف JSON تدريبي مأذون قبل الاعتماد. التوقيت بصيغة YYYY-MM-DDTHH:mm:ssZ. استخدم HOLD لأي قيد غير محلول. لا يتحقق التطبيق من صحة المصدر أو السريان.</p><input type="file" id="extraFile" accept=".json" onchange="Bag.supplement('${k}',this.files[0])"><pre dir="ltr" style="white-space:pre-wrap">${esc(JSON.stringify(sample,null,2))}</pre>`:''}`;
+ }
  function issues(f){
   const i={...weatherCard,wdir:String(f.plan.direction),wspd:String(f.plan.wind),rwyDes:f.plan.departure,
    rwyLen:String(Air.runwayLength(f)),tow:String(f.loadsheet.tow)};
-  return [...f.loadsheet.violations,...efbValidate(f,i)];
+  return [...pending(f).map(k=>titles[k]+' • REVIEW / HOLD'),...f.loadsheet.violations,...efbValidate(f,i)];
  }
  function ready(f){
   return f.packet.received&&docs.every(k=>reviewed(f,k))&&!issues(f).length&&validDerived(f);
@@ -209,7 +245,7 @@ const Bag=(()=>{
  }
  function panel(f,k){
   const b=f.packet,l=f.loadsheet;
-  const links=keys=>`<div class="tiles" dir="ltr">${keys.map(id=>btn(id,`<small>${docs.includes(id)?reviewed(f,id)?'✓ VERIFIED':'REVIEW':id==='LDG'?(Arrival.active(f)?'REVIEWED':'IMPORT'):['CHART','NOTAM'].includes(id)?'DATA UNAVAILABLE':'TRAINING'}</small>${titles[id]}`)).join('')}</div>`;
+  const links=keys=>`<div class="tiles" dir="ltr">${keys.map(id=>btn(id,`<small>${docs.includes(id)?reviewed(f,id)?'✓ VERIFIED':'REVIEW':id==='LDG'?(Arrival.active(f)?'REVIEWED':'IMPORT'):extras.includes(id)?(pending(f).includes(id)?'REVIEW / HOLD':b.extra?.[id]?'REVIEWED':'IMPORT'):id==='CHART'?'DATA UNAVAILABLE':'TRAINING'}</small>${titles[id]}`)).join('')}</div>`;
   if(k==='MAIL')return Company.view(f)+(!b.received?btn('HOME','استلام الملف'):'')+b.mail.map(m=>`<section class="letter" dir="ltr"><small>REV ${m.rev} · ${new Date(m.time).toISOString().slice(0,16)}Z</small><h4>${esc(m.title)}</h4>${esc(m.body)} ${b.received&&m.rev===b.rev?btn(m.key,'Open ›'):''}</section>`).join('');
   if(!b.received)return `<h3>ملف الرحلة جاهز للاستلام</h3><p>أرسلت العمليات الافتراضية التكليف وخطة التشغيل وبيان الحمولة والوقود ونشرة التمرين.</p><button class="primary" onclick="Bag.receive()">استلام المستندات</button>`;
   if(k==='SCENARIO')return scenarioCard();
@@ -229,15 +265,15 @@ const Bag=(()=>{
   }
   if(k==='RELEASE'){
    if(f.disp.status==='accepted')return `<h3>✓ اعتُمدت خطة التمرين</h3><p>لم تُنقل أي بيانات إلى أجهزة الطائرة. ابدأ تجهيز القمرة وفق قائمة المرحلة.</p>${btn('LIST')}`;
-   return `${links(docs)}<p class="bad">${issues(f).map(esc).join(' • ')}</p>
+   return `${links([...docs,...pending(f)])}<p class="bad">${issues(f).map(esc).join(' • ')}</p>
     <p>عند وجود مخالفة، اطلب تعديل الخطة ثم راجع الإصدار الجديد. الاعتماد داخل حدود النموذج فقط. لا تتوفر نشرات تشغيلية حية أو تحقق من صلاحية المدرج.</p>
     <button class="primary" onclick="Bag.accept()" ${ready(f)?'':'disabled'}>اعتماد خطة التمرين</button>
     <button onclick="dispAct('reject')">رفض الخطة</button>`;
   }
-  if(k==='NOTAM')return 'لا توجد نشرات موثّقة لهذه الرحلة. يلزم مصدر NOTAM ساري المفعول. لا يمكن تأكيد خلو المطار من القيود.';
+  if(extras.includes(k))return extraPanel(f,k);
   if(k==='CHART')return `لا تتوفر خرائط AIP أو إجراءات منشورة. المتاح أطوال هندسية من OurAirports فقط.<p dir="ltr">${f.dep} RWY ${f.plan.departure} · ${Air.runwayLength(f)} m<br>${f.arr} RWY ${f.plan.arrival} · ${Air.end(f).length} m</p>`;
   if(k==='LDG')return Arrival.view(f);
-  return links([...docs,'SCENARIO','NOTAM','CHART','TO','LDG','DOCS','LIST','RELEASE']);
+  return links([...docs,'SCENARIO','TECH','NOTAM','CHART','TO','LDG','DOCS','LIST','RELEASE']);
  }
  function view(f,k){
   const b=f.packet;
@@ -255,6 +291,7 @@ const Bag=(()=>{
   const t=(page,selector,why)=>({screen:'dispatch',page,label:'EFB • '+titles[page],selector,why});
   if(!f.packet.received)return t('HOME','[onclick="Bag.receive()"]','استلم ملف العمليات على جهاز الطيار وتحقق من أن التكليف يخص رحلتك.');
   if(k)return t(k,'.cross button',help[k]);
+  if(pending(f).length)return t(pending(f)[0],'.letter','راجع الملحق أو اطلب نسخة مصححة من المصدر عند وجود قيد.');
   return t('RELEASE',!issues(f).length?'[onclick="Bag.accept()"]':'[data-app="EDIT"]','قارن رقم الإصدار وحدود الوزن قبل القبول أو اطلب تصحيحاً من العمليات.');
  }
  function reference(k){
@@ -330,9 +367,9 @@ const Bag=(()=>{
    [r.time,r.loaded,r.start,r.end].every(x=>Number.isFinite(x)&&Math.abs(x)<8.64e15))))return false;
   return f.plan?.version===3&&f.disp&&typeof b.received==='boolean'&&Number.isSafeInteger(b.rev)&&b.rev>0&&
    b.draft&&typeof b.draft==='object'&&Object.values(b.draft).every(v=>typeof v==='string')&&
-   Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(['RELEASE','DOCS']).includes(m.key)&&
+   Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();
