@@ -534,7 +534,7 @@ function mergeImport(d){
     if(f.disp && (!Number.isFinite(f.disp.extra)||f.disp.extra<0))throw Error(id+': الوقود الإضافي غير صالح');
     if(Object.hasOwn(next.flights,id)){if(JSON.stringify(next.flights[id])===JSON.stringify(f))continue; throw Error(id+': معرّف مكرر بمحتوى مختلف');}
     if(f.packet&&!validDerived(f))throw Error("بيانات الملف لا تطابق خطة التشغيل");
-    computeOFP(f); resetEfbTrust(f); migrateSystems(f); next.flights[id]=f;
+    computeOFP(f); restoreRelease(f); migrateSystems(f); next.flights[id]=f;
     if(!next.active)next.active=id;
   }
   if(storageIssue)throw Error('الحفظ المحلي محظور؛ صدّر العمل الحالي أولاً');
@@ -784,22 +784,6 @@ const INDEX_MAP={'1L':'IDENT','2L':'POS INIT','3L':'RTE','4L':'DEP/ARR','5L':'LE
 function fmc(f){ if(!f.fmc) f.fmc={ident:false,pos:false,rte:false,dep:false,perf:false,n1:false,to:false,v:{},p:{}}; if(!f.fmc.v) f.fmc.v={}; if(!f.fmc.p) f.fmc.p={}; return f.fmc; }
 function saveF(f){ if(f===f0()&&(UI.screen==='cdu'||document.querySelector('[data-page=cdu]')))saveDesk(f); if(f.sys?.apuTicks)advanceApu(f,0);syncClock(f); if(f.sys?.starts)advanceStarts(f,0);if(f.sys?.units)alignUnits(f);if(f.motion)Motion.sync(f); S.flights[f.id]=f; save(true); }
 function fmcVal(m,k){ return m.p[k]!==undefined?m.p[k]:m.v[k==='targetFL'?'crzFL':k]; }
-function cduScreen(f,pg){
-  const m=fmc(f);
-  const fv=k=> m.p[k]!==undefined ? (m.p[k]+' MOD') : (m.v[k]!==undefined ? String(m.v[k]) : '----');
-  const st=b=> b?'ACT':'---';
-  if(pg==='INDEX') return 'INIT REF INDEX\n 1L IDENT     1R N1 LIMIT\n 2L POS INIT  2R TAKEOFF REF\n 3L RTE       3R PROG\n 4L DEP/ARR\n 5L LEGS\n 6L PERF INIT';
-  if(pg==='IDENT') return 'IDENT                 1/1\nMODEL   B737-800 NG (train)\nENG     CFM56-7B (train)\nDB      TRAINING DATA\nORIGIN  '+f.dep+'   DEST '+f.arr+'\nFLT '+f.no+'  REG '+f.reg+'\n                      '+st(m.ident)+'\n                    6R: POS INIT >';
-  if(pg==='POS INIT') return 'POS INIT                1/1\nREF AIRPORT  '+fv('posRef')+'  [1L]\n                      '+st(m.pos);
-  if(pg==='RTE') return 'RTE                       1/1\nORIGIN  '+fv('rteO')+' [1L]\nDEST    '+fv('rteD')+' [1R]\n                      '+st(m.rte);
-  if(pg==='DEP/ARR') return 'DEP/ARR                  1/1\nDEP RWY  '+fv('rwy')+' [1L]\nSelect runway from airport data list\n                      '+st(m.dep);
-  if(pg==='LEGS') return m.rte?'LEGS                        1/1\n'+f.dep+' > '+f.arr+'  '+f.nm+' nm\nETE ~'+f.ofp.ete+' min (training)\nWaypoints: not modelled':'LEGS\nNO ACTIVE ROUTE';
-  if(pg==='PERF INIT') return 'PERF INIT                1/1\nGW       '+fv('towGW')+' [1L]\nCRZ FL   '+fv('crzFL')+' [2L]\n                      '+st(m.perf);
-  if(pg==='N1 LIMIT') return 'N1 LIMIT                 1/1\nTO N1 %  '+fv('n1to')+' [1L]\n                      '+st(m.n1);
-  if(pg==='TAKEOFF REF') return 'TAKEOFF REF             1/1\nFLAPS    '+fv('flaps')+' [1L]\nSpeeds: see EFB tab\n                      '+st(m.to);
-  if(pg==='PROG') return 'PROG\nPOS '+st(m.pos)+'  RTE '+st(m.rte)+'  DEP '+st(m.dep)+'\nPERF '+st(m.perf)+'  N1 '+st(m.n1)+'  TO '+st(m.to);
-  return 'INIT REF';
-}
 function escCdu(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function cduPending(f){const m=fmc(f);return Object.values(FIELD[UI.cduPage]||{}).some(k=>m.p[k]!==undefined);}
 function cduView(f){
@@ -843,7 +827,10 @@ function cduLsk(id){
   else if(id==='6L'&&pg==='POS INIT'){UI.sp=trainingPos(f);} else if(id==='6R'&&pg==='POS INIT'){UI.cduPage='RTE';} else if(id==='6L'&&['RTE','PERF INIT','N1 LIMIT','TAKEOFF REF','CLB','CRZ','DES','HOLD','FIX','FIX2'].includes(pg)){UI.cduPage='INDEX';} else if(id==='6R'&&pg==='RTE'){if(m.rte&&!cduPending(f))UI.cduPage='PERF INIT';else if(m.p.rteO&&m.p.rteD||m.v.rteO&&m.v.rteD||fmcVal(m,'rteO')&&fmcVal(m,'rteD')){UI.routeActivate=f.id;}else UI.cduError='ENTRY REQUIRED';} else if(id==='6R'&&pg==='PERF INIT'){UI.cduPage='N1 LIMIT';} else if(id==='6R'&&pg==='N1 LIMIT'){UI.cduPage='TAKEOFF REF';}
   else {
     const k=FIELD[pg]&&FIELD[pg][id];
-    if(pg==='N1 LIMIT'||pg==='TAKEOFF REF'&&id.endsWith('R')&&!efbAccepted(f)){UI.cduError='NO PERFORMANCE DATA';}
+    if(pg==='N1 LIMIT'&&efbAccepted(f)&&f.efb.external.n1&&id==='1L'){
+      if(UI.sp)UI.cduError='READ ONLY';
+      else UI.sp=String(f.efb.external.n1);
+    }else if(pg==='N1 LIMIT'||pg==='TAKEOFF REF'&&id.endsWith('R')&&!efbAccepted(f)){UI.cduError='NO PERFORMANCE DATA';}
     else if(!k){ UI.cduError='INVALID ENTRY'; }
     else if(UI.sp==='DELETE'){UI.cduError='INVALID DELETE';} else if(UI.sp){ m.p[k]=UI.sp.trim().toUpperCase(); if(pg==='RTE')UI.routeActivate=false; UI.sp=''; }
     else if(fmcVal(m,k)!==undefined){ UI.sp=String(fmcVal(m,k)); }
@@ -1044,13 +1031,14 @@ function effOf(f){ return efbInputs(f); }
 function efbAccepted(f){ return !!(f&&perfValid(f,f.efb?.external)&&f.efb.acceptedSig&&f.efb.acceptedSig===efbSig(f,efbInputs(f))); }
 function efbSet(k,v){
   const f=f0(); if(!f) return;
-  const i=efbInputs(f); i[k]=String(v);
-  f.efb={inputs:i,result:null,resSig:null,acceptedSig:null}; f.efbDone=false;
+  const i=efbInputs(f); if(i[k]===String(v))return; i[k]=String(v);
+  clearSpeedEntries(f);f.efb={inputs:i,result:null,resSig:null,acceptedSig:null}; f.efbDone=false;
   if(f.fmc){ f.fmc.to=false; f.fmc.n1=false; }
   saveF(f); render();
 }
 function efbCalculate(){
   const f=f0(); if(!f) return; const i=efbInputs(f), errs=efbValidate(f,i), sig=efbSig(f,i);
+  if(!errs.length&&perfValid(f,f.efb?.external)&&f.efb.resSig===sig)return note('الملف الخارجي مطابق. راجع القيم قبل الاعتماد.');
   if(!errs.length&&configReady(f))return note('تمت مراجعة هذه المدخلات');
   if(errs.length){ logCrew(f,'EFB',errs.join(' / '));f.efb={inputs:i,result:null,resSig:null,acceptedSig:null,errors:errs}; f.efbDone=false; UI.msg='لا يمكن الحساب: '+errs[0]; }
   else { f.efb={inputs:i,result:efbCalc(f,i),resSig:sig,acceptedSig:null,errors:[]}; f.efbDone=false; UI.msg='تم الحساب (تدريبي). راجع النتيجة قبل الاعتماد.'; }
@@ -1101,7 +1089,7 @@ function efbView(f){
   </div>`;
 }
 
-function resetEfbTrust(x){ if(x.efb){ delete x.efb.reviewed;delete x.efb.external;x.efb.result=null; x.efb.resSig=null; x.efb.acceptedSig=null; } x.efbDone=false; if(x.fmc){ x.fmc.to=false; x.fmc.n1=false; } }
+function resetEfbTrust(x){clearSpeedEntries(x); if(x.efb){ delete x.efb.reviewed;delete x.efb.external;x.efb.result=null; x.efb.resSig=null; x.efb.acceptedSig=null; } x.efbDone=false; if(x.fmc){ x.fmc.to=false; x.fmc.n1=false; } }
 function weightTolerance(f){return f.plan?.version===3?0:500;}
 function efbMatchFmc(f,flaps,tow){ const i=efbInputs(f); return String(+flaps)===String(i.flaps) && Math.abs(+tow-(+i.tow))<=weightTolerance(f); }
 

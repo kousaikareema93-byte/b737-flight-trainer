@@ -79,6 +79,7 @@ function pfd(f){
  <rect x="60" y="51" width="176" height="157" rx="30" fill="#0b131c" stroke="#475362"/>
  <path stroke="#87929d" fill="none" d="M88 94Q150 21 212 94 M150 64v9 M112 73l5 9 M188 73l-5 9 M78 133h29v8 M222 133h-29v8"/>
  <g fill="#ffc354"><text x="149" y="115">ATT</text><text x="149" y="163">NO MOTION DATA</text><text x="27" y="136">IAS</text><text x="270" y="136">ALT</text></g>
+ ${speedStrip(f,180)}
  <text x="150" y="197" fill="#e891ff">V/S SEL ${+m.vs}</text>
  <path d="M71 267 Q150 185 229 267" fill="none" stroke="#c8d3db"/>
  <text x="150" y="254" fill="#ec96ff">${padHeading(m.heading)}°</text><text x="41" y="234" fill="#ef96ff">HDG SEL</text>

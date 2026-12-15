@@ -300,10 +300,21 @@ with sync_playwright() as pw:
         setval("efbSet", k, v)
     click("efbCalculate()")
     assert not E("efbAccepted(f0())")
-    click("reviewSetup()")
-    assert E("configReady(f0())&&!efbAccepted(f0())"), E("efbInputs(f0())")
-    click("efbCalculate()")
-    assert E("configReady(f0())&&!efbAccepted(f0())")
+    external = bool(os.getenv("EXTERNAL_TEST"))
+    if external:
+        # These invented test values never enter application defaults.
+        template = E("perfTemplate(f0())")
+        template.update(source="Synthetic regression fixture",v1=120,vr=125,v2=130,required=2100,tora=3000,toda=3150,asda=3000,n1=93)
+        p.locator("#perfFile").set_input_files(dict(name="fixture.json",mimeType="application/json",buffer=json.dumps(template).encode()))
+        p.wait_for_function("!!f0().efb.external")
+        click("efbCalculate()")
+        click("efbAcceptPerf()")
+        assert E("efbAccepted(f0())&&!f0().fmc.v.v1&&!f0().fmc.to")
+    else:
+        click("reviewSetup()")
+        assert E("configReady(f0())&&!efbAccepted(f0())"), E("efbInputs(f0())")
+        click("efbCalculate()")
+        assert E("configReady(f0())&&!efbAccepted(f0())")
     go("cdu")
     key("PAGE:INDEX")
     lsk("6L")
@@ -326,7 +337,9 @@ with sync_playwright() as pw:
     entry(30,"5L")
     execute()
     lsk("6R")
-    if not os.getenv("EXAM"):
+    if external:
+        assert "93" in p.locator(".cdu-display").inner_text()
+    elif not os.getenv("EXAM"):
         entry(95)
         assert E("UI.cduError")=="NO PERFORMANCE DATA"
         key("CLR")
@@ -334,7 +347,19 @@ with sync_playwright() as pw:
         key("CLR")
     lsk("6R")
     entry(5)
+    if external:
+        for speed,side in [(119,"1R"),(125,"2R"),(130,"3R")]:
+            entry(speed,side)
+        key("EXEC")
+        assert E("UI.cduError==='CHECK V SPEEDS'&&!f0().fmc.to")
+        key("CLR")
+        entry(120,"1R")
     execute()
+    if external:
+        go("cockpit")
+        assert "V1 120" in p.locator("#pfd").text_content()
+        assert E("mcpState(f0()).ias!==130")
+        print("External performance, manual LSK, rejected mismatch and PFD passed")
     stage(4)
     go("cdu")
     # Each invalid EXEC keeps the active plan unchanged.
@@ -503,4 +528,7 @@ with sync_playwright() as pw:
     p.wait_for_function("f0()?.completed===true")
     resume()
     assert E("f0().missionStep===16") and not errors
+    if external:
+        assert E("efbAccepted(f0())&&+f0().fmc.v.v2===130")
+        print("External evidence survived export and revalidation")
     print("save, export and import passed")

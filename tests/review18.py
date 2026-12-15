@@ -36,6 +36,13 @@ with sync_playwright() as pw:
     p.wait_for_function("!!f0().efb.external")
     E("efbAcceptPerf()")
     assert E("efbAccepted(f0())"),E("UI.msg")
+    assert E("""()=>{
+       const f=structuredClone(f0());
+       f.efb.result.headwind=999;restoreRelease(f);
+       if(!efbAccepted(f)||+f.efb.result.headwind===999)return false;
+       f.efb.external.v2=1;restoreRelease(f);
+       return !f.efb.external&&!f.efbDone&&!efbAccepted(f);
+    }""")
     E("efbSet('flaps','10')")
     assert not E("efbAccepted(f0())")
     print("Load revision, navlog and external performance passed")

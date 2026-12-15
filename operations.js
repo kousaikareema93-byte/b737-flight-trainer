@@ -152,6 +152,7 @@ async function readPerformance(el){
   if(f!==f0())return;
   if(!perfValid(f,r))throw Error();
   const i=efbInputs(f);
+  clearSpeedEntries(f);
   f.efb={inputs:i,external:r,resSig:efbSig(f,i)};
   f.efb.result=efbCalc(f,i);
   f.fmc.to=f.fmc.n1=f.efbDone=false;
@@ -240,7 +241,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v19</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v19.1</strong>
  ${ambience.settings()}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -419,3 +420,38 @@ const ambience=(()=>{
  });
  return {settings,toggle,speak,volume(k,v){levels[k]=+v;if(k==='voice'&&!+v)window.speechSynthesis?.cancel()}};
 })();
+
+// V-speeds are a crew cross-check, not a command to the MCP or autothrottle.
+function clearSpeedEntries(f){
+ for(const table of [f.fmc?.v,f.fmc?.p]){
+  if(table)for(const key of ['v1','vr','v2','n1to'])delete table[key];
+ }
+}
+function speedStrip(f,y){
+ if(!f.fmc?.to||!efbAccepted(f)||(f.missionStep||0)>8)return '';
+ const e=f.efb.external;
+ if(['v1','vr','v2'].some(k=>+f.fmc.v[k]!==e[k]))return '';
+ return `<text x="144" y="${y}" fill="#8df6c3" style="font-size:10px">V1 ${e.v1} · VR ${e.vr} · V2 ${e.v2}</text>`;
+}
+
+// Rebuild derived wind and performance fields on import. Never trust serialized results alone.
+function restoreRelease(f){
+ const e=f.efb;
+ if(!e||!f.packet||!f.plan){resetEfbTrust(f);return}
+ const input=efbInputs(f),signature=efbSig(f,input);
+ if(e.resSig!==signature||efbValidate(f,input).length||!f.loadsheet.ok){
+  resetEfbTrust(f);return;
+ }
+ if(e.external&&!perfValid(f,e.external)){resetEfbTrust(f);return}
+ e.result=efbCalc(f,input);
+ if(!e.external||e.acceptedSig!==signature||!f.efbDone){
+  delete e.acceptedSig;f.efbDone=false;
+ }
+ if(e.external||e.reviewed!==signature||!configMatch(input))delete e.reviewed;
+ const m=f.fmc;
+ if(!m)return;
+ const valid=configReady(f)&&m.dep&&m.perf&&m.rte&&m.v?.rwy===input.rwyDes&&
+  efbMatchFmc(f,m.v.flaps,m.v.towGW)&&(!e.external||['v1','vr','v2'].every(k=>+m.v[k]===e.external[k]));
+ if(!valid)m.to=false;
+ if(!efbAccepted(f)||!e.external?.n1||+m.v?.n1to!==e.external.n1)m.n1=false;
+}

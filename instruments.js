@@ -36,6 +36,7 @@ function motionPFD(f,side='L'){
  <path stroke="#869caf" d="M291 60V200 M284 130H298"/>
  <path stroke="#6bffbb" stroke-width="3" d="M299 130L283 ${130-d.vs/100}"/>
  <text x="37" y="222">KT</text><text x="238" y="222">VS ${round(d.vs)}</text>
+ ${speedStrip(f,213)}
  <text x="142" y="224" fill="#ff8cee">SEL ${padHeading(m.heading)}°</text>
  <path d="M65 269Q141 201 217 269" fill="none" stroke="#dbeaff"/>
  <text x="142" y="254">${padHeading(round(d.heading)%360)}°</text>
