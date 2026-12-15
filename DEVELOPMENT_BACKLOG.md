@@ -15,3 +15,4 @@
 |P2|محدودية التقييم|تمرين محفوظ مستقل عن الرحلة، سجل زمني قابل لإعادة التشغيل، فصل القرار عن التشخيص، واتصالات صوتية واختبارات وصول وأداء على Android حقيقي|
 |P2|اختبارات المتصفح تستخدم حقن الحالة في بعض المواضع|رحلات بلا حقن مع مقارنات مرجعية لكل مؤشر، تغطية الأجهزة الضعيفة وتسرب الذاكرة عبر جلسة طويلة وقياس الاستجابة أثناء العمل دون اتصال|
 v22 — MASTER_ISSUE_TRACKER.md يحدد الفجوات. الأولوية لمصدر أداء وتوازن مرخص، وترحيل حالة الإقلاع الجارية.
+v23 · Verify aircraft-specific envelope and trim only with authorized tables. Test interrupted legacy roll and real handset profiles. See CLASSROOM.md for model boundaries.

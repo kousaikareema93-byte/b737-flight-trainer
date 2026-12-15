@@ -13,3 +13,5 @@ DYNAMIC=1 GA=1 DESKTOP=1 WIDTH=1440 python tests/flight.py
 ```
 - غيّر مفتاح الذاكرة مع اختبارات العامل في الإصدار التالي، وأضف SHA المنشور إلى upgrade_deck.py. لا ترفع رقم تنسيق التخزين دون ترحيل. بعد النشر شغّل python tests/deployed.py ثم اختبارات الواجهة مع TRAINER_URL للرابط العام. لا تعتبر نجاح HTTP وحده تطابقاً.
 v22 — راجع MASTER_ISSUE_TRACKER.md وdocs/v22. أعد اختبار حفظ v21 أثناء الإقلاع دون rollVerified، ثم اختبر الأجهزة الفعلية.
+
+v23 · Start with CLASSROOM.md and MASTER_ISSUE_TRACKER.md. Run python tests/public23.py with TRAINER_URL for clean procedural acceptance. SECOND_ROUTE=1 selects Doha. LAB=1 VAW314=1 DYNAMIC=1 APP_SIM=1 DESKTOP=1 WIDTH=1440 python tests/flight.py is separate instrumented QA. Never substitute its outcome for the public run.

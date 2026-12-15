@@ -19,6 +19,15 @@ with sync_playwright() as pw:
     def upload(key,obj):
         p.locator('#'+key).set_input_files(dict(name='test.json',mimeType='application/json',buffer=json.dumps(obj).encode()))
     E("go('assign');replay314();Sim.enable();go('sim')")
+    assert "OFF" in p.locator("#quickEng").inner_text()
+    E("ovAction('bat');ovAction('gpu');go('sim')")
+    assert p.locator(".watch svg").count()==2
+    p.locator('[data-watch=pfd]').tap()
+    assert p.locator('.watch .wide').count()==1
+    p.locator('[data-watch=pfd]').tap()
+    p.locator('.watch input').first.fill('211')
+    p.locator('.watch input').first.blur()
+    assert E('mcpState(f0()).ias===211')
     from pathlib import Path
     out=Path(os.getenv("SHOTS","/tmp/mobile22"))
     out.mkdir(exist_ok=True,parents=True)
