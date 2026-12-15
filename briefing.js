@@ -209,7 +209,7 @@ const Bag=(()=>{
  }
  function panel(f,k){
   const b=f.packet,l=f.loadsheet;
-  const links=keys=>`<div class="tiles" dir="ltr">${keys.map(id=>btn(id,`<small>${docs.includes(id)?reviewed(f,id)?'✓ VERIFIED':'REVIEW':['LDG','CHART','NOTAM'].includes(id)?'DATA UNAVAILABLE':'TRAINING'}</small>${titles[id]}`)).join('')}</div>`;
+  const links=keys=>`<div class="tiles" dir="ltr">${keys.map(id=>btn(id,`<small>${docs.includes(id)?reviewed(f,id)?'✓ VERIFIED':'REVIEW':id==='LDG'?(Arrival.active(f)?'REVIEWED':'IMPORT'):['CHART','NOTAM'].includes(id)?'DATA UNAVAILABLE':'TRAINING'}</small>${titles[id]}`)).join('')}</div>`;
   if(k==='MAIL')return Company.view(f)+(!b.received?btn('HOME','استلام الملف'):'')+b.mail.map(m=>`<section class="letter" dir="ltr"><small>REV ${m.rev} · ${new Date(m.time).toISOString().slice(0,16)}Z</small><h4>${esc(m.title)}</h4>${esc(m.body)} ${b.received&&m.rev===b.rev?btn(m.key,'Open ›'):''}</section>`).join('');
   if(!b.received)return `<h3>ملف الرحلة جاهز للاستلام</h3><p>أرسلت العمليات الافتراضية التكليف وخطة التشغيل وبيان الحمولة والوقود ونشرة التمرين.</p><button class="primary" onclick="Bag.receive()">استلام المستندات</button>`;
   if(k==='SCENARIO')return scenarioCard();
@@ -236,7 +236,7 @@ const Bag=(()=>{
   }
   if(k==='NOTAM')return 'لا توجد نشرات موثّقة لهذه الرحلة. يلزم مصدر NOTAM ساري المفعول. لا يمكن تأكيد خلو المطار من القيود.';
   if(k==='CHART')return `لا تتوفر خرائط AIP أو إجراءات منشورة. المتاح أطوال هندسية من OurAirports فقط.<p dir="ltr">${f.dep} RWY ${f.plan.departure} · ${Air.runwayLength(f)} m<br>${f.arr} RWY ${f.plan.arrival} · ${Air.end(f).length} m</p>`;
-  if(k==='LDG')return `وزن الهبوط المخطط <bdi>${l.ldw} / ${l.mlw} kg</bdi>. لا تتوفر جداول أداء معتمدة لحساب مسافة الهبوط أو سرعاته.`;
+  if(k==='LDG')return Arrival.view(f);
   return links([...docs,'SCENARIO','NOTAM','CHART','TO','LDG','DOCS','LIST','RELEASE']);
  }
  function view(f,k){

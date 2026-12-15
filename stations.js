@@ -5,7 +5,7 @@ const FlightDeck=(()=>{
  let page='home',scale=1,base=1,observer;
  function reset(){page='home';scale=1}
  function open(key){
-  if(!Object.hasOwn(names,key)&&!['home','all'].includes(key))return;
+  if(!Object.hasOwn(names,key)&&!['home','all','start'].includes(key))return;
   UI.screen='cockpit';UI.inspect=false;page=key;scale=1;
   if(f0()?.trainingVersion===18&&key!=='home'){f0().lastPanel=key;save(true)}
   render();
@@ -51,10 +51,11 @@ const FlightDeck=(()=>{
   const body=page==='all'?cockpitView(f):home?scene(f):detail(f);
   return `<section class="flightdeck" data-page="${page}">
     <div class="deckBar" dir="ltr">
-    <strong>737–800 <span>/ ${names[page]||(home?'FLIGHT DECK':'ALL PANELS')}</span></strong>
+    <strong>737–800 <span>/ ${names[page]||(page==='start'?'START':home?'FLIGHT DECK':'ALL PANELS')}</span></strong>
     <select id="jumpPanel" aria-label="الانتقال بين اللوحات" onchange="FlightDeck.open(this.value)">
-    ${Object.entries({home:'منظر القمرة',...names,all:'جميع الأجهزة'}).map(([key,name])=>`<option value="${key}" ${key===page?'selected':''}>${name}</option>`).join('')}</select>
+    ${Object.entries({home:'منظر القمرة',...names,start:'SIM · Engine Start',all:'جميع الأجهزة'}).map(([key,name])=>`<option value="${key}" ${key===page?'selected':''}>${name}</option>`).join('')}</select>
     ${page==='all'?'':`<div class="optics"><button aria-label="تصغير" onclick="FlightDeck.zoom(-1)">−</button><button id="ratio" aria-label="Fit to Screen" onclick="FlightDeck.zoom(0)">Fit to Screen</button><button aria-label="تكبير" onclick="FlightDeck.zoom(1)">+</button></div>`}
+    ${['forward','center','throttle'].includes(page)?`<button onclick="FlightDeck.open('start')">ENG START</button>`:''}
     ${inspect}
     </div>
     ${page==='all'?body:`<div id="stationPort" dir="ltr"><div id="stationFace" dir="rtl" style="zoom:${scale};width:${100/Math.min(1,scale)}%">${body}</div></div>`}
@@ -65,6 +66,7 @@ const FlightDeck=(()=>{
   const d=f.motion;
   const pilot=()=>d?Sim.controls(f,page):Sim.panel(f);
   switch(page){
+   case 'start':return startStation(f);
    case 'forward':case 'aft':return cockpitView(f,page);
    case 'captain':case 'officer':return mainPanel(f,page)+glareshieldEFIS(f);
    case 'center':return mainPanel(f,page)+Crew.gearView(f)+`<div data-motors>${motorPanel(f)}</div>${servicePanels(f)}<details id="systemReadout"><summary>حالة الأنظمة في نموذج التدريب</summary><div class="rail" dir="ltr">${['1','2'].map(n=>`<span>ENG ${n} · ${engineData(f,n).phase} · FEED ${fuelFeed(f.sys,n)?'ON':'OFF'} · GEN ${onlineGen(f.sys,n)?'ON':'OFF'}</span>`).join('')}${['A','B'].map(k=>`<span>HYD ${k} · ${hydPressure(f.sys,k)?'PRESS':'LOW'}</span>`).join('')}${['L','R'].map(side=>`<span>${side} AIR · ${bleedSupply(f.sys,side)?'SUPPLY':'NONE'} · PACK ${packActive(f.sys,'pack'+side)?'FLOW':'NO FLOW'}</span>`).join('')}
@@ -127,7 +129,7 @@ const FlightDeck=(()=>{
   const fit=()=>{
    const height=Math.max(120,window.innerHeight-bar.offsetHeight-footer.offsetHeight-16);
    port.style.maxHeight=height+'px';
-   const natural={forward:940,aft:780,mcp:750,captain:670,officer:670,center:400,throttle:680,pedestal:560,cdu:500,flight:490};
+   const natural={start:360,forward:940,aft:780,mcp:750,captain:670,officer:670,center:400,throttle:680,pedestal:560,cdu:500,flight:490};
    const width=Math.max(port.clientWidth,natural[page]||0);
    face.style.width=width+'px';
    face.style.zoom=1;

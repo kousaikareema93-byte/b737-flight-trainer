@@ -702,7 +702,7 @@ function mcpState(f){return f.mcp||(f.mcp={ias:100,heading:0,altitude:0,vs:0,cou
 function mcpSet(k,v){const f=f0();if(!f)return;const m=mcpState(f);const limits={ias:[100,399],heading:[0,359],altitude:[0,42000],vs:[-6000,6000],courseL:[0,359],courseR:[0,359]};if(k==='fdL'||k==='fdR')m[k]=!m[k];else{if(v===null||v===undefined||String(v).trim()==="")return render();const n=Number(v);if(!limits[k]||!Number.isInteger(n)||n<limits[k][0]||n>limits[k][1]){examFault(f,'MCP • '+k+' • INVALID');note('Invalid MCP setting');return;}m[k]=n;}if(f.motion){f.motion.stats.mcp++;Motion.record(f.motion,'MCP '+k+' '+m[k]);}saveF(f);render();}
 function pedState(f){return f.ped||(f.ped=f.plan?.version===3?{com1:'',com2:'',com1Standby:'',com2Standby:'',squawk:'',xpdr:'STBY'}:{com1:'118.000',com1Standby:'121.500',com2:'118.000',com2Standby:'121.500',squawk:'1200',xpdr:'STBY'});}
 function pedSet(k,v){const f=f0();if(!f)return;const p=pedState(f);if(k==='swap1'||k==='swap2'){const a=k==='swap1'?'com1':'com2',b=a+'Standby';[p[a],p[b]]=[p[b],p[a]];}else if(k==='com1Standby'||k==='com2Standby'){if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(!Number.isFinite(n)||n<118||n>136.99||f.plan?.version===3&&(!/^[0-9]{3}(?:\.[0-9]{1,3})?$/.test(v)||Math.abs(n*40-Math.round(n*40))>1e-8)){note('Invalid frequency');return;}p[k]=n.toFixed(3);}else if(k==='squawk'){if(!/^[0-7]{4}$/.test(v)){note('Invalid squawk');return;}p[k]=v;}else if(k==='xpdr'){if(!['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].includes(v))return;p[k]=v;}else return;if(f.motion)f.motion.stats.pedestal++;saveF(f);render();}
-function pedView(f){const p=pedState(f);const radio=(n)=>`<div class="ov-panel"><h4>VHF ${n}</h4><span>ACTIVE ${escCdu(p['com'+n]||'---.---')}</span>${dial(f,'com'+n+'Standby')}<button class="btn" onclick="pedSet('swap${n}')">TRANSFER</button></div>`;return `<div id="pedestal" dir="ltr"><h4>CENTER PEDESTAL</h4>${Sim.channel(f)}<div class="console">${radio(1)}${radio(2)}<div class="ov-panel"><h4>ATC / TRANSPONDER</h4><input maxlength="4" inputmode="numeric" value="${escCdu(p.squawk)}" onchange="pedSet('squawk',this.value)">${codeWheels()}<select onchange="pedSet('xpdr',this.value)">${['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].map(x=>'<option '+(p.xpdr===x?'selected':'')+'>'+x+'</option>').join('')}</select>${stops(f,'xpdr',['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'])}</div></div><p dir="rtl">إعدادات تدريبية فقط؛ لا إرسال لاسلكي أو محاكاة TCAS أو تحقق من تخصيص القنوات.</p></div>`;}
+function pedView(f){const p=pedState(f);const radio=(n)=>`<div class="ov-panel"><h4>VHF ${n}</h4><span>ACTIVE ${escCdu(p['com'+n]||'---.---')}</span>${dial(f,'com'+n+'Standby')}<button class="btn" onclick="pedSet('swap${n}')" aria-label="TRANSFER">⇄</button></div>`;return `<div id="pedestal" dir="ltr"><h4>CENTER PEDESTAL</h4>${Sim.channel(f)}<div class="console">${radio(1)}${radio(2)}<div class="ov-panel"><h4>ATC / TRANSPONDER</h4><input maxlength="4" inputmode="numeric" value="${escCdu(p.squawk)}" onchange="pedSet('squawk',this.value)">${codeWheels()}<select onchange="pedSet('xpdr',this.value)">${['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'].map(x=>'<option '+(p.xpdr===x?'selected':'')+'>'+x+'</option>').join('')}</select>${stops(f,'xpdr',['STBY','ALT OFF','ALT ON','TA ONLY','TA/RA'])}</div></div><p dir="rtl">إعدادات تدريبية فقط؛ لا إرسال لاسلكي أو محاكاة TCAS أو تحقق من تخصيص القنوات.</p></div>`;}
 function tqState(f){return f.tq||(f.tq={thrust1:0,thrust2:0,flaps:0,speedBrake:'DOWN',parkingBrake:true});}
 function tqSet(k,v){const f=f0();if(!f)return;const q=tqState(f);if(k==='parkingBrake')q[k]=!q[k];else if(k==='flaps'){if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(![0,1,2,5,10,15,25,30,40].includes(n))return;q[k]=n;}else if(k==='speedBrake'){if(!['DOWN','ARMED','FLIGHT DETENT','UP'].includes(v))return;q[k]=v;}else if(k==='thrust1'||k==='thrust2'){if(v===null||v===undefined||String(v).trim()==="")return;const n=Number(v);if(!Number.isFinite(n)||n<0||n>100)return;q[k]=n;}else return;if(f.motion)f.motion.stats.throttle++;saveF(f);render();}
 function tqView(f){const q=tqState(f);const lever=(k,l)=>`<label class="ov-panel"><h4>${l}</h4><input type="range" min="0" max="100" value="${q[k]}" onchange="tqSet('${k}',this.value)"><span>${q[k]}% lever travel</span></label>`;const select=(k,l,opts)=>`<label class="ov-panel"><h4>${l}</h4><select onchange="tqSet('${k}',this.value)">${opts.map(x=>'<option '+(q[k]===x?'selected':'')+'>'+x+'</option>').join('')}</select>${stops(f,k,opts)}</label>`;return `<div id="quadrant" dir="ltr"><h4>THROTTLE QUADRANT</h4><div class="console">${select('speedBrake','SPEED BRAKE',['DOWN','ARMED','FLIGHT DETENT','UP'])}${lever('thrust1','THRUST 1')}${lever('thrust2','THRUST 2')}${select('flaps','FLAPS',[0,1,2,5,10,15,25,30,40])}<button class="btn" onclick="tqSet('parkingBrake')">PARKING BRAKE ${q.parkingBrake?'SET':'RELEASED'}</button></div><div class="startLevers">${leverView(f.sys)}</div><p dir="rtl">مواضع تدريبية فقط؛ نسبة حركة المقبض ليست N1. تؤثر الأوامر على نموذج الحركة عند تشغيل المحاكاة الديناميكية.</p></div>`;}
@@ -780,7 +780,7 @@ function checkWorksheet(f,pg,g){
  }
  return null;
 }
-const INDEX_MAP={'1L':'IDENT','2L':'POS INIT','3L':'RTE','4L':'DEP/ARR','5L':'LEGS','6L':'PERF INIT','1R':'N1 LIMIT','2R':'TAKEOFF REF','3R':'PROG'};
+const INDEX_MAP={'1L':'IDENT','2L':'POS INIT','3L':'RTE','4L':'DEP/ARR','5L':'LEGS','6L':'PERF INIT','1R':'N1 LIMIT','2R':'TAKEOFF REF','3R':'PROG','4R':'APPROACH REF'};
 function fmc(f){ if(!f.fmc) f.fmc={ident:false,pos:false,rte:false,dep:false,perf:false,n1:false,to:false,v:{},p:{}}; if(!f.fmc.v) f.fmc.v={}; if(!f.fmc.p) f.fmc.p={}; return f.fmc; }
 function saveF(f){ if(f===f0()&&(UI.screen==='cdu'||document.querySelector('[data-page=cdu]')))saveDesk(f); if(f.sys?.apuTicks)advanceApu(f,0);syncClock(f); if(f.sys?.starts)advanceStarts(f,0);if(f.sys?.units)alignUnits(f);if(f.motion)Motion.sync(f); S.flights[f.id]=f; save(true); }
 function fmcVal(m,k){ return m.p[k]!==undefined?m.p[k]:m.v[k==='targetFL'?'crzFL':k]; }
@@ -790,7 +790,7 @@ function cduView(f){
  const m=fmc(f),pg=UI.cduPage, v=k=>m.p[k]??m.v[k==='targetFL'?'crzFL':k]??'□□□□', rows=Array.from({length:6},()=>['','']);
  const group=pageGroups.find(a=>a.includes(pg));
  const put=(n,l='',r='')=>rows[n-1]=[l,r];
- if(pg==='MENU'){put(1,'<FMC','<ACT>');} else if(pg==='INDEX'){put(1,'<IDENT','N1 LIMIT>');put(2,'<POS INIT','TAKEOFF>');put(3,'<RTE','PROG>');put(4,'<DEP/ARR');put(5,'<LEGS');put(6,'<PERF INIT');}
+ if(pg==='MENU'){put(1,'<FMC','<ACT>');} else if(pg==='INDEX'){put(1,'<IDENT','N1 LIMIT>');put(2,'<POS INIT','TAKEOFF>');put(3,'<RTE','PROG>');put(4,'<DEP/ARR','APPROACH REF>');put(5,'<LEGS');put(6,'<PERF INIT');}
  else if(pg==='IDENT'){put(1,'MODEL','B737-800');put(2,'ENG','CFM56-7B');put(3,'NAV DATA','TRAINING');put(6,'','POS INIT>');}
  else if(pg==='POS INIT'){put(1,'REF AIRPORT '+v('posRef'));put(3,'IRS STATUS',f.sys?.irsAligned?'ALIGNED':f.sys?.irsMode==='NAV'?'ALIGN / ENTER POS':'OFF');put(4,'SET IRS POS',v('irsPos'));put(5,'GPS POS (TRAINING)',trainingPos(f));put(6,'<COPY GPS POS','ROUTE>');}
  else if(pg==='RTE'){put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(2,'TRAINING AXIS','FLT NO '+v('fltNo'));put(6,'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':UI.routeActivate===f.id?'EXEC':'ACTIVATE>');}
@@ -808,7 +808,19 @@ function cduView(f){
    put(5,pg==='HOLD'?'NO GUIDANCE':'TRAINING',group?(group.indexOf(pg)+1)+'/'+group.length:'');
    put(6,'<INDEX',cduPending(f)?'ERASE>':'');
  }
- else if(pg==='PROG'){put(1,'RTE '+(m.rte?'ACT':'---'));put(2,'PERF '+(m.perf?'ACT':'---'));put(3,'TO '+(m.to?'ACT':'---'));}
+ else if(pg==='APPROACH REF'){
+  const r=Arrival.entered(f);
+  put(1,'GW KG '+Math.round(f.loadsheet.zfw+fuelNow(f)),'RWY '+(f.plan?.arrival||'---'));
+  put(2,'LDW KG '+f.loadsheet.ldw,Arrival.active(f)?'SIM FILE':'NO LDG DATA');
+  put(4,'FLAPS/VREF',r?f.landing.entry:'□□/□□□');put(6,'<INDEX');
+ }
+ else if(pg==='PROG'){
+  const d=f.motion;
+  put(1,'RTE '+(m.rte?'ACT':'---'),'TO '+(m.to?'ACT':'---'));
+  put(2,'FUEL KG '+Math.round(fuelNow(f)),'DEST '+f.arr);
+  put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
+  put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'SIM AXIS','PLAN '+f.nm);put(6,'<INDEX');
+ }
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
  const key=(label,k=label,disabled=false)=>`<button ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
  const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','PAGE:CLB'],['CRZ','PAGE:CRZ'],['DES','PAGE:DES'],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR INDEX'],['HOLD','PAGE:HOLD'],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','PAGE:FIX'],["PREV PAGE","PREV",!group],["NEXT PAGE","NEXT",!group]];
@@ -817,7 +829,10 @@ function cduView(f){
 function cduLsk(id){
   const f=f0(); if(!f) return; const m=fmc(f), pg=UI.cduPage;
   if(UI.cduError){render();return;}
-  if(worksheets[pg]&&id==='6R'&&cduPending(f)){
+  if(pg==='APPROACH REF'&&id==='4R'){
+   UI.cduError=Arrival.transfer(f);if(UI.cduError)examFault(f,'CDU • '+UI.cduError);
+  }else if(['APPROACH REF','PROG'].includes(pg)&&id==='6L')UI.cduPage='INDEX';
+  else if(worksheets[pg]&&id==='6R'&&cduPending(f)){
     for(const k of Object.values(FIELD[pg]))delete m.p[k];
   } else if(pg==='POS REF'&&id==='6L')UI.cduPage='POS INIT';
   else if(pg==='DEP/ARR INDEX'&&id==='1L')UI.cduPage='DEP/ARR';

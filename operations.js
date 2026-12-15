@@ -241,7 +241,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v19.1</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v20</strong>
  ${ambience.settings()}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -345,6 +345,8 @@ function servicePanels(f){
 }
 function refreshMeters(f){
  Crew.refresh(f);
+ const upper=document.querySelector('[data-upper]');
+ if(upper)upper.innerHTML=grid(f.sys).any?engines(f):'';
  const tick=document.getElementById('ticks');if(tick)tick.textContent=f.sysTime||0;
  document.querySelectorAll('[data-fuel]').forEach(el=>el.innerHTML=fuelPanel(f));
  document.querySelectorAll('[data-cabin]').forEach(el=>el.textContent=cabinText(f));
@@ -428,6 +430,8 @@ function clearSpeedEntries(f){
  }
 }
 function speedStrip(f,y){
+ const r=Arrival.entered(f);
+ if(r&&f.missionStep>=11&&f.missionStep<=13)return `<text x="144" y="${y}" fill="#8df6c3">VREF ${r.vref} KT · F${r.flaps}</text>`;
  if(!f.fmc?.to||!efbAccepted(f)||(f.missionStep||0)>8)return '';
  const e=f.efb.external;
  if(['v1','vr','v2'].some(k=>+f.fmc.v[k]!==e[k]))return '';

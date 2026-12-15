@@ -201,3 +201,73 @@ function compareBrief(f,r){
  });
  return rows.length?`<table id="briefCompare"><tr><th>Field</th><th>File</th><th>Dispatch</th><th>Review</th></tr>${rows.join('')}</table><p dir="rtl">المقارنة لا تغير وثائق الرحلة. راجع الوحدات واطلب تعديلاً من العمليات عند الحاجة.</p>`:'';
 }
+
+// Combined training view reuses the same aircraft actions and indications as the individual panels.
+function startStation(f){
+ const s=f.sys,air=airPath(s);
+ const key=(k,label,active)=>`<button class="startKey" aria-pressed="${!!active}" onclick="ovAction('${k}')"><i></i>${label}</button>`;
+ return `<div class="startBay" dir="ltr"><header>SIM / ENGINE START <b>${grid(s).ac.map(x=>x||'OFF').join(' · ')}</b></header>
+ <div class="pair">${[1,2].map(i=>`<div>${key('eng'+i,'START '+i,startUnit(s,i).starter)}${key('gen'+i,'GEN '+i,onlineGen(s,i))}
+ <p>AIR ${air[i===1?'L':'R']?'✓':'—'} · FEED ${fuelFeed(s,String(i))?'✓':'—'}</p></div>`).join('')}</div>
+ <div class="upper" data-upper>${grid(s).any?engines(f):''}</div>
+ <div class="startLevers">${leverView(s)}</div>
+ <div class="pair">${[1,2].map(i=>`<b>STARTER ${engineData(f,i).valve}</b>`).join('')}</div>
+ <p dir="rtl">تجميع للتدريب. المفاتيح الفعلية موزعة بين اللوحة العلوية ومجموعة الدفع. القراءات تمثيلية.</p></div>`;
+}
+
+const Arrival=(()=>{
+ function template(f){
+  return {flight:f.no,registration:f.reg,revision:f.packet.rev,airport:f.arr,runway:f.plan.arrival,
+   landingKg:f.loadsheet.ldw,units:'KG/M/KT',source:'',condition:'',flaps:null,vref:null,lda:null,required:null};
+ }
+ function valid(f,r){
+  if(!f.packet||!f.plan||!r||!f.loadsheet.ok)return false;
+  const a=template(f);
+  return ['flight','registration','revision','airport','runway','landingKg','units'].every(k=>r[k]===a[k])&&
+   typeof r.source==='string'&&r.source.trim().length>0&&r.source.length<=100&&
+   ['DRY','WET'].includes(r.condition)&&[30,40].includes(r.flaps)&&Number.isInteger(r.vref)&&r.vref>0&&r.vref<1000&&
+   Number.isFinite(r.required)&&Number.isFinite(r.lda)&&r.required>0&&r.required<=r.lda&&r.lda<=Air.end(f).length;
+ }
+ async function read(el){
+  const f=f0(),file=el.files[0];if(!file)return;
+  try{
+   if(file.size>40000)throw Error();
+   const r=JSON.parse(await file.text());
+   if(f!==f0())return;
+   if(!valid(f,r))throw Error();
+   f.landing={report:r,accepted:false};
+   saveF(f);render();
+  }catch{if(f===f0())note('لم يُستبدل الملف. تحقق من المصدر والوزن والمراجعة والمدرج والمسافة وVREF.')}
+ }
+ function accept(){
+  const f=f0();
+  if(!valid(f,f.landing?.report))return;
+  f.landing.accepted=true;saveF(f);render();
+ }
+ function active(f){
+  const a=f.landing,r=a?.report;
+  return a?.accepted&&valid(f,r)?r:null;
+ }
+ function view(f){
+  const r=f.landing?.report;
+  return `<section class="letter"><h3>Landing Performance / SIM</h3>
+   <p dir="ltr">${f.arr} / ${f.plan.arrival} · LDW ${f.loadsheet.ldw} KG · REV ${f.packet.rev}</p>
+   <p>استورد نتيجة خارجية مصرحاً بها للمراجعة فقط. يقارن التطبيق هوية الرحلة والمسافة والوزن المخطط. لا يتحقق من صلاحية الأداء أو الطقس الفعلي. لا يملأ CDU.</p>
+   <details><summary>قالب JSON</summary><pre dir="ltr" style="white-space:pre-wrap">${escCdu(JSON.stringify(template(f),null,2))}</pre></details>
+   <input type="file" id="arrivalFile" accept=".json" onchange="Arrival.read(this)">
+   ${valid(f,r)?`<p dir="ltr">${escCdu(r.source)} · ${r.condition} · FLAPS ${r.flaps} / VREF ${r.vref} KT · REQUIRED ${r.required} / LDA ${r.lda} M</p>
+   ${active(f)?'تمت مراجعة الملف. أدخل FLAPS/VREF يدوياً من INIT REF → APPROACH REF.':'<button onclick="Arrival.accept()">مراجعة النتيجة الخارجية واعتمادها للتمرين</button>'}`:'لا تتوفر نتيجة متطابقة.'}</section>`;
+ }
+ function entered(f){
+  const r=active(f);
+  return r&&f.landing.entry===r.flaps+'/'+r.vref?r:null;
+ }
+ function transfer(f){
+  const r=active(f);
+  if(!busPower(f.sys||{}))return 'AC BUS OFF';
+  if(!r)return 'CHECK LDG DATA';
+  if(UI.sp!==r.flaps+'/'+r.vref)return 'CHECK FLAPS/VREF';
+  f.landing.entry=UI.sp;UI.sp='';return '';
+ }
+ return {template,valid,active,entered,read,accept,view,transfer};
+})();
