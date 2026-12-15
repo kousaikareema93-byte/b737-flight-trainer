@@ -232,7 +232,7 @@ function trainingReport(f){
  <p>وقت الحركة ${Math.round(f.motion?.time||0)} ثانية · نبضات الأنظمة ${f.sysTime||0} · طلبات المساعدة ${f.helpCount||0}</p>
  <p>المحاولات المرفوضة ${mistakes.length} · اختلافات ترتيب التمرين ${logs.filter(e=>e.kind==='FLOW').length}</p>
  ${Object.entries({CDU:'راجع مصادر القيم ووحداتها قبل EXEC.',EFB:'طابق بيانات التهيئة مع المراجعة الحالية للوثائق.',SYSTEM:'تدرّب على التحقق من مصدر الطاقة والهواء قبل نقل المفتاح.',CHECK:'نفّذ التجهيز أولاً ثم تحقق من حالة الأجهزة.'}).filter(([k])=>mistakes.some(x=>x.kind===k)).map(([,t])=>`<p>${t}</p>`).join('')}
- <ol>${logs.map(e=>`<li>${Number(e.stage)+1} · ${escCdu(e.kind)} · <bdi>${escCdu(e.message)}</bdi></li>`).join('')}</ol></details>`;
+ ${Practice.retry(f)}<ol>${logs.map(e=>`<li>${Number(e.stage)+1} · ${escCdu(e.kind)} · <bdi>${escCdu(e.message)}</bdi></li>`).join('')}</ol></details>`;
 }
 function dashboard(list){
  const f=f0();

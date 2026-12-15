@@ -56,7 +56,7 @@ button.pin{width:36px;height:36px;border-radius:50%;margin:2px;background:radial
 #ovBoard .ov-selector{color:#fff2d8}
 #ovBoard [data-area="start"] .ov-controls{max-width:300px;margin:auto}
 #ovBoard .ov-mech{box-shadow:inset 0 0 7px #080b0e}
-#ovBoard{grid-template-areas:"irs irs irs irs" "controls electric hyd air" "fuel electric hyd air" "fuel electric pressure pressure" "apu start start start"}
+#ovBoard{grid-template-areas:"irs irs irs irs" "controls electric ice air" "fuel electric hyd air" "fuel electric pressure pressure" "apu start start start"}
 #ovBoard [data-area="electric"] .ov-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
 #ovBoard [onclick*="apuGen"]{grid-row:4;grid-column:1/-1}
 #ovBoard [data-area="hyd"] .ov-controls{grid-template-columns:repeat(4,minmax(0,1fr))}

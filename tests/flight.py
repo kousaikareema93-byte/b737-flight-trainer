@@ -71,6 +71,10 @@ with sync_playwright() as pw:
 
     def stage(i):
         go("mission")
+        if os.getenv("STAGE_SHOTS"):
+            dest=Path(os.environ["STAGE_SHOTS"])
+            dest.mkdir(parents=True,exist_ok=True)
+            p.screenshot(path=dest/f"phase-{i+1:02d}.png",full_page=True)
         if os.getenv("EXAM"):
             assert not p.locator(".hint").count()
             assert E("exam(f0())")
@@ -112,7 +116,7 @@ with sync_playwright() as pw:
 
     for asset in (
         "deck.css",
-        "operations.js","systems.js","deck.js",
+        "crew.js","operations.js","systems.js","deck.js",
         "stations.js",
         "stations.css",
         "coach.js",

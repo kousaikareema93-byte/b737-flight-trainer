@@ -192,6 +192,7 @@ function migrateSystems(f){
 }
 function validSystems(s){
  if(!s)return true;
+ if(['fireSim','fireTest','ice1','ice2','ilsExercise'].some(k=>k in s&&typeof s[k]!=='boolean'))return false;
  if(s.distribution&&(!Number.isFinite(s.distribution.center)||s.distribution.center<0||!Number.isFinite(s.distribution.delta)))return false;
  if(s.apuTicks!==undefined&&(!Number.isInteger(s.apuTicks)||s.apuTicks<0||s.apuTicks>3))return false;
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);

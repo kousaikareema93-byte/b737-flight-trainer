@@ -141,5 +141,48 @@ const Crew=(()=>{
   document.querySelectorAll('[data-gear]').forEach(x=>x.textContent=gearText(f));
   document.querySelectorAll('[data-alerts]').forEach(x=>x.textContent=alertState(f).join(' · '));
  }
- return {level,choose,menu,coach,gear,selectGear,tick,gearView,alertState,fire,anti,set,button,deviations,bars,refresh};
+ return {level,choose,menu,coach,gear,selectGear,tick,gearText,gearView,alertState,fire,anti,set,button,deviations,bars,refresh};
+})();
+
+// Optional retrieval practice. Never sets an aircraft control or unlocks a phase.
+const Practice=(()=>{
+ const items=[
+ ['هل يبقى قبول الحمولة صالحاً بعد تغيير عدد الركاب؟',false,'راجع أحدث Loadsheet ثم طابق ZFW وTOW والمراجعة في EFB.'],
+ ['هل يثبت GRD PWR AVAIL أن المصدر يغذي الحافلتين؟',false,'راقب مصدر كل TRANSFER BUS. قد تكون الكهرباء متاحة من دون توصيلها.'],
+ ['هل يكفي اختيار NAV قبل اكتمال المحاذاة؟',false,'قارن GPS POS التدريبي مع POS INIT وتحقق من انتهاء ALIGN لكل جانب.'],
+ ['هل يثبت تطابق المطارين أن SID صالح؟',false,'لا يثبت ذلك مساراً منشوراً. يلزم إصدار ملاحي وإجراء صالح للمدرج.'],
+ ['هل يكفي طول المدرج الفيزيائي لإثبات ASDA؟',false,'راجع المسافات المعلنة في نتيجة الأداء الخارجية، ولا تستنتجها من الطول.'],
+ ['هل يمكن أن يعمل مولد APU دون توفر هواء البدء؟',true,'الكهرباء والهواء مساران منفصلان. راقب APU BLEED وصمام العزل.'],
+ ['هل يدل CUTOUT وحده على ثبات المحرك؟',false,'هذه حالة البادئ. راقب N2 وEGT وتدفق الوقود وضغط الزيت وحالة RUN.'],
+ ['هل قراءة GS أنسب لمتابعة حركة التاكسي من IAS؟',true,'تعكس GS الحركة فوق الأرض، وقد تؤثر الرياح في قراءة السرعة الجوية أثناء الوقوف.'],
+ ['هل يمكن أن يختلف موضع الرفارف عن المحدد أثناء الانتقال؟',true,'قارن SEL وACT مع TAKEOFF REF وراجع ضغط B في نموذج الحركة.'],
+ ['هل يكفي اختيار ارتفاع MCP لإثبات بدء الصعود؟',false,'راقب FMA ومعدل الصعود والارتفاع الفعلي على PFD.'],
+ ['هل تراجع الوقود الفعلي مقابل المتوقع في نفس الموضع؟',true,'قارن الوقود المتبقي مع OFP عند المسافة نفسها وراجع أي فرق.'],
+ ['هل تعتبر TOD تصريحاً بالنزول؟',false,'هي نقطة تخطيط. راجع رسالة ATC التدريبية والهدف على MCP.'],
+ ['هل إشارات SIM LOC / GS تثبت استقبال محطة فعلية؟',false,'يقيس التمرين الانحراف عن محور افتراضي فقط. راجع حالة معدات الهبوط والتهيئة.'],
+ ['هل ظهور GS منخفضة يثبت توقف الطائرة؟',false,'راقب السرعة الأرضية حتى التوقف وراجع الفرامل وحالة التلامس.'],
+ ['هل ينبغي التحقق من مصدر الكهرباء قبل فصل مولد؟',true,'راجع مسار الحافلتين للتأكد من استمرار التغذية المطلوبة في السيناريو.'],
+ ['هل يكفي إطفاء شاشات القمرة لإثبات اكتمال التأمين؟',false,'تحقق من حالة المحركات والبادئ والبطارية وAPU والمضخات في قائمة التمرين.']
+ ];
+ function answer(i,v){
+  const f=f0();
+  if(exam(f)||!items[i])return;
+  f.quiz??={};
+  const q=f.quiz[i]??={attempts:0,miss:0};
+  q.attempts++;q.correct=items[i][1]===v;
+  if(!q.correct)q.miss++;
+  saveF(f);render();
+ }
+ function view(f,i){
+  if(exam(f)||!items[i])return '';
+  const q=f.quiz?.[i];
+  return `<section class="card"><small>اختبار فهم اختياري · ${i+1}</small><p>${items[i][0]}</p>
+  ${[true,false].map(v=>`<button class="btn" onclick="Practice.answer(${i},${v})">${v?'نعم':'لا'}</button>`).join('')}
+  ${q?`<p role="status">${q.correct?'صحيح':'راجع السبب ثم حاول مجدداً'} · ${items[i][2]}</p>`:''}</section>`;
+ }
+ function retry(f){
+  if(exam(f)||!f.quiz)return '';
+  return items.map((_,i)=>!(UI.screen==='mission'&&i===(f.missionStep||0))&&f.quiz[i]?.miss&&!f.quiz[i].correct?view(f,i):'').join('');
+ }
+ return {answer,view,retry};
 })();

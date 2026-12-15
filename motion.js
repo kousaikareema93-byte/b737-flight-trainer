@@ -19,10 +19,13 @@ const Motion=(()=>{
   const d=f.motion;
   if(!d||(d.channel&&!['A','B'].includes(d.channel))||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
   if(d.cabin&&!['alt','rate','valve','diff'].every(k=>Number.isFinite(d.cabin[k])))return false;
+  if(d.gearSel!==undefined&&!['UP','OFF','DOWN'].includes(d.gearSel))return false;
+  if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
+  if(d.director&&(!Number.isFinite(d.director.pitch)||!Number.isFinite(d.director.bank)))return false;
   const defaults=initial(f);
   if(!f.sys||!f.fmc?.v||!f.mcp||!f.tq||!Array.isArray(d.events)||
      d.events.length>32||!d.events.every(a=>typeof a==='string'&&a.length<150))return false;
-  return Object.keys(defaults).every(k=>typeof d[k]===typeof defaults[k]&&
+  return Object.keys(defaults).filter(k=>k!=='flapActual'||k in d).every(k=>typeof d[k]===typeof defaults[k]&&
    (typeof d[k]!=='number'||Number.isFinite(d[k])&&Math.abs(d[k])<1e9))&&
    rates.includes(d.rate)&&d.speed>=0&&d.speed<=650&&d.alt>=0&&d.alt<=45000&&
    d.fuel>=0&&d.burn>=0&&Math.abs(d.fuel+d.burn-f.ofp?.block)<.02&&

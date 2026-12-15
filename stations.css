@@ -120,3 +120,4 @@ html:has(#flightNav){scroll-padding-bottom:calc(60px + env(safe-area-inset-botto
 body.night #stationFace :is(.metal,.ov-panel,.cdu-face){background-color:#1f2831;background-blend-mode:multiply;color:#ffd89b;text-shadow:0 0 5px #c07636}
 body.night .flightdeck{filter:none}
 body.night .dial input,body.night .ov-label,body.night .ov-state{color:#ffce92;text-shadow:0 0 4px #d47e33}
+#trainingLabs:not([open]) > :not(summary){display:none!important}
