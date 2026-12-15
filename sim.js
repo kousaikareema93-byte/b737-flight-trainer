@@ -39,7 +39,7 @@ const Sim=(()=>{
  }
  function available(f,i){
   const d=f.motion;
-  if(i===6)return !d.air&&f.sys.eng1!=='run'&&f.sys.eng2!=='run';
+  if(i===6)return (!d.tug||d.tug.state==='clear')&&!d.air&&f.sys.eng1!=='run'&&f.sys.eng2!=='run';
   if(i===8)return !!d.atHold&&!d.air;
   if(i>=9&&i<=13)return d.air;
   if(i===14)return !d.air&&d.touch&&d.gs<1;
@@ -78,6 +78,9 @@ const Sim=(()=>{
  function readback(){
   const f=f0(),d=f.motion,r=call(f);
   if(!r)return;
+  if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run')){
+   d.radio=2;d.requested=false;d.issue='';logCrew(f,'FLOW','START ALREADY PERFORMED • NO RETROACTIVE CLEARANCE');saveF(f);render();return;
+  }
   if(tuneTask(f))return note('راجع طاقة الراديو وCOM1 ACTIVE ورمز ATC');
   if(!available(f,r[0]))return note('ATC • راجع حالة الحركة والمحركات');
   if(!d.requested){d.requested=true;d.issue='';saveF(f);render();return}
@@ -91,6 +94,7 @@ const Sim=(()=>{
  }
  function atc(f){
   const d=f.motion,r=call(f);
+  if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
   return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':'انتظر المرحلة التالية'}</div>
   ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
@@ -127,6 +131,8 @@ const Sim=(()=>{
  function task(f){
   const i=f.missionStep||0;
   if(!f.motion||i>=16)return null;
+  if(f.motion.tug&&f.motion.tug.state!=='clear')return {screen:'sim',selector:'#tug',label:'GROUND CREW',why:'أكمل السحب وثبّت الفرامل ثم تحقق من فصل الجرار قبل طلب التشغيل.'};
+  if(f.motion.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return {screen:'sim',selector:'#radioBox',label:'ATC',why:'بدأ المحرك مسبقاً. سجّل فوات تصريح التشغيل دون إصدار تصريح رجعي.'};
   if(call(f))return tuneTask(f)||{screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
   if(!physical(f,i))return {screen:'sim',selector:'#controls',label:'PFD / ND • '+Math.round(f.motion.alt)+' ft',why:hints[i]};
   return null;
@@ -162,6 +168,7 @@ const Sim=(()=>{
   if((f.missionStep||0)<7||call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
   if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){
+   if(![1,2].every(n=>f.sys['eng'+n]==='run'&&onlineGen(f.sys,n)&&fuelFeed(f.sys,n)))return note('SIM TAXI • ENG / GEN / FUEL');
    if(!loads(f.sys).brakes||!loads(f.sys).gear)return note('SIM TAXI • HYD A / BRAKES');
    if(d.groundStop&&!d.brake&&!d.toeL&&!d.toeR)return note('SIM • اخفض الدفع واستخدم الفرامل للاستئناف');
   }
@@ -194,7 +201,7 @@ const Sim=(()=>{
   const d=f.motion;
   if(!d)return `<div class="card">${(f.missionStep||0)<=7?'<button class="btn pri" onclick="Sim.enable()">تفعيل المحاكاة الديناميكية لهذه الرحلة</button>':'احتُفظ بالرحلة الإجرائية الجارية. اختر رحلة جديدة لتجربة الحركة.'}
   <p>تدريب تقريبي غير معتمد. يبدأ الزمن قبل التاكسي بعد التحضير. يستمر اختيار النمط الديناميكي في هذه الرحلة ويضيف شروط الحركة والاتصال.</p></div>`;
-  return `${d.taxiViolation?'<button class="btn" onclick="retryTaxi()">إعادة تمرين ALPHA بعد المخالفة</button>':''}<div class="simbar">
+  return `${(d.taxiViolation||f.missionStep===8&&!d.air&&!d.atHold)?'<button class="btn" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
   <button class="btn pri" id="clock" onclick="Sim.start()" ${f.completed?'disabled':''}>${running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
   <select id="rate" aria-label="Simulation rate" onchange="Sim.control('rate',this.value)">${Motion.rates.map(v=>`<option value="${v}" ${d.rate===v?'selected':''}>×${v}</option>`).join('')}</select>
   <button class="btn" onclick="go('mission')">قائمة المرحلة</button>
@@ -278,11 +285,17 @@ const Sim=(()=>{
  }
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
-  return '<div id="surface">'+ground(f)+'</div>'+controls(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
+  return '<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
   FlightDeck.live(f);refreshMeters(f);
+  if(f.motion.at){
+   const q=f.tq;
+   document.querySelectorAll('#quadrant input[type=range]').forEach((x,i)=>{x.value=q['thrust'+(i+1)];x.nextElementSibling.textContent=x.value+'% lever travel'});
+   const both=document.querySelector('[data-axis=both]');
+   if(both){both.value=q.thrust1;both.previousElementSibling.value=q.thrust1}
+  }
   const gs=document.querySelector('#quickGS');if(gs)gs.textContent=readings(f);
   const surface=document.querySelector('#surface');if(surface)surface.innerHTML=ground(f);
   const info=document.getElementById('telemetry');

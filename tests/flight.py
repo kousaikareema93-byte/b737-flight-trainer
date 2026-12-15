@@ -468,6 +468,8 @@ with sync_playwright() as pw:
         assert "LEVER 100%" in p.locator("#eng").text_content()
         shot("quadrant", "#quadrant")
         ov("bleed1","bleed2","hydEngA","hydEngB","packL","packR")
+        setval("overheadSelect","fltAlt",E("f0().ofp.fl*100"))
+        setval("overheadSelect","landAlt",E("Air.end(f0()).elev"))
         setval("mcpSet","altitude",5000)
         setval("mcpSet","ias",130)
         go("sim")

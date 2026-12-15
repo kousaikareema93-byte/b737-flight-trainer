@@ -83,7 +83,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
     assert p.evaluate("f0()") == saved and not errors, errors
-    if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20"):
+    if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
     print(revision,"-> v22 offline upgrade passed. Saved flight identical.")

@@ -44,7 +44,7 @@ async def run(browser, width, height, url):
     # Independent taxi fixture with the required ATC calls already acknowledged.
     await E(
         """()=>{const f=f0();f.missionStep=7;f.motion.radio=3;f.checks.confirmed_6=true;
-        f.mcp.heading=102;f.tq.flaps=5;saveF(f);render()}"""
+        Object.assign(f.sys,{bat:true,hydEngA:true,hydEngB:true,eng1:'run',eng2:'run',gen1:true,gen2:true,pumpL:true,pumpR:true,fuelSwitches:{LF:true,RF:true}});migrateSystems(f);f.mcp.heading=102;f.tq.flaps=5;saveF(f);render()}"""
     )
     fid = await E("S.active")
     await tap("#clock")

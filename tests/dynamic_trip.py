@@ -107,6 +107,8 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
         ov(f"gen{i}")
     ov("bleed1", "bleed2", "hydEngA", "hydEngB","packL","packR")
     assert E(Path("tests/motion_checks.js").read_text())
+    setval("overheadSelect","fltAlt",cruise)
+    setval("overheadSelect","landAlt",E("Air.end(f0()).elev"))
     stage(6)
     radio("Runway " + dep)
     go("cockpit")

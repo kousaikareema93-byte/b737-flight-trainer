@@ -95,7 +95,11 @@ function pulse(n=1){
  if(n>1){for(let i=0;i<n;i++)pulse(1);return}
  const f=f0();if(!f?.sys)return;
  f.sysTime=(f.sysTime||0)+n;
+ Tug.tick(f);
  const changing=pendingSystems(f);
+ if(f.motion?.gs===0&&!f.motion.air&&f.missionStep===8&&hydPressure(f.sys,'B')&&!Sim.running(f)){
+  const d=f.motion;d.flapActual+=Air.clamp(f.tq.flaps-d.flapActual,-3*n,3*n);
+ }
  if(!f.motion?.time&&!Sim.running(f))drawFuel(f,n,engineData(f,1).ff,engineData(f,2).ff);
  advanceApu(f,n);alignUnits(f,n);advanceStarts(f,n);
  saveF(f);
@@ -117,7 +121,7 @@ function runClock(){
 }
 function ticking(f){
  const s=f.sys;
- return pendingSystems(f)||!f.motion?.time&&(s.apuRun||s.eng1==='run'||s.eng2==='run');
+ return f.motion?.tug?.state==="moving"||pendingSystems(f)||!f.motion?.time&&(s.apuRun||s.eng1==='run'||s.eng2==='run');
 }
 function syncClock(f){
  if(clockOwner!==f||!f?.sys||f.pauseSys||!ticking(f)){
@@ -181,9 +185,14 @@ function departureIssues(f,pm=true){
   need(s['eng'+n]==='run'&&!startUnit(s,n).starter&&onlineGen(s,n)&&fuelFeed(s,n),'ENG '+n+' / GEN / FUEL');
   need(!!s['ice'+n]===(i.aice==='ON'),'ENG '+n+' ANTI-ICE');
  }
+ if(f.plan){
+  need(s.fltAlt===f.ofp.fl*100,'PRESS FLT ALT • OFP');
+  need(Math.abs(s.landAlt-Air.end(f).elev)<=25,'PRESS LAND ALT • arrival elevation');
+ }
  need(hydPressure(s,'A')&&hydPressure(s,'B'),'HYD A / B');
  need(['packL','packR'].every(k=>packActive(s,k)===(i.packs==='ON')),'PACK FLOW / EFB');
  need(q.flaps===+i.flaps&&+v.flaps===q.flaps&&(!d||d.flapActual===q.flaps),'FLAPS SEL / ACT / CDU');
+ need(!d||Crew.gear(f)===1&&d.gearSel!=='UP','GEAR DOWN');
  need(q.speedBrake==='DOWN'&&!q.parkingBrake&&!d?.brake&&!d?.toeL&&!d?.toeR,'BRAKES / SPEED BRAKE');
  need(['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr),'ATC • XPDR');
  need(f.cabinKey===releaseKey(f),'Cabin crew • PAX');
@@ -198,9 +207,10 @@ function departureIssues(f,pm=true){
 }
 function retryTaxi(){
  const f=f0(),d=f.motion;
- if(!d?.taxiViolation||d.air||![7,8].includes(f.missionStep)||Sim.running(f)||f.tq.thrust1||f.tq.thrust2||!f.tq.parkingBrake)return note('SIM • أوقف الزمن وصفّر الدفع وثبّت فرامل الوقوف');
+ if(!d||(!d.taxiViolation&&!(f.missionStep===8&&!d.atHold))||d.air||![7,8].includes(f.missionStep)||Sim.running(f)||f.tq.thrust1||f.tq.thrust2||!f.tq.parkingBrake)return note('SIM • أوقف الزمن وصفّر الدفع وثبّت فرامل الوقوف');
+ if(!d.atHold&&d.taxiAlong===undefined){d.along=d.cross=0}
  Object.assign(d,{taxiViolation:false,taxi:0,taxiAlong:0,taxiOffset:0,runwayMetres:0,rollVerified:false,groundStop:'',rollStop:'',gs:0,atHold:false,heading:d.course,radio:2,requested:false});
- f.missionStep=7;for(const i of [7,8])for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
+ f.checks??={};f.missionStep=7;for(const i of [7,8])for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
  logCrew(f,'RETRY','ALPHA');saveF(f);render();
 }
 function departureCard(f){
@@ -533,3 +543,45 @@ function restoreRelease(f){
  if(!valid)m.to=false;
  if(!efbAccepted(f)||!e.external?.n1||+m.v?.n1to!==e.external.n1)m.n1=false;
 }
+// Optional synthetic straight push from an exercise stand. Distances are local only.
+const Tug=(()=>{
+ function panel(f){
+  const d=f.motion,t=d?.tug;
+  if(!d||f.missionStep!==6||d.radio!==1||t?.state==='clear')return '';
+  const action=(k,v)=>`<button class="btn" onclick="Tug.act('${k}')">${v}</button>`;
+  if(!t)return `<section class="card">SIM · الموقف الافتراضي يسمح بالخروج المباشر. لتجربة سحب مستقيم قبل التشغيل اختر موقف السحب بعد ضبط Ground. ${action('request','Request pushback')}</section>`;
+  const q=tqState(f);
+  return `<section class="card" id="tug"><b>SIM ONLY • Ground / Tug</b>
+   <p dir="ltr">${escCdu(f.no)} · ${t.state.toUpperCase()} · BRAKE ${q.parkingBrake?'SET':'RELEASED'} · <span id="metres">${t.m}</span> m / 30 m</p>
+   ${t.state==='approval'?`<p dir="ltr">Pushback approved, face training axis.</p><input id="pushReply" dir="ltr" placeholder="Read back + callsign">${action('read','Read back')}`:
+    t.state==='attached'?'افصل الطاقة الخارجية وتحقق من المصدر البديل. الطاقم يطلب تحرير الفرامل.'+action('move','Brakes released, commence push'):
+    t.state==='moving'?'سحب مستقيم على محور محلي. راقب العدّاد ثم ثبّت الفرامل.':
+    'توقف الجرار. ثبّت الفرامل قبل تأكيد فصل معدات السحب.'+action('disconnect','Brakes set, disconnect tug')}
+   ${t.state!=='approval'&&t.state!=='stopped'?action('pause',f.pauseSys?'Resume':'Pause'):''}
+  </section>`;
+ }
+ function act(k){
+  const f=f0(),s=f.sys,d=f.motion,t=d?.tug,q=tqState(f);
+  if(!d||f.missionStep!==6||d.radio!==1||d.air)return;
+  const fail=()=>note('SIM TUG • راجع النداء وACTIVE والتغذية والفرامل ومرحلة السحب.');
+  if(k==='pause'){runClock();return}
+  if(!t&&k==='request'&&q.parkingBrake&&busPower(s)&&f.ped?.com1===Sim.assignment(f)?.frequency&&!d.requested)d.tug={state:'approval',m:0};
+  else if(k==='read'&&t?.state==='approval'&&busPower(s)&&f.ped?.com1===Sim.assignment(f)?.frequency){
+   const v=document.querySelector('#pushReply').value.toUpperCase().replace(/[, ]+/g,' ').trim();
+   if(![f.no+' PUSHBACK APPROVED','PUSHBACK APPROVED '+f.no].includes(v))return fail();
+   t.state='attached';
+  }else if(k==='move'&&t?.state==='attached'&&!q.parkingBrake&&!s.gpu&&busPower(s)&&!q.thrust1&&!q.thrust2){t.state='moving';f.pauseSys=false}
+  else if(k==='disconnect'&&t?.state==='stopped'&&q.parkingBrake)t.state='clear';
+  else return fail();
+  logCrew(f,'TUG',d.tug.state);saveF(f);render();
+ }
+ function tick(f){
+  const t=f.motion?.tug;
+  if(t?.state!=='moving')return;
+  if(f.tq.parkingBrake||f.sys.gpu||!busPower(f.sys)||f.tq.thrust1||f.tq.thrust2){t.state='attached';render();return}
+  t.m=Math.min(30,t.m+1);
+  const el=document.querySelector('#metres');if(el)el.textContent=t.m;
+  if(t.m===30){t.state='stopped';logCrew(f,'TUG','STOP');render()}
+ }
+ return {panel,act,tick};
+})();
