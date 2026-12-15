@@ -210,7 +210,7 @@ const Bag=(()=>{
  function panel(f,k){
   const b=f.packet,l=f.loadsheet;
   const links=keys=>`<div class="tiles" dir="ltr">${keys.map(id=>btn(id,`<small>${docs.includes(id)?reviewed(f,id)?'✓ VERIFIED':'REVIEW':['LDG','CHART','NOTAM'].includes(id)?'DATA UNAVAILABLE':'TRAINING'}</small>${titles[id]}`)).join('')}</div>`;
-  if(k==='MAIL')return (!b.received?btn('HOME','استلام الملف'):'')+b.mail.map(m=>`<section class="letter" dir="ltr"><small>REV ${m.rev} · ${new Date(m.time).toISOString().slice(0,16)}Z</small><h4>${esc(m.title)}</h4>${esc(m.body)} ${b.received&&m.rev===b.rev?btn(m.key,'Open ›'):''}</section>`).join('');
+  if(k==='MAIL')return Company.view(f)+(!b.received?btn('HOME','استلام الملف'):'')+b.mail.map(m=>`<section class="letter" dir="ltr"><small>REV ${m.rev} · ${new Date(m.time).toISOString().slice(0,16)}Z</small><h4>${esc(m.title)}</h4>${esc(m.body)} ${b.received&&m.rev===b.rev?btn(m.key,'Open ›'):''}</section>`).join('');
   if(!b.received)return `<h3>ملف الرحلة جاهز للاستلام</h3><p>أرسلت العمليات الافتراضية التكليف وخطة التشغيل وبيان الحمولة والوقود ونشرة التمرين.</p><button class="primary" onclick="Bag.receive()">استلام المستندات</button>`;
   if(k==='SCENARIO')return scenarioCard();
   if(docs.includes(k))return reader(f,k)+(k==='OFP'?refPlanView(f):'');

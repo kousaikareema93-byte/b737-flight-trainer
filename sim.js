@@ -191,8 +191,8 @@ const Sim=(()=>{
   ${Assessment.report(f)}<ol dir="ltr">${d.events.map(e=>`<li>${escCdu(e)}</li>`).join('')}</ol></details>`;
  }
  function view(f){
-  if(!f.motion)return panel(f);
-  return atc(f)+controls(f)+mainPanel(f)+tqView(f)+review(f)+
+  if(!f.motion)return panel(f)+Company.view(f);
+  return atc(f)+Company.view(f)+controls(f)+mainPanel(f)+tqView(f)+review(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){

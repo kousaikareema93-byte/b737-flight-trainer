@@ -193,9 +193,10 @@ function importedRoute(f,json){
   if(!['number','string'].includes(typeof v)||!String(v).trim()||!Number.isFinite(+v)||+v<min||+v>max)throw Error('FIELD');
   return +v;
  };
- return {loaded:Date.now(),cycle:String(json.params?.airac||'N/A').slice(0,16),
+ const points=fixes.map(p=>p.pos_lat==null||p.pos_long==null?null:[number(p.pos_lat,-90,90),number(p.pos_long,-180,180)]);
+ return {points,loaded:Date.now(),cycle:String(json.params?.airac||'N/A').slice(0,16),
  route:String(json.general?.route||'').slice(0,2000),rows:fixes.map(p=>{
-  if(!/^[A-Z0-9_-]{1,16}$/i.test(p.ident))throw Error('FIX');
+  if(typeof p.ident!=='string'||!/^[A-Z0-9_-]{1,16}$/i.test(p.ident))throw Error('FIX');
   total+=number(p.distance,0,20000);
   const opt=(v,max)=>v==null||v===''?'—':number(v,0,max);
   return [p.ident,String(p.via_airway||'').slice(0,16),Math.round(total),opt(p.track_true,360),opt(p.track_mag,360),opt(p.time_total,864000),opt(p.fuel_plan_onboard,1000000)];
@@ -216,7 +217,7 @@ function refPlanView(f){
  <p>اختر JSON مصرحًا لك باستخدامه. المقارنة مستقلة عن مسار الحركة وبيانات FMC وخطة الوقود، ولا تتحقق من صلاحية AIRAC.</p>
  <input id="navlogFile" type="file" accept=".json" onchange="readNavlog(this)">
  ${r&&r.rev===f.packet.rev?`<div dir="ltr" style="overflow:auto"><p>REV ${r.rev} · AIRAC ${escCdu(r.cycle)} · ${escCdu(r.route)}</p>
- <table><tr><th>FIX</th><th>VIA</th><th>Σ NM</th><th>°T</th><th>°M</th><th>ETE s</th><th>Fuel ${escCdu(r.units)}</th></tr>
+ ${routeSketch(r)}<table><tr><th>FIX</th><th>VIA</th><th>Σ NM</th><th>°T</th><th>°M</th><th>ETE s</th><th>Fuel ${escCdu(r.units)}</th></tr>
  ${r.rows.map(row=>'<tr>'+row.map(v=>'<td>'+escCdu(v)+'</td>').join('')+'</tr>').join('')}</table></div>`:''}</details>`;
 }
 
@@ -409,8 +410,8 @@ const ambience=(()=>{
   if(!ctx)return;
   const b=e.target.closest('button');
   if(b?.closest('.flightdeck'))tone('controls',930,.1,.016);
-  if(b?.closest('#radioBox'))speak(document.querySelector('#radioBox div[dir=ltr]')?.textContent);
-  if(e.target.matches('[onchange*="markReview"]'))speak(e.target.closest('label')?.innerText);
+  if(b?.getAttribute('onclick')==='Sim.readback()')speak(document.querySelector('#radioBox div[dir=ltr]')?.textContent);
+  if(b?.classList.contains('review'))speak(b.innerText);
  });
- return {settings,toggle,volume(k,v){levels[k]=+v;if(k==='voice'&&!+v)window.speechSynthesis?.cancel()}};
+ return {settings,toggle,speak,volume(k,v){levels[k]=+v;if(k==='voice'&&!+v)window.speechSynthesis?.cancel()}};
 })();

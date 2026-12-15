@@ -427,7 +427,8 @@ function markReview(i,j,on){
 function checklist(f,i){
  const rows=i===4&&f.packet?['PERF INIT','EFB / TAKEOFF REF']:reviewItems[i];
  if(!rows)return '';
- return `<section class="card"><b>PM · Challenge / PF · Response</b>${challenge(f,i)}
+ return `<section class="card"><b>PM · Challenge / PF · Response</b>
+ <button class="btn" onclick="ambience.speak(Array.from(this.parentElement.querySelectorAll('.review'),x=>x.innerText).join('، '))">قراءة البنود صوتياً</button>${challenge(f,i)}
  <p class="muted">قائمة مختصرة للتمرين. في التشغيل الحقيقي تختلف الترتيبات والنداءات وأدوار الطاقم حسب دليل المشغّل المعتمد. لا تستخدمها للطيران.</p>
  ${rows.map((label,j)=>{
    const done=!!f.checks?.['review_'+i+'_'+j];

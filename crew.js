@@ -2,7 +2,7 @@
 // Ground and company calls are voluntary SIM exercises, not ATC clearances.
 const Company=(()=>{
  function challenge(f,role){
-  const s=f.sys,q=f.tq,rev=f.packet?.rev||1;
+  const s=f.sys,q=f.tq||{parkingBrake:true},rev=f.packet?.rev||1;
   if(role==='dispatch')return f.packet?.received?['Dispatch',`${f.no}, confirm release revision ${rev}, block ${f.ofp.block} kilograms`,`${f.no} REV ${rev} BLOCK ${f.ofp.block}`]:null;
   if(!s||!q||f.motion?.air||f.motion?.gs>0)return null;
   const brake=q.parkingBrake?'SET':'RELEASED';
@@ -112,7 +112,7 @@ const Crew=(()=>{
  function set(k){
   const f=f0(),s=f.sys;
   if(!['ice1','ice2','fireTest','fireSim','ilsExercise'].includes(k))return;
-  if(k==='fireSim'&&level(f)!==4)return;
+  if(k==='fireSim'&&level(f)!==4&&!s.fireSim)return;
   s[k]=!s[k];
   logCrew(f,'EXERCISE',k+' '+s[k]);saveF(f);render();
  }
