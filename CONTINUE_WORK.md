@@ -12,3 +12,4 @@ VAW314=1 DYNAMIC=1 APP_SIM=1 DESKTOP=1 WIDTH=1440 SHOTS=/tmp/flight-check python
 DYNAMIC=1 GA=1 DESKTOP=1 WIDTH=1440 python tests/flight.py
 ```
 - غيّر مفتاح الذاكرة مع اختبارات العامل في الإصدار التالي، وأضف SHA المنشور إلى upgrade_deck.py. لا ترفع رقم تنسيق التخزين دون ترحيل. بعد النشر شغّل python tests/deployed.py ثم اختبارات الواجهة مع TRAINER_URL للرابط العام. لا تعتبر نجاح HTTP وحده تطابقاً.
+v22 — راجع MASTER_ISSUE_TRACKER.md وdocs/v22. أعد اختبار حفظ v21 أثناء الإقلاع دون rollVerified، ثم اختبر الأجهزة الفعلية.
