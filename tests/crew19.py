@@ -97,7 +97,22 @@ with sync_playwright() as pw:
       if(y.gs<=0||y.loc<=0)return false;
       s.irsAligned=false;return !Crew.deviations(f);
     }""")
+    assert E("""()=>{
+      const f=structuredClone(f0()),s=f.sys,d=f.motion;
+      Object.assign(s,{gpu:true,hydElecA:true,irsAligned:true,eng1:"run"});
+      Object.assign(d,{time:1,air:true,lat:"HDG SEL",alt:4000,tas:210,speed:180,gs:210,heading:0});
+      Object.assign(f.mcp,{fdL:true,fdR:false,heading:40});
+      Motion.tick(f,.1);
+      if(!d.director||d.director.bank<=0||d.bank!==0||d.ap||!Crew.bars(f,"L").includes("#ff59f8")||Crew.bars(f,"R").includes("#ff59f8"))throw Error("fixture "+JSON.stringify([d.director,d.bank,Crew.alertState(f),Motion.valid(f)]));
+      if(Crew.alertState(f).some(a=>a.includes('ANTI-ICE')))throw Error("fixture "+JSON.stringify([d.director,d.bank,Crew.alertState(f),Motion.valid(f)]));
+      s.gpu=false;
+      if(!Crew.alertState(f).some(a=>a.includes('ANTI-ICE')))throw Error("fixture "+JSON.stringify([d.director,d.bank,Crew.alertState(f),Motion.valid(f)]));
+      delete d.flapActual;
+      if(!Motion.valid(f))throw Error("fixture "+JSON.stringify([d.director,d.bank,Crew.alertState(f),Motion.valid(f)]));
+      d.gearTravel=1.5;return !Motion.valid(f);
+    }""")
     assert not errors, errors
+    print("FD advisory isolation, anti-ice dependency and gear validation passed")
     print("Hydraulic loss and synthetic LOC/GS geometry passed")
     b.close()
     server.shutdown()
