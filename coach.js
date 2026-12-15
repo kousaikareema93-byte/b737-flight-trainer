@@ -170,6 +170,10 @@ function locateTask(){
  else go(t.screen);
  const el=document.querySelector('#app '+t.selector);
  if(!el)return;
+ if(el.closest('#stationPort')){
+  const size=el.getBoundingClientRect();
+  if(size.width<32||size.height<26)FlightDeck.zoom(2);
+ }
  el.setAttribute('data-spot','');
  el.scrollIntoView({block:'center',inline:'center'});
 }

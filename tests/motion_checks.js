@@ -58,6 +58,10 @@
  flaps.tq.flaps=30;
  advance(clean,25);advance(flaps,25);
  check(clean.motion.speed>flaps.motion.speed,'flap drag');
+ check(flaps.motion.flapActual>0&&flaps.motion.flapActual<30,'in transit');
+ const stop=flaps.motion.flapActual;
+ flaps.sys.hyd={B:{empty:true}};advance(flaps,10);
+ check(flaps.motion.flapActual===stop,'no B pressure');
  const bad=sample();
  bad.motion.alt=-1;
  check(!Motion.valid(bad),'invalid altitude');

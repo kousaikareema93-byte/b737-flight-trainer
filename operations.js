@@ -33,7 +33,7 @@ function engines(f){
   ${[e.phase,'N2 '+e.n2.toFixed(1)+' %','EGT '+Math.round(e.egt)+' °C','FF '+Math.round(e.ff)+' KG/H','OIL '+e.oil+' PSI','GEN '+(onlineGen(f.sys,i)?'ON':'OFF'),'HYD '+a+(hydPressure(f.sys,a)?' PRESS':' LOW')].map((x,j)=>`<text y="${113+j*18}" fill="${e.error?'#ffb248':'#bdffdf'}">${x}</text>`).join('')}</g>`;
  }).join('')}
  <text x="150" y="245">FUEL ${fuelNow(f).toFixed(1)} KG</text>
- <text x="150" y="262">FLAPS SEL ${f.tq?.flaps||0} · LEVER ${f.tq?.thrust1||0}% / ${f.tq?.thrust2||0}%</text></svg>`;
+ <text x="150" y="262">FLAPS SEL ${f.tq?.flaps||0}${Number.isFinite(f.motion?.flapActual)?" ACT "+f.motion.flapActual.toFixed(1):""} · LEVER ${f.tq?.thrust1||0}% / ${f.tq?.thrust2||0}%</text></svg>`;
 }
 function motorPanel(f){
  return `<div class="motors">${engineStrip(f,1)+engineStrip(f,2)}</div><small>قراءات تمثيلية لمراقبة الاتجاه فقط، لا حدود تشغيلية أو بيانات محرك معتمدة.</small>`;
@@ -90,6 +90,7 @@ function rateClock(v){
  const f=f0();clearInterval(clockId);clockId=null;f.rateSys=Number(v);f.pauseSys=false;saveF(f);render();
 }
 function pulse(n=1){
+ if(n>1){for(let i=0;i<n;i++)pulse(1);return}
  const f=f0();if(!f?.sys)return;
  f.sysTime=(f.sysTime||0)+n;
  const changing=pendingSystems(f);
@@ -101,7 +102,7 @@ function pulse(n=1){
 }
 function clockView(f){
  const s=f.sys;
- return `<div class="card chronos">ساعة الأنظمة · نبضات تدريبية ${f.sysTime||0}
+ return `<div class="card chronos">ساعة الأنظمة · نبضات تدريبية <span id="ticks">${f.sysTime||0}</span>
  <button class="btn" onclick="runClock()">${f.pauseSys?'استئناف':'إيقاف مؤقت'}</button>
  ${[1,4].map(x=>`<button class="btn" aria-pressed="${!f.pauseSys&&(f.rateSys||1)===x}" onclick="rateClock(${x})">×${x}</button>`).join('')}
  <button class="btn" onclick="pulse(1)">+1</button><button class="btn" onclick="pulse(4)">+4</button>
@@ -149,7 +150,8 @@ async function readPerformance(el){
   if(f!==f0())return;
   if(!perfValid(f,r))throw Error();
   const i=efbInputs(f);
-  f.efb={inputs:i,external:r,result:efbCalc(f,i),resSig:efbSig(f,i)};
+  f.efb={inputs:i,external:r,resSig:efbSig(f,i)};
+  f.efb.result=efbCalc(f,i);
   f.fmc.to=f.fmc.n1=f.efbDone=false;
   UI.msg='تمت مطابقة الملف مع المدخلات. راجع مصدره ونتائجه قبل الاعتماد.';
   saveF(f);render();
@@ -232,6 +234,7 @@ function trainingReport(f){
 function dashboard(list){
  const f=f0();
  return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v18</strong>
+ ${ambience.settings()}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
  ${f.sys?sourcePanel(f):''}<button class="btn" onclick="resumeDeck()">استئناف آخر لوحة</button>${trainingReport(f)}`:''}
@@ -328,12 +331,83 @@ function cabinText(f){
 }
 function servicePanels(f){
  const s=f.sys;
- return `<div data-fuel>${fuelPanel(f)}</div><div data-cabin dir="ltr">${cabinText(f)}</div>
+ return `${f.fmc?.to&&f.missionStep===8&&+(f.motion?.flapActual??f.tq?.flaps)!==+f.fmc.v.flaps?'<b class="warn">SIM · FLAPS ≠ TAKEOFF REF</b>':''}<div data-fuel>${fuelPanel(f)}</div><div data-cabin dir="ltr">${cabinText(f)}</div>
  ${s.pressMode==='MAN'?`<label>SIM OUTFLOW<input type="range" value="${(s.outflow??1)*100}" onchange="f0().sys.outflow=Number(this.value)/100;saveF(f0())"></label>`:''}
  ${exam(f)||ovMode==='pilot'?'':`<label>توزيع فقط قبل التشغيل · SIM CENTER KG<input id="centerLoad" type="number" min="0" onchange="fillCenter(this.value)"></label>`}`;
 }
 function refreshMeters(f){
+ const tick=document.getElementById('ticks');if(tick)tick.textContent=f.sysTime||0;
  document.querySelectorAll('[data-fuel]').forEach(el=>el.innerHTML=fuelPanel(f));
  document.querySelectorAll('[data-cabin]').forEach(el=>el.textContent=cabinText(f));
  document.querySelectorAll('[data-motors]').forEach(el=>el.innerHTML=motorPanel(f));
 }
+
+ // User-initiated Web Audio. Tones are generated, never recordings of alerts.
+const ambience=(()=>{
+ const levels={controls:30,apu:15,engines:20,starter:20,air:10,pumps:10,alerts:20,voice:0};
+ let ctx,timer,previous;
+ const loops={};
+ const labels=['المفاتيح','APU','المحركات','Starter','التهوية','المضخات','تنبيه تدريبي','صوت محلي للاتصالات والقائمة'];
+ function settings(){
+  return `<details class="card"><summary>الإضاءة والصوت · مؤثرات تدريبية</summary>
+   <button class="btn" onclick="document.body.classList.toggle('night')">Day / Night</button>
+   <button class="btn" id="audioMode" aria-pressed="${!!ctx}" onclick="ambience.toggle(this)">Audio ON / OFF</button>
+   <div class="fields">${Object.keys(levels).map((k,i)=>`<label>${labels[i]}<input type="range" min="0" max="100" value="${levels[k]}" oninput="ambience.volume('${k}',this.value)"></label>`).join('')}</div>
+   الأصوات مولدة للتدريب. تتطلب القراءة الصوتية توفر صوت محلي باللغة المطلوبة.</details>`;
+ }
+ function tone(k,hz,vol,length){
+  if(!ctx)return;
+  const t=ctx.currentTime;
+  if(!loops[k]){
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.connect(g);g.connect(ctx.destination);g.gain.value=0;o.start();
+   loops[k]={o,g};
+  }
+  const {o,g}=loops[k];
+  o.frequency.setTargetAtTime(hz,t,.06);
+  g.gain.cancelScheduledValues(t);
+  g.gain.setTargetAtTime(vol*levels[k]/100,t,length?.003:.12);
+  if(length)g.gain.setTargetAtTime(0,t+length,.012);
+ }
+ function update(){
+  const f=f0(),s=f?.sys;
+  const on=s&&!f.pauseSys&&!f.completed;
+  const n=on?[engineData(f,1),engineData(f,2)]:[];
+  const rpm=Math.max(0,...n.filter(e=>e.run).map(e=>e.n1));
+  tone('engines',45+rpm, rpm?.13:0);
+  tone('starter',340,n.some(e=>e.valve==='OPEN')?.08:0);
+  tone('apu',207,on&&s.apuRun?.07:0);
+  tone('pumps',116,on&&(pumpPath(s,1)!=null||pumpPath(s,2)!=null)?.06:0);
+  tone('air',88,on&&(packActive(s,'packL')||packActive(s,'packR'))?.06:0);
+  const faults=s?.warn?.length||0,ap=f?.motion?.ap;
+  if(previous?.f===f&&f&&(previous.ap&&!ap||faults>previous.faults))tone('alerts',previous.ap&&!ap?582:764,.14,.16);
+  previous={f,ap,faults};
+ }
+ function toggle(el){
+  if(ctx){
+   clearInterval(timer);ctx.close();ctx=null;previous=null;
+   for(const k in loops)delete loops[k];
+   window.speechSynthesis?.cancel();
+  }else{
+   if(!window.AudioContext)return note('Web Audio غير متاح');
+   ctx=new AudioContext();ctx.resume();update();timer=setInterval(update,250);
+  }
+  el.setAttribute('aria-pressed',String(!!ctx));
+ }
+ function speak(text){
+  if(!ctx||!levels.voice||!text||!window.speechSynthesis)return;
+  const lang=/[ء-ي]/.test(text)?'ar':'en';
+  const v=speechSynthesis.getVoices().find(x=>x.localService&&x.lang.startsWith(lang));
+  if(!v)return;
+  const a=new SpeechSynthesisUtterance(text);a.voice=v;a.lang=v.lang;a.volume=levels.voice/100;
+  speechSynthesis.cancel();speechSynthesis.speak(a);
+ }
+ document.addEventListener('click',e=>{
+  if(!ctx)return;
+  const b=e.target.closest('button');
+  if(b?.closest('.flightdeck'))tone('controls',930,.1,.016);
+  if(b?.closest('#radioBox'))speak(document.querySelector('#radioBox div[dir=ltr]')?.textContent);
+  if(e.target.matches('[onchange*="markReview"]'))speak(e.target.closest('label')?.innerText);
+ });
+ return {settings,toggle,volume(k,v){levels[k]=+v;if(k==='voice'&&!+v)window.speechSynthesis?.cancel()}};
+})();

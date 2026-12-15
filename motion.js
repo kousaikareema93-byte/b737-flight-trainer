@@ -11,7 +11,7 @@ const Motion=(()=>{
   const course=f.plan?.version===3?Air.end(f,false).heading:f.fmc?.v?.rwy==='27'?270:90;
   return {v:1,time:0,speed:0,alt:0,vs:0,heading:course,course,along:0,cross:0,
    bank:0,pitch:0,stick:0,roll:0,brake:false,air:false,n1:0,n2:0,ff1:0,ff2:0,
-   fuel:f.ofp.block,burn:0,ap:false,at:false,lat:'ROLL',vert:'PITCH',hold:0,
+   flapActual:f.tq?.flaps||0,fuel:f.ofp.block,burn:0,ap:false,at:false,lat:'ROLL',vert:'PITCH',hold:0,
    peak:0,level:0,taxi:0,touch:false,impact:0,miss:false,leg:0,
    events:[],radio:0,requested:false,errors:0,issue:'',rate:1};
  }
@@ -179,7 +179,10 @@ const Motion=(()=>{
   const w=Air.wind(f,d.course),vertical=d.vs*ft/60;
   const horizontal=()=>Math.sqrt(Math.max(0,d.tas**2-(vertical/knot)**2));
   guide(f,h,t,horizontal(),w);
-  const polar=Air.polar(mass,a.rho,d.tas,d.bank,q.flaps,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0);
+  // Synthetic travel rate in selector units per simulated second. No alternate drive.
+  if(!Number.isFinite(d.flapActual))d.flapActual=q.flaps;
+  if(hydraulic(s,'B').press)d.flapActual+=clip(q.flaps-d.flapActual,-3*h,3*h);
+  const polar=Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0);
   d.margin=polar.limit;
   const gravity=g*vertical/Math.max(30,d.tas*knot);
   const max=Air.maxThrust(a.rho);

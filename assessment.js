@@ -29,7 +29,7 @@ const Assessment=(()=>{
   if(Math.abs(track)>5||Math.abs(d.cross)*1852>r.width/2&&r.width)flag(d,'APP ALIGNMENT');
   if(d.vs< -1100||d.vs> -300)flag(d,'APP RATE');
   if(Math.abs(agl-318*(f.nm+.22-d.along))>150)flag(d,'APP PATH');
-  if(![30,40].includes(q.flaps)||q.speedBrake!=='ARMED')flag(d,'APP CONFIG');
+  if(![30,40].includes(d.flapActual??q.flaps)||q.speedBrake!=='ARMED')flag(d,'APP CONFIG');
  }
  function touchdown(f){
   const d=f.motion,r=Air.end(f);

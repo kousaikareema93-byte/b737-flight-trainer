@@ -1,6 +1,7 @@
 // Transient views only. All controls share the active flight and its original clock.
 const FlightDeck=(()=>{
  const names={forward:'Forward Overhead',aft:'Aft Overhead',mcp:'MCP & EFIS',captain:'Captain Instruments',officer:'First Officer Instruments',center:'Center Instruments',cdu:'FMC / CDU',throttle:'Throttle Quadrant',pedestal:'Center Pedestal',flight:'Flight Controls'};
+ const views=new Map();
  let page='home',scale=1,base=1,observer;
  function reset(){page='home';scale=1}
  function open(key){
@@ -105,12 +106,19 @@ const FlightDeck=(()=>{
  }
  function position(){
   const port=document.querySelector('#stationPort');
-  return port&&{id:port.closest('.flightdeck').dataset.page,x:port.scrollLeft,y:port.scrollTop};
+  if(!port)return;
+  const id=port.closest('.flightdeck').dataset.page;
+  const snapshot={id,x:port.scrollLeft,y:port.scrollTop,zoom:port.dataset.zoom||1};
+  views.set(port.dataset.owner+':'+id,snapshot);
+  return snapshot;
  }
  function restore(prev){
   observer?.disconnect();
   const port=document.querySelector('#stationPort');
   if(!port)return;
+  port.dataset.owner=S.active;
+  const saved=views.get(S.active+':'+page);
+  if(saved)scale=Number(saved.zoom);
   const face=port.firstElementChild;
   const bar=port.previousElementSibling;
   const footer=document.getElementById('flightNav');
@@ -140,7 +148,7 @@ const FlightDeck=(()=>{
   observer.observe(bar);observer.observe(footer);observer.observe(document.documentElement);
   observer.observe(face);
   bindYoke(port);
-  if(prev?.id===page)port.scrollTo(prev.x,prev.y);
+  if(saved)port.scrollTo(saved.x,saved.y);
   const distance=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
   let pinch;
   port.addEventListener('touchstart',e=>{
@@ -153,6 +161,7 @@ const FlightDeck=(()=>{
   },{passive:false});
  }
  function paint(face){
+  face.parentElement.dataset.zoom=scale;
   face.style.zoom=base*scale;
   document.querySelector('#ratio').textContent=scale===1?'Fit to Screen':Math.round(scale*100)+'% · Fit';
  }
