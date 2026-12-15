@@ -88,7 +88,7 @@ const FlightDeck=(()=>{
   let grab;
   const finish=()=>{
    if(!grab)return;
-   grab=null;saveF(f0());render();
+   grab=null;Sim.control('stick',0,true);Sim.control('roll',0,true);saveF(f0());render();
   };
   wheel.addEventListener('pointerdown',e=>{
    if(!e.isPrimary||e.button!==0)return;
@@ -99,8 +99,8 @@ const FlightDeck=(()=>{
   wheel.addEventListener('pointermove',e=>{
    if(!grab||!e.isPrimary)return;
    const unit=svg.getBoundingClientRect().width/420;
-   const roll=Math.round(Air.clamp(grab.roll+(e.clientX-grab.x)/unit/3,-30,30));
-   const stick=Math.round(Air.clamp(grab.stick+(e.clientY-grab.y)/unit/4,-15,15));
+   const roll=Math.abs(e.clientX-grab.x)<4?0:Math.round(Air.clamp(grab.roll+(e.clientX-grab.x)/unit/3,-30,30));
+   const stick=Math.abs(e.clientY-grab.y)<4?0:Math.round(Air.clamp(grab.stick+(e.clientY-grab.y)/unit/4,-15,15));
    Sim.control('roll',roll,true);Sim.control('stick',stick,true);
    wheel.setAttribute('transform',`rotate(${roll*2}) translate(0 ${stick})`);
    const sliders=port.querySelectorAll('#controls input');

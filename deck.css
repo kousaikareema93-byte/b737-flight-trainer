@@ -136,3 +136,13 @@ body.night .metal,body.night #ovBoard{color:#ffd391;text-shadow:0 0 4px #f39740}
 
 #ovBoard [data-area="air"] select{grid-column:1/-1;grid-row:6}
 .progress19{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:12px 0;color:#91d7f0}.progress19 progress{accent-color:#68dfc3;max-width:100%}
+#controls .axisDeck{width:100%;max-width:720px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#111b24;padding:6px}
+#controls .axisDeck label{max-width:none;display:block;padding:3px;border:1px solid #415466;background:#243743;border-radius:5px}
+.axisDeck strong{grid-column:1/-1;font:600 13px monospace;color:#96eed0;text-align:center}
+#controls input[type=range]{min-height:38px;touch-action:none;accent-color:#60d8d1}
+.axisDeck select{max-width:100%;padding:2px}
+#groundMap{background:#101d29;color:#ecf0de;margin:auto;max-width:480px;padding:8px}
+#groundMap p{font-size:12px}
+#reportEntry form{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px}
+#reportEntry label{min-width:0}
+#reportEntry input{width:100%}

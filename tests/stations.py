@@ -108,8 +108,9 @@ with sync_playwright() as pw:
             p.mouse.move(x, y)
             p.mouse.down()
             p.mouse.move(x + 45, y + 30, steps=6)
-            p.mouse.up()
             p.wait_for_function("f0().motion.roll>0 && f0().motion.stick>0")
+            p.mouse.up()
+            p.wait_for_function("!f0().motion.roll && !f0().motion.stick")
         jump("cdu")
         click("cduKey('PAGE:RTE')")
         assert E("UI.cduPage") == "RTE"
@@ -164,7 +165,7 @@ with sync_playwright() as pw:
         E("""() => {
           const f=f0();
           overheadSelect('LF','ON');overheadSelect('RF','ON');
-          Object.assign(f.sys,{eng1:'run',eng2:'run'});saveF(f);render();
+          Object.assign(f.sys,{eng1:'run',eng2:'run',hydEngA:true,hydEngB:true,gen1:true,gen2:true});saveF(f);render();
         }""")
         click("locateTask()")
         assert E("document.querySelector('.flightdeck').dataset.page==='throttle'")

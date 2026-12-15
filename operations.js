@@ -191,10 +191,17 @@ function departureIssues(f,pm=true){
  need(!s.fireSim&&!s.fireTest,'FIRE');
  if(d){
   need(d.radio>=4&&!d.requested,'TOWER • takeoff clearance');
-  need(d.atHold&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
+  need(!d.taxiViolation&&d.atHold&&d.taxi>=.06&&d.taxi<=.1&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
  }
  if(pm)need(crewReady(f,8),'PM • Before takeoff');
  return out;
+}
+function retryTaxi(){
+ const f=f0(),d=f.motion;
+ if(!d?.taxiViolation||d.air||![7,8].includes(f.missionStep)||Sim.running(f)||f.tq.thrust1||f.tq.thrust2||!f.tq.parkingBrake)return note('SIM • أوقف الزمن وصفّر الدفع وثبّت فرامل الوقوف');
+ Object.assign(d,{taxiViolation:false,taxi:0,taxiAlong:0,taxiOffset:0,runwayMetres:0,rollVerified:false,groundStop:'',rollStop:'',gs:0,atHold:false,heading:d.course,radio:2,requested:false});
+ f.missionStep=7;for(const i of [7,8])for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
+ logCrew(f,'RETRY','ALPHA');saveF(f);render();
 }
 function departureCard(f){
  const issues=departureIssues(f);
@@ -333,6 +340,7 @@ function challenge(f,i){
   'ENG 1 '+engineData(f,1).phase+' / ENG 2 '+engineData(f,2).phase,
   f.ped?.xpdr,'FLAPS '+q.flaps,'ALT '+f.mcp?.altitude,'FUEL '+Math.round(fuelNow(f))+' KG',
   'ALT '+f.mcp?.altitude,'FLAPS '+q.flaps,q.speedBrake,q.parkingBrake?'BRAKE SET':'RELEASED',grid(s).any?'AC':'AC OFF'];
+ if(i===8&&!f.motion?.air)return '<p>PM · '+(departureIssues(f,false).length?'HOLD':crewReady(f,i)?'CHECKED':'CHALLENGE')+'</p>';
  return i?`<p dir="ltr">PF · ${escCdu(state[i]||'—')} / PM · ${missionSteps(f)[i][2]()?'CHECKED STATE':'NOT READY'}</p>`:'';
 }
 

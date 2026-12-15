@@ -18,6 +18,7 @@ const Motion=(()=>{
  function valid(f){
   const d=f.motion;
   if(!d||(d.channel&&!['A','B'].includes(d.channel))||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
+  if(['toeL','toeR','rudder','tiller'].some(k=>k in d&&(!Number.isFinite(d[k])||d[k]<(k.startsWith('toe')?0:-100)||d[k]>100)))return false;
   if(d.cabin&&!['alt','rate','valve','diff'].every(k=>Number.isFinite(d.cabin[k])))return false;
   if(d.gearSel!==undefined&&!['UP','OFF','DOWN'].includes(d.gearSel))return false;
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
@@ -207,7 +208,10 @@ const Motion=(()=>{
   if(d.air&&!loads(f.sys).controls){bank=d.bank;pitch=d.pitch}
   d.bank=approach(d.bank,d.air?bank:0,12*h);
   d.pitch=approach(d.pitch,pitch,5*h);
-  const turn=d.air?g*Math.tan(d.bank*rad)/Math.max(30,d.tas*knot)/rad:clip(d.roll,-15,15)*Math.min(1,d.gs/15);
+  const yaw=(d.rudder||0)/100,steer=(d.tiller||0)/100;
+  const differential=loads(f.sys).brakes?((d.toeR||0)-(d.toeL||0))/100:0;
+  const turn=d.air?g*Math.tan(d.bank*rad)/Math.max(30,d.tas*knot)/rad+(loads(f.sys).rudder?yaw*2:0):
+   ((loads(f.sys).gear?steer*12+yaw*3:0)+differential*4)*Math.min(1,d.gs/6,15/Math.max(1,d.gs));
   if(!d.air&&d.wheelTrack!=null){
    // Continue along the contact velocity. Body yaw aligns gradually after de-crab.
    d.wheelTrack=wrap(d.wheelTrack+turn*h);
@@ -216,6 +220,13 @@ const Motion=(()=>{
  }
  function tick(f,h){
   const d=f.motion,s=f.sys,q=tqState(f);
+  const taxi=f.missionStep===7&&!d.air,roll=f.missionStep===8&&!d.air&&!d.touch;
+  if(taxi&&d.radio<3){d.groundStop='TAXI CLEARANCE REQUIRED';return}
+  if(roll){
+   const issues=departureIssues(f);
+   if(issues.length){d.rollStop=issues.join(' / ');d.rollVerified=false;return}
+   d.rollStop='';
+  }
   sync(f);capture(f);
   if(s.units&&!s.irsAligned&&d.gs>0)alignUnits(f);
   const t=target(f),mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
@@ -235,6 +246,7 @@ const Motion=(()=>{
   for(const i of [1,2]){
    const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));
    const lever=d.at?demand:q['thrust'+i]/100,n='n'+i;
+   if(d.at)q['thrust'+i]=Math.round(100*lever);
    d[n]=approach(d[n],run?20+80*lever:0,h*18);
    const force=run?Math.max(1,max/2*clip((d[n]-20)/80,0,1)):0;
    thrust+=force;d['ff'+i]=Air.flow(force,f);
@@ -244,7 +256,7 @@ const Motion=(()=>{
    s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=s.apuGen=false;s.apuSelector='OFF';d.ff1=d.ff2=0;
    if(s.starts)s.starts={};settle(s);if(s.units)alignUnits(f);sync(f);
   }
-  const braking=q.parkingBrake||(d.brake&&!!loads(s).brakes);
+  const braking=q.parkingBrake?1:!loads(s).brakes?0:d.brake?1:((d.toeL||0)+(d.toeR||0))/200;
   const acc=(thrust-polar.drag)/mass-gravity;
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
   let vx,vy;
@@ -253,13 +265,32 @@ const Motion=(()=>{
    vx=horizontal()*Math.cos(ang)+w.along;vy=horizontal()*Math.sin(ang)+w.cross;
    d.gs=Math.hypot(vx,vy);
   }else{
-   d.gs=braking&&!d.gs?0:clip(d.gs+(acc-(braking?5:.12))*h/knot,0,450);
+   d.gs=braking&&!d.gs?0:clip(d.gs+(acc-(.12+4.88*braking))*h/knot,0,450);
    vx=d.gs*Math.cos(ang);vy=d.gs*Math.sin(ang);
    groundAir(f,d,a);
   }
-  d.along+=vx*h/3600;d.cross+=vy*h/3600;
-  if(!d.air&&d.gs<=30&&f.missionStep===7)d.taxi+=d.gs*h/3600;
-  if(!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking){
+  if(taxi){
+   const next=(d.taxiAlong||0)+vx*h/3600;
+   d.taxiOffset=(d.taxiOffset||0)+vy*h/3600;
+   d.taxiAlong=Math.max(0,Math.min(.1,next));d.taxi=d.taxiAlong;
+   const limit=Math.abs(d.tiller||0)>20?10:20;
+   const outside=Math.abs(d.taxiOffset)>.005;
+   d.groundStop='';
+   if(next>.1||outside||d.gs>limit&&!braking){
+    d.groundStop=outside?'OFF ALPHA':next>.1?'HOLD LIMIT':'TAXI SPEED';
+    if(next>.1||outside){d.gs=0;d.taxiViolation=true}
+    record(d,d.groundStop);d.errors++;
+   }
+   d.atHold=!d.taxiViolation&&d.gs===0&&d.taxi>=.06&&!outside&&Math.abs(delta(d.heading,d.course))<=3;
+  }else if(roll){
+   d.runwayMetres=(d.runwayMetres||0)+vx*h*1852/3600;
+   d.taxiOffset=(d.taxiOffset||0)+vy*h/3600;
+   if(d.runwayMetres>f.efb.external.tora||Math.abs(d.taxiOffset)>.005){
+    d.rollStop='SIM RUNWAY LIMIT';d.gs=0;d.taxiViolation=true;d.rollVerified=false;return;
+   }
+  }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}
+  if(!taxi&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
+   if(roll)d.rollVerified=true;
    record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=Air.end(f).heading;
   }
   if(d.air){

@@ -80,9 +80,12 @@ with sync_playwright() as pw:
             assert E("exam(f0())")
         assert p.locator(".review").count() == 2
         assert E("missionSteps(f0())[f0().missionStep||0][2]()"), (i, E("f0()"))
-        assert p.locator('[onclick="missionAdvance()"]').is_disabled()
-        for row in range(2):
-            press_control(p.locator(".review").nth(row))
+        if i!=8:
+            assert p.locator('[onclick="missionAdvance()"]').is_disabled()
+            for row in range(2):
+                press_control(p.locator(".review").nth(row))
+        else:
+            assert E("crewReady(f0(),8)")
         click("missionAdvance()")
         assert E("f0().missionStep") == i + 1
         print("passed", i + 1)
@@ -300,11 +303,11 @@ with sync_playwright() as pw:
         setval("efbSet", k, v)
     click("efbCalculate()")
     assert not E("efbAccepted(f0())")
-    external = bool(os.getenv("EXTERNAL_TEST"))
+    external = not bool(os.getenv("NO_EVIDENCE"))
     if external:
         # These invented test values never enter application defaults.
         template = E("perfTemplate(f0())")
-        template.update(source="Synthetic regression fixture",v1=120,vr=125,v2=130,required=2100,tora=3000,toda=3150,asda=3000,n1=93)
+        template.update(source="Synthetic regression fixture",v1=120,vr=125,v2=130,required=2100,tora=3000,toda=3150,asda=3000,n1=93,block=E("f0().ofp.block"),zfw=E("f0().loadsheet.zfw"),cg=21,minCG=18,maxCG=25,trim=4,minTrim=3,maxTrim=6)
         p.locator("#perfFile").set_input_files(dict(name="fixture.json",mimeType="application/json",buffer=json.dumps(template).encode()))
         p.wait_for_function("!!f0().efb.external")
         click("efbCalculate()")
@@ -464,6 +467,16 @@ with sync_playwright() as pw:
         assert "FLAPS SEL 5" in p.locator("#eng").text_content()
         assert "LEVER 100%" in p.locator("#eng").text_content()
         shot("quadrant", "#quadrant")
+        ov("bleed1","bleed2","hydEngA","hydEngB","packL","packR")
+        setval("mcpSet","altitude",5000)
+        setval("mcpSet","ias",130)
+        go("sim")
+        click("Company.send('cabin')")
+        p.fill("#companyReply",E("f0().no+' PAX '+f0().pax"))
+        click("Company.reply()")
+        go("mission")
+        assert E("!departureIssues(f0(),false).length"),E("departureIssues(f0())")
+        for j in range(2):press_control(p.locator(".review").nth(j))
         stage(8)
         resume()
         assert E("f0().missionStep===9")

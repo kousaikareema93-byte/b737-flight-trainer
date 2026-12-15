@@ -15,19 +15,32 @@ const Sim=(()=>{
   [13,'Tower','Cleared to land runway','الهبوط على مدرج الوصول',f=>f.plan?.arrival||f.no],
   [14,'Ground','Parking approved at','موافقة الوقوف في المطار',f=>f.arr]
  ];
+ function instruction(f,r){
+  const v=String(r[4](f)),a=assignment(f);
+  if(r[0]===5)return 'Cleared to '+v+(a?.code?', squawk '+a.code:'');
+  if(r[0]===6)return 'Start approved';
+  if(r[0]===7)return 'Taxi via Alpha, hold short runway '+v;
+  if(r[0]===8)return 'Runway '+v+', cleared for takeoff';
+  return r[2]+' '+v;
+ }
  function match(f,r,answer){
-  const expected=String(r[4](f));
   const words=['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINER'];
-  let s=answer.replace(/[,.-]/g,' ').trim().replace(/\s+/g,' ');
-  if(expected!==f.no)s=s.replace(new RegExp('^'+f.no+' | '+f.no+'$','g'),'');
-  const prefix=r[2].toUpperCase()+' ';
-  if(s.startsWith(prefix))s=s.slice(prefix.length);
-  s=s.replace(/^(RUNWAY|RWY) /,'').replace(/ FEET$/, '').replace(/^FLIGHT LEVEL /,'FL');
-  s=s.split(' ').map(x=>words.includes(x)?words.indexOf(x):x==='NINE'?9:x).join('');
-  return s===expected||([9,10].includes(r[0])&&s==='FL'+Number(expected)/100);
+  const compact=v=>v.toUpperCase().replace(/[,.-]/g,' ').trim().split(/\s+/).map(x=>words.includes(x)?words.indexOf(x):x==='NINE'?9:x).join('').replaceAll('RWY','RUNWAY').replaceAll('ALFA','ALPHA').replaceAll('FLIGHTLEVEL','FL').replaceAll('FEET','');
+  const id=compact(f.no),s=compact(answer);
+  if(!id||!(s.startsWith(id)||s.endsWith(id)))return false;
+  const body=s.startsWith(id)?s.slice(id.length):s.slice(0,-id.length);
+  const v=String(r[4](f)),i=r[0],options=[instruction(f,r)];
+  if(i===6)options.push('startup approved','approved to start');
+  if(i===7)options.push('taxi Alpha hold short of runway '+v,'taxi via Alpha hold short of runway '+v);
+  if(i===8)options.push('cleared for takeoff runway '+v);
+  if(i===9||i===10)options.push(r[2]+' FL'+Number(v)/100);
+  if(i===13)options.push('runway '+v+' cleared to land');
+  return options.some(x=>compact(x)===body);
  }
  function available(f,i){
   const d=f.motion;
+  if(i===6)return !d.air&&f.sys.eng1!=='run'&&f.sys.eng2!=='run';
+  if(i===8)return !!d.atHold&&!d.air;
   if(i>=9&&i<=13)return d.air;
   if(i===14)return !d.air&&d.touch&&d.gs<1;
   return !d.air&&(i!==7||f.sys.eng1==='run'&&f.sys.eng2==='run');
@@ -72,23 +85,23 @@ const Sim=(()=>{
   const expected=r[4](f);
   if(!expected){d.issue='راجع إعداد الارتفاع على MCP قبل الرد.'}
   else if(match(f,r,answer)){
-   Motion.record(d,r[1]+' • READBACK OK');d.radio++;d.requested=false;d.issue='';
-  }else{d.stats.radio++;d.errors++;Motion.record(d,'ATC • READBACK ERROR');d.issue='قراءة غير مطابقة. راجع رسالة المراقب.'}
+   Motion.record(d,r[1]+' • '+answer);logCrew(f,'ATC',r[1]+' • '+answer);d.radio++;d.requested=false;d.issue='';
+  }else{d.stats.radio++;d.errors++;Motion.record(d,'ATC • READBACK ERROR');d.issue='أعد النداء أولاً أو أخيراً وكامل التعليمة، مع المدرج أو الارتفاع أو رمز المراقبة الوارد.'}
   saveF(f);render();
  }
  function atc(f){
   const d=f.motion,r=call(f);
   return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':'انتظر المرحلة التالية'}</div>
-  ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${r[2]} ${escCdu(String(r[4](f)))}</div>${exam(f)?'':r[3]}<input id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
+  ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   <span class="warn">${escCdu(d.issue)}</span></section>`;
  }
  function physical(f,i){
   const d=f.motion,m=mcpState(f),q=tqState(f);
   switch(i){
-   case 7:return !d.air&&d.taxi>=.02&&d.gs>=3&&d.gs<=30;
-   case 8:return d.air&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
+   case 7:return !d.air&&d.atHold&&d.gs===0&&d.taxi>=.06&&d.taxi<=.1&&Math.abs(d.taxiOffset||0)<=.005;
+   case 8:return d.rollVerified&&d.air&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
    case 9:return (!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
    case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
@@ -100,7 +113,7 @@ const Sim=(()=>{
   }
  }
  const hints={
-  7:'حرّك الطائرة بالدفع بعد تحرير الفرامل. راقب السرعة الأرضية والمسافة. نافذة التمرين 3–30 عقدة لمسافة 0.02 ميل بحري.',
+  7:'حرّك الطائرة بالدفع بعد تحرير الفرامل. راقب السرعة الأرضية والمسافة. راجع مسار ALPHA وتوقّف داخل منطقة الانتظار. خفّض الدفع واستخدم الفرامل.',
   8:'طابق الرفارف مع EFB وارفع الدفع. حرّك أمر الميل للأعلى عند سرعة الإقلاع التدريبية. يلزم تجاوز 50 قدمًا أثناء الصعود.',
   9:'بعد تحقق الصعود في التمرين اختر GEAR UP من Center وتحقق من اكتمال الانتقال. اضبط ارتفاع MCP حسب مستوى OFP. راقب التقاط الارتفاع، وأعد الرفارف إلى الصفر. يمكن تفعيل CMD بعد الإقلاع.',
   10:'ثبّت الارتفاع 20 ثانية وتابع التقدم حتى نافذة النزول. قارن وقود الخطة بالمتبقي في النموذج.',
@@ -124,14 +137,38 @@ const Sim=(()=>{
   f.motion=Motion.initial(f);f.sys??=sysDefault();overheadState(f.sys);fmc(f);tqState(f);mcpState(f);
   saveF(f);go('sim');
  }
+ // SIM-only straight apron exercise, a separate local coordinate system in NM.
+ function ground(f){
+  const d=f.motion;
+  if(!d||d.air||![7,8].includes(f.missionStep))return '';
+  const x=20+Math.min(260,Math.max(0,(d.taxi||0)*2600)),y=42+Math.max(-28,Math.min(28,(d.taxiOffset||0)*2600));
+  return `<section id="groundMap" dir="ltr"><b>SIM • ALPHA → HOLD · RWY ${escCdu(f.plan?.departure||'—')}</b>
+  <svg viewBox="0 0 320 81" width="100%" aria-label="Synthetic ground exercise">
+  <path d="M20 42H300" stroke="#424e58" stroke-width="32"/><path d="M20 42H300" stroke="#ecc75c" stroke-dasharray="9 4"/>
+  <path d="M176 42H280" stroke="#6adeb3" stroke-width="24" opacity=".35"/>
+  <path d="M278 23V60M282 23V60" stroke="#ffce55" stroke-width="3"/>
+  <g fill="white" font-size="11"><text x="6" y="15">APRON</text><text x="174" y="15">STOP 111–185 m</text><text x="15" y="77">${Math.round(d.taxi*1852)} m · XTK ${Math.round((d.taxiOffset||0)*1852)} m · HDG ${Math.round(d.heading)}°T</text></g>
+  <path transform="translate(${x} ${y}) rotate(${d.heading-d.course})" d="M11 0L-8 -7 -4 0 -8 7Z" fill="cyan"/></svg>
+  <p dir="rtl">محور تمرين مستقيم، لا يمثل مخطط المطار. توقّف داخل الأخضر قبل الخط الأصفر. حد التمرين 20 عقدة و10 في المنعطف. عند التجميد اخفض الدفع وطبّق الفرامل ثم استأنف.</p>
+  ${d.groundStop?'<strong class="warn">'+escCdu(d.groundStop)+'</strong>':''}</section>`;
+ }
  function running(f){return !!owner&&owner===f?.id}
  function stop(){owner=null;carry=0}
- function pause(){stop();save(true);render()}
+ function pause(){stop();if(f0())f0().pauseSys=true;save(true);render()}
  function start(){
   const f=f0(),d=f?.motion;
   if(!d||f.completed)return;
   if(running(f)){pause();return}
   if((f.missionStep||0)<7||call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
+  if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
+  if(f.missionStep===7){
+   if(!loads(f.sys).brakes||!loads(f.sys).gear)return note('SIM TAXI • HYD A / BRAKES');
+   if(d.groundStop&&!d.brake&&!d.toeL&&!d.toeR)return note('SIM • اخفض الدفع واستخدم الفرامل للاستئناف');
+  }
+  if(f.missionStep===8&&!d.air){
+   const issues=departureIssues(f);
+   if(issues.length){logCrew(f,'HOLD',issues.join(' / '));saveF(f);return note(issues.join(' • '))}
+  }
   owner=f.id;last=checkpoint=performance.now();carry=0;render();
  }
  function control(k,v,drag=false){
@@ -145,7 +182,7 @@ const Sim=(()=>{
    if(!String(v).trim()||!Number.isFinite(+v)||Math.abs(+v)>limit)return note('INVALID CONTROL');
    d[k]=+v;
    if(drag)return;
-  }else if(k==='brake')d.brake=!d.brake;
+  }else if(k==='brake'){d.brake=!d.brake;d.toeL=d.toeR=0;}
   else{
    const error=Motion.select(f,k);
    if(!error)Motion.record(d,k+" • "+d.lat+" / "+d.vert+" CMD "+(+d.ap)+" AT "+(+d.at));
@@ -157,7 +194,7 @@ const Sim=(()=>{
   const d=f.motion;
   if(!d)return `<div class="card">${(f.missionStep||0)<=7?'<button class="btn pri" onclick="Sim.enable()">تفعيل المحاكاة الديناميكية لهذه الرحلة</button>':'احتُفظ بالرحلة الإجرائية الجارية. اختر رحلة جديدة لتجربة الحركة.'}
   <p>تدريب تقريبي غير معتمد. يبدأ الزمن قبل التاكسي بعد التحضير. يستمر اختيار النمط الديناميكي في هذه الرحلة ويضيف شروط الحركة والاتصال.</p></div>`;
-  return `<div class="simbar">
+  return `${d.taxiViolation?'<button class="btn" onclick="retryTaxi()">إعادة تمرين ALPHA بعد المخالفة</button>':''}<div class="simbar">
   <button class="btn pri" id="clock" onclick="Sim.start()" ${f.completed?'disabled':''}>${running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
   <select id="rate" aria-label="Simulation rate" onchange="Sim.control('rate',this.value)">${Motion.rates.map(v=>`<option value="${v}" ${d.rate===v?'selected':''}>×${v}</option>`).join('')}</select>
   <button class="btn" onclick="go('mission')">قائمة المرحلة</button>
@@ -165,14 +202,63 @@ const Sim=(()=>{
   <button class="btn" onclick="go('sim')">الطيران</button>
   <div id="telemetry">${status(f)}</div></div>`;
  }
+ function axes(f){
+  const d=f.motion,q=tqState(f);
+  const axis=(k,name,v,min=0)=>`<label>${name} <output>${v}</output><input type="range" data-axis="${k}" aria-label="${name}" min="${min}" max="100" value="${v}" oninput="Sim.axis(this)" onchange="Sim.axis(this,true)"></label>`;
+  return `<div class="axisDeck" dir="ltr">
+   <strong id="quickGS">${readings(f)}</strong>
+   ${axis('both','BOTH THRUST %',Math.round((q.thrust1+q.thrust2)/2))}
+   ${axis('tiller','TILLER',d.tiller||0,-100)}${axis('rudder','RUDDER',d.rudder||0,-100)}
+   ${axis('toes','BRAKE BOTH %',Math.min(d.toeL||0,d.toeR||0))}
+   ${axis('toeL','LEFT %',d.toeL||0)}${axis('toeR','RIGHT %',d.toeR||0)}
+   <button class="btn" onclick="tqSet('parkingBrake')">PARK ${q.parkingBrake?'SET':'OFF'}</button>
+   <label>FLAPS SEL<select onchange="tqSet('flaps',Number(this.value))">${[0,1,2,5,10,15,25,30,40].map(x=>`<option ${x===q.flaps?'selected':''}>${x}</option>`).join('')}</select></label>
+   <button class="btn" onclick="Sim.start()">${running(f)?'Ⅱ PAUSE':'▶ RUN'}</button>
+  </div>`;
+ }
+ function readings(f){
+  const d=f.motion;
+  return `GS ${d.gs.toFixed(1)} · IAS ${Math.round(d.speed)} KT · HDG ${Math.round(d.heading)}°T · N1 ${Math.round(d.n1)}/${Math.round(d.n2)}% · FLAPS ACT ${(d.flapActual??0).toFixed(1)}`;
+ }
+ function axis(el,commit=false){
+  const f=f0(),d=f.motion,q=tqState(f),k=el.dataset.axis;
+  if(!d||UI.inspect)return;
+  const v=Number(el.value);
+  if(k==='both'){
+   if(d.at){el.value=(q.thrust1+q.thrust2)/2;return}
+   q.thrust1=q.thrust2=v;
+   document.querySelectorAll('#quadrant input[type=range]').forEach(x=>{x.value=v;x.nextElementSibling.textContent=v+'% lever travel'});
+   if(commit)d.stats.throttle++;
+  }else if(k==='toes'||k==='toeL'||k==='toeR'){
+   d.brake=false;
+   if(k!=='toeR')d.toeL=v;
+   if(k!=='toeL')d.toeR=v;
+   for(const [name,val] of Object.entries({toeL:d.toeL||0,toeR:d.toeR||0,toes:Math.min(d.toeL||0,d.toeR||0)})){
+    const x=document.querySelector('[data-axis='+name+']');if(x){x.value=val;x.previousElementSibling.value=val}
+   }
+   document.querySelector('[onclick*="Sim.control(\'brake\')"]')?.setAttribute('aria-pressed','false');
+  }else d[k]=Math.abs(v)<4?0:v;
+  el.previousElementSibling.value=el.value;
+  if(commit)saveF(f);
+ }
+ function center(e){
+  const el=e.target;
+  if(!el.matches?.('[data-axis=tiller],[data-axis=rudder],#controls input[aria-label=PITCH],#controls input[aria-label=ROLL]'))return;
+  if(!f0()?.motion)return;
+  el.value=0;
+  if(el.dataset.axis)axis(el,true);
+  else {control(el.ariaLabel==='PITCH'?'stick':'roll',0,true);el.previousElementSibling.value=0;saveF(f0())}
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture','keyup','focusout'])document.addEventListener(type,center,true);
  function controls(f,area="all"){
   const d=f.motion;
   const g=guidance(f),active=k=>k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
-  const slider=(k,label,limit)=>`<label>${label} ${d[k]}°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" onchange="Sim.control('${k}',this.value)"></label>`;
+  const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
+   ${area==='all'&&UI.screen==='sim'?axes(f):''}
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
    ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
-   ${area==='mcp'?'':`${slider('stick','PITCH',15)}${slider('roll','BANK / STEER',30)}
+   ${area==='mcp'?'':`${slider('stick','PITCH',15)}${slider('roll','ROLL',30)}
    <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
   </section>`;
  }
@@ -192,11 +278,13 @@ const Sim=(()=>{
  }
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
-  return atc(f)+Company.view(f)+Crew.gearView(f)+controls(f)+mainPanel(f)+tqView(f)+review(f)+
+  return '<div id="surface">'+ground(f)+'</div>'+controls(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
   FlightDeck.live(f);refreshMeters(f);
+  const gs=document.querySelector('#quickGS');if(gs)gs.textContent=readings(f);
+  const surface=document.querySelector('#surface');if(surface)surface.innerHTML=ground(f);
   const info=document.getElementById('telemetry');
   if(info)info.innerHTML=status(f);
   for(const [id,draw] of [['pfd',motionPFD],['nd',motionND],['eng',motionEng]]){
@@ -221,6 +309,7 @@ const Sim=(()=>{
     Motion.record(d,a);
     if(['OFF ROUTE','LOW SPEED','TAXI SPEED','SINK RATE','BELOW OFP RESERVE'].includes(a))d.errors++;
    }
+   if((i===7&&d.groundStop)||(i===8&&d.rollStop)){pause();return}
    const ready=physical(f,i);
    if((!met&&ready)||(wasAir&&!d.air)||(wasAP&&!d.ap)||(wasFuel>0&&!d.fuel)){
     pause();return;
@@ -232,5 +321,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

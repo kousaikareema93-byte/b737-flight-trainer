@@ -5,7 +5,7 @@ const knobs={
  altitude:['ALTITUDE',0,42000,100],vs:['VERT SPEED',-6000,6000,100],courseR:['COURSE R',0,359,1],
  baro:['BARO hPa',950,1050,1],mode:['MODE',0,3,1],range:['RANGE NM',0,7,1],
  fltAlt:['FLT ALT',0,42000,500],landAlt:['LAND ALT',-1000,14000,50],
- com1Standby:['VHF 1 STBY',118,136.99,.005],com2Standby:['VHF 2 STBY',118,136.99,.005]
+ com1Standby:['VHF 1 STBY',118,136.975,.025],com2Standby:['VHF 2 STBY',118,136.975,.025]
 };
 function efis(f){
  const a=f.efis||{};
@@ -53,7 +53,7 @@ function dial(f,k){
  const set=k.startsWith('com')?'pedSet':k.endsWith('Alt')?'overheadSelect':'mcpSet';
  const read=['mode','range','baro'].includes(k)?`<output>${k==='baro'&&e.std?'STD':e[k]}</output>`:
  `<input aria-label="${name}" type="number" min="${min}" max="${max}" step="${step}" value="${k.startsWith('com')?(v?v.toFixed(3):''):v}" onchange="${set}('${k}',this.value)">`;
- return `<div class="dial" data-key="${k}">${name}${read}<div>
+ return `<div class="dial" data-key="${k}">${name}${read}${k.startsWith('com')?`<div><button onclick="turn('${k}',-40)">− MHz</button><button onclick="turn('${k}',40)">+ MHz</button></div><small>FINE · 25 kHz</small>`:''}<div>
  <button aria-label="${name} −" onclick="turn('${k}',-1)">−</button>
  <button class="pin" aria-label="${name} +" style="--rot:${(v/step*15)%360}deg" onclick="turn('${k}',1)"></button>
  <button aria-label="${name} +" onclick="turn('${k}',1)">+</button></div></div>`;
