@@ -31,6 +31,8 @@ const Air=(()=>{
   const drag=qs*(.021+.001*flaps+.045*cl*cl+brake+gearCd);
   return {drag,limit:qs*clMax/load,lift:qs*cl,stall:Math.sqrt(2*load/(rho*S*clMax))/kt};
  }
+ const spoolRate=18,spoolTarget=lever=>20+80*lever;
+ const netThrust=(rho,rpm)=>maxThrust(rho)*clamp((rpm-20)/80,0,1);
  const maxThrust=rho=>220000*(rho/1.225)**.72;
  // OpenAP B738 / CFM56-7B26E, force in N per running engine, output kg/h.
  function flow(thrust,f){
@@ -153,5 +155,5 @@ const Air=(()=>{
   if(f.plan&&nm>f.ofp.tod)return 'DES';
   return 'FL'+cruiseFL(f);
  }
- return {ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
+ return {spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
 })();

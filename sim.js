@@ -209,6 +209,22 @@ const Sim=(()=>{
   <button class="btn" onclick="go('sim')">الطيران</button>
   <div id="telemetry">${status(f)}</div></div>`;
  }
+ function monitor(f){
+  const m=mcpState(f);
+  return `<div class="watch" dir="ltr">
+   ${['pfd','nd'].map(id=>`<button type="button" aria-label="Zoom ${id}" onclick="this.classList.toggle('wide')" data-watch="${id}">${displayData(f,id,'L',id==='pfd'?motionPFD:motionND)||'NO AC'}</button>`).join('')}
+   <output id="quickEng">${quickEngine(f)}</output>
+   ${['ias','heading','altitude','vs'].map(k=>`<label>MCP ${k.toUpperCase()}<input type="number" value="${m[k]}" onchange="return mcpSet('${k}',this.value)"></label>`).join('')}
+   <button class="btn" onclick="document.getElementById('radioBox').scrollIntoView({block:'center'})">ATC · ${f.motion.radio}</button>
+   </div>`;
+ }
+ function quickEngine(f){
+  if(!grid(f.sys).any)return 'ENGINE DISPLAY OFF';
+  return [1,2].map(n=>{
+   const e=engineData(f,n);
+   return 'E'+n+' N1 '+Math.round(e.n1)+' N2 '+Math.round(e.n2)+' EGT '+Math.round(e.egt);
+  }).join(' / ');
+ }
  function axes(f){
   const d=f.motion,q=tqState(f);
   const axis=(k,name,v,min=0)=>`<label>${name} <output>${v}</output><input type="range" data-axis="${k}" aria-label="${name}" min="${min}" max="100" value="${v}" oninput="Sim.axis(this)" onchange="Sim.axis(this,true)"></label>`;
@@ -225,7 +241,7 @@ const Sim=(()=>{
  }
  function readings(f){
   const d=f.motion;
-  return `GS ${d.gs.toFixed(1)} · IAS ${Math.round(d.speed)} KT · HDG ${Math.round(d.heading)}°T · N1 ${Math.round(d.n1)}/${Math.round(d.n2)}% · FLAPS ACT ${(d.flapActual??0).toFixed(1)}`;
+  return `GS ${d.gs.toFixed(1)} · IAS ${Math.round(d.speed)} KT · HDG ${Math.round(d.heading)}°T · N1 ${Math.round(engineData(f,1).n1)}/${Math.round(engineData(f,2).n1)}% · FLAPS ACT ${(d.flapActual??0).toFixed(1)}`;
  }
  function axis(el,commit=false){
   const f=f0(),d=f.motion,q=tqState(f),k=el.dataset.axis;
@@ -262,10 +278,10 @@ const Sim=(()=>{
   const g=guidance(f),active=k=>k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
-   ${area==='all'&&UI.screen==='sim'?axes(f):''}
+   ${area==='all'&&UI.screen==='sim'?monitor(f)+axes(f)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
    ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
-   ${area==='mcp'?'':`${slider('stick','PITCH',15)}${slider('roll','ROLL',30)}
+   ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','PITCH',15)+slider('roll','ROLL',30)}
    <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
   </section>`;
  }
@@ -295,6 +311,14 @@ const Sim=(()=>{
    document.querySelectorAll('#quadrant input[type=range]').forEach((x,i)=>{x.value=q['thrust'+(i+1)];x.nextElementSibling.textContent=x.value+'% lever travel'});
    const both=document.querySelector('[data-axis=both]');
    if(both){both.value=q.thrust1;both.previousElementSibling.value=q.thrust1}
+  }
+  const quick=document.querySelector('#quickEng');
+  if(quick){
+   quick.textContent=quickEngine(f);
+   for(const el of document.querySelectorAll('[data-watch]')){
+    const id=el.dataset.watch;
+    el.innerHTML=displayData(f,id,'L',id==='pfd'?motionPFD:motionND)||'NO AC';
+   }
   }
   const gs=document.querySelector('#quickGS');if(gs)gs.textContent=readings(f);
   const surface=document.querySelector('#surface');if(surface)surface.innerHTML=ground(f);

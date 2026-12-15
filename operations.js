@@ -136,7 +136,7 @@ function syncClock(f){
 function scenarioCard(){
  return '<article dir="ltr" class="letter"><h3>Training Scenario · SIM ONLY</h3>Full runway · DRY (exercise) · FLAPS 5 · PACKS ON · ANTI-ICE OFF · TO<p dir="rtl">إعداد تمرين اختاره مصمم السيناريو. لا تقدمه نشرة الطقس ولا يحدد أفضل أداء.</p></article>';
 }
-// A release is evidence for the matching exercise only. No speeds or trim are generated.
+// Each release applies only to the matching exercise.
 function balanceOK(f,r=f.efb?.external){
  return !!r&&['cg','trim','minCG','maxCG','minTrim','maxTrim','zfw','block'].every(k=>Number.isFinite(r[k]))&&
   r.zfw===f.loadsheet.zfw&&r.block===f.ofp.block&&r.minCG>=0&&r.maxCG<=100&&r.minCG<r.maxCG&&
@@ -177,6 +177,7 @@ function departureIssues(f,pm=true){
  need(f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f)),'Dispatch / Loadsheet');
  need(efbAccepted(f),'EFB • ACCEPT PERFORMANCE');
  need(balanceOK(f,r),'T/O CG + TRIM • تقرير الاتزان وحدوده');
+ if(r?.model==='LAB1')need(q.labTrim===r.trim,'STAB TRIM • Quadrant ← TAKEOFF REF');
  need(r?.n1>0,'N1 • تقرير الدفع');
  need(m.rte&&m.dep&&m.perf&&m.pos&&m.to&&v.rwy===i.rwyDes&&+v.towGW===f.loadsheet.tow&&+v.crzFL===f.ofp.fl,'CDU • RTE / PERF INIT / TAKEOFF REF');
  need(r&&['v1','vr','v2'].every(k=>+v[k]===r[k]),'CDU • V1 / VR / V2');
@@ -221,6 +222,10 @@ function departureCard(f){
 }
 
 function perfValid(f,r){
+ if(r?.model==='LAB1'){
+  const expected=classroomReport(f);
+  if(!expected||Object.keys(expected).some(k=>k!=='inputs'&&expected[k]!==r[k]))return false;
+ }
  const i=efbInputs(f);
  return !!(r&&typeof r.source==='string'&&r.source.trim()&&r.source.length<=100&&r.airport===f.dep&&r.registration===f.reg&&r.flight===f.no&&r.revision===(f.packet?.rev||1)&&
  r.units==='KG/M/KT'&&r.windReference==='TRUE'&&r.intersection==='FULL'&&
@@ -258,12 +263,12 @@ function perfView(f){
  if(!e.result||e.resSig!==efbSig(f,i))return '';
  return `<div class="letter" dir="ltr">RWY ${escCdu(i.rwyDes)} · ${Air.end(f,false).heading}°T · ${i.rwyLen} m physical · THR ${Air.end(f,false).elev} ft
  <p>${+r.headwind<0?'Tailwind':'Headwind'} ${Math.abs(+r.headwind)} KT · Crosswind (right +) ${r.cross} KT</p>
- ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>N1 ${x.n1??'—'}% · ${balanceOK(f,x)?'CG '+x.cg+' %MAC / TRIM '+x.trim:'CG / TRIM MISSING'}<br>Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">لا توجد نتيجة أداء خارجية مطابقة. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
+ ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>N1 ${x.n1??'—'}% · ${balanceOK(f,x)?'CG '+x.cg+' %MAC / TRIM '+x.trim:'CG / TRIM MISSING'}<br>Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">اطلب بطاقة CLASSROOM أو استورد تقريراً مطابقاً. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
 }
 function efbCalc(f,i){
  const w=Air.wind({plan:{direction:+i.wdir,wind:+i.wspd}},Air.end(f,false).heading);
  return {headwind:(-w.along).toFixed(1),cross:(-w.cross).toFixed(1),
- ok:perfValid(f,f.efb?.external),reasons:['يلزم ملف أداء مطابق من مصدر تدريبي خارجي.']};
+ ok:perfValid(f,f.efb?.external),reasons:['اطلب بطاقة CLASSROOM أو استورد تقريراً مطابقاً.']};
 }
 
 
@@ -323,7 +328,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v22</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v23</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -585,3 +590,50 @@ const Tug=(()=>{
  }
  return {panel,act,tick};
 })();
+
+// Virtual classroom airframe. See CLASSROOM.md for units and assumptions.
+function classroomLoad(l){
+ const a=Math.round(l.pax*.25),b=Math.round(l.pax*.4),c=l.pax-a-b,front=Math.round(l.cargo*.6);
+ const moment=AC.OEW*25+AC.PAX_KG*(-80*a+20*b+110*c)-60*front+120*(l.cargo-front);
+ const cgAt=m=>+((moment+(m-l.zfw)*24)/m).toFixed(2);
+ const cg=cgAt(l.tow);
+ return {a,b,c,front,cg,zCG:cgAt(l.zfw),ldCG:cgAt(l.ldw),trim:+(5+(25-cg)/5).toFixed(1)};
+}
+function classroomReport(f){
+ const l=f.loadsheet,i=efbInputs(f),b=classroomLoad(l);
+ if(!configMatch(i)||efbValidate(f,i).length||!l.ok||+i.tow!==l.tow||i.rwyDes!==f.plan?.departure||
+    f.disp.status!=='accepted'||![b.zCG,b.cg,b.ldCG].every(x=>x>=15&&x<=35))return null;
+ const end=Air.end(f,false),air=Air.atmosphere(end.elev),wind=Air.wind(f,end.heading);
+ const polar=tas=>Air.polar(l.tow,air.rho,tas,0,+i.flaps,0,1);
+ const stall=polar(0).stall;
+ const vr=Math.ceil(Air.ias(stall*1.1,air)),v2=Math.ceil(Air.ias(stall*1.2,air));
+ const strip=+i.rwyLen,n1=Air.spoolTarget(1),dt=.1;
+ let gs=0,dist=0,rpm=Air.spoolTarget(0),v1=0,stop=0;
+ for(let n=0;n<1200;n++){
+  const forward=gs/Air.kt-wind.along;
+  const speed=Air.ias(Math.max(0,forward),air);
+  if(speed>=v2)break;
+  if(speed<vr&&dist+gs*2+gs*gs/10<=strip){
+   v1=Math.floor(speed);stop=dist+gs*2+gs*gs/10;
+  }
+  rpm=Math.min(n1,rpm+Air.spoolRate*dt);
+  const acc=(Air.netThrust(air.rho,rpm)-polar(Math.hypot(forward,wind.cross)).drag)/l.tow-.12;
+  gs=Math.max(0,gs+acc*dt);dist+=gs*dt;
+  if(dist>strip||n===1199)return null;
+ }
+ const required=Math.ceil(Math.max(dist,stop));
+ if(!v1||required>strip)return null;
+ return {...perfTemplate(f),source:'CLASSROOM 1 · fictional strip / virtual aircraft · NOT BOEING',model:'LAB1',
+   zfw:l.zfw,block:f.ofp.block,...b,minCG:15,maxCG:35,minTrim:3,maxTrim:7,
+   v1,vr,v2,n1,required,tora:strip,toda:strip,asda:strip};
+}
+function requestClassroom(){
+ const f=f0(),r=classroomReport(f);
+ if(!r||!perfValid(f,r)||!balanceOK(f,r))return note('راجع قبول الخطة ومدرج المغادرة والوزن الدقيق وتهيئة التمرين. قد تكون المسافة أو حدود الاتزان غير كافية.');
+ storePerformance(f,r);
+}
+function setLabTrim(value){
+ const f=f0();
+ if(!value||!Number.isFinite(+value)||+value<3||+value>7)return note('SIM TRIM 3–7');
+ f.tq.labTrim=+value;saveF(f);render();
+}

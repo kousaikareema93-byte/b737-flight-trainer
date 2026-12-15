@@ -305,10 +305,14 @@ with sync_playwright() as pw:
     assert not E("efbAccepted(f0())")
     external = not bool(os.getenv("NO_EVIDENCE"))
     if external:
-        # These invented test values never enter application defaults.
-        template = E("perfTemplate(f0())")
-        template.update(source="Synthetic regression fixture",v1=120,vr=125,v2=130,required=2100,tora=3000,toda=3150,asda=3000,n1=93,block=E("f0().ofp.block"),zfw=E("f0().loadsheet.zfw"),cg=21,minCG=18,maxCG=25,trim=4,minTrim=3,maxTrim=6)
-        p.locator("#perfFile").set_input_files(dict(name="fixture.json",mimeType="application/json",buffer=json.dumps(template).encode()))
+        if os.getenv("LAB"):
+            click("requestClassroom()")
+        else:
+            # These invented test values never enter application defaults.
+            template = E("perfTemplate(f0())")
+            template.update(source="Synthetic regression fixture",v1=120,vr=125,v2=130,required=2100,tora=3000,toda=3150,asda=3000,n1=93,block=E("f0().ofp.block"),zfw=E("f0().loadsheet.zfw"),cg=21,minCG=18,maxCG=25,trim=4,minTrim=3,maxTrim=6)
+            p.locator("#perfFile").set_input_files(dict(name="fixture.json",mimeType="application/json",buffer=json.dumps(template).encode()))
+        card=E("f0().efb.external")
         p.wait_for_function("!!f0().efb.external")
         click("efbCalculate()")
         click("efbAcceptPerf()")
@@ -341,7 +345,7 @@ with sync_playwright() as pw:
     execute()
     lsk("6R")
     if external:
-        assert "93" in p.locator(".cdu-display").inner_text()
+        assert str(card["n1"]) in p.locator(".cdu-display").inner_text()
     elif not os.getenv("EXAM"):
         entry(95)
         assert E("UI.cduError")=="NO PERFORMANCE DATA"
@@ -351,17 +355,20 @@ with sync_playwright() as pw:
     lsk("6R")
     entry(5)
     if external:
-        for speed,side in [(119,"1R"),(125,"2R"),(130,"3R")]:
+        for speed,side in [(card["v1"]-1,"1R"),(card["vr"],"2R"),(card["v2"],"3R")]:
             entry(speed,side)
         key("EXEC")
         assert E("UI.cduError==='CHECK V SPEEDS'&&!f0().fmc.to")
         key("CLR")
-        entry(120,"1R")
+        entry(card["v1"],"1R")
     execute()
     if external:
         go("cockpit")
-        assert "V1 120" in p.locator("#pfd").text_content()
-        assert E("mcpState(f0()).ias!==130")
+        assert "V1 "+str(card["v1"]) in p.locator("#pfd").text_content()
+        assert E("mcpState(f0()).ias!==f0().efb.external.v2")
+        if os.getenv("LAB"):
+            p.fill("#labTrim",str(card["trim"]))
+            p.locator("#labTrim").blur()
         print("External performance, manual LSK, rejected mismatch and PFD passed")
     stage(4)
     go("cdu")
@@ -471,7 +478,7 @@ with sync_playwright() as pw:
         setval("overheadSelect","fltAlt",E("f0().ofp.fl*100"))
         setval("overheadSelect","landAlt",E("Air.end(f0()).elev"))
         setval("mcpSet","altitude",5000)
-        setval("mcpSet","ias",130)
+        setval("mcpSet","ias",card["v2"])
         go("sim")
         click("Company.send('cabin')")
         p.fill("#companyReply",E("f0().no+' PAX '+f0().pax"))
@@ -544,6 +551,6 @@ with sync_playwright() as pw:
     resume()
     assert E("f0().missionStep===16") and not errors
     if external:
-        assert E("efbAccepted(f0())&&+f0().fmc.v.v2===130")
+        assert E("efbAccepted(f0())&&+f0().fmc.v.v2===f0().efb.external.v2")
         print("External evidence survived export and revalidation")
     print("save, export and import passed")

@@ -146,3 +146,10 @@ body.night .metal,body.night #ovBoard{color:#ffd391;text-shadow:0 0 4px #f39740}
 #reportEntry form{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px}
 #reportEntry label{min-width:0}
 #reportEntry input{width:100%}
+.watch{width:100%;max-width:720px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.watch button[data-watch]{background:black;color:#f0ae58;padding:0;grid-column:span 2;border:2px solid #475362}
+.watch button.wide,.watch output,.watch .btn{grid-column:1/-1}
+.watch svg{width:100%;display:block;max-height:30vh}
+.watch .wide svg{max-height:50vh}
+.watch output{color:#ade6bb;font:12px monospace;text-align:center}
+.watch input{min-height:32px;font:14px monospace;min-width:0}

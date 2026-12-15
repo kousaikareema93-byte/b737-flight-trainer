@@ -138,7 +138,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     radio("Runway " + dep)
     control("brake")
     mcp("altitude",5000)
-    mcp("ias",130)
+    mcp("ias",E("f0().efb.external.v2"))
     click("Company.send('cabin')")
     p.fill("#companyReply",E("f0().no+' PAX '+f0().pax"))
     click("Company.reply()")
@@ -150,7 +150,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     tq("thrust1", 100)
     tq("thrust2", 100)
     blocked(8)
-    run(4, "f0().motion.speed>125")
+    run(4, "f0().motion.speed>=f0().efb.external.vr")
     assert not state()["air"]
     p.locator('[aria-label="PITCH"]').evaluate("e=>{e.value=8;e.dispatchEvent(new Event('input'))}")
     run(4)

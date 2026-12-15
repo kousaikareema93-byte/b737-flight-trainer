@@ -253,8 +253,8 @@ const Motion=(()=>{
    const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));
    const lever=d.at?demand:q['thrust'+i]/100,n='n'+i;
    if(d.at)q['thrust'+i]=Math.round(100*lever);
-   d[n]=approach(d[n],run?20+80*lever:0,h*18);
-   const force=run?Math.max(1,max/2*clip((d[n]-20)/80,0,1)):0;
+   d[n]=approach(d[n],run?Air.spoolTarget(lever):0,h*Air.spoolRate);
+   const force=run?Math.max(1,Air.netThrust(a.rho,d[n])/2):0;
    thrust+=force;d['ff'+i]=Air.flow(force,f);
   }
   drawFuel(f,h,d.ff1,d.ff2);

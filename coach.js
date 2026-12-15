@@ -4,6 +4,7 @@ function nextTask(f){
  if(i>=steps.length)return null;
  if(i===8&&!f.motion?.air){
   const reasons=departureIssues(f);
+  if(reasons[0]?.startsWith('STAB TRIM'))return {screen:'cockpit',selector:'#labTrim',label:'STAB TRIM · SIM',why:'راجع CG وTRIM في Loadsheet وطابقهما مع TAKEOFF REF. اضبط مؤشر التمرين على القيمة نفسها ثم راجع قائمة الجاهزية.'};
   if(reasons.length)return {screen:'mission',selector:'#departure',label:'BEFORE TAKEOFF • HOLD',why:reasons.join(' · ')};
  }
  const live=Sim.task(f);
@@ -65,6 +66,7 @@ function nextTask(f){
    const k=Object.keys(sources).find(k=>inputs[k]==='');
    if(k)return task('efb',`[onchange^="efbSet('${k}'"]`,'EFB • '+k,'مرجع هذا المدخل هو '+sources[k]+' لمراجعة تهيئة الإقلاع.');
    const ok=!!f.efb?.result;
+   if(ok&&!f.efb.external&&classroomReport(f))return task('efb',button('requestClassroom()'),'Dispatch • CLASSROOM 1','اطلب بطاقة التمرين. طابق CG وTrim مع LOAD والوزن والمدرج مع OFP قبل الاعتماد. أدخل السرعات يدوياً في TAKEOFF REF.');
    return task('efb',button(ok?(f.efb.external?'efbAcceptPerf()':'reviewSetup()'):'efbCalculate()'),'EFB • '+(ok?'ACCEPT':'CALCULATE'),ok?'راجع النتيجة التدريبية قبل الاعتماد.':'تحقق من القيم والحدود وصحح أي خطأ قبل الحساب.');
   }
   if(m.v.rwy!==inputs.rwyDes)return cdu('DEP/ARR','راجع اختلاف المدرج بين EFB وFMC قبل متابعة الإقلاع.');
