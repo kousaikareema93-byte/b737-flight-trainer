@@ -1,5 +1,5 @@
 // Instruments show the simulated state in local exercise coordinates.
-function motionPFD(f){
+function motionPFD(f,side='L'){
  const d=f.motion,m=mcpState(f),e=efis(f),t=Motion.target(f);
  const round=Math.round;
  const ticks=(x,y,scale,spacing,inc)=>Array.from({length:13},(_,j)=>{
@@ -19,7 +19,7 @@ function motionPFD(f){
  ${fma.map((text,j)=>`<text x="${50+100*j}" y="14" fill="${j===0?d.at?'#68ffa4':'white':d.ap?'#68ffa4':'#ededed'}">${j>0&&!d.ap?['','ROLL','PITCH'][j]:text}</text>
  <text x="${50+100*j}" y="26" font-size="10">${j&&!d.ap&&!['ROLL','PITCH'].includes(text)?text+' ARM':j===2&&d.ap&&!t.final&&['V/S','VNAV'].includes(d.vert)?'ALT ARM':''}</text>`).join('')}
  <g fill="#fc87ff"><text x="26" y="45">${round(t.ias)}</text><text x="259" y="45">${round(t.alt)}</text></g>
- <text x="142" y="44" fill="#65ffad">${d.ap?'CMD '+guidance(f).cmd:m.fdL?'F/D SEL':'MANUAL'}</text>
+ <text x="142" y="44" fill="#65ffad">${d.ap?'CMD '+guidance(f).cmd:m[side==='R'?'fdR':'fdL']?'F/D SEL':'MANUAL'}</text>
  <g clip-path="url(#att)"><g transform="translate(142 130) rotate(${-d.bank}) translate(0 ${d.pitch*3})">
  <rect x="-170" y="-190" width="340" height="190" fill="#176abe"/>
  <rect x="-170" width="340" height="190" fill="#864725"/>
@@ -28,6 +28,7 @@ function motionPFD(f){
  <path d="M72 130h36v8 M175 138v-8h37 M139 130h6" stroke="#111" stroke-width="5" fill="none"/>
  <path d="M72 130h36v8 M175 138v-8h37 M139 130h6" stroke="#ffd459" stroke-width="2" fill="none"/>
  <text x="142" y="193">${d.air?'AIR':'GROUND'}</text></g>
+ ${Crew.bars(f,side)}
  <g clip-path="url(#tapes)" font-size="11"><path d="M2 53H50V206H2Z M234 53H281V206H234Z" fill="#243747"/>
  ${ticks(25,134,d.speed,22,10)}${ticks(257,134,d.alt,22,100)}</g>
  <path d="M1 119H43L51 130 43 141H1Z M232 130L240 119H281V141H240Z" stroke="white" fill="black"/>

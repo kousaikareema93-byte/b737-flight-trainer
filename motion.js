@@ -136,7 +136,7 @@ const Motion=(()=>{
  function guide(f,h,t,v,w){
   const d=f.motion,m=mcpState(f);
   let bank=d.roll,pitch=d.stick;
-  if(d.air&&d.ap){
+  if(d.air&&(d.ap||m.fdL||m.fdR)){
    if(d.lat!=='ROLL'){
     const intercept=clip(Math.atan2(d.cross,Math.max(.7,v/95))/rad,-45,45);
     const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
@@ -150,17 +150,19 @@ const Motion=(()=>{
      const path=(f.nm+.22-d.along)*318;
      cmd=clip(-d.gs*5.3+(path+err)*4,-1500,0);
     }else{
-     if(d.vert==='V/S'&&cmd*err<=0&&Math.abs(err)>4){
+     if(d.ap&&d.vert==='V/S'&&cmd*err<=0&&Math.abs(err)>4){
       d.hold=d.alt;d.vert='ALT HOLD';cmd=0;d.errors++;d.stats.modes++;record(d,'V/S INHIBITED • ALT HOLD');
      }
      cmd=clip(cmd,-Math.abs(err)*6,Math.abs(err)*6);
-     if(Math.abs(err)<4&&d.vert!=='ALT HOLD'){
+     if(d.ap&&Math.abs(err)<4&&d.vert!=='ALT HOLD'){
       d.hold=t.alt;d.vert='ALT HOLD';record(d,'ALT HOLD '+Math.round(d.hold));
      }
     }
     pitch=Math.asin(clip(cmd*ft/60/Math.max(30,d.tas*knot),-.25,.25))/rad;
    }
   }
+  d.director=d.air&&(m.fdL||m.fdR)?{bank,pitch}:null;
+  if(!d.ap){bank=d.roll;pitch=d.stick}
   if(d.air&&!loads(f.sys).controls){bank=d.bank;pitch=d.pitch}
   d.bank=approach(d.bank,d.air?bank:0,12*h);
   d.pitch=approach(d.pitch,pitch,5*h);
@@ -180,6 +182,7 @@ const Motion=(()=>{
   const horizontal=()=>Math.sqrt(Math.max(0,d.tas**2-(vertical/knot)**2));
   guide(f,h,t,horizontal(),w);
   // Synthetic travel rate in selector units per simulated second. No alternate drive.
+  Crew.tick(f,h);
   if(!Number.isFinite(d.flapActual))d.flapActual=q.flaps;
   if(hydraulic(s,'B').press)d.flapActual+=clip(q.flaps-d.flapActual,-3*h,3*h);
   const polar=Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0);
@@ -231,6 +234,7 @@ const Motion=(()=>{
    if(d.alt<=floor&&d.vs<=0){
     d.alt=floor;d.air=false;d.impact=-d.vs;d.vs=0;disconnect(d);d.stick=d.roll=0;
     d.wheelTrack=wrap(d.course+Math.atan2(vy,vx)/rad);
+    if(Crew.gear(f)!==1){record(d,'SIM GEAR NOT DOWN');d.errors++}
     Assessment.touchdown(f);
    }
   }

@@ -137,9 +137,9 @@ function confirmation(t){
 function coachView(f){
  const t=nextTask(f),i=f.missionStep||0;
  if(!t)return '<div class="coach">اكتملت المراحل التدريبية.</div>';
- return `<aside class="coach"><b><bdi dir="ltr">${i+1} / ${missionSteps(f).length} · ${missionSteps(f)[i][0]}</bdi> — <bdi>${escCdu(t.label)}</bdi></b>
+ return Crew.coach(f,t,`<aside class="coach"><b><bdi dir="ltr">${i+1} / ${missionSteps(f).length} · ${missionSteps(f)[i][0]}</bdi> — <bdi>${escCdu(t.label)}</bdi></b>
  <button class="btn" onclick="locateTask()">أظهر المكان</button>
- <div>${escCdu(t.why)} ${confirmation(t)}</div></aside>`;
+ <div>${escCdu(t.why)} ${confirmation(t)}</div></aside>`);
 }
 function locateTask(){
  const f=f0();if(!f||exam(f))return;

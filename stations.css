@@ -24,7 +24,7 @@
 .station-du .du{flex:1 1 255px;max-width:490px}
 #stationFace>.efis{max-width:405px;margin:auto;direction:ltr}
 #stationFace #ovBoard{margin:auto}
-[data-page=forward] #ovBoard{grid-template-areas:"controls electric hyd air" "fuel electric hyd air" "fuel electric pressure pressure" "apu start start start"}
+[data-page=forward] #ovBoard{grid-template-areas:"controls electric ice air" "fuel electric hyd air" "fuel electric pressure pressure" "apu start start start"}
 [data-page=aft] #ovBoard{width:690px;grid-template-areas:"irs irs irs irs"}
 #stationFace .ov-control,#stationFace .ov-selector{background:linear-gradient(#46525d,#34424d);border:1px solid #a5a7a2;box-shadow:inset 0 1px 2px #0006}
 #stationFace .ov-label,#stationFace .ov-state{font:600 11px Arial;letter-spacing:.7px;color:#f6eacf}
@@ -102,3 +102,21 @@ html:has(#flightNav){scroll-padding-bottom:calc(60px + env(safe-area-inset-botto
  .optics #ratio{width:100px}
 }
 .flightdeck:not([data-page=all]){min-height:calc(100dvh - 64px - env(safe-area-inset-bottom))}
+
+/* v19 • separate the illuminated faces from the training cards */
+#stationFace .gearUnit,#stationFace .fireUnit{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:12px;color:#ffebbc;font:600 13px monospace}
+.gearUnit [aria-pressed=true]{background:linear-gradient(#fff7e2,#b6aa94);color:#202228;box-shadow:0 4px 3px #161d25}
+.gearUnit strong{display:block;color:#8df3ad;background:#10151c;padding:6px}
+.fireUnit output{color:#ff927f;background:#270f0d}
+#stationFace .switch,#ovBoard [data-area=ice] button{color:#ffe9c0;border:1px solid #171c21;background:linear-gradient(#333b42,#14181f);box-shadow:0 3px 1px #121820,inset 0 1px #708493;padding:6px;font:600 11px monospace}
+#stationFace .switch[aria-pressed=true],#ovBoard [data-area=ice] [aria-pressed=true]{box-shadow:inset 0 3px 5px #070b0d;color:#8dffb2;border-color:#81d6b2}
+#ovBoard [data-area=ice] .ov-controls>div{display:grid;text-align:center;gap:6px}
+#ovBoard [data-area=ice] small{font:10px monospace}
+#ovBoard>.ov-panel,#stationFace .metal,#stationFace .cdu-face{background:radial-gradient(circle at 7px 7px,#323841 1px,#81909b 2px,#232b34 3px,transparent 4px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#323841 1px,#81909b 2px,#232b34 3px,transparent 4px),linear-gradient(145deg,#626e79,#38434f);box-shadow:inset 0 1px 1px #9ca6b0,0 2px 4px #0f1419}
+#stationFace .cdu-display{box-shadow:inset 0 0 14px #000,0 0 0 3px #1b2229}
+#stationFace .cdu button:active,#stationFace .dial button:active{translate:0 2px}
+#stationFace .dial .pin{transition:transform .14s}
+#stationFace #pedestal .ov-panel span{display:block;background:#180e09;color:#ffad66;font:600 15px monospace;padding:6px;text-shadow:0 0 6px #c56629}
+body.night #stationFace :is(.metal,.ov-panel,.cdu-face){background-color:#1f2831;background-blend-mode:multiply;color:#ffd89b;text-shadow:0 0 5px #c07636}
+body.night .flightdeck{filter:none}
+body.night .dial input,body.night .ov-label,body.night .ov-state{color:#ffce92;text-shadow:0 0 4px #d47e33}

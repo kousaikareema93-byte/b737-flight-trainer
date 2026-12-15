@@ -1,0 +1,145 @@
+
+// Ground and company calls are voluntary SIM exercises, not ATC clearances.
+const Company=(()=>{
+ function challenge(f,role){
+  const s=f.sys,q=f.tq,rev=f.packet?.rev||1;
+  if(role==='dispatch')return f.packet?.received?['Dispatch',`${f.no}, confirm release revision ${rev}, block ${f.ofp.block} kilograms`,`${f.no} REV ${rev} BLOCK ${f.ofp.block}`]:null;
+  if(!s||!q||f.motion?.air||f.motion?.gs>0)return null;
+  const brake=q.parkingBrake?'SET':'RELEASED';
+  return ['Ground crew',`${f.no}, confirm parking brake ${brake}`,`${f.no} BRAKE ${brake}`];
+ }
+ function send(role){
+  const f=f0(),c=challenge(f,role);
+  if(!c)return note('راجع استلام الملف أو توقف الطائرة أولاً.');
+  f.company={role,call:c[1],stamp:Date.now()};
+  saveF(f);render();ambience.speak(c[1]);
+ }
+ function reply(){
+  const f=f0(),m=f.company;
+  if(!m||m.ok)return;
+  const c=challenge(f,m.role);
+  if(!c||c[1]!==m.call){delete f.company;saveF(f);return note('تغيّرت حالة الرحلة. اطلب رسالة محدثة.')}
+  const normalize=v=>v.toUpperCase().replace(/[,.-]/g,' ').replace(/\b(KG|KILOGRAMS|PARKING)\b/g,'').trim().split(/\s+/).join(' ');
+  const value=normalize(document.getElementById('companyReply').value);
+  const [id,...words]=c[2].split(' ');
+  m.ok=[c[2],[...words,id].join(' ')].includes(value);
+  m.retry=!m.ok;
+  logCrew(f,m.ok?'READBACK':'CHECK',c[0]+' / '+(m.ok?'OK':'RETRY'));
+  saveF(f);render();
+ }
+ function view(f){
+  const m=f.company;
+  return `<section class="card" id="company"><b>SIM · Ground Crew / Dispatch</b>
+  <button class="btn" onclick="Company.send('ground')">Brake check</button>
+  <button class="btn" onclick="Company.send('dispatch')">Fuel order</button>
+  ${m?`<p dir="ltr">${escCdu(m.call)}</p>${m.ok?'READBACK OK':`${exam(f)?'':m.role==='ground'?'راجع ذراع فرامل الوقوف. أعد النداء ثم BRAKE والحالة.':'راجع رقم النسخة في OFP والكمية في Fuel Order. أعد النداء ثم REV ورقم النسخة ثم BLOCK والكمية.'}
+  <input id="companyReply" dir="ltr" aria-label="Company readback" maxlength="90"><button class="btn" onclick="Company.reply()">Read back</button>${m.retry?'RETRY':''}`}`:''}</section>`;
+ }
+ return {view,send,reply};
+})();
+
+// Plot authorized coordinates as a separate briefing sketch, never as active guidance.
+function routeSketch(r){
+ if(!Array.isArray(r.points)||r.points.length<2||r.points.some(p=>!Array.isArray(p)||!p.every(Number.isFinite)))return '';
+ const a=r.points.map(([lat,lon])=>[lon,lat]);
+ for(let i=1;i<a.length;i++)a[i][0]+=360*Math.round((a[i-1][0]-a[i][0])/360);
+ const mean=a.reduce((v,p)=>v+p[1],0)/a.length;
+ const xs=a.map(p=>p[0]*Math.cos(mean*Math.PI/180)),ys=a.map(p=>-p[1]);
+ const left=Math.min(...xs),top=Math.min(...ys);
+ const scale=Math.min(300/Math.max(.001,Math.max(...xs)-left),120/Math.max(.001,Math.max(...ys)-top));
+ const points=xs.map((x,i)=>[20+(x-left)*scale,20+(ys[i]-top)*scale]);
+ return `<svg viewBox="0 0 340 168" aria-label="Imported route sketch" style="background:#112332;width:100%"><polyline fill="none" stroke="#65ded5" stroke-width="2" points="${points.join(' ')}"/>
+ ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="#ffd492"><title>${escCdu(r.rows[i][0])}</title></circle>`).join('')}
+ <text x="12" y="161" fill="white" font-size="10">N ↑ · IMPORT / NOT FOR NAVIGATION</text></svg>`;
+}
+
+const Crew=(()=>{
+ const levels=['Beginner','Intermediate','Advanced','Independent Pilot','Abnormal Procedures'];
+ const level=f=>exam(f)?3:[0,1,2,4].includes(f.level)?f.level:0;
+ function choose(n){
+  if(!levels[n])return;
+  f0().level=n;chooseMode(n===3?'exam':'guided');
+ }
+ function menu(f){
+  return `<label>مستوى التدريب <select id="crewLevel" dir="ltr" onchange="Crew.choose(+this.value)">${levels.map((l,i)=>`<option value="${i}" ${level(f)===i?'selected':''}>${l}</option>`).join('')}</select></label>
+   <p>${['شرح وموقع ومصدر المعلومة','حاول أولاً ثم افتح الشرح','قيّم الحالة قبل طلب التلميح','تسجيل الأخطاء دون تلميحات','تدريب تشخيص من لوحة المحركات. اختر العطل قبل التشغيل.'][level(f)]}</p>`;
+ }
+ function coach(f,t,body){
+  const n=level(f);
+  if(n===0)return body;
+  const status=`<bdi>${escCdu(missionSteps(f)[f.missionStep||0][0])}</bdi> · ${levels[n]}`;
+  if(n===4)return `<aside class="coach">${status}<p>${f.sys?[1,2].map(i=>engineData(f,i).error?`ENG ${i} · راجع اتجاه N2 وEGT وضغط الزيت ومصدر الهواء والوقود قبل إعادة المحاولة.`:'').join(' '):''}</p><button class="btn" onclick="FlightDeck.open('center')">مراقبة المحركات</button><details><summary>شرح الإجراء</summary>${body}</details></aside>`;
+  return `<aside class="coach">${status}<details><summary>${n===1?escCdu(t.label):'طلب تلميح'}</summary>${n===2?`<details><summary>${escCdu(t.label)}</summary>${body}</details>`:body}</details></aside>`;
+ }
+ const gear=f=>f.motion?.gearTravel??1;
+ function selectGear(pos){
+  const f=f0(),d=f.motion;
+  if(!d||!['UP','OFF','DOWN'].includes(pos))return;
+  if(!d.air&&pos==='UP'){examFault(f,'GEAR · GROUND');saveF(f);return note('GEAR · GROUND LOCK')}
+  d.gearSel=pos;saveF(f);render();
+ }
+ function tick(f,h){
+  const d=f.motion,old=gear(f);
+  if(loads(f.sys).gear&&d.gearSel!=='OFF'){
+   const goal=d.gearSel==='UP'&&d.air?0:1;
+   d.gearTravel=Air.clamp(old+Air.clamp(goal-old,-h/6,h/6),0,1);
+  }
+  const z=gear(f);
+  if(old!==z&&(z===0||z===1))Motion.record(d,z?'SIM GEAR DOWN':'SIM GEAR UP');
+ }
+ function gearView(f){
+  if(!f.motion)return '';
+  const p=f.motion.gearSel||'DOWN';
+  return `<section class="gearUnit metal" dir="ltr"><div>LANDING GEAR · SIM<br>
+   <strong data-gear>${gearText(f)}</strong></div>
+   ${['UP','OFF','DOWN'].map(k=>`<button class="btn" aria-pressed="${p===k}" onclick="Crew.selectGear('${k}')">${k}</button>`).join('')}</section>`;
+ }
+ function gearText(f){
+  const z=gear(f);
+  return !grid(f.sys).any?'':z===1?'● DOWN & LOCKED':!z?'UP':'TRANSIT '+Math.round(z*100)+'%';
+ }
+ function alertState(f){
+  const s=f.sys,d=f.motion,faults=[];
+  if(!s)return faults;
+  if(s.fireTest&&grid(s).switched)faults.push('FIRE WARN · TEST');
+  if(s.fireSim&&grid(s).switched)faults.push('ENG 2 FIRE · SIM');
+  for(const i of [1,2])if(s['ice'+i]&&!heated(s,i))faults.push('ENG '+i+' ANTI-ICE · NO SUPPLY');
+  if(d&&d.gearSel&&d.gearSel!=='OFF'&&!loads(s).gear&&gear(f)!==(d.gearSel==='UP'?0:1))faults.push('GEAR · NO HYD A');
+  if(d?.air&&gear(f)!==1&&f.missionStep>=12&&!d.ga)faults.push('SIM · CHECK GEAR');
+  return faults;
+ }
+ function heated(s,i){return !!(s['ice'+i]&&s['eng'+i]==='run'&&grid(s).ac[i-1])}
+ function set(k){
+  const f=f0(),s=f.sys;
+  if(!['ice1','ice2','fireTest','fireSim','ilsExercise'].includes(k))return;
+  if(k==='fireSim'&&level(f)!==4)return;
+  s[k]=!s[k];
+  logCrew(f,'EXERCISE',k+' '+s[k]);saveF(f);render();
+ }
+ const button=(k,l,on)=>`<button class="switch" aria-pressed="${!!on}" onclick="Crew.set('${k}')">${l}<br>${on?'ON':'OFF'}</button>`;
+ function fire(f){
+  return `<section class="metal fireUnit" dir="ltr">FIRE PROTECTION · SIM
+   ${button('fireTest','TEST',f.sys.fireTest)}
+   ${level(f)===4||f.sys.fireSim?button('fireSim','SIM ENG 2 FIRE',f.sys.fireSim):''}
+   <output>${alertState(f).filter(x=>x.includes('FIRE')).join(' · ')}</output></section>`;
+ }
+ function anti(s){
+  return [1,2].map(i=>`<div>${button('ice'+i,'ENG '+i,s['ice'+i])}<small>${heated(s,i)?'SUPPLY':s['ice'+i]?'NO AIR':'OFF'}</small></div>`).join('');
+ }
+ function deviations(f){
+  const d=f.motion,remaining=f.nm-d.along;
+  if(!f.sys.ilsExercise||!d.air||!f.sys.irsAligned||!grid(f.sys).any||remaining<=0||d.ga)return null;
+  return {loc:Math.atan2(d.cross,remaining)*180/Math.PI,gs:Math.atan2(d.alt-Air.end(f).elev,remaining*6076.11549)*180/Math.PI-3};
+ }
+ function bars(f,side){
+  const d=f.motion,m=mcpState(f),x=deviations(f),lim=v=>Air.clamp(v,-54,54);
+  const fd=m[side==='R'?'fdR':'fdL']&&d.air&&d.director&&loads(f.sys).controls;
+  return `${fd?`<path stroke="#ff59f8" stroke-width="3" d="M${142+lim(d.director.bank-d.bank)} 94v72 M105 ${130-lim((d.director.pitch-d.pitch)*3)}h74"/>`:''}
+  ${x?`<g fill="none" stroke="#fff"><path d="M84 197h116 M221 72v116"/><path stroke="#fa6fff" stroke-width="3" d="M${142-lim(x.loc*22)} 190l6 7 -6 7 -6 -7Z M214 ${130+lim(x.gs*60)}l7 -6 7 6 -7 6Z"/></g><text x="143" y="183">SIM LOC / GS</text>`:''}`;
+ }
+ function refresh(f){
+  document.querySelectorAll('[data-gear]').forEach(x=>x.textContent=gearText(f));
+  document.querySelectorAll('[data-alerts]').forEach(x=>x.textContent=alertState(f).join(' · '));
+ }
+ return {level,choose,menu,coach,gear,selectGear,tick,gearView,alertState,fire,anti,set,button,deviations,bars,refresh};
+})();

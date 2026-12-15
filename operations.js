@@ -29,8 +29,10 @@ function engines(f){
   return `<g transform="translate(${i===1?75:225} 0)">
   <circle cy="60" r="36" fill="#0a161d" stroke="#465465" stroke-width="4"/>
   <circle cy="60" r="36" fill="none" pathLength="100" stroke="#80f0bd" stroke-width="4" transform="rotate(135 0 60)" stroke-dasharray="${e.n1*.75} 101"/>
+  <path d="M0 60h32" transform="rotate(${135+Math.min(100,e.n1)*2.7} 0 60)" stroke="#9fffe8" stroke-width="2"/>
+  <circle cy="60" r="21" fill="#07101b"/>
   <text y="66" font-size="19">${e.n1.toFixed(1)}</text>
-  ${[e.phase,'N2 '+e.n2.toFixed(1)+' %','EGT '+Math.round(e.egt)+' °C','FF '+Math.round(e.ff)+' KG/H','OIL '+e.oil+' PSI','GEN '+(onlineGen(f.sys,i)?'ON':'OFF'),'HYD '+a+(hydPressure(f.sys,a)?' PRESS':' LOW')].map((x,j)=>`<text y="${113+j*18}" fill="${e.error?'#ffb248':'#bdffdf'}">${x}</text>`).join('')}</g>`;
+  ${[e.phase,'N2 '+e.n2.toFixed(1)+' %','EGT '+Math.round(e.egt)+' °C','FF '+Math.round(e.ff)+' KG/H','OIL '+e.oil+' PSI','GEN '+(onlineGen(f.sys,i)?'ON':'OFF'),'HYD '+a+(hydPressure(f.sys,a)?' PRESS':' LOW')].map((x,j)=>`<text y="${113+j*18}" fill="${e.error?'#ffb248':'#bdffdf'}">${x}</text>${j>0&&j<5?`<path stroke="#3f515c" stroke-width="2" d="M-47 ${117+j*18}h94"/><path stroke="${e.error?'#ffaa54':'#83fcd1'}" stroke-width="2" d="M-47 ${117+j*18}h${94*Air.clamp([0,e.n2/100,e.egt/1000,e.ff/4000,e.oil/100][j],0,1)}"/>`:''}`).join('')}</g>`;
  }).join('')}
  <text x="150" y="245">FUEL ${fuelNow(f).toFixed(1)} KG</text>
  <text x="150" y="262">FLAPS SEL ${f.tq?.flaps||0}${Number.isFinite(f.motion?.flapActual)?" ACT "+f.motion.flapActual.toFixed(1):""} · LEVER ${f.tq?.thrust1||0}% / ${f.tq?.thrust2||0}%</text></svg>`;
@@ -102,7 +104,7 @@ function pulse(n=1){
 }
 function clockView(f){
  const s=f.sys;
- return `<div class="card chronos">ساعة الأنظمة · نبضات تدريبية <span id="ticks">${f.sysTime||0}</span>
+ return `<div class="card chronos"><div class="bad" data-alerts dir="ltr">${Crew.alertState(f).join(" · ")}</div>ساعة الأنظمة · نبضات تدريبية <span id="ticks">${f.sysTime||0}</span>
  <button class="btn" onclick="runClock()">${f.pauseSys?'استئناف':'إيقاف مؤقت'}</button>
  ${[1,4].map(x=>`<button class="btn" aria-pressed="${!f.pauseSys&&(f.rateSys||1)===x}" onclick="rateClock(${x})">×${x}</button>`).join('')}
  <button class="btn" onclick="pulse(1)">+1</button><button class="btn" onclick="pulse(4)">+4</button>
@@ -233,7 +235,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v18</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v19</strong>
  ${ambience.settings()}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -336,6 +338,7 @@ function servicePanels(f){
  ${exam(f)||ovMode==='pilot'?'':`<label>توزيع فقط قبل التشغيل · SIM CENTER KG<input id="centerLoad" type="number" min="0" onchange="fillCenter(this.value)"></label>`}`;
 }
 function refreshMeters(f){
+ Crew.refresh(f);
  const tick=document.getElementById('ticks');if(tick)tick.textContent=f.sysTime||0;
  document.querySelectorAll('[data-fuel]').forEach(el=>el.innerHTML=fuelPanel(f));
  document.querySelectorAll('[data-cabin]').forEach(el=>el.textContent=cabinText(f));
@@ -379,7 +382,7 @@ const ambience=(()=>{
   tone('apu',207,on&&s.apuRun?.07:0);
   tone('pumps',116,on&&(pumpPath(s,1)!=null||pumpPath(s,2)!=null)?.06:0);
   tone('air',88,on&&(packActive(s,'packL')||packActive(s,'packR'))?.06:0);
-  const faults=s?.warn?.length||0,ap=f?.motion?.ap;
+  const faults=(s?.warn?.length||0)+(s?Crew.alertState(f).length:0),ap=f?.motion?.ap;
   if(previous?.f===f&&f&&(previous.ap&&!ap||faults>previous.faults))tone('alerts',previous.ap&&!ap?582:764,.14,.16);
   previous={f,ap,faults};
  }
