@@ -173,7 +173,7 @@ function guidance(f){
 }
 function fmcStatus(f){
  const s=f.sys,m=f.fmc;
- return !s||!grid(s).any?'OFFLINE · PRACTICE':!s.irsAligned||!m?.pos?'NO NAV':!m.rte?'NO ROUTE':!m.perf?'NO PERF':'TRAINING READY';
+ return !s||!grid(s).any?'OFFLINE · PRACTICE':!s.irsAligned||!m?.pos?'NO NAV':!m.rte?'NO ROUTE':!m.perf?'NO PERF':'SIM AXIS · NO AIRAC';
 }
 
 function displayData(f,id,side,draw){

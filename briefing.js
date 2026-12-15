@@ -42,7 +42,7 @@ const Bag=(()=>{
   const route=[f.dep,...w.via,f.arr];
   const start=60*(6+parseInt(f.no.replace(/\D/g,''),10)%12)+30;
   const utc=n=>pad2(Math.floor(n/60)%24)+':'+pad2(n%60)+'Z';
-  const {a:zoneA,b:zoneB,front:forward,zCG,ldCG,cg,trim}=classroomLoad(l);
+  const {a:zoneA,b:zoneB,front:forward,zCG,ldCG,cg,trim}=classroomLoad(l,!!w.wxModel,f.centerOrder||0);
   const markers=DWPS.map((id,i)=>{
    const nm=Math.round(f.nm*(i+1)/5);
    return [id,nm+' NM / ~'+Math.round(o.ete*nm/f.nm)+' min / '+Air.phase(f,nm)+' / '+mass(fuelAt(f,nm))];
@@ -52,7 +52,7 @@ const Bag=(()=>{
    OFP:[[['FLIGHT PLAN',''],['Departure',f.dep+' RWY '+w.departure+' / '+Air.runwayLength(f)+' m'],['Arrival',f.arr+' RWY '+w.arrival+' / '+Air.end(f).length+' m'],['Alternate',o.alt+' / '+o.altNm+' NM'],['Cruise','FL'+o.fl],['Training cost index',30],['LAND ALT (SIM FT)',Air.end(f).elev],['Procedural exercise only · initial / descent FT','5000 / 3000'],['Distance',f.nm+' NM'],['Basis',w.source==='entered'?'Manual exercise':w.via.length?'Estimated airport legs':'Great-circle estimate'],['ETE',o.ete+' MIN'],['Block',mass(F.block)],['Profile',o.short?'Procedural only':'Training projection']],
     [['ROUTE SUMMARY',''],...route.slice(1).map((c,i)=>[route[i]+' - '+c,altDistance(route[i],c,true)+' NM direct']),['TOC / TOD',o.toc.toFixed(1)+' / '+o.tod.toFixed(1)+' NM'],['SID / STAR / AIRAC','Unavailable'],['Track','Local training axis only'],['SYNTHETIC MARKERS / EST. FUEL',''],...markers,[f.arr,f.nm+' NM / '+mass(F.land)]]],
    FUEL:[[['FUEL ORDER / SIM',''],['Additional','Not specified'],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK':F.block,Takeoff:F.tof,'Est. landing':F.land,Capacity:FUEL_CAP}).map(([k,v])=>[k,mass(v)])]],
-   LOAD:[[['LOAD CONTROL',''],['Passengers',l.pax],['PAX allowance',mass(l.pax*AC.PAX_KG)],['Separate bag weights / DOW','Not supplied'],['Zones A / B / C (sim)',[zoneA,zoneB,l.pax-zoneA-zoneB].join(' / ')],['Fwd / aft KG (sim)',forward+' / '+(l.cargo-forward)],['Cargo',mass(l.cargo)],['OEW',mass(AC.OEW)],['Payload',mass(o.payload)],['Ramp fuel',mass(l.fuel)],['Ramp weight',mass(l.ramp)],['WEIGHT / LIMIT (KG)',''],['ZFW',l.zfw+' / '+l.mzfw],['TOW',l.tow+' / '+l.mtow],['LDW',l.ldw+' / '+l.mlw],['Status',l.ok?'Within weight limits':'LIMIT EXCEEDED'],['CLASSROOM ONLY · ZFW / LDG %MAC',zCG+' / '+ldCG],['LAB TO %MAC / TRIM',cg+' / '+trim],['TO CG / TRIM',efbAccepted(f)&&balanceOK(f)?f.efb.external.cg+' %MAC / '+f.efb.external.trim+ ' units · '+f.efb.external.source:'Weight review only - pending balance']]],
+   LOAD:[[['LOAD CONTROL',''],['Passengers',l.pax],['PAX allowance',mass(l.pax*AC.PAX_KG)],['Bags within PAX / DOW',w.wxModel?mass(10*l.pax)+' · split 50/50 / DOW N/A':'Not supplied'],['Zones A / B / C (sim)',[zoneA,zoneB,l.pax-zoneA-zoneB].join(' / ')],['Fwd / aft KG (sim)',forward+' / '+(l.cargo-forward)],['Cargo',mass(l.cargo)],['OEW',mass(AC.OEW)],['Payload',mass(o.payload)],['Ramp fuel',mass(l.fuel)],...(w.wxModel?[['SIM fuel L / C / R KG',[(l.fuel-(f.centerOrder||0))/2,f.centerOrder||0,(l.fuel-(f.centerOrder||0))/2].join(' / ')]]:[]),['Ramp weight',mass(l.ramp)],['WEIGHT / LIMIT (KG)',''],['ZFW',l.zfw+' / '+l.mzfw],['TOW',l.tow+' / '+l.mtow],['LDW',l.ldw+' / '+l.mlw],['Status',l.ok?'Within weight limits':'LIMIT EXCEEDED'],['CLASSROOM ONLY · ZFW / LDG %MAC',zCG+' / '+ldCG],['LAB TO %MAC / TRIM',cg+' / '+trim],['TO CG / TRIM',efbAccepted(f)&&balanceOK(f)?f.efb.external.cg+' %MAC / '+f.efb.external.trim+ ' units · '+f.efb.external.source:'Weight review only - pending balance']]],
    WX:[[['SIMULATED CONDITIONS',''],['Wind from (true)',windCode(f,'')],['OAT / QNH',weatherCard.oat+' C / '+weatherCard.qnh+' hPa'],['Surface (scenario only)',weatherCard.cond],['Arrival '+f.arr+' SIM',windLabel(f,f.arr)],['Alternate '+o.alt+' SIM',windLabel(f,o.alt)],['METAR / TAF','Unavailable'],['NOTAM','Unavailable'],['Restrictions','Weight, fuel & EFB training limits only']]]
   };
   // Keep the paper reader and the fixed-height PDF generator on the same pages.
@@ -191,12 +191,18 @@ const Bag=(()=>{
   if(!Air.valid(trial))return fail('تعذّر التحقق من الخطة.');
   computeOFP(trial);
   if(!trial.loadsheet.ok)return fail(trial.loadsheet.violations.join(' • '));
-  if(trial.pax===f.pax&&trial.cargo===f.cargo&&departure===f.plan.departure&&arrival===f.plan.arrival&&extra===f.disp.extra&&alt===(f.alternate||'')&&direction===f.plan.direction&&wind===f.plan.wind){
+  const center=f.plan.wxModel?+el('centerOrder'):0;
+  if(f.plan.wxModel&&(!/^\d+$/.test(el('centerOrder'))||center>trial.ofp.block||center!==(f.centerOrder||0)&&(f.groundBurn||f.sys.apuRun||f.sys.starts)))return fail('راجع كمية الخزان الأوسط. التعديل قبل التشغيل فقط.');
+  if(center===(f.centerOrder||0)&&trial.pax===f.pax&&trial.cargo===f.cargo&&departure===f.plan.departure&&arrival===f.plan.arrival&&extra===f.disp.extra&&alt===(f.alternate||'')&&direction===f.plan.direction&&wind===f.plan.wind){
    send(f,'Operational Message','Rechecked / '+f.no+' / no change / TOW '+f.loadsheet.tow+' KG','LOAD');
    saveF(f);return open('MAIL');
   }
   const wx=direction!==f.plan.direction||wind!==f.plan.wind,old=f.ofp.block;
   if(alt)f.alternate=alt;else delete f.alternate;
+  if(center!==(f.centerOrder||0)){
+   f.centerOrder=center;
+   f.sys.distribution={center,delta:0,emptyL:center===trial.ofp.block,emptyR:center===trial.ofp.block};
+  }
   if(arrival!==f.plan.arrival){delete f.fmc.v.arrivalRwy;delete f.fmc.p.arrivalRwy}
   delete f.fmc.refMod;delete f.fmc.refAct;f.fmc.refPage=0;
   if(departure!==f.plan.departure&&f.fmc.dep)f.fmc.dep=false;
@@ -315,6 +321,7 @@ const Bag=(()=>{
    if(locked(f))return 'انتهت فترة التعديل.';
    return `<p>اطلب من العمليات إعادة الحساب. أدخل إجمالي الوقود الإضافي المطلوب بالكيلوغرام. تغيير رياح التمرين لا يغيّر المدرج المختار. راجع ملاءمته مجدداً.</p>
    <div class="fields" dir="ltr"><label>Request LMC · PAX<input type="number" min="0" id="revPax" value="${f.pax}"></label><label>Request LMC · Cargo KG<input type="number" min="0" id="revCargo" value="${f.cargo}"></label><label>Extra KG<input type="number" id="extra" min="0" value="${f.disp.extra}"></label>
+   ${f.plan.wxModel?`<label>Fuel order · SIM Center KG<input type="number" min="0" id="centerOrder" value="${f.centerOrder||0}"></label>`:''}
    <label>Alternate<select id="bagAlt"><option value="">AUTO</option>${altChoices(f).map(c=>`<option ${f.alternate===c?'selected':''} value="${c}">${c} · ${altDistance(f.arr,c,true)} NM</option>`).join('')}</select></label>
    <label>DEP RWY<select id="bagDep">${runwayOptions(f,f.dep,'departure')}</select></label>
    <label>ARR RWY<select id="bagArr">${runwayOptions(f,f.arr,'arrival')}</select></label>

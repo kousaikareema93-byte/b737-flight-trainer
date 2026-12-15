@@ -32,6 +32,8 @@ if cache=='v20' and not os.getenv('FROM_V20'):
     revision,cache='93ab452','v21'
 if cache=="v21" and not os.getenv("FROM_V21"):
     revision,cache="0715f1a","v22"
+if cache=='v22' and os.getenv('FROM_V23'):
+    revision,cache='45c4bfe','v23'
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     assets = (".js", ".css", ".webmanifest", ".html", ".png")
     files = [path for path in Path(".").iterdir() if path.suffix in assets]
@@ -53,9 +55,19 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p.goto(f"http://127.0.0.1:{server.server_port}/index.html")
     p.wait_for_function("!!navigator.serviceWorker.controller")
     assert p.evaluate(f"caches.has('b737-trainer-{cache}')")
-    for name in [
+    field=os.getenv("FIELD773") and cache=="v22"
+    if field:
+        # Reconstruct the reported test case on the original v22 runtime.
+        p.evaluate("""()=>{
+          const plan={version:3,source:'geometry',via:[],departure:'12L',arrival:Air.ranked('OEJN',{direction:90,wind:10})[0].name,direction:90,wind:10};
+          newFlight({dep:'OMDB',arr:'OEJN',plan,nm:Air.routeNm('OMDB','OEJN',[])});
+          const f=f0();Object.assign(f,{no:'VAW773',pax:140,cargo:925,alternate:'OERK'});
+          computeOFP(f);f.fmc.p.towGW='12023';saveF(f);
+        }""")
+    for name in ([] if field else [
         "go('assign')",
         "replay314()" if cache=="v22" else "assignCustom()",
+    ])+[
         "Sim.enable()",
         "go('cockpit')",
         *(["FlightDeck.open('all')"] if latest else []),
@@ -85,6 +97,10 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
     assert p.evaluate("f0()") == saved and not errors, errors
+    if field:
+        assert saved['loadsheet']['zfw']==54625 and saved['no']=='VAW773'
+        print("Recreated v22",saved["plan"],saved["ofp"]["block"],saved["loadsheet"]["tow"])
+        assert p.evaluate("arrivalFuel(f0())===f0().ofp.fuel.land&&!massCheck(f0(),12023)")
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors

@@ -369,3 +369,28 @@ function progressLedger(list){
  ${weak.map(([key,n])=>`<p>${n} × ${escCdu(key)}</p>`).join('')||'لا توجد محاولات مكررة.'}
  </details>`;
 }
+
+// These are classroom prompts, not operator or manufacturer callouts.
+function virtualBrief(f,i){
+ if(exam(f))return '';
+ const lessons=[
+ ['EFB / Dispatch','استلم التكليف وقارن رقم المراجعة والوجهة في الوثائق. أوقف الاعتماد إذا اختلفت البيانات.','Documents checked'],
+ ['Forward Overhead','تحقق من مصدر التغذية الفعلي على الحافلتين قبل الاعتماد على الشاشات.','Power checked'],
+ ['Aft Overhead / POS INIT','OFF يوقف الوحدة. ALIGN يحاذي دون ملاحة. NAV يبدأ المحاذاة ثم يتيح الملاحة. ATT للاتجاه الوضعي المبسط فقط. طابق GPS POS ولا تتحرك حتى جاهزية الجانبين.','Position checked'],
+ ['CDU / RTE','انقل المطارين والنداء من ASSIGN والمدرج من OFP. افحص ACT والمدرج قبل الرد. فتح PERF INIT وحده لا يغلق المرحلة.','Route checked'],
+ ['LOAD / EFB / PERF INIT','طابق وزن الإقلاع مع ZFW ووقود الإقلاع. راجع نتيجة الأداء وCG وTrim ثم أدخل السرعات من البطاقة المعتمدة.','Performance checked'],
+ ['Overhead / Ground','تحقق من طاقة المضخات وتغذية الوقود وهواء البدء. في الحركة راجع طلب السحب إن لزم وتصريح البدء قبل تشغيل المحرك.','Before start checked'],
+ ['Start levers / Engine display','راقب دوران البادئ ثم استقرار N2 وEGT والتدفق وضغط الزيت وحالة المولد. ترتيب المحركين اختيار للتمرين.','Engines stable'],
+ ['Ground / Taxi','راجع تصريح الحركة في الديناميكي ونقطة التوقف. تابع GS والمسار لا IAS وحدها.','Holding point'],
+ ['EFB / MCP / Tower','طابق Trim والسرعات والرفارف الفعلية. راجع تصريح التمرين ومؤشرات المحرك وانتظر جاهزية PM قبل الدفع.','Configuration checked'],
+ ['MCP / PFD','راجع هدف الصعود من التكليف أو التصريح ثم تحقق من FMA والارتفاع والاتجاه الرأسي.','Climb checked'],
+ ['OFP / PROG','قارن وقود الوصول المخطط مع التقدير المحدث. الاستهلاك الفعلي بعد التاكسي قد يغير الفرق.','Fuel checked'],
+ ['MCP / ATC','راجع التصريح قبل تغيير الهدف. TOD علامة تخطيط فقط. راقب تغير الارتفاع.','Descent checked'],
+ ['DEP ARR / PFD','طابق مدرج الوصول مع OFP. راجع الاستقرار. لا يوجد استقبال ILS حقيقي في هذا النموذج.','Approach checked'],
+ ['Throttle / Brakes','راجع التلامس والسرعة الأرضية والتباطؤ قبل إعادة تهيئة الرفارف.','Rollout checked'],
+ ['Ground / Pedestal','تأكد من التوقف وتثبيت فرامل الوقوف. راقب إيقاف المحركين ومصدر تغذية الأنظمة.','Parking checked'],
+ ['Overhead / Review','راجع توقف المصادر والأحمال ثم افتح تقرير التدريب. انطفاء الشاشة وحده لا يكفي.','Secure checked']
+ ];
+ const item=lessons[i];if(!item)return '';
+ return `<details class="card"><summary>Virtual SOP · ${item[0]}</summary><p>PF ينفّذ، وPM يراجع الحالة ويطلب الرد. في هذا التمرين تؤدي الدورين.</p><p>${item[1]}</p><p dir="ltr">SIM response · ${item[2]}</p><small>عبارة تعليمية افتراضية. لا تُستخدم للتشغيل الحقيقي.</small></details>`;
+}

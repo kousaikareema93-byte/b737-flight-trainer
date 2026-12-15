@@ -370,6 +370,12 @@ function tanks(f){
 function fillCenter(v){
  const f=f0(),n=Number(v);
  if(!v.trim()||!Number.isFinite(n)||n<0||n>fuelNow(f)||f.motion?.time||f.sys.apuRun||f.sys.starts)return note('توزيع التدريب متاح قبل التشغيل فقط');
+ if(f.plan?.wxModel&&f.packet){
+  if(!f.packet.received||f.groundBurn||f.completed)return note('راجع طلب الوقود قبل التشغيل');
+  Bag.open('EDIT');const order=document.querySelector('#centerOrder');
+  if(order){order.value=n;order.focus()}
+  return;
+ }
  f.sys.distribution={center:n,delta:0,emptyL:n===fuelNow(f),emptyR:n===fuelNow(f)};saveF(f);render();
 }
 function pumpPath(s,i){
@@ -592,21 +598,34 @@ const Tug=(()=>{
 })();
 
 // Virtual classroom airframe. See CLASSROOM.md for units and assumptions.
-function classroomLoad(l){
+function classroomLoad(l,distributed=false,centerKg=0){
  const a=Math.round(l.pax*.25),b=Math.round(l.pax*.4),c=l.pax-a-b,front=Math.round(l.cargo*.6);
- const moment=AC.OEW*25+AC.PAX_KG*(-80*a+20*b+110*c)-60*front+120*(l.cargo-front);
- const cgAt=m=>+((moment+(m-l.zfw)*24)/m).toFixed(2);
+ const bags=distributed?10*l.pax:0;
+ const moment=AC.OEW*25+(AC.PAX_KG-(distributed?10:0))*(-80*a+20*b+110*c)-60*front+120*(l.cargo-front)+30*bags;
+ const cgAt=m=>{
+  const fuel=m-l.zfw,center=distributed?Math.min(fuel,centerKg):0;
+  return +((moment+(fuel-center)*24+center*18)/m).toFixed(2);
+ };
  const cg=cgAt(l.tow);
  return {a,b,c,front,cg,zCG:cgAt(l.zfw),ldCG:cgAt(l.ldw),trim:+(5+(25-cg)/5).toFixed(1)};
 }
 function classroomReport(f,i=efbInputs(f),model='LAB2'){
- const l=f.loadsheet,b=classroomLoad(l);
+ const l=f.loadsheet,b=classroomLoad(l,model==='LAB2'&&!!f.plan?.wxModel,f.centerOrder||0);
  const entry=i.intersection||'FULL';
- if(!['FULL','SIM-500'].includes(entry)||model==='LAB1'&&(!configMatch(i)||entry!=='FULL'))return null;
+ if(!f.plan||!['FULL','SIM-500'].includes(entry)||model==='LAB1'&&(!configMatch(i)||entry!=='FULL'))return null;
  if(!['5','10','15'].includes(i.flaps)||i.cond!=='DRY'||+i.oat!==20||+i.qnh!==1013||efbValidate(f,i).length||!l.ok||+i.tow!==l.tow||i.rwyDes!==f.plan?.departure||
     f.disp.status!=='accepted'||![b.zCG,b.cg,b.ldCG].every(x=>x>=15&&x<=35))return null;
+ const solution=stripRun(f,i,l.tow,model);
+ if(!solution)return null;
+ const {v1,vr,v2,n1,required,strip}=solution;
+ return {...perfTemplate(f),inputs:i,intersection:entry,source:'CLASSROOM '+(model==='LAB1'?1:2)+' · fictional strip / virtual aircraft · NOT BOEING',model,
+   zfw:l.zfw,block:f.ofp.block,...b,minCG:15,maxCG:35,minTrim:3,maxTrim:7,
+   v1,vr,v2,n1,required,tora:strip,toda:strip,asda:strip};
+}
+function stripRun(f,i,weight,model){
+ const entry=i.intersection||'FULL';
  const end=Air.end(f,false),air=Air.atmosphere(end.elev),wind=Air.wind(f,end.heading);
- const polar=tas=>Air.polar(l.tow,air.rho,tas,0,+i.flaps,0,1);
+ const polar=tas=>Air.polar(weight,air.rho,tas,0,+i.flaps,0,1);
  const stall=polar(0).stall;
  const vr=Math.ceil(Air.ias(stall*1.1,air)),v2=Math.ceil(Air.ias(stall*1.2,air));
  const strip=+i.rwyLen-(entry==='FULL'?0:500),n1=+Air.spoolTarget(model==='LAB1'?1:ratingLever(i)).toFixed(1),dt=.1;
@@ -619,15 +638,24 @@ function classroomReport(f,i=efbInputs(f),model='LAB2'){
    v1=Math.floor(speed);stop=dist+gs*2+gs*gs/10;
   }
   rpm=Math.min(n1,rpm+Air.spoolRate*dt);
-  const acc=(Air.netThrust(air.rho,rpm)-polar(Math.hypot(forward,wind.cross)).drag)/l.tow-.12;
+  const acc=(Air.netThrust(air.rho,rpm)-polar(Math.hypot(forward,wind.cross)).drag)/weight-.12;
   gs=Math.max(0,gs+acc*dt);dist+=gs*dt;
   if(dist>strip||n===1199)return null;
  }
  const required=Math.ceil(Math.max(dist,stop));
  if(!v1||required>strip)return null;
- return {...perfTemplate(f),inputs:i,intersection:entry,source:'CLASSROOM '+(model==='LAB1'?1:2)+' · fictional strip / virtual aircraft · NOT BOEING',model,
-   zfw:l.zfw,block:f.ofp.block,...b,minCG:15,maxCG:35,minTrim:3,maxTrim:7,
-   v1,vr,v2,n1,required,tora:strip,toda:strip,asda:strip};
+ return {v1,vr,v2,n1,required,strip,accelerate:Math.ceil(dist),stop:Math.ceil(stop)};
+}
+function stripLimit(f,i){
+ const limits=[['MTOW',AC.MTOW],['MZFW + T/O fuel',AC.MZFW+f.ofp.fuel.tof],['MLW + trip',AC.MLW+f.ofp.trip]];
+ const [factor,cap]=limits.sort((a,b)=>a[1]-b[1])[0];
+ let lo=f.loadsheet.tow,hi=cap;
+ while(lo<hi){
+  const mid=Math.ceil((lo+hi)/2);
+  if(stripRun(f,i,mid,'LAB2'))lo=mid;else hi=mid-1;
+ }
+ return {kg:lo,factor:lo===cap?factor:'SIM STRIP'};
+
 }
 function requestClassroom(){
  const f=f0(),r=classroomReport(f);
@@ -670,7 +698,10 @@ function ratingLever(i){
 function compareLab(f,i){
  if(!f.plan||efbValidate(f,i).length||f.disp.status!=='accepted')return '';
  const end=Air.end(f,false);
- return `<details><summary>مقارنة الرفارف والدفع · SIM ONLY</summary>
+ const chosen=classroomReport(f,i);
+ const limit=chosen?stripLimit(f,i):null;
+ const run=chosen?stripRun(f,i,f.loadsheet.tow,'LAB2'):null;
+ return `${limit?`<p dir="ltr">SIM · acceleration ${run.accelerate} m · stop case ${run.stop} m · weight ceiling ${limit.kg} KG · ${limit.factor}</p><p>حد للكتلة والأرض فقط مع وقود الخطة الحالي. أي تعديل للحمولة يتطلب إعادة حساب التوازن والوقود.</p>`:''}<details><summary>مقارنة الرفارف والدفع · SIM ONLY</summary>
  <p dir="ltr">737-800 NG · CFM56-7B virtual · ${end.elev} FT THR · level strip · ${i.intersection||'FULL'} · LDA unknown</p>
  <p>مصدر الطول الهندسي OurAirports وفق لقطة المشروع. مسافات التمرين متساوية على شريط مستوٍ افتراضي. SIM-500 يخصم 500 م من بدايته. لا تتوفر بيانات عوائق أو أعطال محرك أو قيود تشغيلية. المقارنة لا تعدّل الأجهزة.</p>
  <div dir="ltr">${['5','10','15'].map(flaps=>['TO','TO-1','TO-2'].map(thrust=>{

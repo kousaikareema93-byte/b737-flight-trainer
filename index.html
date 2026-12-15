@@ -451,14 +451,14 @@ function markReview(i,j,on){
 function checklist(f,i){
  const rows=i===8?['V SPEEDS / CG / TRIM','FLAPS / CLEARANCE / BRAKES']:i===4&&f.packet?['PERF INIT','EFB / TAKEOFF REF']:reviewItems[i];
  if(!rows)return '';
- return `${i===8&&!f.motion?.air?departureCard(f):''}${Practice.view(f,i)}<section class="card"><b>PM · Challenge / PF · Response</b>
+ return `${i===8&&!f.motion?.air?departureCard(f):''}${virtualBrief(f,i)}${Practice.view(f,i)}<section class="card"><b>PM · Challenge / PF · Response</b>
  <button class="btn" onclick="if(!ambience.speak(Array.from(this.parentElement.querySelectorAll('.review'),x=>x.innerText).join('، ')))this.nextElementSibling.textContent='فعّل Audio وارفع مستوى الصوت المحلي. يلزم صوت مناسب على الجهاز.'">قراءة البنود صوتياً</button><small role="alert"></small>${challenge(f,i)}
  <p class="muted">قائمة مختصرة للتمرين. في التشغيل الحقيقي تختلف الترتيبات والنداءات وأدوار الطاقم حسب دليل المشغّل المعتمد. لا تستخدمها للطيران.</p>
  ${rows.map((label,j)=>{
    const done=!!f.checks?.['review_'+i+'_'+j];
    return `<button class="btn review" aria-pressed="${done}" onclick="markReview(${i},${j},${!done})">${done?'✓':'□'} ${label}</button>`;
  }).join('')}
- <small>يمكن تسجيل كل بند منفردًا. تأكيد المرحلة إقرار بمراجعة المجموعة كاملة.</small></section>`;
+ <small>ينفذ PF الإجراء ثم يقرأ PM بند التحقق. راجع النتيجة الفعلية قبل تأكيد كل استجابة.</small></section>`;
 }
 function deviceGuide(e){
  if(!UI.inspect||exam(f0())||UI.screen!=='cockpit')return;
@@ -526,6 +526,7 @@ function validateFlight(x){
   if(x.desk&&(typeof x.desk.sp!=='string'||x.desk.sp.length>24||typeof x.desk.page!=='string'))return 'CDU';
   if(x.crewLog&&(!Array.isArray(x.crewLog)||x.crewLog.length>250||x.crewLog.some(e=>!e||typeof e.message!=='string')))return 'LOG';
   if(x.groundBurn!==undefined&&(!Number.isFinite(x.groundBurn)||x.groundBurn<0||x.groundBurn>x.ofp?.block))return 'FUEL';
+  if(x.centerOrder!==undefined&&(!Number.isInteger(x.centerOrder)||x.centerOrder<0||x.centerOrder>x.ofp?.block))return 'CENTER ORDER';
   if(x.quiz&&Object.entries(x.quiz).some(([k,q])=>!/^([0-9]|1[0-5])$/.test(k)||!q||typeof q.correct!=='boolean'||!Number.isInteger(q.attempts)||!Number.isInteger(q.miss)))return 'بيانات التدريب غير صالحة';
   if(!validSystems(x.sys))return 'حالة أنظمة غير صالحة';
   if(x.packet&&!Bag.valid(x))return 'ملف عمليات غير صالح';
@@ -1136,7 +1137,7 @@ function efbView(f){
   ${res}
   <section class="card"><b>Dispatch × Load Control · CLASSROOM 2</b>
   <p>تمرين افتراضي فقط. المسافات والسرعات والدفع والاتزان تخص نموذجاً تعليمياً ومدرجاً افتراضياً بطول السيناريو. لا تصلح لطائرة حقيقية.</p>
-  <p dir="ltr">FULL · DRY · 20°C · 1013 hPa · F5 · PACKS ON · ICE OFF · TO</p>
+  <p dir="ltr">SOP DEFAULT · FULL · DRY · 20°C · 1013 hPa · F5 · PACKS ON · ICE OFF · TO</p>
   <button class="btn pri" onclick="requestClassroom()">طلب بطاقة التدريب دون ملف</button>
   <p>طابق الوزن والمدرج والرياح ثم راجع البطاقة واضغط ACCEPT PERFORMANCE. أدخل السرعات في TAKEOFF REF واضبط STAB TRIM في Throttle Quadrant وIAS على V2 في MCP لهذا التمرين.</p></section>
   ${compareLab(f,i)}
