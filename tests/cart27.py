@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     for fault in ['HOT START','HUNG START','NO LIGHT-OFF','STARTER FAILURE','NORMAL']:
         p.locator('select[onchange*="startFault"]:visible').nth(1).select_option(fault)
         if fault=='NORMAL':break
-        ov('eng2');tap('pulse(1)')
+        ov('eng2');tap('pulse(4)')
         if fault!='STARTER FAILURE':
             tap('startLever(2)');tap('pulse(4)')
         state=E('engineData(f0(),2)')
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
         print(fault,state['n2'],state['egt'])
         tap('startLever(2)')
     for n in (2,1):
-        ov('eng'+str(n));tap('pulse(1)')
+        ov('eng'+str(n));tap('pulse(4)')
         assert E(f"startUnit(f0().sys,{n}).starter&&!f0().sys.apuRun")
         tap(f'startLever({n})');tap('pulse(4)')
         assert E(f"f0().sys.eng{n}==='run'")

@@ -159,6 +159,7 @@ const Sim=(()=>{
   <p dir="rtl">محور تمرين مستقيم، لا يمثل مخطط المطار. توقّف داخل الأخضر قبل الخط الأصفر. حد التمرين 20 عقدة و10 في المنعطف. عند التجميد اخفض الدفع وطبّق الفرامل ثم استأنف.</p>
   ${d.groundStop?'<strong class="warn">'+escCdu(d.groundStop)+'</strong>':''}</section>`;
  }
+ function clockLabel(f){return !f.pauseSys&&ticking(f)?'Ⅱ SYSTEMS':'▶ SYSTEMS'}
  function running(f){return !!owner&&owner===f?.id}
  function stop(){owner=null;carry=0}
  function pause(){stop();if(f0())f0().pauseSys=true;save(true);render()}
@@ -166,7 +167,10 @@ const Sim=(()=>{
   const f=f0(),d=f?.motion;
   if(!d||f.completed)return;
   if(running(f)){pause();return}
-  if((f.missionStep||0)<7||call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
+  if((f.missionStep||0)<7){
+   f.pauseSys=!!(!f.pauseSys&&ticking(f));f.systemsOnly=!f.pauseSys;saveF(f);render();return
+  }
+  if(call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
   if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){
    if(f.sys.cart)return note('GROUND AIR CONNECTED');
@@ -205,7 +209,7 @@ const Sim=(()=>{
   if(!d)return `<div class="card">${(f.missionStep||0)<=7?'<button class="btn pri" onclick="Sim.enable()">تفعيل المحاكاة الديناميكية لهذه الرحلة</button>':'احتُفظ بالرحلة الإجرائية الجارية. اختر رحلة جديدة لتجربة الحركة.'}
   <p>تدريب تقريبي غير معتمد. يبدأ الزمن قبل التاكسي بعد التحضير. يستمر اختيار النمط الديناميكي في هذه الرحلة ويضيف شروط الحركة والاتصال.</p></div>`;
   return `${(d.taxiViolation||f.missionStep===8&&!d.air&&!d.atHold)?'<button class="btn" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
-  <button class="btn pri" id="clock" onclick="Sim.start()" ${f.completed?'disabled':''}>${running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
+  <button class="btn pri" id="clock" onclick="Sim.start()" ${f.completed?'disabled':''}>${(f.missionStep||0)<7?clockLabel(f):running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
   <select id="rate" aria-label="Simulation rate" onchange="Sim.control('rate',this.value)">${Motion.rates.map(v=>`<option value="${v}" ${d.rate===v?'selected':''}>×${v}</option>`).join('')}</select>
   <button class="btn" onclick="go('mission')">قائمة المرحلة</button>
   <button class="btn" onclick="go('cockpit')">الأجهزة</button>
@@ -239,7 +243,7 @@ const Sim=(()=>{
    ${axis('toeL','LEFT %',d.toeL||0)}${axis('toeR','RIGHT %',d.toeR||0)}
    <button class="btn" onclick="tqSet('parkingBrake')">PARK ${q.parkingBrake?'SET':'OFF'}</button>
    <label>FLAPS SEL<select onchange="tqSet('flaps',Number(this.value))">${[0,1,2,5,10,15,25,30,40].map(x=>`<option ${x===q.flaps?'selected':''}>${x}</option>`).join('')}</select></label>
-   <button class="btn" onclick="Sim.start()">${running(f)?'Ⅱ PAUSE':'▶ RUN'}</button>
+   <button class="btn" onclick="Sim.start()">${(f.missionStep||0)<7?clockLabel(f):running(f)?'Ⅱ PAUSE':'▶ RUN'}</button>
   </div>`;
  }
  function readings(f){

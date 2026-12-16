@@ -81,9 +81,14 @@ with sync_playwright() as pw:
        rect('bleed1').y===rect('bleed2').y;
     }""")
 
+    if not read("f0().pauseSys"):click("runClock()")
     overhead("eng1")
-    click("pulse(1)")
+    for _ in range(2):click("pulse(4)")
     click("startLever(1)")
+    assert read("!startUnit(f0().sys,1).lever")
+    click("pulse(4)")
+    click("startLever(1)")
+    click("pulse(4)")
     click("pulse(4)")
     for k in ("gen1" ,"hydEngA","hydElecA","gpu"):
         overhead(k)

@@ -46,6 +46,7 @@ if os.getenv("FROM_V28"):
     revision,cache="1ac80f8","v28"
 if os.getenv("FROM_V29"):
     revision,cache="a3e9d01","v29"
+if os.getenv("FROM_V30"): revision,cache="c79a0ef","v30"
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     assets = (".js", ".css", ".webmanifest", ".html", ".png")
     files = [path for path in Path(".").iterdir() if path.suffix in assets]
@@ -67,7 +68,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p.goto(f"http://127.0.0.1:{server.server_port}/index.html")
     p.wait_for_function("!!navigator.serviceWorker.controller")
     assert p.evaluate(f"caches.has('b737-trainer-{cache}')")
-    field=os.getenv("FIELD773") and cache in ("v22","v27","v28","v29")
+    field=os.getenv("FIELD773") and cache in ("v22","v27","v28","v29","v30")
     if field:
         # Reconstruct the reported test case on the original v22 runtime.
         p.evaluate("""()=>{
@@ -99,7 +100,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v30');
+        const cache=await caches.open('b737-trainer-v30.1');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -112,7 +113,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if field:
         assert saved['loadsheet']['zfw']==54625 and saved['no']=='VAW773'
         print("Recreated",cache,saved["plan"],saved["ofp"]["block"],saved["loadsheet"]["tow"])
-        if cache in ("v27","v28","v29"):
+        if cache in ("v27","v28","v29","v30"):
             assert saved['ofp']['block']==12292 and saved['loadsheet']['tow']==66617
             assert p.evaluate('arrivalFuel(f0())===f0().ofp.fuel.land&&!massCheck(f0(),12023)&&massCheck(f0(),66617)')
         else:
@@ -121,6 +122,6 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v30 offline upgrade passed. Saved flight identical.")
+    print(revision,"-> v30.1 offline upgrade passed. Saved flight identical.")
     browser.close()
     server.shutdown()

@@ -97,6 +97,20 @@ function nextTask(f){
  }
  if((i===5||i===15)&&!q.parkingBrake)return brake();
  if(i===15&&(s.eng1==='run'||s.eng2==='run'))return lever(s.eng1==='run'?1:2);
+ // Monitor an actual attempt before suggesting another engine or generator.
+ if([6,7,8].includes(i)){
+  for(const n of [2,1]){
+   const u=startUnit(s,n);
+   if(u.error)return task('cockpit',button('startLever('+n+')'),'ENG '+n+' · '+u.error,'أوقف التمرين وراجع الحالة. استخدم CUTOFF لإعادة ضبط سيناريو المحاكي. لا يحاكي التمرين قائمة الأعطال الحقيقية.');
+   if(u.starter){
+    const e=engineData(f,n),reason=fuelGate(f,n);
+    if(!u.lever&&!reason)return {...lever(n),why:'دوران N1 ظاهر ('+e.n1+'%) وN2 بلغ '+e.n2+'%'+(e.n2<25?' واستقر عند أقصى دوران متاح':'')+'. في هذا التمرين حرّك ذراع المحرك '+n+' إلى IDLE وراقب تدفق الوقود ثم ارتفاع EGT وضغط الزيت.'};
+    const status='ENG '+n+' · '+e.phase+' · N1 '+e.n1+'% · N2 '+e.n2+'% · EGT '+e.egt+'°C';
+    return task('mission',button('runClock()'),status,(f.pauseSys?'ساعة الأنظمة متوقفة. استأنفها لمتابعة الدوران. ':'')+
+     (!u.lever?reason+' · أبق الذراع على CUTOFF حتى يكتمل دوران المحرك بالهواء.':e.valve==='CUTOUT'?'انفصل البادئ. انتظر استقرار الخمول قبل توصيل المولد.':'راقب تدفق الوقود وارتفاع حرارة العادم وضغط الزيت حتى فصل البادئ.'));
+   }
+  }
+ }
  if(i===5||i===6&&!(s.eng1==='run'&&s.eng2==='run')){
   if(!s.bat)return ov('bat','راجع مصدر بدء التشغيل في النموذج.');
   if(s.apuTicks)return task('mission','[onclick="pulse(1)"]','APU · '+s.apuPhase,'راقب تسارع APU وانتظر AVAILABLE قبل طلب المولد أو هواء البدء.');
@@ -111,12 +125,6 @@ function nextTask(f){
  }
  if([6,7,8].includes(i)){
   for(const n of [2,1]){
-   const u=startUnit(s,n);
-   if(u.error)return task('cockpit',button('startLever('+n+')'),'ENG '+n+' · '+u.error,'أوقف التمرين وراجع الحالة. استخدم CUTOFF لإعادة ضبط سيناريو المحاكي. لا يحاكي التمرين قائمة الأعطال الحقيقية.');
-   if(u.starter){
-    if(u.step===1&&!u.lever)return lever(n);
-    return task('mission','[onclick="pulse(1)"]','ENG '+n,'راقب ساعة الأنظمة التلقائية أو استأنفها عند الإيقاف. تابع دوران N2 ثم اتجاه مؤشرات التشغيل. انقطاع الهواء أو الكهرباء يوقف المحاولة. NP.20.26–27');
-   }
    if(s['eng'+n]!=='run')return ov('eng'+n,'بدء المحرك الثاني أولًا اختيار للتمرين وقد يختلف حسب المشغل. تحقق من الطاقة والوقود والهواء وراقب حالة ENG.');
    if(i===6&&s.loss?.['idg'+n])return task('mission',button("FaultLab.set('idg"+n+"')"),'SIM IDG '+n,'عطل تدريبي فعّال. اختيار المفتاح لا يعيد المصدر. قارن الحافلتين ثم أعد المورد من تمرين الأعطال.');
    if(i===6&&!s['gen'+n])return ov('gen'+n,'راجع تغذية AC بعد بدء المحرك.');

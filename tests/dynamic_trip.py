@@ -101,7 +101,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     go("cockpit")
     for i in (2,1):
         ov(f"eng{i}")
-        click("pulse(1)")
+        click("pulse(4)")
         click(f"startLever({i})")
         click("pulse(4)")
         ov(f"gen{i}")

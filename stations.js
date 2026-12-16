@@ -295,7 +295,7 @@ const FlightDeck=(()=>{
    ${bay(698,57,91,65,'HYD',['A','B'].map(k=>[s['hydEng'+k],hydPressure(s,k)]))}
    ${bay(789,57,134,65,'AIR',[[s.packL,packActive(s,'packL')],[s.apuBleed,s.apuRun&&s.apuBleed],[s.packR,packActive(s,'packR')]])}
    ${bay(509,122,132,72,'GEN',[1,2].map(i=>[s['gen'+i],onlineGen(s,i)]))}
-   ${bay(641,122,123,72,'ENGINE START',[1,2].map(i=>[startUnit(s,i).starter,s['eng'+i]==='run']))}
+   ${bay(641,122,123,72,'ENGINE START',[1,2].map(i=>[starterOpen(s,i),s['eng'+i]==='run']))}
    ${bay(764,122,125,72,'BLEED',[[s.bleed1,a.L],[s.bleed2,a.R]])}</g>`;
  }
  function scene(f){

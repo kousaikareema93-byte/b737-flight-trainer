@@ -1,23 +1,24 @@
-// Display exercise only. Synthetic animation anchors, never operating limits.
-// N1 %, N2 %, EGT C, oil psi. Fuel uses the existing training idle curve.
-const animation=[[0,0,20,0],[4,18,20,9],[9,32,340,17],[15,47,460,30],[20,60,390,38]];
+// Starter and displays read the same rotor state. Thermal/pressure curves are illustrative.
 function engineData(f,i){
  const s=f.sys,u=startUnit(s,i),d=f.motion,run=s['eng'+i]==='run';
- const error=u.error,step=run?4:u.step;
- const phase=error?'ABORTED':run?'RUN':u.starter?(!step?'ENGAGEMENT':step===1?(u.lever?'FUEL INTRO':'MOTORING'):step===2?'LIGHT-OFF':'ACCEL'):'OFF';
- const feed=fuelFeed(s,String(i)),flow=feed&&!error&&(run||u.starter&&u.lever);
- let [n1,n2,egt,oil]=animation[step]||animation[0];
- if(run&&d?.time){n1=d['n'+i];n2=Math.min(100,60+(n1-20)*.45);egt+=Math.max(0,n1-20)*4}
- if(!error&&u.starter&&u.lever&&u.energy){
-  const next=animation[step+1]||animation[step];
-  [n1,n2,egt,oil]=[n1,n2,egt,oil].map((x,j)=>+(x+(next[j]-x)*u.energy).toFixed(1));
+ const error=u.error;
+ let {n1,n2,burn}=spool(u);
+ const phase=error?'ABORTED':run?'RUN':!u.starter?'OFF':u.cutout?'STABILIZING':
+  !u.lever?(n2?'MOTORING':'ENGAGEMENT'):burn<1?'FUEL INTRO':burn<2?'LIGHT-OFF':'ACCEL';
+ const valve=u.starter&&!u.cutout;
+ const flow=fuelFeed(s,String(i))&&!error&&(run||u.starter&&u.lever);
+ const thermal=[20,340,460,420,390,390],k=Math.floor(burn);
+ let egt=Math.round(thermal[k]+(thermal[k+1]-thermal[k])*(burn-k));
+ let oil=Math.round(n2*38/60);
+ if(run){
+  n1=d?.time?d['n'+i]:20;n2=Math.min(100,60+(n1-20)*.45);
+  egt=390+Math.max(0,n1-20)*4;oil=38;
  }
  if(error==='HOT START')egt=790;
- if(error==='NO LIGHT-OFF'){egt=20;n2=18;n1=4}
- if(error==='HUNG START')n2=32;
+ if(error==='NO LIGHT-OFF')egt=20;
  if(error==='OIL PRESSURE')oil=0;
- const ff=flow?(run&&d?.time?d['ff'+i]:Air.flow(1,f)*Math.min(1,(step+(u.energy||0))/4)):0;
- return {phase,run,error,n1,n2,egt,oil,ff,valve:u.starter?'OPEN':run?'CUTOUT':'CLOSED',ign:u.starter&&u.lever};
+ const ff=flow?(run&&d?.time?d['ff'+i]:Air.flow(1,f)*(run?1:Math.min(1,(1+burn)/4))):0;
+ return {phase,run,error,n1,n2,egt,oil,ff,valve:valve?'OPEN':run||u.cutout?'CUTOUT':'CLOSED',ign:valve&&u.lever};
 }
 function engineStrip(f,i){
  const e=engineData(f,i);
@@ -107,8 +108,8 @@ function pulse(n=1){
  if(!f.motion?.time&&!Sim.running(f))drawFuel(f,n,engineData(f,1).ff,engineData(f,2).ff);
  advanceApu(f,n);alignUnits(f,n);advanceStarts(f,n);
  saveF(f);
- if(!changing||UI.screen==='sim'){refreshMeters(f);return}
- if(['cockpit','mission','cdu'].includes(UI.screen)&&!document.activeElement.matches('input,select,textarea'))render();
+ if(!changing){refreshMeters(f);return}
+ if(['cockpit','mission','cdu','sim'].includes(UI.screen)&&!document.activeElement.matches('input,select,textarea'))render();
 }
 function clockView(f){
  const s=f.sys;
@@ -125,7 +126,7 @@ function runClock(){
 }
 function ticking(f){
  const s=f.sys;
- return f.motion?.tug?.state==="moving"||pendingSystems(f)||!f.motion?.time&&(s.apuRun||s.eng1==='run'||s.eng2==='run');
+ return (f.systemsOnly&&(f.missionStep||0)<7)||f.motion?.tug?.state==="moving"||pendingSystems(f)||!f.motion?.time&&(s.apuRun||s.eng1==='run'||s.eng2==='run');
 }
 function syncClock(f){
  if(clockOwner!==f||!f?.sys||f.pauseSys||!ticking(f)){

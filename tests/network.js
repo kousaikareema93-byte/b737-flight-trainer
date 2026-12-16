@@ -63,3 +63,39 @@ for(let m=0;m<256;m++){
 }
 assert.equal(grid({bat:true,batteryAvailable:false}).inverter,false);
 console.log('256 source/tie combinations OK');
+
+// The same step must reject and later allow fuel. Verify both paths on each side.
+eval(require('fs').readFileSync('systems.js','utf8')+'\nObject.assign(globalThis,{spool,fuelGate,duct,pendingSystems})');
+for(const i of [1,2]){
+ const f={sys:{bat:true,gpu:true,apuRun:true,apuBleed:true}};
+ starter(f.sys,i);
+ const u=f.sys.starts[i];
+ for(const expected of [7,14,21,27]){
+  advanceStarts(f,1);
+  assert.equal(spool(u).n2,expected);
+  assert.equal(u.step,1);
+  assert.ok(pendingSystems(f));
+  if(expected<25)assert.ok(leverAction(f,i));
+  assert.equal(u.lever,false);
+ }
+ assert.equal(leverAction(f,i),undefined);
+ advanceStarts(f,3);
+ assert.ok(u.cutout);
+ assert.deepEqual(duct(f.sys,'L').starters,[]);
+ assert.notEqual(f.sys['eng'+i],'run');
+ f.sys.apuBleed=false;
+ advanceStarts(f,1);
+ assert.equal(f.sys['eng'+i],'run');
+ const old={sys:{bat:true,gpu:true,apuRun:true,apuBleed:true,packL:true,
+  starts:{[i]:{starter:true,lever:false,step:1}}}};
+ assert.equal(spool(old.sys.starts[i]).n2,18);
+ advanceStarts(old,5);
+ assert.ok(fuelGate(old,i));
+ advanceStarts(old,1);
+ assert.equal(fuelGate(old,i),'');
+ old.sys.apuBleed=false;
+ assert.ok(leverAction(old,i));
+ advanceStarts(old,1);
+ assert.equal(old.sys.starts[i].error,'START INTERRUPTED');
+}
+console.log('Both engines, legacy motoring, plateau gate and pneumatic cutout passed');

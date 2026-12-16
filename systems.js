@@ -78,11 +78,14 @@ function unitFault(k){
  const u=f.sys.units[k];u.fault=!u.fault;saveF(f);render();
 }
 function pendingSystems(f){
- return !!f.sys.apuTicks||Object.values(f.sys.units||{}).some(u=>u.position&&u.progress<4)||Object.values(f.sys.starts||{}).some(u=>u.starter&&(u.lever||!u.step)&&!u.error);
+ return !!f.sys.apuTicks||Object.values(f.sys.units||{}).some(u=>u.position&&u.progress<4)||Object.values(f.sys.starts||{}).some(u=>u.starter&&!u.error);
 }
 
 function startUnit(s,i){
  return s.starts?.[i]||{step:s['eng'+i]==='run'?4:0,lever:s['eng'+i]==='run',starter:false};
+}
+function starterOpen(s,i){
+ const u=startUnit(s,i);return u.starter&&!u.cutout;
 }
 function duct(s,side){
  const path=airPath(s);
@@ -99,7 +102,7 @@ function duct(s,side){
  }
  // Relative classroom loads only. No conversion to real duct pressure.
  const packs=sides.filter(k=>path[k]&&s['pack'+k]&&!s.loss?.['pack'+k]);
- const starters=sides.map(k=>k==='L'?1:2).filter(n=>startUnit(s,n).starter);
+ const starters=sides.map(k=>k==='L'?1:2).filter(n=>starterOpen(s,n));
  const capacity=feeds.length*3,free=capacity-packs.length-2*starters.length;
  return {feeds,packs,starters,free,capacity};
 }
@@ -110,6 +113,7 @@ function startAir(s,i){
 function starter(s,i){
  s.starts??={};
  if(s['eng'+i]==='run'){s.pend='ENG '+i+' • RUN';return}
+ if(startUnit(s,i).cutout){s.pend='STARTER CUTOUT';return}
  if(startUnit(s,i).starter){s.starts[i]={step:0,starter:false,lever:false};return}
  const missing=[!grid(s).switched&&'BATTERY',!grid(s).ac[i-1]&&'AC POWER',!startAir(s,i)&&'START AIR',!fuelFeed(s,String(i))&&'FUEL PUMP'].filter(Boolean);
  if(missing.length){s.pend='ENG '+i+' • '+missing.join(' + ');return}
@@ -121,7 +125,7 @@ function leverAction(f,i){
   s['eng'+i]='off';s.starts??={};s.starts[i]={step:0,starter:false,lever:false};
   settle(s);return;
  }
- if(!u.starter||u.step!==1)return 'STARTER / N2';
+ const reason=fuelGate(f,i);if(reason)return reason;
  u.lever=true;
 }
 function startLever(i){
@@ -129,29 +133,60 @@ function startLever(i){
  if(err){examFault(f,err);note(exam(f)?'REJECTED':err);return}
  saveF(f);render();
 }
+// Classroom pulses, not a CFM performance table. Legacy saves have only step and energy.
+function spool(u){
+ const burn=u.burn??(Math.max(0,u.step-1)+(u.energy||0));
+ const n2=u.n2??[0,18,32,47,60][u.step];
+ return {burn,n2,n1:Math.round(Math.max(0,n2-6)*3.7)/10};
+}
+function fuelGate(f,i){
+ const s=f.sys,u=startUnit(s,i),{n1,n2}=spool(u);
+ if(!u.starter||u.cutout||u.error)return 'STARTER CLOSED';
+ if(!grid(s).switched||!grid(s).ac[i-1]||!startAir(s,i))return 'CHECK POWER / START AIR';
+ if(!fuelFeed(s,String(i))||f.motion?.fuel===0)return 'NO FUEL FEED';
+ if(!n1)return 'انتظر دوران N1 · CUTOFF';
+ if(n2<25&&!(n2>=20&&u.stable>=5))return 'انتظر N2 ≥ 25% أو استقرار أقصى دوران ≥ 20% · SIM';
+ return '';
+}
 function advanceStarts(f,n){
- const s=f.sys;
- // Sample loads before either starter cuts out. Results must not depend on engine order.
- const supply=[null,duct(s,'L'),duct(s,'R')];
+ if(n>1){for(let j=0;j<n;j++)advanceStarts(f,1);return}
+ const s=f.sys,supply=[null,duct(s,'L'),duct(s,'R')];
  for(const i of [1,2]){
   const u=startUnit(s,i);
   if(!u.starter)continue;
+  const air=supply[i],event=s.startFault?.[i];
   const fail=msg=>{u.error=msg;u.starter=false};
-  if(n&&['STARTER FAILURE','INSUFFICIENT AIR','FUEL FAILURE'].includes(s.startFault?.[i]))fail(s.startFault[i]);
-  else if(!grid(s).switched||!grid(s).ac[i-1]||!supply[i].capacity||supply[i].free<0)fail('START INTERRUPTED');
+  if(n&&(!u.cutout&&['STARTER FAILURE','INSUFFICIENT AIR'].includes(event)||event==='FUEL FAILURE'))fail(event);
+  else if(!grid(s).switched||!grid(s).ac[i-1]||(!u.cutout&&(!air.capacity||air.free<0)))fail('START INTERRUPTED');
   else if(!fuelFeed(s,String(i))||f.motion?.fuel===0)fail('NO FUEL FEED');
-  for(let j=0;j<n&&u.starter;j++){
-   if(!u.step){u.step=1;continue}
-   if(!u.lever)break;
-   const air=supply[i];
-   // Reduced air margin slows acceleration without changing the lever gate.
-   u.energy=(u.energy||0)+(air.free===0?.75:1);
-   if(u.energy<1)continue;
-   u.energy-=1;u.step++;
-   const event=s.startFault?.[i];
-   if((u.step===2&&['NO LIGHT-OFF','HOT START'].includes(event))||
-      (u.step===3&&['HUNG START','OIL PRESSURE'].includes(event)))fail(event);
-   else if(u.step===4){delete u.energy;u.starter=false;s['eng'+i]='run'}
+  if(!n||!u.starter)continue;
+  const {n2,burn}=spool(u);
+  if(!u.lever){
+   const target=air.free===0?22:27;
+   u.n2=Math.min(target,n2+(air.free===0?5:7));
+   u.stable=u.n2===n2?(u.stable||0)+1:0;
+   u.step=1;
+   continue;
+  }
+  // Ramp through fuel admission, light-off, acceleration, cutout and idle.
+  const rate=!u.cutout&&air.free===0?.75:1;
+  u.burn=Math.min(4,burn+rate);
+  delete u.energy;
+  const anchor=[32,47,56,60];
+  const segment=Math.floor(u.burn);
+  const low=segment?anchor[segment-1]:n2;
+  const fraction=segment?u.burn-segment:rate/(1-burn);
+  u.n2=segment===4?60:+(low+(anchor[segment]-low)*fraction).toFixed(2);
+  u.step=Math.min(3,1+Math.floor(u.burn));
+  if(u.burn>=1&&['NO LIGHT-OFF','HOT START'].includes(event)){
+   if(event==='NO LIGHT-OFF')u.n2=n2;
+   fail(event);
+  }else if(u.burn>=2&&['HUNG START','OIL PRESSURE'].includes(event)){
+   if(event==='HUNG START')u.n2=32;
+   fail(event);
+  }else if(u.n2>=56){
+   u.cutout=true;
+   if(u.burn===4){u.step=4;u.starter=false;s['eng'+i]='run'}
   }
  }
 }
@@ -237,7 +272,12 @@ function validSystems(s){
   if(!['L','R'].includes(k)||!obj(u)||!Number.isInteger(u.progress)||u.progress<0||u.progress>4)return false;
  }
  for(const [k,u] of Object.entries(s.starts||{})){
-  if(!['1','2'].includes(k)||!obj(u)||('energy' in u&&(!Number.isFinite(u.energy)||u.energy<0||u.energy>=1))||!Number.isInteger(u.step)||u.step<0||u.step>4||typeof u.starter!=='boolean'||typeof u.lever!=='boolean')return false;
+  if(!['1','2'].includes(k)||!obj(u))return false;
+  if('cutout' in u&&typeof u.cutout!=='boolean')return false;
+  if('stable' in u&&(!Number.isSafeInteger(u.stable)||u.stable<0))return false;
+  if('n2' in u&&(!Number.isFinite(u.n2)||u.n2<0||u.n2>60))return false;
+  if('burn' in u&&(!Number.isFinite(u.burn)||u.burn<0||u.burn>4||u.starter&&u.burn===4))return false;
+  if(('energy' in u&&(!Number.isFinite(u.energy)||u.energy<0||u.energy>=1))||!Number.isInteger(u.step)||u.step<0||u.step>4||typeof u.starter!=='boolean'||typeof u.lever!=='boolean')return false;
  }
  return Object.entries(s.hyd||{}).every(([k,v])=>['A','B','STBY'].includes(k)&&obj(v));
 }

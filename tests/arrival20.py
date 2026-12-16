@@ -62,6 +62,7 @@ with sync_playwright() as pw:
     p.wait_for_function("engineData(f0(),2).phase==='MOTORING'")
     assert 'MOTORING' in p.locator("[data-upper]").text_content()
     p.locator(".flightdeck").screenshot(path=out/"motoring.png")
+    p.wait_for_function("engineData(f0(),2).n2>=25",timeout=8000)
     tap("startLever(2)")
     p.wait_for_function("engineData(f0(),2).phase==='RUN'")
     assert 'CUTOUT' in p.inner_text(".startBay")

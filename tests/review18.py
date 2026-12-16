@@ -54,9 +54,9 @@ with sync_playwright() as pw:
     s.packL=s.packR=s.bleed1=s.bleed2=true;return !airPath(s).open}""")
     for fault in ['STARTER FAILURE','INSUFFICIENT AIR','FUEL FAILURE','HOT START','NO LIGHT-OFF','OIL PRESSURE','HUNG START']:
         assert E("""fault=>{const f=structuredClone(f0()),s=f.sys;s.startFault={2:fault};
-        starter(s,2);advanceStarts(f,1);if(startUnit(s,2).starter)leverAction(f,2);
+        starter(s,2);advanceStarts(f,4);if(startUnit(s,2).starter)leverAction(f,2);
         advanceStarts(f,4);const d=engineData(f,2);return d.error===fault&&!d.run&&d.ff===0}""",fault),fault
-    E("ovAction('eng2');pulse(1);startLever(2);FlightDeck.open('center')")
+    E("ovAction('eng2');pulse(4);startLever(2);FlightDeck.open('center')")
     assert E("engineData(f0(),2).phase==='FUEL INTRO'")
     E("rateClock(4)")
     p.wait_for_function("engineData(f0(),2).phase==='RUN'")

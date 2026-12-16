@@ -137,3 +137,7 @@
 ## v30
 
 [مصفوفة التوجيه والتفاعل](docs/v30/README.md). استؤنفت مراجعة التدخلات والقيود الجغرافية. لا تزال قياسات العبور والاقتراب الجغرافي وHOLD وتوثيق الفصل 4 مفتوحة.
+
+## v30.1
+
+[Engine start, clock and instructor evidence](docs/v30.1/README.md). Simulator defect corrected. FCOM applicability and original VAW773 save remain unverified.
