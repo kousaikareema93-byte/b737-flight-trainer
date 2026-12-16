@@ -35,3 +35,7 @@ v24 · Field tests with FIELD773=1 or FROM_V23=1 in tests/upgrade_deck.py. Run t
 ## v29
 
 نقطة الرجوع 1ac80f8. راجع docs/v29/README.md واختبارات geo29 وcrossing29 وpublic23 وFROM_V28=1 FIELD773=1 قبل تعديل محرك الملاحة.
+
+## v30
+
+راجع docs/v30/README.md. نقطة الرجوع a3e9d01. شغّل tests/geo29.py وtests/crossing29.py ثم الرحلة الديناميكية. افحص استمرار VNAV ALT عند تغيير نافذة MCP قبل التدخل.

@@ -122,3 +122,19 @@ with sync_playwright() as pw:
     assert E("f0().fmc.wind29==='100/15'&&f0().fmc.slope29==='U0.4'&&f0().fmc.cond29==='DRY'")
     p.locator('.cdu').screenshot(path='/tmp/ref2-29.png')
     print('TAKEOFF REF page two input and rejection passed')
+    # Seed a temporary level-off, operate both intervention switches via mobile UI.
+    E("""()=>{const f=f0(),d=f.motion;
+     f.fmc.perf=true;f.missionStep=9;f.fmc.v.irsPos=trainingPos(f);
+     Object.assign(f.sys,{irsL:'NAV',irsR:'NAV',irsAligned:true});delete f.sys.units;alignUnits(f);
+     Object.assign(d,{air:true,ap:true,alt:9000,vnavLevel:9000,vert:'VNAV',lat:'LNAV',channel:'A',speed:220,tas:250});
+     Object.assign(mcpState(f),{altitude:15000,ias:210});go('sim')}""")
+    assert 'VNAV ALT' in p.locator('#pfd').text_content(),E("[guidance(f0()),Motion.target(f0()),document.querySelector('#pfd').textContent]")
+    tap("Sim.control('ALT INTV')")
+    assert 'VNAV SPD' in p.locator('#pfd').text_content()
+    tap("Sim.control('SPD INTV')")
+    assert E('f0().motion.speedInt&&Motion.target(f0()).ias===210')
+    p.locator('#mainPanel').screenshot(path='/tmp/intervention30.png')
+    tap("Sim.control('ALT HOLD')")
+    assert E("!f0().motion.speedInt&&f0().motion.vert==='ALT HOLD'")
+    assert not errors,errors
+    print('Mobile ALT INTV, SPD INTV, PFD, ALT HOLD passed')
