@@ -35,5 +35,16 @@ with sync_playwright() as pw:
         p.wait_for_timeout(180)
         if not os.getenv('BASELINE'):assert bounds()[1]==0
         p.screenshot(path=f'/tmp/fit{w}.png')
+    E("go('mission');f0().missionStep=2;cockpitAct('bat');cockpitAct('gpu');overheadSelect('irsL','NAV');overheadSelect('irsR','NAV');pulse(8)")
+    print(E("nextTask(f0())"))
+    for w,h in [(320,640),(844,390)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        E("FlightDeck.open('cdu')")
+        for step,pct in [(.44,111),(1.52,138)]:
+            E(f"FlightDeck.zoom({step})")
+            assert str(pct)+"%" in p.locator("#ratio").inner_text()
+            E("locateTask()")
+            p.wait_for_timeout(280)
+            assert p.locator(".cdu [data-spot]").count()==1 and bounds()[1]==0,bounds()
     assert not errors,errors
     b.close()

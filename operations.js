@@ -107,7 +107,7 @@ function pulse(n=1){
  if(!f.motion?.time&&!Sim.running(f))drawFuel(f,n,engineData(f,1).ff,engineData(f,2).ff);
  advanceApu(f,n);alignUnits(f,n);advanceStarts(f,n);
  saveF(f);
- if(!changing){refreshMeters(f);return}
+ if(!changing||UI.screen==='sim'){refreshMeters(f);return}
  if(['cockpit','mission','cdu'].includes(UI.screen)&&!document.activeElement.matches('input,select,textarea'))render();
 }
 function clockView(f){
@@ -443,6 +443,8 @@ function servicePanels(f){
  ${exam(f)||ovMode==='pilot'?'':`<label>توزيع فقط قبل التشغيل · SIM CENTER KG<input id="centerLoad" type="number" min="0" onchange="fillCenter(this.value)"></label>`}`;
 }
 function refreshMeters(f){
+ const ready=document.querySelector('[data-ready]');
+ if(ready)ready.outerHTML=readinessView(f);
  Crew.refresh(f);
  if(document.querySelector('#paths'))FlightDeck.live(f);
  const upper=document.querySelector('[data-upper]');
@@ -597,10 +599,10 @@ const Tug=(()=>{
  function tick(f){
   const t=f.motion?.tug;
   if(t?.state!=='moving')return;
-  if(f.tq.parkingBrake||f.sys.gpu||!busPower(f.sys)||f.tq.thrust1||f.tq.thrust2){t.state='attached';render();return}
+  if(f.tq.parkingBrake||f.sys.gpu||!busPower(f.sys)||f.tq.thrust1||f.tq.thrust2){t.state='attached';delete t.startOK;render();return}
   t.m=Math.min(30,t.m+1);
   const el=document.querySelector('#metres');if(el)el.textContent=t.m;
-  if(t.m===30){t.state='stopped';logCrew(f,'TUG','STOP');render()}
+  if(t.m===30){delete t.startOK;t.state='stopped';logCrew(f,'TUG','STOP');render()}
  }
  return {panel,act,tick};
 })();
@@ -630,9 +632,12 @@ function classroomReport(f,i=efbInputs(f),model='LAB2'){
    zfw:l.zfw,block:f.ofp.block,...b,minCG:15,maxCG:35,minTrim:3,maxTrim:7,
    v1,vr,v2,n1,required,tora:strip,toda:strip,asda:strip};
 }
-function stripRun(f,i,weight,model){
+function stripRun(f,i,weight,model,comparisonOAT=20){
  const entry=i.intersection||'FULL';
  const end=Air.end(f,false),air=Air.atmosphere(end.elev),wind=Air.wind(f,end.heading);
+ // Compare to LAB2 baseline at constant pressure. The flight itself retains the original ISA profile.
+ const ratio=(273.15+comparisonOAT)/293.15;
+ air.rho/=ratio;air.a*=Math.sqrt(ratio);
  const polar=tas=>Air.polar(weight,air.rho,tas,0,+i.flaps,0,1);
  const stall=polar(0).stall;
  const vr=Math.ceil(Air.ias(stall*1.1,air)),v2=Math.ceil(Air.ias(stall*1.2,air));
@@ -651,7 +656,7 @@ function stripRun(f,i,weight,model){
   if(dist>strip||n===1199)return null;
  }
  const required=Math.ceil(Math.max(dist,stop));
- if(!v1||required>strip)return null;
+ if(!v1||!(v1<vr&&vr<v2)||required>strip)return null;
  return {v1,vr,v2,n1,required,strip,accelerate:Math.ceil(dist),stop:Math.ceil(stop)};
 }
 function stripLimit(f,i){
@@ -712,6 +717,10 @@ function compareLab(f,i){
  return `${limit?`<p dir="ltr">SIM · acceleration ${run.accelerate} m · stop case ${run.stop} m · weight ceiling ${limit.kg} KG · ${limit.factor}</p><p>حد للكتلة والأرض فقط مع وقود الخطة الحالي. أي تعديل للحمولة يتطلب إعادة حساب التوازن والوقود.</p>`:''}<details><summary>مقارنة الرفارف والدفع · SIM ONLY</summary>
  <p dir="ltr">737-800 NG · CFM56-7B virtual · ${end.elev} FT THR · level strip · ${i.intersection||'FULL'} · LDA unknown</p>
  <p>مصدر الطول الهندسي OurAirports وفق لقطة المشروع. مسافات التمرين متساوية على شريط مستوٍ افتراضي. SIM-500 يخصم 500 م من بدايته. لا تتوفر بيانات عوائق أو أعطال محرك أو قيود تشغيلية. المقارنة لا تعدّل الأجهزة.</p>
+ ${chosen?`<p>تأثير الحرارة وحدها عند ضغط ثابت مقارنة ببطاقة 20°C. للتجربة فقط، لا تتغير النشرة أو البطاقة أو أجواء الرحلة.</p><p dir="ltr">${[0,20,40].map(t=>{
+   const r=stripRun(f,i,f.loadsheet.tow,'LAB2',t);
+   return t+'°C → '+(r?r.required+' m':'OUTSIDE STRIP');
+ }).join(' · ')}</p>`:''}
  <div dir="ltr">${['5','10','15'].map(flaps=>['TO','TO-1','TO-2'].map(thrust=>{
   const x=classroomReport(f,{...i,flaps,thrust});
   return `<p>F${flaps} · ${thrust} · ${x?x.required+' / '+x.tora+' m · VR '+x.vr+' KT · N1 '+x.n1.toFixed(1)+'%':'OUTSIDE MODEL / STRIP'}</p>`;

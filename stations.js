@@ -124,6 +124,14 @@ const FlightDeck=(()=>{
   const saved=views.get(S.active+':'+page);
   if(saved)scale=Number(saved.zoom);
   const face=port.firstElementChild;
+  // Notes vary with CDU page and flight. Keep them readable outside the zoomed hardware.
+  const hardware=page==='cdu'&&face.querySelector('.cdu');
+  if(hardware&&hardware.nextElementSibling){
+   const notes=document.createElement('aside');
+   notes.className='card cduNotes';notes.dir='rtl';
+   while(hardware.nextSibling)notes.append(hardware.nextSibling);
+   port.after(notes);
+  }
   const board=face.querySelector('#ovBoard');
   if(page==='forward'&&board&&!board.querySelector('.bay')){
    for(const areas of [['controls','fuel'],['electric','apu'],['ice','hyd','start'],['air','pressure']]){

@@ -376,7 +376,7 @@ const pageHelp={
  HOLD:'أدخل نقطة من LEGS، ومسار الدخول بالدرجات واتجاه الدوران L أو R وزمن الضلع بالدقائق من تصريح الانتظار الافتراضي.',
  'DEP/ARR':'راجع مدرج المغادرة في بيانات السيناريو وطابقه مع EFB.',
  'PERF INIT':'استخدم TOW بالكيلوغرام من Load Sheet وFL من OFP لمراجعة خطة الرحلة.',
- 'N1 LIMIT':'لا تتوفر هنا قيمة N1 محسوبة. إدخاله تمرين منفصل عند توفر بطاقة أداء خارجية، ولا يلزم لاعتماد ملف EFB الجديد.',
+ 'N1 LIMIT':'في تدريب N1 LIMIT راجع N1 من بطاقة EFB المقبولة. اضغط 1L لنسخ الهدف ثم 1L لوضعه في MOD ثم EXEC. لا تنقل أي قيمة عند غياب البطاقة.',
  'TAKEOFF REF':'طابق الرفارف مع مدخلات EFB المعتمدة لتفادي تعارض الإعداد.',
  LEGS:'قارن تسلسل النقاط والمسافات بسجل الملاحة التدريبي في OFP.',
  PROG:'راجع حالة تنفيذ مدخلات المسار والأداء والإقلاع.',
@@ -833,7 +833,7 @@ function cduView(f){
  else if(pg==='ARRIVALS'){put(1,f.arr+' RWY',v('arrivalRwy'));put(2,'PLAN',f.plan?.arrival||'—');put(3,'NO STAR / APP DB');put(6,'<DEP/ARR INDEX');}
  else if(pg==='DEP/ARR'){put(1,'DEP RWY '+v('rwy'));put(2,'PLAN',f.plan?.departure||'—');put(3,'NO SID DB');put(6,'<DEP/ARR INDEX');}
  else if(pg==='PERF INIT'){put(1,(m.p.towGW!==undefined?'MOD ':'')+'TOW KG '+v('towGW'),'FUEL KG '+Math.round(fuelNow(f)));put(2,'CRZ FL '+v('crzFL'));put(3,'ZFW KG '+v('zfw'));put(4,'FINAL KG '+v('reserves'));put(5,'COST INDEX '+v('ci'));put(6,'<INDEX','N1 LIMIT>');}
- else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
+ else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(3,m.p.n1to?'MOD N1':m.n1?'ACT N1':'SIM REF',efbAccepted(f)?v('n1to'):'---');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
  else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'RWY '+v('rwy'),'VR '+v('vr'));put(3,efbAccepted(f)&&balanceOK(f)?'CG '+f.efb.external.cg+'% / TRIM '+f.efb.external.trim:'CG/TRIM N/A','V2 '+v('v2'));put(5,efbAccepted(f)?'IMPORT · KT':'NO SPEED DATA');put(6,'<INDEX');}
  else if(pg==='LEGS'){if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,(f.nm/5).toFixed(1)+' NM'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');put(6,'SIM AXIS',f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK');}else put(1,'NO ACTIVE ROUTE');}
  else if(worksheets[pg]){
@@ -879,8 +879,9 @@ function cduLsk(id){
   else {
     const k=FIELD[pg]&&FIELD[pg][id];
     if(pg==='N1 LIMIT'&&efbAccepted(f)&&f.efb.external.n1&&id==='1L'){
-      if(UI.sp)UI.cduError='READ ONLY';
-      else UI.sp=String(f.efb.external.n1);
+      if(!UI.sp)UI.sp=String(f.efb.external.n1);
+      else if(!/^\d+(?:\.\d+)?$/.test(UI.sp)||+UI.sp!==f.efb.external.n1)UI.cduError='CHECK EFB N1';
+      else {m.p.n1to=UI.sp;UI.sp='';}
     }else if(pg==='N1 LIMIT'||pg==='TAKEOFF REF'&&id.endsWith('R')&&!efbAccepted(f)){UI.cduError='NO PERFORMANCE DATA';}
     else if(!k){ UI.cduError='INVALID ENTRY'; }
     else if(UI.sp==='DELETE'){UI.cduError='INVALID DELETE';} else if(UI.sp){ m.p[k]=UI.sp.trim().toUpperCase(); if(pg==='RTE')UI.routeActivate=false; UI.sp=''; }
@@ -1162,7 +1163,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['IRS / POS INIT','حاذِ IRS وأدخل مطار المرجع وموضع التدريب',()=>busPower(s)&&s.irsAligned&&m.pos&&validIRS(f,m.v.irsPos)],
 ['Route / departure','أدخل المسار والمدرج في CDU',()=>busPower(s)&&m.pos&&s.irsAligned&&m.rte&&m.dep],
 ['Performance','راجع PERF INIT وTAKEOFF REF. تكفي مراجعة التهيئة للتمرين الأرضي فقط. يلزم تقرير أداء معتمد قبل الإقلاع.',()=>busPower(s)&&m.perf&&m.to&&configReady(f)],
-['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>grid(s).switched&&tqState(f).parkingBrake&&busPower(s)&&s.apuRun&&s.pumpL&&s.pumpR&&bleedSupply(s,'L')&&bleedSupply(s,'R')],
+['Before start','في النموذج التدريبي: تحقق من مصدر الهواء للجانبين ومضخات الوقود والطاقة قبل تأكيد المرحلة',()=>grid(s).switched&&tqState(f).parkingBrake&&busPower(s)&&s.apuRun&&fuelFeed(s,'1')&&fuelFeed(s,'2')&&startAir(s,1)&&startAir(s,2)],
 ['Engine start','شغّل المحركين ووصل المولدات',()=>busPower(s)&&fuelFeed(s,"1")&&fuelFeed(s,"2")&&s.eng1==='run'&&s.eng2==='run'&&onlineGen(s,1)&&onlineGen(s,2)],
 ['Taxi','تحقق من المحركين ووضع المراقبة، وحرّر فرامل الوقوف عند الاستعداد للحركة',()=>busPower(s)&&s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
 ['Takeoff','تحقق من تهيئة الإقلاع والرفارف والفرامل قبل تطبيق الدفع التدريبي',()=>busPower(s)&&m.to&&configReady(f)&&s.eng1==='run'&&s.eng2==='run'&&tqState(f).flaps===Number(efbInputs(f).flaps)&&f.disp?.status==='accepted'&&f.loadsheet.ok&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],

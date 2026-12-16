@@ -172,3 +172,6 @@ body.night .dial input,body.night .ov-label,body.night .ov-state{color:#ffce92;t
 .fireLenses{display:flex;gap:22px;width:100%;justify-content:center;padding:10px;background:#242d34}
 .fireLenses span{width:78px;padding:11px 0;border-radius:6px;text-align:center;font:bold 16px monospace;background:linear-gradient(#752d2b,#390c10);border:4px ridge #6c4945;box-shadow:0 4px 5px #111}
 .fireLenses .alarm{background:#f32c20;color:white;box-shadow:0 0 16px #ff3825}
+[data-page=cdu] #stationFace{padding:3px}
+[data-page=cdu] #stationFace .cdu-card{padding:4px;margin:0}
+.cduNotes{max-width:720px;margin:8px auto;overflow-wrap:anywhere}

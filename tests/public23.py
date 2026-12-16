@@ -104,22 +104,34 @@ with sync_playwright() as pw:
         for k,v in dict(rwyDes=rwy,rwyLen=length,cond='DRY',tow=tow,wdir=int(wind[:3]),wspd=int(wind[3:]),oat=20,qnh=1013,flaps=flap,packs='ON',aice='OFF',thrust='TO').items():
             field('efbSet',k,v)
         click('efbCalculate()')
-        click('requestClassroom()')
-        report=body()
-        speeds=re.search(r'V1 (\d+) · VR (\d+) · V2 (\d+)',report).groups()
-        trim=re.search(r'TRIM ([\d.]+)',report).group(1)
-        assert float(trim)==float(read('LOAD',r'LAB TO %MAC / TRIM\s+[\d.]+ / ([\d.]+)'))
-        assert 'NOT BOEING' in report and 'weight ceiling' in report
-        print('Card',tow,speeds,trim)
-        if os.getenv('FIELD_SHOTS'):
-            p.locator('.bag').screenshot(path='/tmp/field-efb.png')
-        click('efbAcceptPerf()')
+        ground_only=os.getenv('GROUND_ONLY')
+        if ground_only:
+            click('reviewSetup()')
+        else:
+            click('requestClassroom()')
+            report=body()
+            speeds=re.search(r'V1 (\d+) · VR (\d+) · V2 (\d+)',report).groups()
+            trim=re.search(r'TRIM ([\d.]+)',report).group(1)
+            assert float(trim)==float(read('LOAD',r'LAB TO %MAC / TRIM\s+[\d.]+ / ([\d.]+)'))
+            assert 'NOT BOEING' in report and 'weight ceiling' in report
+            print('Card',tow,speeds,trim)
+            if os.getenv('FIELD_SHOTS'):
+                p.locator('.bag').screenshot(path='/tmp/field-efb.png')
+            click('efbAcceptPerf()')
         go('cdu')
         key('PAGE:INDEX');lsk('6L')
         for j,v in enumerate([tow,fl,zfw,reserve,30],1):entry(v,str(j)+'L')
-        key('EXEC');lsk('6R');lsk('6R')
+        key('EXEC');lsk('6R')
+        if not ground_only:
+            entry('1')
+            assert 'CHECK EFB N1' in body()
+            key('CLR');key('CLR');lsk('1L');lsk('1L')
+            assert 'MOD N1' in body()
+            key('EXEC')
+            assert 'ACT N1' in body()
+        lsk('6R')
         entry(flap)
-        for j,v in enumerate(speeds,1):entry(v,str(j)+'R')
+        for j,v in enumerate([] if ground_only else speeds,1):entry(v,str(j)+'R')
         key('EXEC')
         stage(5)
         go('cockpit')
@@ -135,6 +147,12 @@ with sync_playwright() as pw:
         field('pedSet','xpdr','TA/RA')
         click("tqSet('parkingBrake')")
         stage(8)
+        if ground_only:
+            assert '9 / 16' in body() and 'ACCEPT PERFORMANCE' in body() and not errors
+            assert p.locator("""[onclick="missionAdvance()"]:visible""").first.is_disabled()
+            assert '9 / 16' in body()
+            print('Ground-only configuration reached hold, blocked takeoff')
+            raise SystemExit(0)
         go('cockpit')
         p.fill('#labTrim',trim);p.locator('#labTrim').blur()
         field("tqSet","flaps",flap)

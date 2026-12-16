@@ -36,6 +36,13 @@ with sync_playwright() as pw:
         const q=classroomReport(f,{...i,[k]:v});
         if(!q||q.required===r.required&&q.tora===r.tora&&q.vr===r.vr)return false;
       }
+      const run=(t,w=f.loadsheet.tow)=>stripRun(f,i,w,'LAB2',t);
+      if(!(run(0).required<r.required&&run(40).required>r.required&&run(20,f.loadsheet.tow-2500).required<r.required))return false;
+      const load=classroomLoad(f.loadsheet,true,0),center=classroomLoad(f.loadsheet,true,6000);
+      if(load.cg<=center.cg||load.zCG!==center.zCG||load.trim>=center.trim)return false;
+      const higher=structuredClone(f),end=Air.end(higher,false);
+      const orig=end.elev;
+      try{end.elev+=1500;if(run(20).required<=r.required)return false}finally{end.elev=orig}
       f.efb.external=r;
       const missing=()=>departureIssues(f,false).some(x=>x.startsWith('STAB TRIM'));
       f.tq=tqState(f);f.tq.labTrim=r.trim+.1;

@@ -31,7 +31,7 @@ function powerMap(s){
  ${tile('EXT AVAIL',g.available)}${tile('APU AVAIL',s.apuRun)}${tile('COMMON',g.ac.includes(g.common)&&g.common)}
  ${['external','tie','batteryAvailable'].map((k,i)=>`<button class="btn" onclick="scenario('${k}')">SIM · ${['EXT','BUS TIE','BAT AVAILABLE'][i]} ${s[k]===false?'OFF':'ON'}</button>`).join('')}</div>
  ${[0,1].map(i=>`<div class="rail" dir="ltr">${tile('IDG '+(i+1),s['eng'+(i+1)]==='run')}${tile('GCB',!!g.local[i])}${tile('BTB',g.btb[i])} → ${tile('TRANSFER '+(i+1),g.ac[i])} → ${tile('MAIN '+(i+1),g.ac[i])} → ${tile('TR'+(i+1),g.tr[i])} → ${tile('DC '+(i+1),g.dc[i]&&('TR'+(i+1)+' / '+g.ac[i]))}</div>`).join('')}
- <div dir="ltr" class="rail">${[['TR3',g.tr[2]],['BAT BUS',g.batteryBus],['HOT BAT',g.hot],['SW HOT BAT',g.switched],['STATIC INV',g.inverter],['AC STBY',g.standby[0]],['DC STBY',g.standby[1]]].map(x=>tile(...x)).join('')}</div></section>`;
+ <div dir="ltr" class="rail">${[['TR3',g.ac[1]],['BAT BUS',g.tr[2]?'TR3 / '+g.ac[1]:g.switched&&'BAT'],['HOT BAT',g.hot&&'BAT'],['SW HOT BAT',g.switched&&'BAT'],['STATIC INV',g.inverter&&'BAT'],['AC STBY',g.ac[0]||g.inverter&&'INVERTER'],['DC STBY',g.dc[0]?'TR1 / '+g.ac[0]:g.switched&&'BAT']].map(x=>tile(...x)).join('')}</div></section>`;
 }
 
 // One pulse advances an illustrative sequence, not a real-world duration.

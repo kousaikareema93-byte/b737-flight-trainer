@@ -17,6 +17,10 @@ function nextTask(f){
  const brake=()=>task('cockpit',button("tqSet('parkingBrake')"),'PARKING BRAKE',steps[i][1]);
  const dispatch=(tab,action,msg)=>task('dispatch',button(action),'Dispatch • '+tab,msg,tab);
  const cdu=(page,msg)=>{
+  if(page==='N1 LIMIT'&&!UI.cduError){
+   const pending=+m.p.n1to===f.efb.external.n1;
+   return task('cdu',button(pending?"cduKey('EXEC')":"cduLsk('1L')"),'CDU • N1 LIMIT',pending?'راجع MOD N1 مع EFB ثم اضغط EXEC في هذا التمرين.':UI.sp?'طابق السطر مع N1 في EFB ثم اضغط 1L أو امسح القيمة الخاطئة.':'انسخ هدف N1 من بطاقة EFB المقبولة بالضغط على 1L ثم طابقه مع البطاقة.',page);
+  }
   if(UI.cduError)return task('cdu',button("cduKey('CLR')"),'CDU • CLR','اقرأ خطأ الإدخال ثم امسح الرسالة وراجع القيمة مع مصدرها.',page);
   const valid={
    posRef:v=>v===f.dep,irsPos:v=>validIRS(f,v),rteO:v=>v===f.dep,rteD:v=>v===f.arr,fltNo:v=>f.trainingVersion!==18||v===f.no,
