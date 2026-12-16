@@ -809,7 +809,7 @@ function trimLine(f,m){
  return cgMatches(f,cg)?'CG '+cg+'% / '+labTrimFor(+cg).toFixed(1):'CG □□.□□ / ---';
 }
 function trimMove(step){
- const f=f0();if(!f||!labCard(f)||!Number.isFinite(step))return;
+ const f=f0();if(!f||!Number.isFinite(step))return;
  const q=tqState(f);
  q.labTrim=Air.clamp(Math.round((q.labTrim??4)*10)+Math.round(step),30,70)/10;
  saveF(f);render();
@@ -827,14 +827,14 @@ function trimGrip(e){
 }
 function trimConsole(f){
  const actual=f.tq?.labTrim,pos=actual??4,m=f.fmc;
- const target=efbAccepted(f)&&m?.to&&cgMatches(f,m.v.toCG)&&!cduPendingTo(m)?labTrimFor(+m.v.toCG):null;
+ const target=labCard(f)&&efbAccepted(f)&&m?.to&&cgMatches(f,m.v.toCG)&&!cduPendingTo(m)?labTrimFor(+m.v.toCG):null;
  const wheel=side=>`<button type="button" aria-label="STAB TRIM ${side}" class="trimWheel" style="--turn:${Math.round(pos*100)}px" onpointerdown="trimGrip(event)" onclick="if(event.detail===0)trimMove(1)"></button>`;
  return `<section id="labTrim" dir="ltr">${wheel('L')}<div><b>STAB TRIM · SIM</b>
  <div class="trimScale"><i style="left:${(pos-3)*25}%"></i></div>
  <div style="display:flex;justify-content:space-between">${[3,4,5,6,7].map(n=>'<span>'+n+'</span>').join('')}</div>
  <output>ACT ${pos.toFixed(1)} · FMC ${target?.toFixed(1)??'—'}</output>
  <div><button class="btn" onclick="trimMove(-1)">− 0.1</button> <button class="btn" onclick="trimMove(1)">+ 0.1</button></div>
- <strong class="${target&&actual===target?'ok':'warn'}">${target?(actual===target?'MATCH':'CHECK TRIM'):'CHECK CDU CG'}</strong>
+ <strong class="${target&&actual===target?'ok':'warn'}">${target?(actual===target?'MATCH':'CHECK TRIM'):labCard(f)?'CHECK CDU CG':'NO LAB TARGET'}</strong>
  </div>${wheel('R')}</section><p dir="rtl">اسحب إحدى العجلتين لأعلى أو أسفل. المجال الأخضر افتراضي، والمطابقة تتطلب ضبط القيمة المحسوبة بدقة.</p>`;
 }
 function cduPendingTo(m){return Object.values(FIELD['TAKEOFF REF']).some(k=>m.p?.[k]!==undefined)}
@@ -875,14 +875,13 @@ function groundAirCart(){
 }
 function trimElectric(direction){
  const f=f0();
- if(!labCard(f)||f.tq.trimIsolated||!grid(f.sys).ac[0])return note('SIM TRIM · CHECK POWER / CUTOUT');
+ if(f.tq.trimIsolated||!grid(f.sys).ac[0])return note('SIM TRIM · CHECK POWER / CUTOUT');
  trimMove(direction);
 }
 function trimCut(){
  const f=f0();f.tq.trimIsolated=!f.tq.trimIsolated;saveF(f);render();
 }
 function electricTrainer(f){
- if(!labCard(f))return '';
  const q=tqState(f);
  return `<section class="card" dir="ltr"><b>SIM · ELECTRIC TRIM · ${grid(f.sys).ac[0]?'AC 1':'NO AC'}</b>
  <p><button class="btn" onclick="trimElectric(-1)">− TRIM</button> <output>${(q.labTrim??4).toFixed(1)}</output> <button class="btn" onclick="trimElectric(1)">+ TRIM</button>

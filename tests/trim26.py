@@ -37,6 +37,36 @@ with sync_playwright() as pw:
     E("go('efb');Bag.open('TO')")
     tap('efbCalculate()');tap('requestClassroom()');tap('efbAcceptPerf()')
     assert E("efbAccepted(f0())&&!f0().fmc.v.toCG")
+    assert E('''()=>{
+        const f=structuredClone(f0()),r=f.efb.external;
+        f.missionStep=8;f.fmc.to=true;f.tq.labTrim=r.trim;
+        const check=(prefix)=>departureIssues(f,false).some(x=>x.startsWith(prefix));
+        if(!check('CDU • CG')||!Crew.alertState(f).includes('SIM · CHECK CG / EXEC'))return false;
+        f.fmc.v.toCG=String(r.cg);f.tq.labTrim=r.trim+.1;
+        if(!check('STAB TRIM')||!Crew.alertState(f).includes('SIM · STAB TRIM ≠ FMC'))return false;
+        f.tq.labTrim=r.trim;
+        return !check('STAB TRIM')&&!check('CDU • CG')&&!readiness(f).Takeoff;
+    }''')
+    print('CG and trim warnings cleared independently without granting takeoff')
+    before=E("JSON.stringify(f0())")
+    p.locator('summary').filter(has_text='مقارنة الرفارف').first.tap()
+    tap('compareOptions(this)')
+    assert E("JSON.stringify(f0())")==before
+    assert E('''()=>{
+       const cards=Array.from(document.querySelectorAll('.labOptions article'));
+       const f=f0(),i=efbInputs(f),seen=new Set();
+       for(const card of cards){
+         const match=card.innerText.match(/F(5|10|15) · (TO(?:-[12])?) · PACKS (ON|OFF) · ICE (ON|OFF)/);
+         if(!match)return false;
+         const [name,flaps,thrust,packs,aice]=match;
+         const r=classroomReport(f,{...i,flaps,thrust,packs,aice});
+         if(!r||!card.innerText.includes('V1 '+r.v1+' · VR '+r.vr+' · V2 '+r.v2+' KT · N1 '+r.n1+'%'))return false;
+         if(!(r.v1<r.vr&&r.vr<r.v2&&r.required<=r.tora))return false;
+         seen.add(name);
+       }
+       return seen.size===36;
+    }''')
+    print('36 distinct LAB variants, ordered speeds and unchanged accepted flight passed')
     E("go('cockpit');FlightDeck.open('flight')")
     tap('trimElectric(1)')
     assert E("f0().tq.labTrim===4.1")

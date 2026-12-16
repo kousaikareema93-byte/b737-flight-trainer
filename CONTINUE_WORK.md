@@ -21,3 +21,6 @@ v24 · Field tests with FIELD773=1 or FROM_V23=1 in tests/upgrade_deck.py. Run t
 راجع docs/v25/README.md وسجل المشكلات. نقطة الرجوع stable-v24 عند dc8fd8a.
 شغّل tests/ground25.py وtests/cdu25.py وtests/public23.py مع SECOND_ROUTE=OEJN ثم GROUND_ONLY=1 كل اختبار مستقلاً، واختبر upgrade_deck.py مع FROM_V24=1 ثم FIELD773=1.
 الأولوية لقياس الهاتف الحقيقي وتوسيع نطاق الجو وتدقيق مصادر بيانات المسار قبل استخدام القيود في التوجيه.
+
+## v26
+النسخة السابقة stable-v25. راجع docs/v26 وMASTER_ISSUE_TRACKER. أعد تشغيل tests/trim26.py وSECOND_ROUTE=OEJN مع tests/public23.py وFROM_V25=1 مع tests/upgrade_deck.py. لا تنقل CG من حفظ قديم تلقائياً. يبقى التحقق من إصدار FMC وبيانات التوازن والدفع الخاصة بالطائرة مطلوباً.
