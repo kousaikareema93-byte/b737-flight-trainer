@@ -1,0 +1,103 @@
+"""State transitions, separate channels and persistence, on a real mobile page."""
+import os
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+server = ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler)
+Thread(target=server.serve_forever, daemon=True).start()
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path="/usr/bin/chromium")
+    p = b.new_page(is_mobile=True, has_touch=True, viewport=dict(width=390, height=844))
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("dialog", lambda d: d.accept())
+    p.set_default_timeout(12000)
+    p.goto(os.getenv("TRAINER_URL", f"http://127.0.0.1:{server.server_port}/"))
+    E=p.evaluate
+    # White-box negative cases separate from public23.py.
+    from packet import verify_packet
+    E("go('assign');replay314();go('efb')")
+    verify_packet(p,lambda cmd:p.locator(f'[onclick="{cmd}"]').first.tap())
+    p.set_default_timeout(4000)
+    def tap(cmd):
+        p.locator(f'[onclick="{cmd}"]:visible').first.tap()
+        assert not errors,errors
+    E("""()=>{const f=f0();f.pauseSys=true;
+        f.efb={inputs:{rwyDes:f.plan.departure,rwyLen:String(Air.runwayLength(f)),cond:'DRY',tow:String(f.loadsheet.tow),wdir:'90',wspd:'10',oat:'20',qnh:'1013',flaps:'5',packs:'ON',aice:'OFF',thrust:'TO'}};
+        cockpitAct('bat');cockpitAct('gpu');go('mission')}""")
+    def cart():
+        p.locator('summary').filter(has_text="AIR ·").first.tap()
+        tap("groundAirCart()")
+    cart()
+    assert E("f0().sys.cart&&startAir(f0().sys,2)&&!f0().sys.apuRun")
+    cart()
+    assert not E("startAir(f0().sys,2)")
+    print("Ground cart connected and disconnected")
+    E("go('efb');Bag.open('TO')")
+    tap('efbCalculate()');tap('requestClassroom()');tap('efbAcceptPerf()')
+    assert E("""()=>{Sim.enable();const z=f0();
+       Object.assign(z.sys,{hydElecA:true,hydElecB:true});
+       return !!z.efb?.external?.trim&&loads(z.sys).controls&&!!z.motion}""")
+    from pathlib import Path
+    checks=Path('tests/motion_checks.js').read_text().split(' const high=')[0]
+    assert E(checks+"return true;}")
+    print('Longitudinal checks passed')
+    E("""()=>{const f=f0(),a=Fields[f.dep].coords,b=Fields[f.arr].coords;
+      const fix=[.25,.65].map((u,j)=>({ident:'TEST'+(j+1),distance:250,via_airway:'DCT',
+        pos_lat:a[0]+(b[0]-a[0])*u+.25,pos_long:a[1]+(b[1]-a[1])*u}));
+      f.referencePlan={...importedRoute(f,{origin:{icao_code:f.dep},destination:{icao_code:f.arr},navlog:{fix}}),rev:f.packet.rev};
+      f.fmc.rte=true;f.fmc.pos=true;f.sys.irsAligned=true;UI.cduPage='RTE REF';go('cdu')}""")
+    def enter(word,k):
+        for ch in word:tap("cduKey('"+ch+"')")
+        tap("cduLsk('"+k+"')")
+    enter('DCT','2L');enter('TEST1','2R');tap("cduKey('EXEC')")
+    assert 'ROUTE DISCONTINUITY' in p.locator('.cdu').inner_text()
+    tap("cduKey('CLR')")
+    enter('DCT','3L');enter('TEST2','3R');tap("cduKey('EXEC')")
+    E("go('sim')")
+    tap("useNavlog(true)")
+    fid=E("f0().id")
+    p.wait_for_timeout(400)
+    p.reload()
+    tap(f"activate('{fid}')")
+    assert E("f0().motion.useImport&&routeCue(f0()).b.name==='TEST1'")
+    print("Saved spherical path resumed")
+    assert E("""()=>{
+      const f=structuredClone(f0()),d=f.motion,c=routeCue(f);
+      if(!d.geo29||!c.geo||!motionND(f).includes('GEO SIM'))return false;
+      const off=sphereLeg([0,0],[0,10],[1,5]);
+      if(Math.abs(off.cross+60.04)>.02||Math.abs(off.along-300.2)>.1)return false;
+      f.missionStep=9;f.tq.parkingBrake=false;f.sys.irsAligned=true;delete f.sys.units;
+      Object.assign(d,{time:120,air:true,alt:6000,speed:200,tas:220,ap:true,channel:'A',course:c.geo.bearing,heading:c.geo.bearing});
+      if(Motion.select(f,'LNAV'))return false;
+      f.plan.wind=20;f.plan.direction=(d.heading+90)%360;
+      Motion.tick(f,.1);
+      if(!d.bank||!d.dr||routeCue(f).dist>=c.dist)throw Error('wind');
+      for(const i of [1,2]){
+        const cue=routeCue(f);d.dr=cue.b.pos;d.course=d.heading=cue.geo.bearing;
+        Motion.tick(f,.1);
+        if(d.fixIndex!==i)throw Error('sequence '+i);
+      }
+      f.referencePlan.points[0]=null;Motion.tick(f,.1);
+      return !routeCue(f)&&d.lat==='ROLL';
+    }""")
+    print('Spherical geometry, wind, sequencing, invalidation passed')
+    E("""()=>{const f=f0();Object.assign(f.motion,{time:5,air:true,alt:5000,gs:200,dr:Fields[f.dep].coords,trackT:275});
+    UI.cduPage='LEGS';go('cdu')}""")
+    tap("cduLsk('2L')");tap("cduLsk('1L')")
+    assert E("routeCue(f0()).b.name==='TEST1'&&f0().fmc.directMod.name==='TEST2'")
+    tap("cduLsk('6L')")
+    assert E("!f0().fmc.directMod")
+    tap("cduLsk('2L')");tap("cduLsk('1L')");tap("cduKey('EXEC')")
+    assert E("routeCue(f0()).b.name==='TEST2'&&f0().motion.direct29.index===2")
+    print('Direct-to modification, erase and commit passed')
+    tap("cduKey('PAGE:INDEX')");tap("cduLsk('2R')");tap("cduKey('NEXT')")
+    enter('400/15','1L')
+    assert E("UI.cduError==='INVALID ENTRY'&&!f0().fmc.wind29")
+    tap("cduKey('CLR')")
+    for _ in range(6):tap("cduKey('CLR')")
+    enter('100/15','1L');enter('U0.4','2L');tap("cduLsk('1R')")
+    assert E("f0().fmc.wind29==='100/15'&&f0().fmc.slope29==='U0.4'&&f0().fmc.cond29==='DRY'")
+    p.locator('.cdu').screenshot(path='/tmp/ref2-29.png')
+    print('TAKEOFF REF page two input and rejection passed')

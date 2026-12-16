@@ -26,6 +26,7 @@ const Motion=(()=>{
   if(d.gearSel!==undefined&&!['UP','OFF','DOWN'].includes(d.gearSel))return false;
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
   if(d.dr!==undefined&&(!Array.isArray(d.dr)||d.dr.length!==2||!d.dr.every(Number.isFinite)||Math.abs(d.dr[0])>90||Math.abs(d.dr[1])>180||!Number.isFinite(d.trackT)))return false;
+  if(d.geo29!==undefined&&(typeof d.geo29!=="boolean"||d.geo29&&(!d.useImport||!Fields[f.dep]||!Fields[f.arr])))return false;
   if(d.useImport!==undefined&&typeof d.useImport!=='boolean')return false;
   if(d.fixIndex!==undefined&&(!Number.isInteger(d.fixIndex)||d.fixIndex<0||d.fixIndex>401))return false;
   if(d.longitudinal&&!['cg','neutral','trim','elevator','moment','rate'].every(k=>Number.isFinite(d.longitudinal[k])))return false;
@@ -39,6 +40,37 @@ const Motion=(()=>{
    d.fuel>=0&&d.burn>=0&&Math.abs(d.fuel+d.burn-f.ofp?.block)<.02&&
    Math.abs(d.stick)<=15&&Math.abs(d.roll)<=30&&d.n1>=0&&d.n1<=100&&d.n2>=0&&d.n2<=100&&Number.isInteger(d.leg)&&d.leg>=0&&d.leg<=5&&
    Number.isInteger(d.radio)&&d.radio>=0&&d.radio<=10&&d.course>=0&&d.course<=360&&Assessment.valid(d);
+ }
+ // Reachability intervals propagated backwards from each crossing.
+ // Rates are the simulator's nominal guide commands, not aircraft limits.
+ function profile(f){
+  const d=f.motion,limits=f.fmc?.limits;
+  if(!limits||d.ga||d.useImport||!d.air||!(d.gs>0))return null;
+  const gates=[];
+  for(let i=d.leg;i<4;i++){
+   if(!limits[i])continue;
+   const l=legLimit(limits[i],f.fmc.v.crzFL),name=DWPS[i];
+   const closure=d.gs*Math.cos(delta(d.trackT??d.course,d.course)*rad);
+   if(closure<=0.01)return {issue:name+' NOT CLOSING'};
+   const min=(f.nm*(i+1)/5-d.along)*60/closure;
+   if(!l||min<=0)return {issue:name+' CHECK LEG'};
+   gates.push({name,min,lo:l.type==='B'?-Infinity:l.feet,hi:l.type==='A'?Infinity:l.upper??l.feet,speed:l.speed});
+  }
+  if(!gates.length)return null;
+  for(let i=gates.length-2;i>=0;i--){
+   const a=gates[i],b=gates[i+1],dt=b.min-a.min;
+   a.lo=Math.max(a.lo,b.lo-2000*dt);
+   a.hi=Math.min(a.hi,b.hi+1800*dt);
+   if(a.lo>a.hi)return {issue:a.name+'/'+b.name+' RATE CONFLICT'};
+  }
+  const g=gates[0],m=clip(mcpState(f).altitude,0,Number(f.fmc.v.crzFL)*100);
+  const lo=Math.max(g.lo,Math.min(m,d.alt)),hi=Math.min(g.hi,Math.max(m,d.alt));
+  if(lo>hi)return {issue:g.name+' MCP LIMIT'};
+  const required=(clip(d.alt,lo,hi)-d.alt)/g.min;
+  if(required>2000.01||required< -1800.01)return {issue:g.name+' RATE '+Math.round(required)+' FPM'};
+  // A one-sided restriction need not reach the MCP altitude at the fix.
+  const alt=clip(clip(m,d.alt-1800*g.min,d.alt+2000*g.min),lo,hi),vs=(alt-d.alt)/g.min;
+  return {alt,vs,min:g.min,name:g.name,speed:g.speed};
  }
  function target(f){
   const d=f.motion,m=mcpState(f),v=f.fmc.v;
@@ -65,12 +97,23 @@ const Motion=(()=>{
     restricted=alt!==original;
    }
   }
+  const path=d.ap&&d.vert==='VNAV'&&d.lat==='LNAV'&&!final?profile(f):null;
+  if(path&&!path.issue){
+   alt=path.alt;restricted=true;
+   if(path.speed)ias=Math.min(ias,path.speed);
+  }
   const a=Air.atmosphere(d.alt);
-  return {restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
+  return {path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  // LNAV capture envelope for the local training leg (11.31.10).
  function captures(f){
   const d=f.motion,c=routeCue(f),s=c?.slope||0;
+  if(c?.geo){
+   const g=c.geo;
+   if(Math.abs(g.cross)<=3)return true;
+   const relative=delta(d.heading,g.bearing)*rad;
+   return g.remaining>0&&relative*g.cross<0&&Math.abs(relative)+Math.atan2(Math.abs(g.cross),g.remaining)<=Math.PI/2;
+  }
   const offset=(c?.error??d.cross)/Math.hypot(1,s);
   if(Math.abs(offset)<=3)return true;
   const a=delta(d.heading,d.course-Math.atan(-s)/rad)*rad;
@@ -202,6 +245,8 @@ const Motion=(()=>{
  function warnings(f){
   const d=f.motion,s=f.sys||sysDefault(),q=tqState(f),a=[];
   if(!busPower(s))a.push('AC BUS OFF');
+  const conflict=target(f).path?.issue;
+  if(conflict)a.push('SIM VNAV '+conflict);
   if(d.fuel<=0)a.push('FUEL EMPTY');
   else if(d.fuel<f.ofp.reserve)a.push('BELOW OFP RESERVE');
   if(d.air&&!s.irsAligned)a.push('IRS LOST');
@@ -247,12 +292,13 @@ const Motion=(()=>{
     const intercept=clip(Math.atan2(leg?leg.error:d.cross,Math.max(.7,v/95))/rad,-45,45);
     const track=leg?Math.atan(leg.slope)/rad:0;
     const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
-    const course=d.ga===1?d.course+180-crab:d.course+track+crab-intercept;
+    const correction=leg?.geo?Math.asin(clip(-Air.wind(f,leg.geo.bearing).cross/Math.max(1,v),-1,1))/rad:0;
+    const course=leg?.geo?leg.geo.bearing+correction:d.ga===1?d.course+180-crab:d.course+track+crab-intercept;
     bank=clip(delta((d.lat==='LNAV'||d.lat==='LOC')?course:m.heading,d.heading)*1.3,-25,25);
    }
    if(d.vert!=='PITCH'){
     const err=t.alt-d.alt;
-    let cmd=d.vert==='V/S'?m.vs:err>0?2000:-1800;
+    let cmd=t.path?.vs??(d.vert==='V/S'?m.vs:err>0?2000:-1800);
     // Energy feedback in training mode. Bias pitch to trade excess IAS for height.
     if(d.vert==='LVL CHG')cmd=clip((err>0?1800:-1400)+(d.speed-t.ias)*80,-3500,3500);
     if(d.vert==='G/S'){
@@ -364,10 +410,14 @@ const Motion=(()=>{
    if(d.runwayMetres>f.efb.external.tora||Math.abs(d.taxiOffset)>.005){
     d.rollStop='SIM RUNWAY LIMIT';d.gs=0;d.taxiViolation=true;d.rollVerified=false;return;
    }
-  }else{advance(f,vx,vy,h);d.along+=vx*h/3600;d.cross+=vy*h/3600}
+  }else{advance(f,vx,vy,h);
+   if(d.geo29&&d.useImport&&d.dr&&d.air&&!d.ga){
+    const frame=geoFrame(f,d.dr);
+    d.along=frame.x;d.cross=frame.y;d.course=frame.bearing;
+   }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}}
   if(!taxi&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
    if(roll)d.rollVerified=true;
-   record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=Air.end(f).heading;
+   record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=d.geo29&&d.useImport?geoFrame(f,Fields[f.dep].coords).bearing:Air.end(f).heading;
   }
   if(d.air){
    const floor=d.along>f.nm/2?Air.end(f).elev:Air.end(f,false).elev;
@@ -390,11 +440,11 @@ const Motion=(()=>{
   if(!d.air)groundAir(f,d,next);
   else {delete d.headwind;delete d.crosswind;d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);}
   const leg=routeCue(f);
-  if(leg&&d.air&&leg.next<leg.list.length-1&&d.along>=leg.b.x&&Math.abs(d.cross-leg.b.y)<=3){
+  if(leg&&d.air&&leg.next<leg.list.length-1&&(leg.geo?leg.geo.remaining<=0&&Math.abs(leg.error)<=3:d.along>=leg.b.x&&Math.abs(d.cross-leg.b.y)<=3)){
    d.fixIndex=leg.next;record(d,'SIM FIX '+leg.b.name);
   }
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
  }
- return {captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

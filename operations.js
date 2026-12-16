@@ -697,7 +697,7 @@ function fieldAdvice(f,m,pg){
  if(pg==='PERF INIT'&&F)return `<div class="letter" dir="ltr">LOAD · ZFW ${l.zfw} + T/O FUEL ${F.tof} = TOW ${l.tow} KG<br>RAMP ${l.ramp} − TAXI ${F.taxi} · GW NOW ${Math.round(l.zfw+fuelNow(f))} KG
  ${w!==undefined&&!massCheck(f,+w)?`<p class="bad">CHECK TOW · ${escCdu(w)} → ${l.tow} KG ${+w===F.tof?' · FUEL ONLY':''}</p>`:''}
  <p dir="rtl">التمرين يطلب وزن الإقلاع المخطط من LOAD. الوزن الحالي يتغير مع الاستهلاك. خانة FINAL هنا احتياطي الخطة النهائي فقط ولا تحاكي سياسة FMC RESERVES للمشغّل.</p></div>`;
- if(pg==='POS INIT')return '<p>الموقع من GPS POS التدريبي. استخدم 6L للنسخ ثم 4R للإدخال. يتطلب هذا الإصدار التدريبي EXEC لتسجيل الموقع. راقب اكتمال المحاذاة للطرفين.</p>';
+ if(pg==='POS INIT')return '<p>الموقع من GPS POS التدريبي. 11.40.9–12 · مطار المرجع اختياري في 2L. استخدم NEXT ثم 4L للنسخ وPREV ثم 4R لإدخال الموقع دون EXEC. راقب اكتمال المحاذاة للطرفين.</p>';
  if(f.missionStep===3&&m.rte&&m.dep)return '<p>اكتمل إدخال المسار والمدرج. راجع بندي PM وأكد المرحلة الرابعة في Checklists قبل متابعة التدريب.</p>';
  return '';
 }
@@ -926,28 +926,48 @@ function electricTrainer(f){
  <small dir="rtl">تجربة فصل المحرك الكهربائي فقط. تبقى العجلة اليدوية متاحة. ربط AC 1 افتراض تدريبي، وتوزيع مفاتيح الطائرة الحقيقية غير ممثل.</small></section>`;
 }
 
+// Spherical inverse and signed distance to a great-circle leg, nautical miles.
+function sphereLeg(a,b,p){
+ const r=Math.PI/180,R=3440.065;
+ function inverse([lat,lon],[y,x]){
+  const u=lat*r,v=y*r,l=(x-lon)*r;
+  const east=Math.sin(l)*Math.cos(v);
+  const north=Math.cos(u)*Math.sin(v)-Math.sin(u)*Math.cos(v)*Math.cos(l);
+  return {angle:Math.atan2(east,north),arc:Math.atan2(Math.hypot(east,north),Math.sin(u)*Math.sin(v)+Math.cos(u)*Math.cos(v)*Math.cos(l))};
+ }
+ const ab=inverse(a,b),ap=inverse(a,p),pb=inverse(p,b),diff=ap.angle-ab.angle;
+ const cross=R*Math.asin(Math.max(-1,Math.min(1,Math.sin(ap.arc)*Math.sin(diff))));
+ const along=R*Math.atan2(Math.sin(ap.arc)*Math.cos(diff),Math.cos(ap.arc));
+ const remaining=R*ab.arc-along;
+ const direction=remaining>0.01?pb.angle:inverse(b,a).angle+Math.PI;
+ return {along,cross,remaining,length:R*ab.arc,dist:R*pb.arc,bearing:(direction/r+360)%360};
+}
+function geoFrame(f,p){
+ const g=sphereLeg(Fields[f.dep].coords,Fields[f.arr].coords,p);
+ return {...g,x:g.along*f.nm/g.length,y:g.cross};
+}
 // Opt-in local path exercise. Project imported coordinates onto the existing
 // simulator frame. Never fly a raw coordinate or infer an airway procedure.
-function projectedRoute(f){
+function projectedRoute(f,geo=f.motion?.geo29){
  const rows=navRows(f),p=f.referencePlan,m=f.fmc;
  if(!rows.length||!m?.rte||!m.refAct||p.points?.length!==rows.length||!Fields[f.dep]||!Fields[f.arr])return null;
  const [lat,lon]=Fields[f.dep].coords,[lat2,lon2]=Fields[f.arr].coords;
  const scale=Math.cos((lat+lat2)*Math.PI/360),north=lat2-lat,east=(lon2-lon)*scale;
  const length2=east*east+north*north;
  if(!length2||Math.abs(lon2-lon)>90)return null;
- const list=[{x:0,y:0,name:f.dep}];
+ const list=[{x:0,y:0,name:f.dep,pos:Fields[f.dep].coords}];
  for(const [j,row] of rows.entries()){
   const pt=p.points[j],seg=m.refAct[j];
   if(!Array.isArray(pt)||pt.length!==2||!pt.every(Number.isFinite)||Math.abs(pt[0])>90||Math.abs(pt[1])>180||
     seg?.to!==String(row[0]).toUpperCase()||seg.via!==String(row[1]||'DCT').toUpperCase()||
     !Number.isFinite(row[2])||j&&row[2]<=rows[j-1][2])return null;
   const n=pt[0]-lat,e=(pt[1]-lon)*scale;
-  const x=f.nm*(n*north+e*east)/length2,y=f.nm*(e*north-n*east)/length2;
+  const {x,y}=geo?geoFrame(f,pt):{x:f.nm*(n*north+e*east)/length2,y:f.nm*(e*north-n*east)/length2};
   if(!j&&seg.to===f.dep&&Math.hypot(x,y)<1)continue;
   if(j===rows.length-1&&seg.to===f.arr&&Math.hypot(x-f.nm,y)<1)continue;
-  list.push({x,y,name:seg.to});
+  list.push({x,y,name:seg.to,pos:pt});
  }
- list.push({x:f.nm,y:0,name:f.arr});
+ list.push({x:f.nm,y:0,name:f.arr,pos:Fields[f.arr].coords});
  if(list.length<3||list.some((b,i)=>i&&(b.x-list[i-1].x<1||Math.abs(b.y-list[i-1].y)>.6*(b.x-list[i-1].x))))return null;
  return list;
 }
@@ -959,18 +979,27 @@ function routeCue(f){
  const next=Math.min(list.length-1,(d.fixIndex||0)+1),a=list[next-1],b=list[next];
  if(next<list.length-1&&d.along>b.x+3)return null;
  const slope=(b.y-a.y)/(b.x-a.x),y=a.y+slope*Air.clamp(d.along-a.x,0,b.x-a.x);
+ if(d.geo29){
+  const start=d.direct29?.index===next?d.direct29.pos:a.pos;
+  const pos=d.dr||list[0].pos,g=sphereLeg(start,b.pos,pos);
+  if(start!==a.pos)list[next-1]={...geoFrame(f,start),pos:start,name:'DIR'};
+  if(g.remaining< -3&&next<list.length-1)return null;
+  return {list,next,b,slope,geo:g,error:g.cross,dist:g.dist};
+ }
  return {list,next,b,slope,error:d.cross-y,dist:Math.hypot(b.x-d.along,b.y-d.cross)};
 }
-function useNavlog(){
+function useNavlog(geo=false){
  const f=f0(),d=f.motion;
  if(!d||d.time||d.air)return note('SIM • اختر المسار قبل الحركة');
- if(!d.useImport&&(!projectedRoute(f)||f.fmc.refMod))return note('راجع RTE REF وEXEC والإحداثيات واستمرارية المقاطع');
- d.useImport=!d.useImport;d.fixIndex=0;saveF(f);render();
+ if(!d.useImport&&(!projectedRoute(f,geo)||f.fmc.refMod))return note('راجع RTE REF وEXEC والإحداثيات واستمرارية المقاطع');
+ d.useImport=!d.useImport;d.geo29=d.useImport&&geo;d.fixIndex=0;saveF(f);render();
 }
 function pathPanel(f){
  if(!f.motion||!f.referencePlan)return '';
  const ready=projectedRoute(f)&&!f.fmc.refMod;
- return `<section class="card"><b>SIM · ${f.motion.useImport?'NAVLOG SHAPE':'TRAINING AXIS'}</b>
+ return `<section class="card"><b>SIM · ${f.motion.geo29?'SPHERICAL NAV':f.motion.useImport?'NAVLOG SHAPE':'TRAINING AXIS'}</b>
+ <p>خيار SPHERICAL يوجّه بين إحداثيات الملف على كرة ويستخدم موضع المحاكاة من الإقلاع. لا يضمن توافق محور الاقتراب مع المدرج. الخيار القديم يختلف عنه.</p>
+ ${!f.motion.time&&!f.motion.useImport&&ready&&projectedRoute(f,true)?'<button class="btn" onclick="useNavlog(true)">SPHERICAL · SIM</button>':''}
  <p>هذا إسقاط محلي لشكل المسار على محور المحاكي. تبقى مسافات الخطة والوقود وTOC وTOD على المحور الأصلي. لا توجد حماية عوائق أو قيود إجراءات. راقب NEXT والانحراف على ND.</p>
  <p>${ready?'راجع الشكل قبل اختيار تمرين LNAV.':'أدخل VIA وTO من الملف في RTE REF ثم EXEC. نحتاج إحداثيات كاملة ومقاطع متصلة تتقدم على المحور ضمن حدود النموذج.'}</p>
  <button class="btn" onclick="useNavlog()" ${f.motion.time||!ready&&!f.motion.useImport?'disabled':''}>${f.motion.useImport?'Return to training axis':'Use projected route · SIM'}</button></section>`;

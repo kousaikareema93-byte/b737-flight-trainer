@@ -24,7 +24,7 @@ function nextTask(f){
   }
   if(UI.cduError)return task('cdu',button("cduKey('CLR')"),'CDU • CLR','اقرأ خطأ الإدخال ثم امسح الرسالة وراجع القيمة مع مصدرها.',page);
   const valid={
-   posRef:v=>v===f.dep,irsPos:v=>validIRS(f,v),rteO:v=>v===f.dep,rteD:v=>v===f.arr,fltNo:v=>f.trainingVersion!==18||v===f.no,
+   posRef:v=>!v||v===f.dep,irsPos:v=>validIRS(f,v),rteO:v=>v===f.dep,rteD:v=>v===f.arr,fltNo:v=>f.trainingVersion!==18||v===f.no,
    zfw:v=>f.trainingVersion!==18||+v===f.loadsheet.zfw,reserves:v=>f.trainingVersion!==18||+v===f.ofp.fuel.fr,ci:v=>f.trainingVersion!==18||+v===30,
    ...Object.fromEntries(['v1','vr','v2'].map(k=>[k,v=>!efbAccepted(f)||+v===f.efb.external[k]])),
    rwy:v=>runwaysFor(f.dep,f).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=weightTolerance(f),
@@ -58,7 +58,7 @@ function nextTask(f){
  if(i>=2&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos))){
   for(const k of ['irsL','irsR'])if(s[k]!=='NAV')return ov(k,'اختر NAV لمحاذاة المرجع وفق تمرين البداية.');
   if(pendingSystems(f))return task('mission','[onclick="pulse(1)"]','IRS · ALIGN','راقب تقدّم المحاذاة على الأرض دون حركة حتى ظهور NAV للجانبين. شغّل ساعة التدريب. 11.20.6–8');
-  return cdu('POS INIT','طابق REF AIRPORT مع OFP وموقع IRS مع GPS POS التدريبي.');
+  return cdu('POS INIT','المطار اختياري 2L. انسخ موقع GPS التدريبي من NEXT ثم 4L وعد عبر PREV إلى 4R. تحقق من ALIGN ثم NAV. 11.40.9–12');
  }
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return ov(!fuelFeed(s,'1')?'LF':'RF','انقطعت التغذية في النموذج. تحقق من المصدر ومؤشر FEED في اللوحة الوسطى.');
  if(i===14&&!q.parkingBrake&&f.motion?.touch&&f.motion.gs<1)return brake();

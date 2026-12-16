@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     tap("cduLsk('2L')")
     for char in E("f0().dep"):
         tap(f"cduKey('{char}')")
-    for cmd in ["cduLsk('1L')","cduLsk('6L')","cduLsk('4R')","cduKey('EXEC')","pulse(1)"]:
+    for cmd in ["cduLsk('2L')","cduKey('NEXT')","cduLsk('4L')","cduKey('PREV')","cduLsk('4R')","pulse(1)"]:
         tap(cmd)
     assert E("f0().sys.units.L.progress===1 && !f0().fmc.pos")
     resume()
