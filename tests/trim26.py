@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     p.locator('summary').filter(has_text='مقارنة الرفارف').first.tap()
     tap('compareOptions(this)')
     assert E("JSON.stringify(f0())")==before
-    assert E('''()=>{
+    assert E(r'''()=>{
        const cards=Array.from(document.querySelectorAll('.labOptions article'));
        const f=f0(),i=efbInputs(f),seen=new Set();
        for(const card of cards){
@@ -63,6 +63,17 @@ with sync_playwright() as pw:
          if(!r||!card.innerText.includes('V1 '+r.v1+' · VR '+r.vr+' · V2 '+r.v2+' KT · N1 '+r.n1+'%'))return false;
          if(!(r.v1<r.vr&&r.vr<r.v2&&r.required<=r.tora))return false;
          seen.add(name);
+       }
+       const locked=cards.filter(x=>x.innerText.includes('PACKS ON · ICE OFF'));
+       if(locked.length!==9||cards.filter(x=>x.innerText.includes('مستبعد من المفاضلة')).length!==27)return false;
+       const values=locked.map(el=>{
+         const text=el.innerText;
+         const get=re=>Number(text.match(re)[1]);
+         return [get(/\+(\d+) m/),get(/LIMIT .* · (\d+) KG/),-get(/N1 ([\d.]+)%/),-get(/SIM FUEL ([\d.]+)/)];
+       });
+       for(let j=0;j<9;j++){
+         const better=values.some(row=>row.every((v,k)=>v>=values[j][k])&&row.some((v,k)=>v>values[j][k]));
+         if(better!==locked[j].innerText.includes('يتفوق عليه'))return false;
        }
        return seen.size===36;
     }''')

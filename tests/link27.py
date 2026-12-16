@@ -36,9 +36,9 @@ with sync_playwright() as pw:
     print("Ground cart connected and disconnected")
     E("go('efb');Bag.open('TO')")
     tap('efbCalculate()');tap('requestClassroom()');tap('efbAcceptPerf()')
-    print(E("""()=>{const f=f0(); Sim.enable();const z=f0();
+    assert E("""()=>{Sim.enable();const z=f0();
        Object.assign(z.sys,{hydElecA:true,hydElecB:true});
-       return [z.efb?.external?.trim,loads(z.sys).controls,!!z.motion]}"""))
+       return !!z.efb?.external?.trim&&loads(z.sys).controls&&!!z.motion}""")
     from pathlib import Path
     checks=Path('tests/motion_checks.js').read_text().split(' const high=')[0]
     assert E(checks+"return true;}")
@@ -57,6 +57,12 @@ with sync_playwright() as pw:
     enter('DCT','3L');enter('TEST2','3R');tap("cduKey('EXEC')")
     E("go('sim')")
     tap("useNavlog()")
+    fid=E("f0().id")
+    p.wait_for_timeout(400)
+    p.reload()
+    tap(f"activate('{fid}')")
+    assert E("f0().motion.useImport&&routeCue(f0()).b.name==='TEST1'")
+    print("Saved projected path resumed")
     assert E("""()=>{
       const f=structuredClone(f0()),d=f.motion;
       if(!d.useImport||!motionND(f).includes('TEST1'))return false;

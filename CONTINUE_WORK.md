@@ -24,3 +24,6 @@ v24 · Field tests with FIELD773=1 or FROM_V23=1 in tests/upgrade_deck.py. Run t
 
 ## v26
 النسخة السابقة stable-v25. راجع docs/v26 وMASTER_ISSUE_TRACKER. أعد تشغيل tests/trim26.py وSECOND_ROUTE=OEJN مع tests/public23.py وFROM_V25=1 مع tests/upgrade_deck.py. لا تنقل CG من حفظ قديم تلقائياً. يبقى التحقق من إصدار FMC وبيانات التوازن والدفع الخاصة بالطائرة مطلوباً.
+
+## v27
+نقطة الرجوع stable-v26. راجع docs/v27/README.md. الاختبارات الإضافية هي link27 وcart27 وtrim26 وFROM_V26=1 مع upgrade_deck. راجع هندسة المحاور عند إدخال ملاحة جغرافية فعلية، خاصة الانتقال إلى الاقتراب. تجنب استخدام بيانات الإسقاط في OFP أو لإثبات صلاحية الأداء.
