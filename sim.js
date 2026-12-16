@@ -49,7 +49,7 @@ const Sim=(()=>{
  function goAround(){
   const f=f0(),d=f.motion;
   if(!d.air||![12,13].includes(f.missionStep)||d.ga||!d.ap||!d.at||!MotionNav(f)||!f.fmc.perf)return note('GA • CMD + A/T + RTE + PERF');
-  stop();d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
+  stop();Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
   f.missionStep=12;delete f.checks.confirmed_12;delete f.checks.review_12_0;delete f.checks.review_12_1;d.radio=7;d.requested=false;d.issue='';
   Motion.record(d,'GO AROUND • outbound / inbound');saveF(f);render();
  }
@@ -110,7 +110,7 @@ const Sim=(()=>{
    case 9:return (!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
    case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
-   case 11:return d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
+   case 11:return (d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
    case 12:return (!f.gearExercise||Crew.gear(f)===1&&d.gearSel==='DOWN')&&d.air&&!d.ga&&d.along<f.nm&&d.alt<=intercept(f)+100&&Math.hypot(f.nm-d.along,d.cross)<=9.6&&d.speed<=175;
    case 13:return d.touch&&!d.air&&d.gs<1;
    case 14:case 15:return d.touch&&!d.air&&d.gs<1&&q.parkingBrake;
@@ -280,12 +280,12 @@ const Sim=(()=>{
  for(const type of ['pointerup','pointercancel','lostpointercapture','keyup','focusout'])document.addEventListener(type,center,true);
  function controls(f,area="all"){
   const d=f.motion;
-  const g=guidance(f),active=k=>k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
+  const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
    ${area==='all'&&UI.screen==='sim'?monitor(f)+axes(f)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
-   ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
+   ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','SPD INTV','ALT INTV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
    ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','PITCH',15)+slider('roll','ROLL',30)}
    <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
   </section>`;

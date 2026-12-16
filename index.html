@@ -797,7 +797,7 @@ function checkWorksheet(f,pg,g){
    if(f.plan?.version===3&&+a!==f.ofp.fl)return 'CRZ FL NOT = OFP';
    if(!/^0?\.\d{2,3}$/.test(b)||+b<=0)return 'INVALID MACH FORMAT';
    if(+b<.4||+b>.9)return 'MACH OUTSIDE MODEL';
-   if(Object.values(m.limits||{}).some(x=>!legLimit(x,+a)))return 'CHECK LEGS ALT';
+   if(Object.values(f.motion?.geo29?m.geoLimits||{}:m.limits||{}).some(x=>!legLimit(x,+a)))return 'CHECK LEGS ALT';
    if(+m.v.clbAlt>+a*100||+m.v.desAlt>=+a*100)return 'CHECK CLB/DES ALT';
   }else{
    if(!whole(a)||+a<100||+a>399)return 'INVALID IAS';
@@ -852,13 +852,13 @@ function clearHold(){
 function refAdvice(pg){
  if(pg==='N1 LIMIT')return '11.32.2–4 · يحسب FMC الحقيقي مرجع الدفع. هنا نراجع N1 من بطاقة EFB يدوياً لأغراض التدريب. TO-1 وTO-2 تصنيفان مخفّضان ثابتان. SEL TEMP حرارة مفترضة أعلى من الفعلية وتتطلب بيانات أداء مناسبة. لا تستنتج CLB N1 من هدف الإقلاع، إذ يتغير مع الارتفاع والتخفيض المختار.';
  if(pg==='TAKEOFF REF 2')return '11.40.58 · أدخل رياح السطح DDD/KT والميل الموثق U أو D ثم النسبة. بدّل حالة السطح من 1R. حقول مراجعة مستقلة عن حساب CLASSROOM ولا تعتمد الأداء.';
- if(pg==='LEGS'&&f0()?.motion?.geo29)return '11.42.9 · أثناء الطيران انسخ اسم نقطة لاحقة بمفتاحها الأيسر ثم 1L. راجع DIRECT قبل EXEC أو تراجع عبر ERASE. يقفز المسار فوق النقاط المتوسطة. لا يدعم التمرين اعتراض مسار محدد.';
+ if(pg==='LEGS'&&f0()?.motion?.geo29)return '11.42.9 · أدخل القيد على يمين نقطة وسيطة ثم EXEC. راقب معدل العبور على LEGS. أثناء الطيران انسخ اسم نقطة لاحقة بمفتاحها الأيسر ثم 1L. راجع DIRECT قبل EXEC أو تراجع عبر ERASE. يقفز المسار فوق النقاط المتوسطة. لا يدعم التمرين اعتراض مسار محدد.';
  if(pg==='POS REF')return 'SIM DR تقدير من إحداثيات المطار عند بدء الطيران، يتراكم من السرعة الأرضية والاتجاه فوق الأرض. لا تستخدمه كموقع GPS أو كإحداثيات للموقف.';
  if(pg==='LEGS')return '11.31.17 · بعد تحديد ارتفاع الرحلة أدخل على يمين نقطة TDX ارتفاعاً أدنى من ارتفاع الرحلة، مثلاً 240/FL180. السرعة سقف بالعقد. A حد أدنى وB حد أعلى. مثال على نافذة ارتفاع 220A240B. راجع MOD ثم EXEC. يراجع النموذج القيود المتتالية بسرعة أرضية ثابتة. RATE CONFLICT يعني أن الزمن بين القيدين لا يسمح بتغيير الارتفاع ضمن معدلات التمرين. MCP LIMIT يعني أن الارتفاع المحدد لا يتيح العبور. راجع التصريح قبل أي تعديل. للحذف DEL ثم مفتاح السطر ثم EXEC.';
  if(pg==='RTE')return '11.10.9 · انقل المطارات ورقم الرحلة من OFP. راجع المدرج مع الخطة. لا تتوفر قاعدة مسارات الشركة. ACTIVATE يجهّز المسار الأول، ثم EXEC يفعّله. تحقق من ACT قبل المتابعة.';
  return '11.10.8 · CLR يمسح الرسالة أو آخر حرف، والضغط المطوّل يفرغ السطر. راجع التعديل قبل EXEC. اعتماد الحقول خارج المسار تدريبي، توجد فروق عن 11.40 في اعتماد الأداء.';
 }
-function cduPending(f){const m=fmc(f);if(UI.cduPage==='RTE'&&m.p.routeRW)return true;if(UI.cduPage==='LEGS')return !!m.directMod||!!m.legMod&&!f.motion?.useImport&&!f.motion?.ga;if(UI.cduPage==='RTE REF')return !!m.refMod;return Object.values(FIELD[UI.cduPage]||{}).some(k=>m.p[k]!==undefined);}
+function cduPending(f){const m=fmc(f);if(UI.cduPage==='RTE'&&m.p.routeRW)return true;if(UI.cduPage==='LEGS')return !!m.directMod||!!m.geoMod||!!m.legMod&&!f.motion?.useImport&&!f.motion?.ga;if(UI.cduPage==='RTE REF')return !!m.refMod;return Object.values(FIELD[UI.cduPage]||{}).some(k=>m.p[k]!==undefined);}
 function cduView(f){
  const m=fmc(f),pg=UI.cduPage, v=k=>m.p[k]??m.v[k==='targetFL'?'crzFL':k]??'□□□□', rows=Array.from({length:6},()=>['','']);
  const group=pageGroups.find(a=>a.includes(pg));
@@ -893,9 +893,10 @@ function cduView(f){
  else if(pg==='LEGS'){const cue=routeCue(f);if(f.motion?.ga){put(1,'GO AROUND / SIM');put(2,'NO LEG EDIT')}else if(cue){
    cue.list.slice(cue.next,cue.next+5).forEach((pt,i)=>{
     const prev=cue.list[cue.next+i-1];
-    put(i+1,(i?'':'▶ ')+pt.name,(cue.geo?(i?sphereLeg(prev.pos,pt.pos,prev.pos).length:cue.dist):Math.hypot(pt.x-prev.x,pt.y-prev.y)).toFixed(1)+' NM');
+    put(i+1,(i?'':'▶ ')+pt.name,(cue.geo&&(m.geoMod?.data||m.geoLimits)?.[cue.next+i])||(cue.geo?(i?sphereLeg(prev.pos,pt.pos,prev.pos).length:cue.dist):Math.hypot(pt.x-prev.x,pt.y-prev.y)).toFixed(1)+' NM');
    });
-   if(m.directMod)put(1,'DIRECT '+m.directMod.name,'MOD');put(6,m.directMod?'<ERASE':'SIM IMPORT',cue.geo?'GEO NM':'LOCAL NM');
+   if(m.directMod)put(1,'DIRECT '+m.directMod.name,'MOD');const path=cue.geo&&Motion.profile(f);
+   put(6,cduPending(f)?'<ERASE':'SIM IMPORT',path?.issue||(path?Math.round(path.vs)+' FPM':cue.geo?'GEO NM':'LOCAL NM'));
   }else if(f.motion?.useImport&&!f.motion.ga)put(1,'ROUTE DISCONTINUITY');
   else if(m.rte){DWPS.forEach((w,i)=>put(i+1,w+' '+(f.nm/5).toFixed(1)+'NM',(m.legMod||m.limits||{})[i]||'---/-----'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');const path=f.motion&&Motion.profile(f);
    put(6,m.legMod?'<ERASE':path?.issue?'UNABLE':path?.name||'SIM AXIS',path?.issue||(path?Math.round(path.vs)+' FPM':f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK'));}else put(1,'NO ACTIVE ROUTE');}
@@ -915,7 +916,9 @@ function cduView(f){
   put(1,'RTE '+(m.rte?'ACT':'---'),'TO '+(m.to?'ACT':'---'));
   put(2,'FUEL KG '+Math.round(fuelNow(f)),'DEST '+f.arr);
   if(routeCue(f)){const c=routeCue(f);put(3,'NEXT '+c.b.name,c.dist.toFixed(1)+' SIM NM')}else put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
-  put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'LAND KG '+arrivalFuel(f),d?.geo29?'GEO SIM':'PLAN '+f.nm);put(6,'<INDEX');
+  const geo=d?.geo29&&routeCue(f);
+  if(geo)put(4,'DEST NM',geoDistances(geo)[geo.list.length-1].toFixed(1));
+  else put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'LAND KG '+arrivalFuel(f),d?.geo29?'GEO SIM':'PLAN '+f.nm);put(6,'<INDEX');
  }
  const titles={'TAKEOFF REF':'TAKEOFF REF 1/2','TAKEOFF REF 2':'TAKEOFF REF 2/2','RTE':'RTE 1/2'};
  const field=text=>{
@@ -953,10 +956,22 @@ function cduLsk(id){
    }
   }else if(pg==='LEGS'){
    const cue=routeCue(f);
-   if(id==='6L'&&cduPending(f)){delete m.legMod;delete m.directMod}
+   if(id==='6L'&&cduPending(f)){delete m.legMod;delete m.directMod;delete m.geoMod}
+   else if(cue?.geo&&/^[1-5]R$/.test(id)){
+    const i=cue.next+Number(id[0])-1,old=(m.geoMod?.data||m.geoLimits)?.[i];
+    if(m.directMod||i>=cue.list.length-1)UI.cduError='INVALID ENTRY';
+    else if(!UI.sp)UI.sp=old||'';
+    else if(UI.sp==='DELETE'&&!old)UI.cduError='INVALID DELETE';
+    else if(UI.sp!=='DELETE'&&!legLimit(UI.sp,m.v.crzFL))UI.cduError='CHECK SPD/ALT OR CRZ';
+    else {
+     m.geoMod??={next:cue.next,data:{...m.geoLimits}};
+     if(UI.sp==='DELETE')delete m.geoMod.data[i];else m.geoMod.data[i]=UI.sp;
+     UI.sp='';
+    }
+   }
    else if(cue?.geo&&/^[1-5]L$/.test(id)){
     if(!UI.sp)UI.sp=cue.list[cue.next+Number(id[0])-1]?.name||'';
-    else if(id!=='1L'||!f.motion.air)UI.cduError='DIRECT IN FLIGHT 1L';
+    else if(m.geoMod||id!=='1L'||!f.motion.air)UI.cduError='DIRECT IN FLIGHT 1L';
     else {
      const matches=cue.list.filter((pt,i)=>i>=cue.next&&pt.name===UI.sp);
      if(matches.length!==1)UI.cduError='CHECK ACTIVE ROUTE';
@@ -1021,7 +1036,11 @@ function fmcExec(f){
   const m=fmc(f), pg=UI.cduPage, keys=FIELD[pg]?Object.values(FIELD[pg]):[];
   const g=k=>fmcVal(m,k);
   let err=null;
-  if(pg==='LEGS'&&m.directMod){
+  if(pg==='LEGS'&&m.geoMod){
+   const c=routeCue(f);
+   if(!c?.geo||c.next!==m.geoMod.next||Object.values(m.geoMod.data).some(x=>!legLimit(x,m.v.crzFL)))err='RECHECK ACTIVE LEG';
+   else {m.geoLimits=m.geoMod.data;delete m.geoMod}
+  }else if(pg==='LEGS'&&m.directMod){
    const d=f.motion,c=routeCue(f),{index,name}=m.directMod;
    if(!c?.geo||!d.air||!d.dr||!Number.isInteger(index)||index<c.next||c.list[index]?.name!==name)err='RECHECK ACTIVE LEG';
    else {d.direct29={index,pos:[...d.dr]};d.fixIndex=index-1;delete m.directMod}
@@ -1037,7 +1056,7 @@ function fmcExec(f){
   else if(pg==='DEP/ARR'){ if(!runwaysFor(f.dep,f).includes(String(g('rwy')||''))) err='RUNWAY NOT IN AIRPORT DATA'; else { if(String(m.v.rwy)!==String(g('rwy'))) m.to=false; m.dep=true; } }
   else if(pg==='PERF INIT'){ const w=+g('towGW'), c=+g('crzFL'); if(f.plan?.version===3?!massCheck(f,w):!Number.isFinite(w)||!w||Math.abs(w-f.loadsheet.tow)>weightTolerance(f)) err='GW NOT = LOAD SHEET'; else if(!Number.isInteger(c)||!(c>=100&&c<=410)) err='INVALID CRZ FL'; else if(f.plan?.version===3&&c!==f.ofp.fl)err='CRZ FL NOT = OFP';
     else if(f.trainingVersion===18&&(+g('zfw')!==f.loadsheet.zfw||+g('reserves')!==f.ofp.fuel.fr||+g('ci')!==30))err='CHECK ZFW / FINAL / CI';
-    else if(Object.values(m.limits||{}).some(x=>!legLimit(x,c)))err='CHECK LEGS ALT';else if(+m.v.clbAlt>c*100||+m.v.desAlt>=c*100)err='CHECK CLB/DES ALT'; else {if(+m.v.towGW!==w){m.to=false;m.n1=false;} m.perf=true;} }
+    else if(Object.values(f.motion?.geo29?m.geoLimits||{}:m.limits||{}).some(x=>!legLimit(x,c)))err='CHECK LEGS ALT';else if(+m.v.clbAlt>c*100||+m.v.desAlt>=c*100)err='CHECK CLB/DES ALT'; else {if(+m.v.towGW!==w){m.to=false;m.n1=false;} m.perf=true;} }
   else if(pg==='N1 LIMIT'){ const n=+g('n1to'); if(!efbAccepted(f)||n!==f.efb.external.n1) err='INVALID N1 %'; else m.n1=true; }
   else if(pg==='TAKEOFF REF'){ const fl=+g('flaps'); if(![1,5,10,15].includes(fl)) err='INVALID FLAPS'; else if(!m.perf||!m.rte||!m.dep) err='PERF/RTE/DEP REQUIRED'; else if(!configReady(f)) err='EFB PERFORMANCE NOT ACCEPTED'; else if(String(m.v.rwy)!==String(efbInputs(f).rwyDes)) err='RUNWAY MISMATCH FMC vs EFB'; else if(!efbMatchFmc(f,g('flaps'),g('towGW'))) err='TAKEOFF REF MISMATCH WITH EFB (FLAPS/TOW)'; else if(efbAccepted(f)&&['v1','vr','v2'].some(k=>+g(k)!==f.efb.external[k]))err='CHECK V SPEEDS';else if(labCard(f)&&!cgMatches(f,g('toCG')))err='ENTER CG FROM LOAD';else m.to=true; }
   else if(pg==='IDENT'){ m.ident=true; }

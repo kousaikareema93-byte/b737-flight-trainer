@@ -27,6 +27,8 @@ const Motion=(()=>{
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
   if(d.dr!==undefined&&(!Array.isArray(d.dr)||d.dr.length!==2||!d.dr.every(Number.isFinite)||Math.abs(d.dr[0])>90||Math.abs(d.dr[1])>180||!Number.isFinite(d.trackT)))return false;
   if(d.geo29!==undefined&&(typeof d.geo29!=="boolean"||d.geo29&&(!d.useImport||!Fields[f.dep]||!Fields[f.arr])))return false;
+  if(['speedInt','spdDescent'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
+  if('vnavLevel' in d&&(!Number.isFinite(d.vnavLevel)||d.vnavLevel<0||d.vnavLevel>42000))return false;
   if(d.useImport!==undefined&&typeof d.useImport!=='boolean')return false;
   if(d.fixIndex!==undefined&&(!Number.isInteger(d.fixIndex)||d.fixIndex<0||d.fixIndex>401))return false;
   if(d.longitudinal&&!['cg','neutral','trim','elevator','moment','rate'].every(k=>Number.isFinite(d.longitudinal[k])))return false;
@@ -44,15 +46,19 @@ const Motion=(()=>{
  // Reachability intervals propagated backwards from each crossing.
  // Rates are the simulator's nominal guide commands, not aircraft limits.
  function profile(f){
-  const d=f.motion,limits=f.fmc?.limits;
-  if(!limits||d.ga||d.useImport||!d.air||!(d.gs>0))return null;
+  const d=f.motion,limits=d.geo29?f.fmc?.geoLimits:f.fmc?.limits;
+  if(!limits||d.ga||d.useImport&&!d.geo29||!d.air||!(d.gs>0))return null;
   const gates=[];
-  for(let i=d.leg;i<4;i++){
+  const c=d.geo29?routeCue(f):null;
+  if(d.geo29&&!c)return {issue:'CHECK ROUTE'};
+  const nm=c&&geoDistances(c);
+  for(let i=c?c.next:d.leg;i<(c?c.list.length-1:4);i++){
    if(!limits[i])continue;
-   const l=legLimit(limits[i],f.fmc.v.crzFL),name=DWPS[i];
-   const closure=d.gs*Math.cos(delta(d.trackT??d.course,d.course)*rad);
+   const l=legLimit(limits[i],f.fmc.v.crzFL),name=c?c.list[i].name:DWPS[i];
+   const bearing=c?c.geo.bearing:d.course;
+   const closure=d.gs*Math.cos(delta(d.trackT??bearing,bearing)*rad);
    if(closure<=0.01)return {issue:name+' NOT CLOSING'};
-   const min=(f.nm*(i+1)/5-d.along)*60/closure;
+   const min=c?(c.dist/closure+(nm[i]-c.dist)/d.gs)*60:(f.nm*(i+1)/5-d.along)*60/closure;
    if(!l||min<=0)return {issue:name+' CHECK LEG'};
    gates.push({name,min,lo:l.type==='B'?-Infinity:l.feet,hi:l.type==='A'?Infinity:l.upper??l.feet,speed:l.speed});
   }
@@ -72,9 +78,13 @@ const Motion=(()=>{
   const alt=clip(clip(m,d.alt-1800*g.min,d.alt+2000*g.min),lo,hi),vs=(alt-d.alt)/g.min;
   return {alt,vs,min:g.min,name:g.name,speed:g.speed};
  }
+ function resetIntervention(d){
+  delete d.speedInt;delete d.vnavLevel;delete d.spdDescent;
+ }
  function target(f){
   const d=f.motion,m=mcpState(f),v=f.fmc.v;
-  const final=f.missionStep===13&&!d.ga&&m.altitude<=Air.end(f).elev;
+  const coupled=d.ap&&d.vert==='VNAV',level=coupled&&Number.isFinite(d.vnavLevel);
+  const final=!level&&f.missionStep===13&&!d.ga&&m.altitude<=Air.end(f).elev;
   let alt=m.altitude,ias=m.ias,restricted=false;
   if(d.ap&&d.vert==='VNAV'){
    if(d.ga){alt=f.ofp.intercept||3000;ias=165}
@@ -102,8 +112,13 @@ const Motion=(()=>{
    alt=path.alt;restricted=true;
    if(path.speed)ias=Math.min(ias,path.speed);
   }
+  if(level){alt=d.vnavLevel;restricted=true}
+  if(coupled&&(d.speedInt||level&&f.missionStep>=12))ias=m.ias;
+  const mode=!coupled?d.vert:level?'VNAV ALT':final?'VNAV PTH':
+   !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue)&&
+    (alt>d.alt||d.speedInt||d.spdDescent)?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
-  return {path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
+  return {mode,path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  // LNAV capture envelope for the local training leg (11.31.10).
  function captures(f){
@@ -138,6 +153,7 @@ const Motion=(()=>{
   return f.fmc?.rte&&(s?.units&&f.motion.ap?inertial(s,f.motion.channel==='B'?'R':'L').nav:s?.irsAligned&&f.fmc.pos);
  }
  function disconnect(d){
+  resetIntervention(d);
   delete d.armNav;
   if(d.ap)transfer(d);
   if(d.app)d.app=false;
@@ -180,6 +196,7 @@ const Motion=(()=>{
   if(d.vert==='LVL CHG'&&(!d.at||!d.ap)){
    d.stick=d.pitch;d.vert='PITCH';record(d,'LVL CHG LOST');
   }
+  if(!d.ap||d.vert!=='VNAV')resetIntervention(d);
   if(d.ap&&!fcc(s,d.channel||'A')){record(d,'CMD LOST • FCC / HYD / IRS');disconnect(d)}
  }
  function cancelApp(d){
@@ -197,12 +214,25 @@ const Motion=(()=>{
    d.lat='LOC';record(d,'SIM LOC CAPTURE');
   }
   if(d.lat==='LOC'&&d.vert!=='G/S'&&e.gs>=-.2&&e.gs<=.01){
-   d.vert='G/S';record(d,'SIM G/S CAPTURE');
+   resetIntervention(d);d.vert='G/S';record(d,'SIM G/S CAPTURE');
   }
  }
  function select(f,k){
   const d=f.motion,s=f.sys||sysDefault(),m=mcpState(f);
   if(!busPower(s))return 'AC BUS OFF';
+  if(k==='SPD INTV'||k==='ALT INTV'){
+   if(!d.ap||!d.air||d.vert!=='VNAV'||d.ga||d.app)return 'INTV • AIR + CMD + VNAV';
+   if(k==='SPD INTV'){
+    if(!d.speedInt&&!(m.ias>=100&&m.ias<=399))return 'CHECK MCP IAS';
+    d.speedInt=!d.speedInt;
+    if(d.speedInt&&m.altitude<d.alt-5&&f.missionStep!==13&&!Number.isFinite(d.vnavLevel))d.spdDescent=true;
+   }else{
+    if(!Number.isFinite(d.vnavLevel))return 'ALT INTV • VNAV ALT REQUIRED';
+    if(Math.abs(m.altitude-d.vnavLevel)<5||m.altitude>Number(f.fmc.v.crzFL)*100)return 'CHECK MCP ALT / CRZ';
+    delete d.vnavLevel;
+   }
+   return;
+  }
   if(k==='APP'){
    if(d.app){cancelApp(d);return}
    if(!d.ap||!Crew.deviations(f))return 'SIM APP • CMD + SIM LOC / GS + FINAL AXIS';
@@ -212,7 +242,7 @@ const Motion=(()=>{
   if(k==='CMD'||k==='CMD B'){
    const ch=k==='CMD'?'A':'B';
    if(d.ap&&ch!==(d.channel||'A'))return 'CMD ALREADY ENGAGED';
-   if(d.ap){cancelApp(d);d.armNav=false;transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
+   if(d.ap){resetIntervention(d);cancelApp(d);d.armNav=false;transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
    if(!d.air||!fcc(s,ch))return 'CMD • AIRBORNE + FCC / IRS / HYD';
    d.channel=ch;
    d.ap=true;
@@ -235,7 +265,7 @@ const Motion=(()=>{
     d.hold=d.alt;
    }
    if(d.app)cancelApp(d);
-   d.vert=k;
+   resetIntervention(d);d.vert=k;
   }else return 'INVALID MODE';
  }
  function record(d,message){
@@ -300,6 +330,7 @@ const Motion=(()=>{
     const err=t.alt-d.alt;
     let cmd=t.path?.vs??(d.vert==='V/S'?m.vs:err>0?2000:-1800);
     // Energy feedback in training mode. Bias pitch to trade excess IAS for height.
+    if(t.mode==='VNAV SPD')cmd=clip((err>0?2000:-1800)+(d.speed-t.ias)*60,-3200,3200);
     if(d.vert==='LVL CHG')cmd=clip((err>0?1800:-1400)+(d.speed-t.ias)*80,-3500,3500);
     if(d.vert==='G/S'){
      const rise=6076.11549*Math.tan(3*rad);
@@ -313,7 +344,11 @@ const Motion=(()=>{
      }
      cmd=clip(cmd,-Math.abs(err)*6,Math.abs(err)*6);
      if(d.ap&&!t.restricted&&Math.abs(err)<4&&d.vert!=='ALT HOLD'){
-      d.hold=t.alt;d.vert='ALT HOLD';record(d,'ALT HOLD '+Math.round(d.hold));
+      if(d.vert==='VNAV'&&!d.ga&&t.alt===m.altitude&&t.alt<Number(f.fmc.v.crzFL)*100){
+       d.vnavLevel=t.alt;delete d.spdDescent;record(d,'VNAV ALT '+t.alt);
+      }else{
+       resetIntervention(d);d.hold=t.alt;d.vert='ALT HOLD';record(d,'ALT HOLD '+Math.round(d.hold));
+      }
      }
     }
     pitch=Math.asin(clip(cmd*ft/60/Math.max(30,d.tas*knot),-.25,.25))/rad;
@@ -362,7 +397,10 @@ const Motion=(()=>{
   d.margin=polar.limit;
   const gravity=g*vertical/Math.max(30,d.tas*knot);
   const max=Air.maxThrust(a.rho);
-  const demand=d.vert==='LVL CHG'?(t.alt>d.alt?1:0):clip((polar.drag+mass*(gravity+(Air.tas(t.ias,a)-d.tas)*knot*.065))/max,0,1);
+  // In SPD the pitch loop manages IAS. Feed forward a nominal climb/descent
+  // energy rate for the training thrust command, without a certified thrust map.
+  const nominalVS=clip((t.alt-d.alt)*6,-1800,2000)*ft/60;
+  const demand=t.mode==='VNAV SPD'?clip((polar.drag+mass*g*nominalVS/Math.max(30,d.tas*knot))/max,0,1):d.vert==='LVL CHG'?(t.alt>d.alt?1:0):clip((polar.drag+mass*(gravity+(Air.tas(t.ias,a)-d.tas)*knot*.065))/max,0,1);
   let thrust=0;
   for(const i of [1,2]){
    const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));
@@ -440,11 +478,11 @@ const Motion=(()=>{
   if(!d.air)groundAir(f,d,next);
   else {delete d.headwind;delete d.crosswind;d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);}
   const leg=routeCue(f);
-  if(leg&&d.air&&leg.next<leg.list.length-1&&(leg.geo?leg.geo.remaining<=0&&Math.abs(leg.error)<=3:d.along>=leg.b.x&&Math.abs(d.cross-leg.b.y)<=3)){
-   d.fixIndex=leg.next;record(d,'SIM FIX '+leg.b.name);
+  if(leg&&d.air&&leg.next<leg.list.length-1&&(leg.geo?leg.geo.remaining<=turnLead(f,leg)&&Math.abs(leg.error)<=3:d.along>=leg.b.x&&Math.abs(d.cross-leg.b.y)<=3)){
+   d.fixIndex=leg.next;record(d,(leg.geo?.remaining>0?'SIM FLY BY ':'SIM FIX ')+leg.b.name);
   }
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
  }
- return {profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

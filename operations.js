@@ -971,6 +971,27 @@ function projectedRoute(f,geo=f.motion?.geo29){
  if(list.length<3||list.some((b,i)=>i&&(b.x-list[i-1].x<1||Math.abs(b.y-list[i-1].y)>.6*(b.x-list[i-1].x))))return null;
  return list;
 }
+// Great-circle cumulative distances from the current position, bypasses excluded.
+function geoDistances(c){
+ const nm={[c.next]:c.dist};
+ for(let i=c.next+1;i<c.list.length;i++){
+  const a=c.list[i-1].pos;
+  nm[i]=nm[i-1]+sphereLeg(a,c.list[i].pos,a).length;
+ }
+ return nm;
+}
+function turnLead(f,c){
+ const d=f.motion;
+ if(!c?.geo||d.lat!=='LNAV'||!d.ap||!d.air||!d.gs||f.fmc.geoLimits?.[c.next])return 0;
+ const next=c.list[c.next+1];
+ if(!next)return 0;
+ const a=c.list[c.next-1].pos,b=c.b.pos;
+ const inbound=sphereLeg(b,a,b).bearing+180,out=sphereLeg(b,next.pos,b);
+ const change=Math.abs((out.bearing-inbound+900)%360-180);
+ if(change<1||change>=120)return 0;
+ const radius=(d.gs*1852/3600)**2/(9.80665*Math.tan(25*Math.PI/180))/1852;
+ return Math.min(radius*Math.tan(change*Math.PI/360),out.length/3,c.geo.length/3);
+}
 function routeCue(f){
  const d=f.motion;
  if(!d?.useImport||d.ga)return null;
@@ -992,6 +1013,7 @@ function useNavlog(geo=false){
  const f=f0(),d=f.motion;
  if(!d||d.time||d.air)return note('SIM • اختر المسار قبل الحركة');
  if(!d.useImport&&(!projectedRoute(f,geo)||f.fmc.refMod))return note('راجع RTE REF وEXEC والإحداثيات واستمرارية المقاطع');
+ delete f.fmc.geoLimits;delete f.fmc.geoMod;delete f.fmc.directMod;
  d.useImport=!d.useImport;d.geo29=d.useImport&&geo;d.fixIndex=0;saveF(f);render();
 }
 function pathPanel(f){

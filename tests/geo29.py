@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     print('Longitudinal checks passed')
     E("""()=>{const f=f0(),a=Fields[f.dep].coords,b=Fields[f.arr].coords;
       const fix=[.25,.65].map((u,j)=>({ident:'TEST'+(j+1),distance:250,via_airway:'DCT',
-        pos_lat:a[0]+(b[0]-a[0])*u+.25,pos_long:a[1]+(b[1]-a[1])*u}));
+        pos_lat:a[0]+(b[0]-a[0])*u+1.5,pos_long:a[1]+(b[1]-a[1])*u}));
       f.referencePlan={...importedRoute(f,{origin:{icao_code:f.dep},destination:{icao_code:f.arr},navlog:{fix}}),rev:f.packet.rev};
       f.fmc.rte=true;f.fmc.pos=true;f.sys.irsAligned=true;UI.cduPage='RTE REF';go('cdu')}""")
     def enter(word,k):
@@ -85,6 +85,27 @@ with sync_playwright() as pw:
     print('Spherical geometry, wind, sequencing, invalidation passed')
     E("""()=>{const f=f0();Object.assign(f.motion,{time:5,air:true,alt:5000,gs:200,dr:Fields[f.dep].coords,trackT:275});
     UI.cduPage='LEGS';go('cdu')}""")
+    E("f0().fmc.v.crzFL='350'")
+    enter('240/FL180','1R');tap("cduKey('EXEC')")
+    assert E("""()=>{
+      const f=structuredClone(f0()),d=f.motion,c=routeCue(f);
+      Object.assign(d,{lat:'LNAV',ap:true,trackT:c.geo.bearing,vert:'VNAV',alt:9000});
+      mcpState(f).altitude=35000;
+      const t=Motion.target(f);
+      if(t.alt!==18000||t.path.speed!==240||turnLead(f,c)!==0)throw Error(JSON.stringify(t));
+      delete f.fmc.geoLimits;
+      if(!(turnLead(f,c)>0&&geoDistances(c)[2]>c.dist))throw Error('turn');
+      Object.assign(d,{vert:'VNAV',vnavLevel:9000});
+      if(Motion.target(f).mode!=='VNAV ALT'||Motion.target(f).alt!==9000)return false;
+      if(Motion.select(f,'ALT INTV')||Motion.target(f).mode!=='VNAV SPD')return false;
+      f.mcp.altitude=5000;
+      if(Motion.target(f).mode!=='VNAV PTH')return false;
+      f.mcp.ias=210;
+      if(Motion.select(f,'SPD INTV')||Motion.target(f).ias!==210||Motion.target(f).mode!=='VNAV SPD')return false;
+      Motion.select(f,'ALT HOLD');
+      return !d.speedInt&&!d.spdDescent&&!!Motion.select(f,'SPD INTV');
+    }""")
+    print("Geographic crossing, fly-by lead, intervention and reversion passed")
     tap("cduLsk('2L')");tap("cduLsk('1L')")
     assert E("routeCue(f0()).b.name==='TEST1'&&f0().fmc.directMod.name==='TEST2'")
     tap("cduLsk('6L')")

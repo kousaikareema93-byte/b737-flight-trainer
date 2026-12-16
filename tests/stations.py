@@ -45,7 +45,7 @@ with sync_playwright() as pw:
 
         p.goto(url)
         p.wait_for_function("!!navigator.serviceWorker.controller")
-        assert E("caches.has('b737-trainer-v29')")
+        assert E("caches.has('b737-trainer-v30')")
         for cmd in ["go('assign')", "assignCustom()", "Sim.enable()", "go('cockpit')"]:
             click(cmd)
         assert p.locator(".hotspot").count() == 10
@@ -84,6 +84,19 @@ with sync_playwright() as pw:
         hit("[onclick^=\"ovAction('irsL'\"]")
         jump("mcp")
         click("turn('heading',1)")
+        if mobile:
+            dial=p.locator('.dial[data-key="heading"] .pin').first
+            dial.scroll_into_view_if_needed()
+            rect=dial.bounding_box()
+            x,y=rect["x"]+rect["width"]/2,rect["y"]+rect["height"]/2
+            c=p.context.new_cdp_session(p)
+            for dx,expected in [(49,5),(-49,1)]:
+                for i in range(6):
+                    c.send("Input.dispatchTouchEvent",dict(type="touchStart" if not i else "touchMove",touchPoints=[dict(x=x+i*dx/5,y=y)]))
+                c.send("Input.dispatchTouchEvent",dict(type="touchEnd",touchPoints=[]))
+                p.wait_for_timeout(200)
+                assert E("f0().mcp.heading")==expected,E("f0().mcp.heading")
+            print("Heading dial drag passed")
         jump("captain")
         click("turn('range',1)")
         jump("officer")

@@ -172,13 +172,22 @@ const FlightDeck=(()=>{
   if(saved)port.scrollTo(saved.x,saved.y);
   const distance=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
   let pinch;
+  for(const type of ['touchend','touchcancel'])port.addEventListener(type,()=>pinch=null,{passive:true});
   port.addEventListener('touchstart',e=>{
-   if(e.touches.length===2)pinch=distance(e)/scale;
+   if(e.touches.length!==2||!distance(e)){pinch=null;return}
+   const box=port.getBoundingClientRect();
+   const x=(e.touches[0].clientX+e.touches[1].clientX)/2-box.left;
+   const y=(e.touches[0].clientY+e.touches[1].clientY)/2-box.top;
+   pinch={ratio:distance(e)/scale,x:(port.scrollLeft+x)/scale,y:(port.scrollTop+y)/scale};
   },{passive:true});
   port.addEventListener('touchmove',e=>{
    if(!pinch||e.touches.length!==2||!e.cancelable)return;
    e.preventDefault();
-   resize(distance(e)/pinch);
+   const box=port.getBoundingClientRect();
+   scale=Math.min(Math.max(3,1.5/base),Math.max(.65,distance(e)/pinch.ratio));
+   paint(face);
+   port.scrollTo(pinch.x*scale-(e.touches[0].clientX+e.touches[1].clientX)/2+box.left,
+     pinch.y*scale-(e.touches[0].clientY+e.touches[1].clientY)/2+box.top);
   },{passive:false});
  }
  function paint(face){

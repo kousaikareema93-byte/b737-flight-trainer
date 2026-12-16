@@ -71,6 +71,12 @@ function nextTask(f){
   const cue=routeCue(f);
   live.why+=cue?' طابق '+cue.b.name+' في ND مع المقطع التالي في LEGS. تأكد من ظهور LNAV على FMA وانخفاض الانحراف، فوجود المسار لا يشغّل التوجيه.':'المسار المسقط غير متاح. راجع استمرارية بيانات RTE REF.';
  }
+ if(live&&f.motion?.ap&&f.motion.vert==='VNAV'){
+  const t=Motion.target(f);
+  live.why+=' '+t.mode+' · '+(t.mode==='VNAV ALT'?'توقف التوجيه عند ارتفاع MCP. راجع التصريح، ثم اضبط الارتفاع الجديد واستخدم ALT INTV لاستئناف التوجيه. تغيير القرص وحده لا يحرر التثبيت.':t.mode==='VNAV SPD'?'يتغير الميل لضبط السرعة. راقب IAS ومعدل الحركة الرأسية.':'يرشد الميل المسار الرأسي ويتولى A/T السرعة إذا كان متصلاً.');
+  live.why+=f.motion.speedInt?' مصدر السرعة الآن MCP. اضغط SPD INTV مجدداً لإعادة السرعة إلى FMC.':' راجع هدف السرعة قبل استخدام SPD INTV. 11.31.20–22';
+  if(t.path?.issue)live.why+=' راجع قيود LEGS والتصريح، تعذّر تحقيق المسار التدريبي.';
+ }
  if(live)return live;
  if(i===3)return !m.rte?cdu('RTE','انقل ORIGIN وDEST وFLT NO من التكليف. المسار محور تدريب دون AIRAC.'):cdu('DEP/ARR','اختر مدرج المغادرة من بيانات سيناريو المطار.');
  if(i===4||i===8&&(!m.to||!configReady(f))){

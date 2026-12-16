@@ -143,3 +143,30 @@ document.addEventListener('wheel',event=>{
  if(!dial||UI.inspect||!event.deltaY)return;
  event.preventDefault();turn(dial.dataset.key,event.deltaY<0?1:-1);
 },{passive:false});
+
+// Horizontal detents. Keep vertical swipes available to the browser.
+document.addEventListener('pointerdown',e=>{
+ const pin=e.target.closest?.('.dial .pin');
+ if(!pin||!e.isPrimary||e.button!==0||UI.inspect)return;
+ const key=pin.closest('.dial').dataset.key;
+ const from=pin.style.getPropertyValue('--rot');
+ const start=e.clientX;
+ const move=event=>{
+  if(event.pointerId!==e.pointerId)return;
+  pin.style.setProperty('--rot',(parseFloat(from)+Math.trunc((event.clientX-start)/12)*15)+'deg');
+ };
+ const end=event=>{
+  if(event.pointerId!==e.pointerId)return;
+  pin.removeEventListener('pointermove',move);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])pin.removeEventListener(type,end);
+  pin.style.setProperty('--rot',from);
+  const steps=Math.trunc((event.clientX-start)/12);
+  if(event.type==='pointerup'&&steps){
+   pin.onclick=null;
+   turn(key,steps);
+  }
+ };
+ pin.setPointerCapture(e.pointerId);
+ pin.addEventListener('pointermove',move);
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])pin.addEventListener(type,end);
+});

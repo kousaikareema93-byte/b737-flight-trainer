@@ -153,3 +153,4 @@ body.night .metal,body.night #ovBoard{color:#ffd391;text-shadow:0 0 4px #f39740}
 .watch .wide svg{max-height:50vh}
 .watch output{color:#ade6bb;font:12px monospace;text-align:center}
 .watch input{min-height:32px;font:14px monospace;min-width:0}
+.dial button.pin{touch-action:pan-y pinch-zoom;user-select:none;cursor:ew-resize}

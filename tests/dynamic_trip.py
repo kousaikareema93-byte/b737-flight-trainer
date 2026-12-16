@@ -188,6 +188,11 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     assert state()["vert"] == "ALT HOLD"
     control("VNAV")
     assert state()["vert"] == "VNAV"
+    assert "VNAV SPD" in p.locator("#pfd").text_content()
+    control("SPD INTV")
+    assert state()["speedInt"] and E("Motion.target(f0()).ias===f0().mcp.ias")
+    control("SPD INTV")
+    assert not state()["speedInt"]
     # Sample actual browser frames during a live climb without advancing the clock from the test.
     if os.getenv("FRAMES"):
         dest = Path(os.environ["FRAMES"])
@@ -224,6 +229,8 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     control("VNAV")
     run(256)
     assert abs(state()["alt"] - intercept) < 100
+    if not state().get("ga") and state()["vert"]=="VNAV":
+        assert "VNAV ALT" in p.locator("#pfd").text_content()
     stage(11)
     radio(arr)
     mcp("ias", 150)
