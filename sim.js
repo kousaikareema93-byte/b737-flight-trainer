@@ -108,7 +108,7 @@ const Sim=(()=>{
    case 7:return !d.air&&d.atHold&&d.gs===0&&d.taxi>=.06&&d.taxi<=.1&&Math.abs(d.taxiOffset||0)<=.005;
    case 8:return d.rollVerified&&d.air&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
    case 9:return (!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
-   case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(d.cross)<3&&
+   case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
    case 11:return d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
    case 12:return (!f.gearExercise||Crew.gear(f)===1&&d.gearSel==='DOWN')&&d.air&&!d.ga&&d.along<f.nm&&d.alt<=intercept(f)+100&&Math.hypot(f.nm-d.along,d.cross)<=9.6&&d.speed<=175;
@@ -244,7 +244,9 @@ const Sim=(()=>{
  }
  function readings(f){
   const d=f.motion;
-  return `GS ${d.gs.toFixed(1)} · IAS ${Math.round(d.speed)} KT · HDG ${Math.round(d.heading)}°T · N1 ${Math.round(engineData(f,1).n1)}/${Math.round(engineData(f,2).n1)}% · FLAPS ACT ${(d.flapActual??0).toFixed(1)}`;
+  const l=d.longitudinal;
+  const trim=l?` · SIM CG ${l.cg}% · TRIM ${f.tq.labTrim} · ELEV ${l.elevator.toFixed(1)} · M REL ${l.moment.toFixed(2)} · PITCH ${d.pitch.toFixed(1)}°`:'';
+  return `GS ${d.gs.toFixed(1)} · IAS ${Math.round(d.speed)} KT · HDG ${Math.round(d.heading)}°T · N1 ${Math.round(engineData(f,1).n1)}/${Math.round(engineData(f,2).n1)}% · FLAPS ACT ${(d.flapActual??0).toFixed(1)}${trim}`;
  }
  function axis(el,commit=false){
   const f=f0(),d=f.motion,q=tqState(f),k=el.dataset.axis;
@@ -304,7 +306,7 @@ const Sim=(()=>{
  }
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
-  return readinessView(f)+'<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
+  return readinessView(f)+pathPanel(f)+'<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){

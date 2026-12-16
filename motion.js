@@ -25,6 +25,9 @@ const Motion=(()=>{
   if(d.cabin&&!['alt','rate','valve','diff'].every(k=>Number.isFinite(d.cabin[k])))return false;
   if(d.gearSel!==undefined&&!['UP','OFF','DOWN'].includes(d.gearSel))return false;
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
+  if(d.useImport!==undefined&&typeof d.useImport!=='boolean')return false;
+  if(d.fixIndex!==undefined&&(!Number.isInteger(d.fixIndex)||d.fixIndex<0||d.fixIndex>401))return false;
+  if(d.longitudinal&&!['cg','neutral','trim','elevator','moment','rate'].every(k=>Number.isFinite(d.longitudinal[k])))return false;
   if(d.director&&(!Number.isFinite(d.director.pitch)||!Number.isFinite(d.director.bank)))return false;
   const defaults=initial(f);
   if(!f.sys||!f.fmc?.v||!f.mcp||!f.tq||!Array.isArray(d.events)||
@@ -56,6 +59,7 @@ const Motion=(()=>{
  }
  function transfer(d){d.stick=clip(d.pitch,-15,15);d.roll=d.bank}
  function navReady(f){
+  if(f.motion.useImport&&!f.motion.ga&&!routeCue(f))return false;
   const s=f.sys;
   return f.fmc?.rte&&(s?.units&&f.motion.ap?inertial(s,f.motion.channel==='B'?'R':'L').nav:s?.irsAligned&&f.fmc.pos);
  }
@@ -165,7 +169,7 @@ const Motion=(()=>{
   if(d.air&&q.parkingBrake)a.push('PARK BRAKE IN FLIGHT');
   if(f.plan&&d.air&&+f.fmc.v.crzFL!==f.ofp.fl)a.push("FMC FL ≠ OFP");
   if(d.air&&d.margin<1.08)a.push('LOW SPEED');
-  if(d.air&&Math.abs(d.cross)>3)a.push('OFF ROUTE');
+  if(d.air&&Math.abs(routeCue(f)?.error??d.cross)>3)a.push('OFF ROUTE');
   if(d.air&&d.alt-Air.end(f).elev<1000&&d.vs< -1200)a.push('SINK RATE');
   if(!d.air&&f.missionStep===7&&d.gs>30)a.push('TAXI SPEED');
   if(d.miss)a.push('OUTSIDE ARRIVAL ZONE');
@@ -173,14 +177,38 @@ const Motion=(()=>{
   for(const n of [1,2])if(s['eng'+n]==='run'&&!fuelFeed(s,String(n)))a.push('ENG '+n+' NO FEED');
   return a;
  }
+ // Dimensionless classroom balance. Scale is not stabilizer degrees or a Boeing derivative.
+ function longitudinal(f,h,command){
+  const d=f.motion,r=f.efb?.external;
+  if(!labCard(f)||!Number.isFinite(f.tq.labTrim)||!Number.isFinite(r?.cg)){
+   delete d.longitudinal;d.pitch=approach(d.pitch,command,5*h);return;
+  }
+  const current={...f.loadsheet,tow:f.loadsheet.zfw+d.fuel};
+  const cg=classroomLoad(current,r.model==='LAB2'&&!!f.plan?.wxModel,tanks(f)[1]).cg;
+  const pressure=clip((d.speed/150)**2,0,2);
+  const neutral=labTrimFor(cg)+.018*((d.flapActual||0)-Number(r.inputs.flaps));
+  const trim=(f.tq.labTrim-neutral)*pressure;
+  const free=d.air||(!d.touch&&f.missionStep===8&&d.gs>0&&command>0);
+  const available=loads(f.sys).controls;
+  const auto=d.ap&&d.vert!=='PITCH';
+  const elevator=available?clip(command-(auto?trim:0),-15,15):0;
+  const moment=free&&available?elevator+trim-d.pitch:0;
+  const damping=clip(pressure,.25,1);
+  const rate=clip(moment*2*damping,-5,5);
+  if(free)d.pitch=clip(d.pitch+h*rate,-17,17);
+  else d.pitch=approach(d.pitch,0,5*h);
+  d.longitudinal={cg,neutral,trim,elevator,moment,rate};
+ }
  function guide(f,h,t,v,w){
   const d=f.motion,m=mcpState(f);
   let bank=d.roll,pitch=d.stick;
   if(d.air&&(d.ap||m.fdL||m.fdR)){
    if(d.lat!=='ROLL'){
-    const intercept=clip(Math.atan2(d.cross,Math.max(.7,v/95))/rad,-45,45);
+    const leg=d.lat==='LNAV'&&routeCue(f);
+    const intercept=clip(Math.atan2(leg?leg.error:d.cross,Math.max(.7,v/95))/rad,-45,45);
+    const track=leg?Math.atan(leg.slope)/rad:0;
     const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
-    const course=d.ga===1?d.course+180-crab:d.course+crab-intercept;
+    const course=d.ga===1?d.course+180-crab:d.course+track+crab-intercept;
     bank=clip(delta((d.lat==='LNAV'||d.lat==='LOC')?course:m.heading,d.heading)*1.3,-25,25);
    }
    if(d.vert!=='PITCH'){
@@ -210,7 +238,7 @@ const Motion=(()=>{
   if(!d.ap){bank=d.roll;pitch=d.stick}
   if(d.air&&!loads(f.sys).controls){bank=d.bank;pitch=d.pitch}
   d.bank=approach(d.bank,d.air?bank:0,12*h);
-  d.pitch=approach(d.pitch,pitch,5*h);
+  longitudinal(f,h,pitch);
   const yaw=(d.rudder||0)/100,steer=(d.tiller||0)/100;
   const differential=loads(f.sys).brakes?((d.toeR||0)-(d.toeL||0))/100:0;
   const turn=d.air?g*Math.tan(d.bank*rad)/Math.max(30,d.tas*knot)/rad+(loads(f.sys).rudder?yaw*2:0):
@@ -322,7 +350,11 @@ const Motion=(()=>{
   const next=Air.atmosphere(d.alt);
   if(!d.air)groundAir(f,d,next);
   else {delete d.headwind;delete d.crosswind;d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);}
-  while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(d.cross)<=3)d.leg++;
+  const leg=routeCue(f);
+  if(leg&&d.air&&leg.next<leg.list.length-1&&d.along>=leg.b.x&&Math.abs(d.cross-leg.b.y)<=3){
+   d.fixIndex=leg.next;record(d,'SIM FIX '+leg.b.name);
+  }
+  while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
  }
  return {record,rates,initial,valid,select,sync,target,warnings,tick};

@@ -307,13 +307,14 @@ async function readNavlog(el){
   if(file.size>5000000)throw Error();
   const r=importedRoute(f,JSON.parse(await file.text()));
   if(f!==f0()||f.packet.rev!==rev)return;
+  if(f.motion?.useImport)return note('ألغِ تمرين المسار قبل استبدال الملف');
   r.rev=rev;f.referencePlan=r;delete f.fmc.refMod;delete f.fmc.refAct;f.fmc.refPage=0;saveF(f);render();
  }catch{note('راجع مطاري ملف SimBrief وبيانات المقاطع الرقمية. لم تتغير خطة المحاكي.')}
 }
 function refPlanView(f){
  const r=f.referencePlan;
  return `<details ${r&&r.rev===f.packet.rev?'open':''}><summary>SimBrief · مقارنة مسار مستورد</summary>
- <p>اختر JSON مصرحًا لك باستخدامه. المقارنة مستقلة عن مسار الحركة وبيانات FMC وخطة الوقود، ولا تتحقق من صلاحية AIRAC.</p>
+ <p>اختر JSON مصرحًا لك باستخدامه. المقارنة لا تغيّر الخطة. يمكن تفعيل إسقاط تدريبي منفصل بعد إدخال المقاطع يدوياً في RTE REF، ولا تتحقق من صلاحية AIRAC.</p>
  <input id="navlogFile" type="file" accept=".json" onchange="readNavlog(this)">
  ${r&&r.rev===f.packet.rev?`<div dir="ltr" style="overflow:auto"><p>REV ${r.rev} · AIRAC ${escCdu(r.cycle)} · ${escCdu(r.route)}</p>
  ${compareBrief(f,r)}${routeSketch(r)}<table><tr><th>FIX</th><th>VIA</th><th>Σ NM</th><th>°T</th><th>°M</th><th>ETE s</th><th>Fuel ${escCdu(r.units)}</th></tr>
@@ -445,6 +446,7 @@ function servicePanels(f){
  ${exam(f)||ovMode==='pilot'?'':`<label>توزيع فقط قبل التشغيل · SIM CENTER KG<input id="centerLoad" type="number" min="0" onchange="fillCenter(this.value)"></label>`}`;
 }
 function refreshMeters(f){
+ document.querySelectorAll('details[open] [data-duct]').forEach(el=>el.innerHTML=ductMap(f.sys));
  const ready=document.querySelector('[data-ready]');
  if(ready)ready.outerHTML=readinessView(f);
  Crew.refresh(f);
@@ -634,7 +636,7 @@ function classroomReport(f,i=efbInputs(f),model='LAB2'){
    zfw:l.zfw,block:f.ofp.block,...b,minCG:15,maxCG:35,minTrim:3,maxTrim:7,
    v1,vr,v2,n1,required,tora:strip,toda:strip,asda:strip};
 }
-function stripRun(f,i,weight,model,comparisonOAT=20){
+function stripRun(f,i,weight,model,comparisonOAT=20,measure=false){
  const entry=i.intersection||'FULL';
  const end=Air.end(f,false),air=Air.atmosphere(end.elev),wind=Air.wind(f,end.heading);
  // Compare to LAB2 baseline at constant pressure. The flight itself retains the original ISA profile.
@@ -644,7 +646,7 @@ function stripRun(f,i,weight,model,comparisonOAT=20){
  const stall=polar(0).stall;
  const vr=Math.ceil(Air.ias(stall*1.1,air)),v2=Math.ceil(Air.ias(stall*1.2,air));
  const strip=+i.rwyLen-(entry==='FULL'?0:500),n1=+Air.spoolTarget(model==='LAB1'?1:ratingLever(i)).toFixed(1),dt=.1;
- let gs=0,dist=0,rpm=Air.spoolTarget(0),v1=0,stop=0;
+ let burn=0,gs=0,dist=0,rpm=Air.spoolTarget(0),v1=0,stop=0;
  for(let n=0;n<1200;n++){
   const forward=gs/Air.kt-wind.along;
   const speed=Air.ias(Math.max(0,forward),air);
@@ -653,13 +655,14 @@ function stripRun(f,i,weight,model,comparisonOAT=20){
    v1=Math.floor(speed);stop=dist+gs*2+gs*gs/10;
   }
   rpm=Math.min(n1,rpm+Air.spoolRate*dt);
+  if(measure)burn+=2*Air.flow(Math.max(1,Air.netThrust(air.rho,rpm)/2),f)*dt/3600;
   const acc=(Air.netThrust(air.rho,rpm)-polar(Math.hypot(forward,wind.cross)).drag)/weight-.12;
   gs=Math.max(0,gs+acc*dt);dist+=gs*dt;
   if(dist>strip||n===1199)return null;
  }
  const required=Math.ceil(Math.max(dist,stop));
  if(!v1||!(v1<vr&&vr<v2)||required>strip)return null;
- return {v1,vr,v2,n1,required,strip,accelerate:Math.ceil(dist),stop:Math.ceil(stop)};
+ return {v1,vr,v2,n1,required,strip,burn,accelerate:Math.ceil(dist),stop:Math.ceil(stop)};
 }
 function stripLimit(f,i){
  const limits=[['MTOW',AC.MTOW],['MZFW + T/O fuel',AC.MZFW+f.ofp.fuel.tof],['MLW + trip',AC.MLW+f.ofp.trip]];
@@ -746,6 +749,7 @@ function routeSheetKey(f,m,id){
  }
  const j=page*4+Number(id[0])-2;
  if(UI.cduPage!=='RTE REF'||!rows[j]||+id[0]<2)return;
+ if(f.motion?.useImport){UI.cduError='SIM ROUTE LOCKED';return}
  const k=id[1]==='L'?'via':'to',expected=String(rows[j][k==='via'?1:0]||'DCT').toUpperCase();
  if(!UI.sp){UI.sp=(m.refMod?.[j]??m.refAct?.[j])?.[k]||'';return}
  if(UI.sp!==expected&&UI.sp!=='DELETE'){UI.cduError='CHECK NAVLOG '+k.toUpperCase();return}
@@ -754,6 +758,8 @@ function routeSheetKey(f,m,id){
  UI.sp='';
 }
 function routeSheetExec(f,m){
+ if(!m.refMod)return 'NO MOD';
+ if(f.motion?.useImport)return 'SIM ROUTE LOCKED';
  const rows=navRows(f);
  if(!m.rte||!rows.length)return 'CHECK RTE / NAVLOG';
  if(rows.some((r,j)=>m.refMod[j]?.to!==r[0].toUpperCase()||m.refMod[j]?.via!==String(r[1]||'DCT').toUpperCase()||r[2]<(rows[j-1]?.[2]||0)))return 'ROUTE DISCONTINUITY';
@@ -785,13 +791,33 @@ function readinessView(f){
  if(!f.sys||!f.tq||f.missionStep>8||f.motion?.air)return '';
  return `<section dir="ltr" class="systemsLine" data-ready>${Object.entries(readiness(f)).map(([name,ok])=>`<b class="${ok?'ok':'muted'}">${name} · ${ok?'READY':'—'}</b>`).join('')}</section>`;
 }
+function ductMap(s){
+ const active='#69e6c0',off='#6e7d8a',path=airPath(s);
+ const pipe=(line,on)=>`<path d="${line}" stroke="${on?active:off}" fill="none" stroke-width="4" stroke-dasharray="${on?'none':'5 5'}"/>`;
+ return `<svg viewBox="0 0 400 200" style="background:#10202d;width:100%;max-width:590px" aria-label="SIM air paths" dir="ltr" fill="white" font-size="13" text-anchor="middle">
+ ${pipe('M130 97H270',path.open&&!s.loss?.ductL&&!s.loss?.ductR)}
+ <text x="200" y="83">ISO ${path.open?'OPEN':'CLOSED'}</text>
+ ${['L','R'].map((k,j)=>{
+  const a=duct(s,k),n=j+1,x=100+j*200,src=j?'CART SIM':'APU';
+  return `<g transform="translate(${x},0)">
+  <text x="-46" y="24">${src}</text><text x="46" y="24">ENG ${n}</text>
+  ${pipe('M-46 33V58H0V76',a.feeds.includes(src))}
+  ${pipe('M46 33V58H0',a.feeds.includes('ENG '+n))}
+  ${pipe('M0 58V76',path[k])}
+  <rect x="-45" y="76" width="90" height="42" rx="6" fill="#10202d" stroke="${path[k]?active:off}"/>
+  <text y="94">${k} DUCT</text><text y="110">${a.free} / ${a.capacity}</text>
+  ${pipe('M-20 118V145H-46V163',a.packs.includes(k))}
+  ${pipe('M20 118V145H46V163',a.starters.includes(n)&&path[k])}
+  <text x="-46" y="182">PACK ${k}</text><text x="46" y="182">START ${n}</text></g>`;
+ }).join('')}</svg>`;
+}
 function airDiagram(s){
  const rows=['L','R'].map(side=>{
   const a=duct(s,side);
   const mode=!a.capacity?'NO SOURCE':a.free<0?'LOW':a.free===0?'LOADED':'SUPPLY';
   return `<p dir="ltr">${a.feeds.join(' + ')||'—'} → DUCT ${side} · ${mode} <meter min="0" max="${a.capacity||1}" value="${Math.max(0,a.free)}"></meter> ${a.free}/${a.capacity} SIM → PACK ${a.packs.join('/')||'—'} · STARTER ${a.starters.join('/')||'—'}</p>`;
  });
- return `<details class="card"><summary>AIR · مسار الهواء واستهلاكه</summary><button class="btn" onclick="groundAirCart()">GROUND CREW · SIM AIR CART · ${s.cart?'DISCONNECT':'CONNECT'}</button>${rows.join('')}<p>العربة التدريبية تغذي المجرى الأيمن في الموقف. العداد يعرض الهامش المتبقي من السعة. افصلها قبل السحب أو الحركة.</p><p>صمام العزل ${airPath(s).open?'مفتوح، الجانبان يتشاركان الحمل':'مغلق، كل جانب مستقل'}. المؤشر نسبي ولا يقيس PSI. ضغط المقصورة يعتمد أيضاً على تدفق الحزم وصمام التصريف.</p>
+ return `<details class="card"><summary>AIR · مسار الهواء واستهلاكه</summary><button class="btn" onclick="groundAirCart()">GROUND CREW · SIM AIR CART · ${s.cart?'DISCONNECT':'CONNECT'}</button><div data-duct>${ductMap(s)}</div>${rows.join('')}<p>العربة التدريبية تغذي المجرى الأيمن في الموقف. العداد يعرض الهامش المتبقي من السعة. افصلها قبل السحب أو الحركة.</p><p>صمام العزل ${airPath(s).open?'مفتوح، الجانبان يتشاركان الحمل':'مغلق، كل جانب مستقل'}. المؤشر نسبي ولا يقيس PSI. ضغط المقصورة يعتمد أيضاً على تدفق الحزم وصمام التصريف.</p>
  <p>يوفّر GPU الكهرباء فقط. مولد APU يغذي الشبكة عند اتصاله واختياره فعلياً. صمام APU BLEED يوصل الهواء عندما يعمل APU حتى مع فصل مولده. راقب DUCT وSTART AIR قبل طلب البادئ. عند فقد الهواء أثناء الدوران يتوقف تمرين البدء.</p></details>`;
 }
 
@@ -853,13 +879,24 @@ function compareOptions(button){
    !f.loadsheet.ok||+i.tow!==f.loadsheet.tow?'راجع الوزن':'تعذر إثبات الاتزان أو كفاية الشريط';
   rows.push({cfg,r,locked,reason,margin:r?r.tora-r.required:-Infinity});
  }
- const best=rows.filter(x=>x.locked&&x.r).sort((a,b)=>b.margin-a.margin)[0];
- host.innerHTML=`<p>هدف التمرين أكبر هامش على الشريط مع تثبيت PACKS وANTI-ICE كما اخترتهما. اختلاف الأحمال للمقارنة فقط. لا يمكن التحقق من الصعود أو العوائق أو تعطل محرك أو SEL TEMP. لا يمثل الترشيح تصريح إقلاع.</p>
- <b>${best?'أكبر هامش ضمن الشروط المحددة · F'+best.cfg.flaps+' '+best.cfg.thrust+' · '+best.margin+' m':'لا يوجد خيار قابل للتحقق ضمن شروط التمرين'}</b>
- ${rows.map(({cfg,r,locked,reason,margin})=>{
-  const l=r&&stripLimit(f,cfg);
+ const candidates=rows.filter(x=>x.locked&&x.r);
+ for(const x of candidates){
+  const run=stripRun(f,x.cfg,f.loadsheet.tow,'LAB2',20,true);
+  x.burn=run.burn;x.limit=stripLimit(f,x.cfg);
+ }
+ // Pareto comparison. Never trade an unknown climb/obstacle clearance for a shorter roll.
+ for(const x of candidates){
+  x.dominated=candidates.find(y=>y.margin>=x.margin&&y.r.n1<=x.r.n1&&y.burn<=x.burn&&y.limit.kg>=x.limit.kg&&
+   (y.margin>x.margin||y.r.n1<x.r.n1||y.burn<x.burn||y.limit.kg>x.limit.kg));
+ }
+ host.innerHTML=`<p>مقارنة تدريبية فقط. ثبّت التكييف ومكافحة الجليد حسب السيناريو أولاً. لا تُغيّرهما بحثاً عن مسافة أقصر. نقارن هامش المسافة وحد الوزن ووقود التسارع حتى V2 وهدف N1. انخفاض N1 لا يقيس إجهاد المحرك أو عمره.</p>
+ <p>لا يمكن ترشيح إعداد تشغيلي دون بيانات الصعود والعوائق وتعطل محرك. TO-1 وTO-2 تخفيض ثابت افتراضي. SEL TEMP حرارة مفترضة تتطلب جداول دفع مستقلة غير متوفرة. لا يغطي النموذج سطحاً مبتلاً.</p>
+ <b>SIM · ${candidates.filter(x=>!x.dominated).length} بدائل للمراجعة دون تفوق شامل لأحدها</b>
+ ${rows.map(({cfg,r,locked,reason,margin,burn,limit,dominated})=>{
+  const l=r&&(limit||stripLimit(f,cfg));
+  const why=!locked?'مستبعد من المفاضلة لاختلاف أحمال الهواء':dominated?'يتفوق عليه أو يعادله في جميع المقاييس F'+dominated.cfg.flaps+' '+dominated.cfg.thrust:'للمراجعة · لا يوجد بديل أفضل في مقياس دون خسارة في آخر';
   return `<article class="card"><b dir="ltr">F${cfg.flaps} · ${cfg.thrust} · PACKS ${cfg.packs} · ICE ${cfg.aice}</b>
-  ${r?`<p dir="ltr">V1 ${r.v1} · VR ${r.vr} · V2 ${r.v2} KT · N1 ${r.n1}%<br>REQ ${r.required} / ${r.tora} m · +${margin} m<br>LIMIT ${l.factor} · ${l.kg} KG</p>${!locked?'مستبعد من الترشيح لاختلاف أحمال الهواء':margin===best.margin?'أكبر هامش تدريبي':'هامش أقل بمقدار '+(best.margin-margin)+' م'}`:reason}</article>`;
+  ${r?`<p dir="ltr">V1 ${r.v1} · VR ${r.vr} · V2 ${r.v2} KT · N1 ${r.n1}%<br>REQ ${r.required} / ${r.tora} m · +${margin} m<br>LIMIT ${l.factor} · ${l.kg} KG${locked?'<br>SIM FUEL '+burn.toFixed(2)+' KG':''}</p>${why}`:reason}</article>`;
  }).join('')}`;
  button.setAttribute('aria-expanded','true');
 }
@@ -887,4 +924,54 @@ function electricTrainer(f){
  <p><button class="btn" onclick="trimElectric(-1)">− TRIM</button> <output>${(q.labTrim??4).toFixed(1)}</output> <button class="btn" onclick="trimElectric(1)">+ TRIM</button>
  <button class="btn" aria-pressed="${!!q.trimIsolated}" onclick="trimCut()">SIM CUTOUT · ${q.trimIsolated?'ISOLATED':'NORMAL'}</button></p>
  <small dir="rtl">تجربة فصل المحرك الكهربائي فقط. تبقى العجلة اليدوية متاحة. ربط AC 1 افتراض تدريبي، وتوزيع مفاتيح الطائرة الحقيقية غير ممثل.</small></section>`;
+}
+
+// Opt-in local path exercise. Project imported coordinates onto the existing
+// simulator frame. Never fly a raw coordinate or infer an airway procedure.
+function projectedRoute(f){
+ const rows=navRows(f),p=f.referencePlan,m=f.fmc;
+ if(!rows.length||!m?.rte||!m.refAct||p.points?.length!==rows.length||!Fields[f.dep]||!Fields[f.arr])return null;
+ const [lat,lon]=Fields[f.dep].coords,[lat2,lon2]=Fields[f.arr].coords;
+ const scale=Math.cos((lat+lat2)*Math.PI/360),north=lat2-lat,east=(lon2-lon)*scale;
+ const length2=east*east+north*north;
+ if(!length2||Math.abs(lon2-lon)>90)return null;
+ const list=[{x:0,y:0,name:f.dep}];
+ for(const [j,row] of rows.entries()){
+  const pt=p.points[j],seg=m.refAct[j];
+  if(!Array.isArray(pt)||pt.length!==2||!pt.every(Number.isFinite)||Math.abs(pt[0])>90||Math.abs(pt[1])>180||
+    seg?.to!==String(row[0]).toUpperCase()||seg.via!==String(row[1]||'DCT').toUpperCase()||
+    !Number.isFinite(row[2])||j&&row[2]<=rows[j-1][2])return null;
+  const n=pt[0]-lat,e=(pt[1]-lon)*scale;
+  const x=f.nm*(n*north+e*east)/length2,y=f.nm*(e*north-n*east)/length2;
+  if(!j&&seg.to===f.dep&&Math.hypot(x,y)<1)continue;
+  if(j===rows.length-1&&seg.to===f.arr&&Math.hypot(x-f.nm,y)<1)continue;
+  list.push({x,y,name:seg.to});
+ }
+ list.push({x:f.nm,y:0,name:f.arr});
+ if(list.length<3||list.some((b,i)=>i&&(b.x-list[i-1].x<1||Math.abs(b.y-list[i-1].y)>.6*(b.x-list[i-1].x))))return null;
+ return list;
+}
+function routeCue(f){
+ const d=f.motion;
+ if(!d?.useImport||d.ga)return null;
+ const list=projectedRoute(f);
+ if(!list||d.fixIndex>=list.length-1)return null;
+ const next=Math.min(list.length-1,(d.fixIndex||0)+1),a=list[next-1],b=list[next];
+ if(next<list.length-1&&d.along>b.x+3)return null;
+ const slope=(b.y-a.y)/(b.x-a.x),y=a.y+slope*Air.clamp(d.along-a.x,0,b.x-a.x);
+ return {list,next,b,slope,error:d.cross-y,dist:Math.hypot(b.x-d.along,b.y-d.cross)};
+}
+function useNavlog(){
+ const f=f0(),d=f.motion;
+ if(!d||d.time||d.air)return note('SIM • اختر المسار قبل الحركة');
+ if(!d.useImport&&(!projectedRoute(f)||f.fmc.refMod))return note('راجع RTE REF وEXEC والإحداثيات واستمرارية المقاطع');
+ d.useImport=!d.useImport;d.fixIndex=0;saveF(f);render();
+}
+function pathPanel(f){
+ if(!f.motion||!f.referencePlan)return '';
+ const ready=projectedRoute(f)&&!f.fmc.refMod;
+ return `<section class="card"><b>SIM · ${f.motion.useImport?'NAVLOG SHAPE':'TRAINING AXIS'}</b>
+ <p>هذا إسقاط محلي لشكل المسار على محور المحاكي. تبقى مسافات الخطة والوقود وTOC وTOD على المحور الأصلي. لا توجد حماية عوائق أو قيود إجراءات. راقب NEXT والانحراف على ND.</p>
+ <p>${ready?'راجع الشكل قبل اختيار تمرين LNAV.':'أدخل VIA وTO من الملف في RTE REF ثم EXEC. نحتاج إحداثيات كاملة ومقاطع متصلة تتقدم على المحور ضمن حدود النموذج.'}</p>
+ <button class="btn" onclick="useNavlog()" ${f.motion.time||!ready&&!f.motion.useImport?'disabled':''}>${f.motion.useImport?'Return to training axis':'Use projected route · SIM'}</button></section>`;
 }

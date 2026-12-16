@@ -46,22 +46,23 @@ function motionPFD(f,side='L'){
 function motionND(f,side){
  const d=f.motion,e=efis(f),scale=106/e.range,sign=1;
  const x=nm=>150+sign*(nm-d.along)*scale,y=138-sign*d.cross*scale;
- const route=f.fmc.rte,nav=side?route&&inertial(f.sys,side).nav:MotionNav(f),labels=[f.dep,...DWPS,f.arr];
- const next=Math.min(5,d.leg+1);
- const dist=Math.hypot(f.nm*next/5-d.along,d.cross);
+ const leg=routeCue(f);
+ const route=f.fmc.rte&&(!d.useImport||d.ga||leg),nav=route&&(side?inertial(f.sys,side).nav:MotionNav(f)),labels=leg?leg.list.map(p=>p.name):[f.dep,...DWPS,f.arr];
+ const next=leg?leg.next:Math.min(5,d.leg+1);
+ const dist=leg?leg.dist:Math.hypot(f.nm*next/5-d.along,d.cross);
  return `<svg class="dynamic" viewBox="0 0 300 270" aria-label="ND">
  <defs><clipPath id="scope"><circle cx="150" cy="138" r="106"/></clipPath></defs>
  <text x="43" y="15">${e.mode} · N↑</text><text x="247" y="15">${e.range} NM</text>
  <g stroke="#6b8796" fill="none"><circle cx="150" cy="138" r="106"/><circle cx="150" cy="138" r="53" stroke-dasharray="4 5"/></g>
- <text x="150" y="28" fill="#ff94ff">${!nav?'IRS / RTE':d.leg===5?'ARR':escCdu(labels[next])+' '+dist.toFixed(1)+' NM'}</text>
+ <text x="150" y="28" fill="#ff94ff">${!nav?'IRS / RTE':!leg&&d.leg===5?'ARR':escCdu(labels[next])+' '+dist.toFixed(1)+' NM'}</text>
  <g clip-path="url(#scope)">
- <g transform="rotate(${d.course-90} 150 138)">${nav&&['MAP','PLAN'].includes(e.mode)?`<path d="M${x(0)} ${y}H${x(f.nm)}" stroke="#ff65ea" stroke-width="2"/>
- ${labels.map((w,i)=>`<g transform="translate(${x(f.nm*i/5)} ${y})" fill="${i===next?'#ff8af4':i<=d.leg?'#7392a5':'#fff'}"><path d="M0 -5L5 0 0 5 -5 0Z"/><text y="${i%2?-13:20}" font-size="10">${escCdu(w)}</text></g>`).join('')}`:
+ <g transform="rotate(${d.course-90} 150 138)">${nav&&['MAP','PLAN'].includes(e.mode)?`<path d="M${leg?leg.list.map(p=>x(p.x)+' '+(y+p.y*scale)).join(' L'):x(0)+' '+y+'H'+x(f.nm)}" stroke="#ff65ea" stroke-width="2"/>
+ ${labels.map((w,i)=>`<g transform="translate(${x(leg?leg.list[i].x:f.nm*i/5)} ${leg?y+leg.list[i].y*scale:y})" fill="${i===next?'#ff8af4':i<next?'#7392a5':'#fff'}"><path d="M0 -5L5 0 0 5 -5 0Z"/><text y="${i%2?-13:20}" font-size="10">${escCdu(w)}</text></g>`).join('')}`:
  '<text x="150" y="99" fill="#ffc065">NO NAV DATA</text>'}
  ${nav&&f.plan?['toc','tod'].map(k=>`<text x="${x(f.ofp[k])}" y="${y-5}" font-size="10" fill="#61e4f9">${k.toUpperCase()}</text>`).join(''):''}</g>
  <path transform="translate(150 138) rotate(${d.heading})" d="M0 -14L2 -3 12 3 12 5 2 3 1 9 5 12 -5 12 -1 9 -2 3 -12 5 -12 3 -2 -3Z" fill="white" stroke="black"/>
- </g><text x="150" y="229" fill="#87d7e8">LEG ${d.leg}/5</text>
- <text x="150" y="262" fill="#91d7f0">ALONG ${d.along.toFixed(1)} · XTK ${d.cross.toFixed(2)} NM</text></svg>`;
+ </g><text x="150" y="229" fill="#87d7e8">${leg?'SIM IMPORT '+next+'/'+(labels.length-1):'LEG '+d.leg+'/5'}</text>
+ <text x="150" y="262" fill="#91d7f0">ALONG ${d.along.toFixed(1)} · XTK ${(leg?.error??d.cross).toFixed(2)} NM</text></svg>`;
 }
 function MotionNav(f){return f.sys.irsAligned&&f.fmc.rte&&f.fmc.pos}
 function motionEng(f){return engines(f)}

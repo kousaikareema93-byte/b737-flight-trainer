@@ -837,7 +837,14 @@ function cduView(f){
  else if(pg==='PERF INIT'){put(1,(m.p.towGW!==undefined?'MOD ':'')+'TOW KG '+v('towGW'),'FUEL KG '+Math.round(fuelNow(f)));put(2,'CRZ FL '+v('crzFL'));put(3,'ZFW KG '+v('zfw'));put(4,'FINAL KG '+v('reserves'));put(5,'COST INDEX '+v('ci'));put(6,'<INDEX','N1 LIMIT>');}
  else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(4,'SEL TEMP','UNAVAIL');put(5,'CLB N1','UNAVAIL');put(3,m.p.n1to?'MOD N1':m.n1?'ACT N1':'SIM REF',efbAccepted(f)?v('n1to'):'---');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
  else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'RWY '+v('rwy'),'VR '+v('vr'));put(3,trimLine(f,m),'V2 '+v('v2'));put(5,efbAccepted(f)?(labCard(f)?'LAB · %MAC / KT':'IMPORT · KT'):'NO SPEED DATA');put(6,'<INDEX');}
- else if(pg==='LEGS'){if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,(f.nm/5).toFixed(1)+' NM'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');put(6,'SIM AXIS',f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK');}else put(1,'NO ACTIVE ROUTE');}
+ else if(pg==='LEGS'){const cue=routeCue(f);if(cue){
+   cue.list.slice(cue.next,cue.next+5).forEach((pt,i)=>{
+    const prev=cue.list[cue.next+i-1];
+    put(i+1,(i?'':'▶ ')+pt.name,Math.hypot(pt.x-prev.x,pt.y-prev.y).toFixed(1)+' NM');
+   });
+   put(6,'SIM IMPORT','LOCAL NM');
+  }else if(f.motion?.useImport&&!f.motion.ga)put(1,'ROUTE DISCONTINUITY');
+  else if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,(f.nm/5).toFixed(1)+' NM'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');put(6,'SIM AXIS',f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK');}else put(1,'NO ACTIVE ROUTE');}
  else if(worksheets[pg]){
    worksheets[pg].forEach(([label,k],i)=>put(i+1,label,String(v(k))));
    put(5,pg==='HOLD'?'NO GUIDANCE':'TRAINING',group?(group.indexOf(pg)+1)+'/'+group.length:'');
@@ -853,7 +860,7 @@ function cduView(f){
   const d=f.motion;
   put(1,'RTE '+(m.rte?'ACT':'---'),'TO '+(m.to?'ACT':'---'));
   put(2,'FUEL KG '+Math.round(fuelNow(f)),'DEST '+f.arr);
-  put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
+  if(routeCue(f)){const c=routeCue(f);put(3,'NEXT '+c.b.name,c.dist.toFixed(1)+' SIM NM')}else put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
   put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'LAND KG '+arrivalFuel(f),'PLAN '+f.nm);put(6,'<INDEX');
  }
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');

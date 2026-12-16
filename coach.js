@@ -63,6 +63,14 @@ function nextTask(f){
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return ov(!fuelFeed(s,'1')?'LF':'RF','انقطعت التغذية في النموذج. تحقق من المصدر ومؤشر FEED في اللوحة الوسطى.');
  if(i===14&&!q.parkingBrake&&f.motion?.touch&&f.motion.gs<1)return brake();
  if(s.cart&&i>=6&&s.eng1==='run'&&s.eng2==='run')return task('mission','[onclick="groundAirCart()"]','GROUND AIR','افتح AIR وافصل العربة الأرضية قبل تحريك الطائرة. راقب تغير مصدر الهواء.');
+ if(live&&i===9&&f.motion?.longitudinal){
+  const l=f.motion.longitudinal;
+  live.why+=' راقب PITCH و ELEV. قيمة M REL هي الفرق النسبي بين أمر المصعد وأثر الاتزان في النموذج. تغيّر السرعة والرفارف يغيّر الاستجابة. راجع ACT على الموازن قبل تصحيح الاتجاه الطولي. لا تستخدم هذا المؤشر كقيمة تشغيلية.';
+ }
+ if(live&&f.motion?.useImport&&i>=9&&i<=11){
+  const cue=routeCue(f);
+  live.why+=cue?' طابق '+cue.b.name+' في ND مع المقطع التالي في LEGS. تأكد من ظهور LNAV على FMA وانخفاض الانحراف، فوجود المسار لا يشغّل التوجيه.':'المسار المسقط غير متاح. راجع استمرارية بيانات RTE REF.';
+ }
  if(live)return live;
  if(i===3)return !m.rte?cdu('RTE','انقل ORIGIN وDEST وFLT NO من التكليف. المسار محور تدريب دون AIRAC.'):cdu('DEP/ARR','اختر مدرج المغادرة من بيانات سيناريو المطار.');
  if(i===4||i===8&&(!m.to||!configReady(f))){
@@ -90,6 +98,7 @@ function nextTask(f){
   if(!fuelFeed(s,'1')||!fuelFeed(s,'2'))return ov(!fuelFeed(s,'1')?'LF':'RF','في FUEL باللوحة العلوية اختر مضخة الخزان الرئيسي للجانب المطلوب. FWD مثال لترتيب الفحص، ويمكن اختيار AFT أولاً. راقب FEED بعد وصول AC.');
   if(s.packL||s.packR)return ov(s.packL?'packL':'packR','تدفق الحزمة يستهلك هواء من المجرى. في تمرين البدء اختر OFF لتوفير الهواء للبادئ وراقب زوال PACK FLOW. هذا ترتيب سيناريو وليس شرطاً لكل مشغّل.');
   if(!bleedSupply(s,'L')||!bleedSupply(s,'R')){
+   if(s.cart)return ov('isolation','العربة تغذي المجرى الأيمن. راقب DUCT L قبل طلب البادئ الأيسر. إذا انقطع المسار أو بقي العزل مغلقاً فلن تصل التغذية إلى الجهة الأخرى.');
    if(!s.apuRun)return ov('apuSelector','راجع توافر مصدر هواء البدء.');
    return !s.apuBleed?ov('apuBleed','وفّر هواء البدء من المصدر المتاح.'):ov('isolation','راجع اتصال جانبي شبكة الهواء.');
   }

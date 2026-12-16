@@ -4,6 +4,19 @@
  const advance=(f,n)=>{for(let i=0;i<n;i++)Motion.tick(f,.1)};
  const check=(condition,label)=>{if(!condition)throw Error(label)};
  const before=sample();
+ if(labCard(before)){
+  const fly=(offset,speed,flaps=5)=>{
+   const f=sample(),d=f.motion;
+   f.missionStep=9;f.tq.parkingBrake=false;f.tq.flaps=flaps;
+   f.tq.labTrim=f.efb.external.trim+offset;
+   Object.assign(d,{time:120,air:true,flapActual:flaps,alt:5000,stick:3,speed,tas:Air.tas(speed,Air.atmosphere(5000))});
+   advance(f,15);return d;
+  };
+  const down=fly(-1,180),neutral=fly(0,180),up=fly(1,180);
+  check(up.pitch>neutral.pitch&&neutral.pitch>down.pitch&&up.vs>down.vs,'trim direction');
+  check(fly(1,140).longitudinal.trim<up.longitudinal.trim,'dynamic pressure');
+  check(fly(0,180,15).longitudinal.neutral!==neutral.longitudinal.neutral,'flap moment');
+ }
  const high=Air.atmosphere(35000),sea=Air.atmosphere(0);
  check(Math.abs(high.p-23842)<100&&Math.abs(sea.rho-1.225)<.001,"ISA");
  check(Math.abs(Air.ias(Air.tas(250,high),high)-250)<.001&&Air.tas(250,high)>410,"pitot");

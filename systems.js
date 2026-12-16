@@ -131,17 +131,19 @@ function startLever(i){
 }
 function advanceStarts(f,n){
  const s=f.sys;
+ // Sample loads before either starter cuts out. Results must not depend on engine order.
+ const supply=[null,duct(s,'L'),duct(s,'R')];
  for(const i of [1,2]){
   const u=startUnit(s,i);
   if(!u.starter)continue;
   const fail=msg=>{u.error=msg;u.starter=false};
   if(n&&['STARTER FAILURE','INSUFFICIENT AIR','FUEL FAILURE'].includes(s.startFault?.[i]))fail(s.startFault[i]);
-  else if(!grid(s).switched||!grid(s).ac[i-1]||!startAir(s,i))fail('START INTERRUPTED');
+  else if(!grid(s).switched||!grid(s).ac[i-1]||!supply[i].capacity||supply[i].free<0)fail('START INTERRUPTED');
   else if(!fuelFeed(s,String(i))||f.motion?.fuel===0)fail('NO FUEL FEED');
   for(let j=0;j<n&&u.starter;j++){
    if(!u.step){u.step=1;continue}
    if(!u.lever)break;
-   const air=duct(s,i===1?'L':'R');
+   const air=supply[i];
    // Reduced air margin slows acceleration without changing the lever gate.
    u.energy=(u.energy||0)+(air.free===0?.75:1);
    if(u.energy<1)continue;
