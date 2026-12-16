@@ -4,6 +4,7 @@ function nextTask(f){
  if(i>=steps.length)return null;
  if(i===8&&!f.motion?.air){
   const reasons=departureIssues(f);
+  if(reasons[0]?.startsWith('CDU • CG'))return {screen:'cdu',page:'TAKEOFF REF',selector:`[onclick="cduLsk('3L')"]`,label:'TAKEOFF REF · 3L',why:'راجع CG من LOAD ثم أدخله عبر 3L وراجع التعديلات قبل EXEC.'};
   if(reasons[0]?.startsWith('STAB TRIM'))return {screen:'cockpit',selector:'#labTrim',label:'STAB TRIM · SIM',why:'راجع CG وTRIM في Loadsheet وطابقهما مع TAKEOFF REF. اضبط مؤشر التمرين على القيمة نفسها ثم راجع قائمة الجاهزية.'};
   if(reasons.length)return {screen:'mission',selector:'#departure',label:'BEFORE TAKEOFF • HOLD',why:reasons.join(' · ')};
  }
@@ -28,7 +29,7 @@ function nextTask(f){
    ...Object.fromEntries(['v1','vr','v2'].map(k=>[k,v=>!efbAccepted(f)||+v===f.efb.external[k]])),
    rwy:v=>runwaysFor(f.dep,f).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=weightTolerance(f),
    crzFL:v=>Number.isInteger(+v)&&+v>=100&&+v<=410&&(f.plan?.version!==3||+v===f.ofp.fl),n1to:v=>efbAccepted(f)&&+v===f.efb.external.n1,
-   flaps:v=>+v===+inputs.flaps
+   toCG:v=>!labCard(f)||!efbAccepted(f)||cgMatches(f,v),flaps:v=>+v===+inputs.flaps
   };
   const fields=Object.entries(FIELD[page]);
   const entry=fields.find(([,k])=>!valid[k](fmcVal(m,k)))||(!cduPending(f)&&fields[0]);
@@ -61,6 +62,7 @@ function nextTask(f){
  }
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return ov(!fuelFeed(s,'1')?'LF':'RF','انقطعت التغذية في النموذج. تحقق من المصدر ومؤشر FEED في اللوحة الوسطى.');
  if(i===14&&!q.parkingBrake&&f.motion?.touch&&f.motion.gs<1)return brake();
+ if(s.cart&&i>=6&&s.eng1==='run'&&s.eng2==='run')return task('mission','[onclick="groundAirCart()"]','GROUND AIR','افتح AIR وافصل العربة الأرضية قبل تحريك الطائرة. راقب تغير مصدر الهواء.');
  if(live)return live;
  if(i===3)return !m.rte?cdu('RTE','انقل ORIGIN وDEST وFLT NO من التكليف. المسار محور تدريب دون AIRAC.'):cdu('DEP/ARR','اختر مدرج المغادرة من بيانات سيناريو المطار.');
  if(i===4||i===8&&(!m.to||!configReady(f))){
@@ -77,15 +79,14 @@ function nextTask(f){
   if(!efbMatchFmc(f,inputs.flaps,m.v.towGW))return cdu('PERF INIT','طابق الوزن مع EFB وورقة الحمولة.');
 
   if(!efbAccepted(f))return cdu('TAKEOFF REF','مراجعة أرضية فقط. انقل وضع الرفارف من تهيئة EFB التي راجعتها. لا تدخل سرعات أو N1 دون تقرير معتمد. الإقلاع محظور.');
-  if(f.efb.external.n1&&!m.n1)return cdu('N1 LIMIT','طابق هدف الدفع مع تقرير EFB المقبول. استخدم 1L للمراجعة ونقل القيمة إلى السطر ثم EXEC في هذا التمرين.');
-  return cdu('TAKEOFF REF','طابق الرفارف وV1 وVR وV2 مع بطاقة الأداء المقبولة في EFB. راجع CG وTrim من LOAD قبل ضبط الذراع.');
+  return cdu('TAKEOFF REF','طابق الرفارف وV1 وVR وV2 مع بطاقة الأداء المقبولة في EFB. انقل Takeoff CG من LOAD كنسبة MAC إلى 3L في نموذج CLASSROOM ثم راجع Trim واضبط العجلة.');
  }
  if((i===5||i===15)&&!q.parkingBrake)return brake();
  if(i===15&&(s.eng1==='run'||s.eng2==='run'))return lever(s.eng1==='run'?1:2);
  if(i===5||i===6&&!(s.eng1==='run'&&s.eng2==='run')){
   if(!s.bat)return ov('bat','راجع مصدر بدء التشغيل في النموذج.');
   if(s.apuTicks)return task('mission','[onclick="pulse(1)"]','APU · '+s.apuPhase,'راقب تسارع APU وانتظر AVAILABLE قبل طلب المولد أو هواء البدء.');
-  if(!s.apuRun&&i===5)return ov('apuSelector','اختر ON ثم START لتوفير مصدر الهواء في التمرين.');
+  if(!s.apuRun&&!s.cart&&i===5)return ov('apuSelector','اختر ON ثم START لتوفير مصدر الهواء في التمرين.');
   if(!fuelFeed(s,'1')||!fuelFeed(s,'2'))return ov(!fuelFeed(s,'1')?'LF':'RF','في FUEL باللوحة العلوية اختر مضخة الخزان الرئيسي للجانب المطلوب. FWD مثال لترتيب الفحص، ويمكن اختيار AFT أولاً. راقب FEED بعد وصول AC.');
   if(s.packL||s.packR)return ov(s.packL?'packL':'packR','تدفق الحزمة يستهلك هواء من المجرى. في تمرين البدء اختر OFF لتوفير الهواء للبادئ وراقب زوال PACK FLOW. هذا ترتيب سيناريو وليس شرطاً لكل مشغّل.');
   if(!bleedSupply(s,'L')||!bleedSupply(s,'R')){
@@ -153,7 +154,8 @@ function coachView(f){
  if(!t)return '<div class="coach">اكتملت المراحل التدريبية.</div>';
  return Crew.coach(f,t,`<aside class="coach"><b><bdi dir="ltr">${i+1} / ${missionSteps(f).length} · ${missionSteps(f)[i][0]}</bdi> — <bdi>${escCdu(t.label)}</bdi></b>
  <button class="btn" onclick="locateTask()">أظهر المكان</button>
- <div>${escCdu(t.why)} ${confirmation(t)}</div></aside>`);
+ <div>${escCdu(t.why)} ${confirmation(t)}</div>
+ <details><summary>قراءة مؤشرات هذه المرحلة</summary>${i===4||i===8?'CG مركز الثقل، يقرأ كنسبة من متوسط الوتر الديناميكي للجناح MAC. انقل النسبة من LOAD إلى 3L في TAKEOFF REF. راجع Trim وهو ضبط الموازن، ثم طابق ACT مع FMC. V1 سرعة القرار وVR سرعة بدء رفع المقدمة وV2 سرعة أمان الإقلاع. مصدرها البطاقة المقبولة. N1 سرعة دوران الجزء منخفض الضغط كنسبة مئوية. لا تستنتجها من موضع ذراع الدفع.':i===5||i===6?'APU وحدة الطاقة المساعدة. BLEED هواء مضغوط، وPACKS وحدات تكييف تستهلك منه. راقب هامش DUCT قبل دوران البادئ ثم N2 لدوران الجزء عالي الضغط وEGT لحرارة العادم وFF لتدفق الوقود. فقد المصدر يقطع البدء.':escCdu(t.why)}</details></aside>`);
 }
 function locateTask(){
  const f=f0();if(!f||exam(f))return;

@@ -79,7 +79,7 @@ function apuRead(s){
 }
 function airPath(s){
  const left=!!(s.apuRun&&s.apuBleed||s.eng1==='run'&&s.bleed1);
- const right=!!(s.eng2==='run'&&s.bleed2);
+ const right=!!(s.cart||s.eng2==='run'&&s.bleed2);
  const open=s.isoMode==='AUTO'?!(s.bleed1&&s.bleed2&&s.packL&&s.packR):!!s.isolation;
  return {open,L:!s.loss?.ductL&&(left||open&&right&&!s.loss?.ductR),R:!s.loss?.ductR&&(right||open&&left&&!s.loss?.ductL)};
 }
@@ -179,9 +179,11 @@ function departureIssues(f,pm=true){
  const s=f.sys||{},q=f.tq||{},m=f.fmc||{},v=m.v||{},d=f.motion,i=efbInputs(f),r=f.efb?.external,out=[];
  const need=(ok,msg)=>{if(!ok)out.push(msg)};
  need(f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f)),'Dispatch / Loadsheet');
+ need(!s.cart,'GROUND AIR • DISCONNECT');
  need(efbAccepted(f),'EFB • ACCEPT PERFORMANCE');
  need(balanceOK(f,r),'T/O CG + TRIM • تقرير الاتزان وحدوده');
- if(['LAB1','LAB2'].includes(r?.model))need(q.labTrim===r.trim,'STAB TRIM • Quadrant ← TAKEOFF REF');
+ if(labCard(f))need(cgMatches(f,v.toCG)&&!cduPendingTo(m),'CDU • CG / EXEC ← FINAL LOAD');
+ if(labCard(f))need(q.labTrim===r.trim,'STAB TRIM • Quadrant ← TAKEOFF REF');
  need(r?.n1>0,'N1 • تقرير الدفع');
  need(m.rte&&m.dep&&m.perf&&m.pos&&m.to&&v.rwy===i.rwyDes&&+v.towGW===f.loadsheet.tow&&+v.crzFL===f.ofp.fl,'CDU • RTE / PERF INIT / TAKEOFF REF');
  need(r&&['v1','vr','v2'].every(k=>+v[k]===r[k]),'CDU • V1 / VR / V2');
@@ -528,7 +530,7 @@ const ambience=(()=>{
 // V-speeds are a crew cross-check, not a command to the MCP or autothrottle.
 function clearSpeedEntries(f){
  for(const table of [f.fmc?.v,f.fmc?.p]){
-  if(table)for(const key of ['v1','vr','v2','n1to'])delete table[key];
+  if(table)for(const key of ['v1','vr','v2','n1to','toCG'])delete table[key];
  }
 }
 function speedStrip(f,y){
@@ -590,7 +592,7 @@ const Tug=(()=>{
    const v=document.querySelector('#pushReply').value.toUpperCase().replace(/[, ]+/g,' ').trim();
    if(![f.no+' PUSHBACK APPROVED','PUSHBACK APPROVED '+f.no].includes(v))return fail();
    t.state='attached';
-  }else if(k==='move'&&t?.state==='attached'&&!q.parkingBrake&&!s.gpu&&busPower(s)&&!q.thrust1&&!q.thrust2){t.state='moving';f.pauseSys=false}
+  }else if(k==='move'&&t?.state==='attached'&&!s.cart&&!q.parkingBrake&&!s.gpu&&busPower(s)&&!q.thrust1&&!q.thrust2){t.state='moving';f.pauseSys=false}
   else if(k==='crew'&&t?.state==='moving'&&d.radio===1&&!s.gpu&&busPower(s))t.startOK=true;
   else if(k==='disconnect'&&t?.state==='stopped'&&q.parkingBrake)t.state='clear';
   else return fail();
@@ -617,7 +619,7 @@ function classroomLoad(l,distributed=false,centerKg=0){
   return +((moment+(fuel-center)*24+center*18)/m).toFixed(2);
  };
  const cg=cgAt(l.tow);
- return {a,b,c,front,cg,zCG:cgAt(l.zfw),ldCG:cgAt(l.ldw),trim:+(5+(25-cg)/5).toFixed(1)};
+ return {a,b,c,front,cg,zCG:cgAt(l.zfw),ldCG:cgAt(l.ldw),trim:labTrimFor(cg)};
 }
 function classroomReport(f,i=efbInputs(f),model='LAB2'){
  const l=f.loadsheet,b=classroomLoad(l,model==='LAB2'&&!!f.plan?.wxModel,f.centerOrder||0);
@@ -675,12 +677,6 @@ function requestClassroom(){
  if(!r||!perfValid(f,r)||!balanceOK(f,r))return note('راجع قبول الخطة ومدرج المغادرة والوزن الدقيق وتهيئة التمرين. قد تكون المسافة أو حدود الاتزان غير كافية.');
  storePerformance(f,r);
 }
-function setLabTrim(value){
- const f=f0();
- if(!value||!Number.isFinite(+value)||+value<3||+value>7)return note('SIM TRIM 3–7');
- f.tq.labTrim=+value;saveF(f);render();
-}
-
 // Dispatch forecast. Until the roll, reserve only the unspent taxi allowance.
 function arrivalFuel(f){
  const d=f.motion,pre=!d?.air&&!d?.touch&&(f.missionStep||0)<8;
@@ -721,10 +717,7 @@ function compareLab(f,i){
    const r=stripRun(f,i,f.loadsheet.tow,'LAB2',t);
    return t+'°C → '+(r?r.required+' m':'OUTSIDE STRIP');
  }).join(' · ')}</p>`:''}
- <div dir="ltr">${['5','10','15'].map(flaps=>['TO','TO-1','TO-2'].map(thrust=>{
-  const x=classroomReport(f,{...i,flaps,thrust});
-  return `<p>F${flaps} · ${thrust} · ${x?x.required+' / '+x.tora+' m · VR '+x.vr+' KT · N1 '+x.n1.toFixed(1)+'%':'OUTSIDE MODEL / STRIP'}</p>`;
- }).join('')).join('')}</div></details>`;
+ <button class="btn" aria-expanded="false" onclick="compareOptions(this)">Optimization · 36 / Manual</button><div class="labOptions"></div></details>`;
 }
 
 function navRows(f){
@@ -782,9 +775,9 @@ function readiness(f){
  const s=f.sys,d=f.motion,q=f.tq,g=grid(s),stage=f.missionStep||0;
  const ground=!d?.air&&!d?.gs&&g.any&&g.switched&&f.disp?.status==='accepted'&&f.loadsheet.ok;
  const both=[1,2].every(n=>s['eng'+n]==='run'&&onlineGen(s,n)&&fuelFeed(s,String(n)));
- const push=ground&&stage===6&&d?.tug?.state==='attached'&&!s.gpu&&!q.parkingBrake&&!q.thrust1&&!q.thrust2;
+ const push=ground&&stage===6&&d?.tug?.state==='attached'&&!s.cart&&!s.gpu&&!q.parkingBrake&&!q.thrust1&&!q.thrust2;
  const start=ground&&stage===6&&startPermit(f)&&[1,2].some(n=>s['eng'+n]!=='run'&&!startUnit(s,n).starter&&!startUnit(s,n).error&&g.ac[n-1]&&startAir(s,n)&&fuelFeed(s,String(n)));
- const taxi=ground&&stage===7&&tugClear(f)&&both&&!q.parkingBrake&&['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&(!d||d.radio>=3&&loads(s).brakes&&loads(s).gear&&!d.taxiViolation);
+ const taxi=ground&&!s.cart&&stage===7&&tugClear(f)&&both&&!q.parkingBrake&&['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&(!d||d.radio>=3&&loads(s).brakes&&loads(s).gear&&!d.taxiViolation);
  const takeoff=stage===8&&!d?.air&&!departureIssues(f).length;
  return {'Ground Operations':ground,Pushback:push,'Engine Start':start,Taxi:taxi,Takeoff:takeoff};
 }
@@ -796,8 +789,103 @@ function airDiagram(s){
  const rows=['L','R'].map(side=>{
   const a=duct(s,side);
   const mode=!a.capacity?'NO SOURCE':a.free<0?'LOW':a.free===0?'LOADED':'SUPPLY';
-  return `<p dir="ltr">${a.feeds.join(' + ')||'—'} → DUCT ${side} · ${mode} → PACK ${a.packs.join('/')||'—'} · STARTER ${a.starters.join('/')||'—'}</p>`;
+  return `<p dir="ltr">${a.feeds.join(' + ')||'—'} → DUCT ${side} · ${mode} <meter min="0" max="${a.capacity||1}" value="${Math.max(0,a.free)}"></meter> ${a.free}/${a.capacity} SIM → PACK ${a.packs.join('/')||'—'} · STARTER ${a.starters.join('/')||'—'}</p>`;
  });
- return `<details class="card"><summary>AIR · مسار الهواء واستهلاكه</summary>${rows.join('')}<p>صمام العزل ${airPath(s).open?'مفتوح، الجانبان يتشاركان الحمل':'مغلق، كل جانب مستقل'}. المؤشر نسبي ولا يقيس PSI. ضغط المقصورة يعتمد أيضاً على تدفق الحزم وصمام التصريف.</p>
+ return `<details class="card"><summary>AIR · مسار الهواء واستهلاكه</summary><button class="btn" onclick="groundAirCart()">GROUND CREW · SIM AIR CART · ${s.cart?'DISCONNECT':'CONNECT'}</button>${rows.join('')}<p>العربة التدريبية تغذي المجرى الأيمن في الموقف. العداد يعرض الهامش المتبقي من السعة. افصلها قبل السحب أو الحركة.</p><p>صمام العزل ${airPath(s).open?'مفتوح، الجانبان يتشاركان الحمل':'مغلق، كل جانب مستقل'}. المؤشر نسبي ولا يقيس PSI. ضغط المقصورة يعتمد أيضاً على تدفق الحزم وصمام التصريف.</p>
  <p>يوفّر GPU الكهرباء فقط. مولد APU يغذي الشبكة عند اتصاله واختياره فعلياً. صمام APU BLEED يوصل الهواء عندما يعمل APU حتى مع فصل مولده. راقب DUCT وSTART AIR قبل طلب البادئ. عند فقد الهواء أثناء الدوران يتوقف تمرين البدء.</p></details>`;
+}
+
+// Virtual airframe mapping shared by Load Control and the manual CDU exercise.
+function labTrimFor(cg){return +(5+(25-cg)/5).toFixed(1)}
+function labCard(f){return ['LAB1','LAB2'].includes(f.efb?.external?.model)}
+function cgMatches(f,value){
+ return /^\d{1,2}(?:\.\d{1,2})?$/.test(String(value))&&+value===f.efb?.external?.cg;
+}
+function trimLine(f,m){
+ if(!efbAccepted(f)||!balanceOK(f))return 'CG/TRIM N/A';
+ const r=f.efb.external;
+ if(!labCard(f))return 'REF '+r.cg+'% / '+r.trim;
+ const cg=fmcVal(m,'toCG');
+ return cgMatches(f,cg)?'CG '+cg+'% / '+labTrimFor(+cg).toFixed(1):'CG □□.□□ / ---';
+}
+function trimMove(step){
+ const f=f0();if(!f||!labCard(f)||!Number.isFinite(step))return;
+ const q=tqState(f);
+ q.labTrim=Air.clamp(Math.round((q.labTrim??4)*10)+Math.round(step),30,70)/10;
+ saveF(f);render();
+}
+function trimGrip(e){
+ if(e.button!==0)return;
+ const node=e.currentTarget,y=e.clientY;
+ node.setPointerCapture(e.pointerId);
+ node.onpointerup=end=>{
+  if(end.pointerId!==e.pointerId)return;
+  const dy=end.clientY-y;
+  trimMove(Math.round(dy/10)|| (end.clientY<node.getBoundingClientRect().top+node.clientHeight/2?-1:1));
+ };
+ node.onpointercancel=()=>node.onpointerup=null;
+}
+function trimConsole(f){
+ const actual=f.tq?.labTrim,pos=actual??4,m=f.fmc;
+ const target=efbAccepted(f)&&m?.to&&cgMatches(f,m.v.toCG)&&!cduPendingTo(m)?labTrimFor(+m.v.toCG):null;
+ const wheel=side=>`<button type="button" aria-label="STAB TRIM ${side}" class="trimWheel" style="--turn:${Math.round(pos*100)}px" onpointerdown="trimGrip(event)" onclick="if(event.detail===0)trimMove(1)"></button>`;
+ return `<section id="labTrim" dir="ltr">${wheel('L')}<div><b>STAB TRIM · SIM</b>
+ <div class="trimScale"><i style="left:${(pos-3)*25}%"></i></div>
+ <div style="display:flex;justify-content:space-between">${[3,4,5,6,7].map(n=>'<span>'+n+'</span>').join('')}</div>
+ <output>ACT ${pos.toFixed(1)} · FMC ${target?.toFixed(1)??'—'}</output>
+ <div><button class="btn" onclick="trimMove(-1)">− 0.1</button> <button class="btn" onclick="trimMove(1)">+ 0.1</button></div>
+ <strong class="${target&&actual===target?'ok':'warn'}">${target?(actual===target?'MATCH':'CHECK TRIM'):'CHECK CDU CG'}</strong>
+ </div>${wheel('R')}</section><p dir="rtl">اسحب إحدى العجلتين لأعلى أو أسفل. المجال الأخضر افتراضي، والمطابقة تتطلب ضبط القيمة المحسوبة بدقة.</p>`;
+}
+function cduPendingTo(m){return Object.values(FIELD['TAKEOFF REF']).some(k=>m.p?.[k]!==undefined)}
+
+// Compare only virtual strip margins. Fixed system loads protect the pilot's
+// current ice and air selections from being optimized away.
+function compareOptions(button){
+ const host=button.parentElement.querySelector('.labOptions');
+ if(host.childElementCount){host.replaceChildren();button.setAttribute('aria-expanded','false');return}
+ const f=f0(),i=efbInputs(f),rows=[];
+ for(const flaps of ['5','10','15'])for(const thrust of ['TO','TO-1','TO-2'])
+ for(const packs of ['ON','OFF'])for(const aice of ['OFF','ON']){
+  const cfg={...i,flaps,thrust,packs,aice},r=classroomReport(f,cfg);
+  const locked=packs===i.packs&&aice===i.aice;
+  const reason=i.cond!=='DRY'||+i.oat!==20||+i.qnh!==1013?'خارج نطاق الجو والسطح':
+   !f.loadsheet.ok||+i.tow!==f.loadsheet.tow?'راجع الوزن':'تعذر إثبات الاتزان أو كفاية الشريط';
+  rows.push({cfg,r,locked,reason,margin:r?r.tora-r.required:-Infinity});
+ }
+ const best=rows.filter(x=>x.locked&&x.r).sort((a,b)=>b.margin-a.margin)[0];
+ host.innerHTML=`<p>هدف التمرين أكبر هامش على الشريط مع تثبيت PACKS وANTI-ICE كما اخترتهما. اختلاف الأحمال للمقارنة فقط. لا يمكن التحقق من الصعود أو العوائق أو تعطل محرك أو SEL TEMP. لا يمثل الترشيح تصريح إقلاع.</p>
+ <b>${best?'أكبر هامش ضمن الشروط المحددة · F'+best.cfg.flaps+' '+best.cfg.thrust+' · '+best.margin+' m':'لا يوجد خيار قابل للتحقق ضمن شروط التمرين'}</b>
+ ${rows.map(({cfg,r,locked,reason,margin})=>{
+  const l=r&&stripLimit(f,cfg);
+  return `<article class="card"><b dir="ltr">F${cfg.flaps} · ${cfg.thrust} · PACKS ${cfg.packs} · ICE ${cfg.aice}</b>
+  ${r?`<p dir="ltr">V1 ${r.v1} · VR ${r.vr} · V2 ${r.v2} KT · N1 ${r.n1}%<br>REQ ${r.required} / ${r.tora} m · +${margin} m<br>LIMIT ${l.factor} · ${l.kg} KG</p>${!locked?'مستبعد من الترشيح لاختلاف أحمال الهواء':margin===best.margin?'أكبر هامش تدريبي':'هامش أقل بمقدار '+(best.margin-margin)+' م'}`:reason}</article>`;
+ }).join('')}`;
+ button.setAttribute('aria-expanded','true');
+}
+
+// Optional ground equipment for the virtual stand. No cockpit switch implied.
+function groundAirCart(){
+ const f=f0(),s=f.sys;
+ if(!s.cart&&(f.missionStep>6||f.motion?.air||f.motion?.gs||!f.tq?.parkingBrake||!tugClear(f)))return note('SIM AIR · PARK AT STAND');
+ s.cart=!s.cart;
+ advanceStarts(f,0);
+ logCrew(f,'GROUND',s.cart?'AIR CART CONNECTED':'AIR CART REMOVED');
+ saveF(f);render();
+}
+function trimElectric(direction){
+ const f=f0();
+ if(!labCard(f)||f.tq.trimIsolated||!grid(f.sys).ac[0])return note('SIM TRIM · CHECK POWER / CUTOUT');
+ trimMove(direction);
+}
+function trimCut(){
+ const f=f0();f.tq.trimIsolated=!f.tq.trimIsolated;saveF(f);render();
+}
+function electricTrainer(f){
+ if(!labCard(f))return '';
+ const q=tqState(f);
+ return `<section class="card" dir="ltr"><b>SIM · ELECTRIC TRIM · ${grid(f.sys).ac[0]?'AC 1':'NO AC'}</b>
+ <p><button class="btn" onclick="trimElectric(-1)">− TRIM</button> <output>${(q.labTrim??4).toFixed(1)}</output> <button class="btn" onclick="trimElectric(1)">+ TRIM</button>
+ <button class="btn" aria-pressed="${!!q.trimIsolated}" onclick="trimCut()">SIM CUTOUT · ${q.trimIsolated?'ISOLATED':'NORMAL'}</button></p>
+ <small dir="rtl">تجربة فصل المحرك الكهربائي فقط. تبقى العجلة اليدوية متاحة. ربط AC 1 افتراض تدريبي، وتوزيع مفاتيح الطائرة الحقيقية غير ممثل.</small></section>`;
 }

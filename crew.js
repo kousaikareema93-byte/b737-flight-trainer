@@ -108,6 +108,10 @@ const Crew=(()=>{
   const s=f.sys,d=f.motion,faults=[];
   if(!s)return faults;
   if(f.fmc?.to&&f.missionStep===8&&+(d?.flapActual??f.tq?.flaps)!==+f.fmc.v.flaps)faults.push('SIM · FLAPS ≠ TAKEOFF REF');
+  if(f.missionStep===8&&!d?.air&&labCard(f)&&efbAccepted(f)){
+   if(!cgMatches(f,f.fmc?.v?.toCG)||cduPendingTo(f.fmc))faults.push('SIM · CHECK CG / EXEC');
+   else if(f.tq?.labTrim!==f.efb.external.trim)faults.push('SIM · STAB TRIM ≠ FMC');
+  }
   if(s.loss?.leak&&d?.air)faults.push('SIM CABIN · PRESSURE LOSS');
   if(s.fireTest&&grid(s).switched)faults.push('FIRE WARN · TEST');
   if(s.fireSim&&grid(s).switched)faults.push('ENG 2 FIRE · SIM');

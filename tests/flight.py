@@ -361,14 +361,15 @@ with sync_playwright() as pw:
         assert E("UI.cduError==='CHECK V SPEEDS'&&!f0().fmc.to")
         key("CLR")
         entry(card["v1"],"1R")
+        if os.getenv("LAB"):entry(card["cg"],"3L")
     execute()
     if external:
         go("cockpit")
         assert "V1 "+str(card["v1"]) in p.locator("#pfd").text_content()
         assert E("mcpState(f0()).ias!==f0().efb.external.v2")
         if os.getenv("LAB"):
-            p.fill("#labTrim",str(card["trim"]))
-            p.locator("#labTrim").blur()
+            for _ in range(abs(round(10*(card['trim']-4)))):
+                click("trimMove(1)" if card['trim']>4 else "trimMove(-1)")
         print("External performance, manual LSK, rejected mismatch and PFD passed")
     stage(4)
     go("cdu")

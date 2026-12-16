@@ -90,6 +90,7 @@ function duct(s,side){
  const sides=joined?['L','R']:[side];
  const feeds=[];
  if(path[side]){
+  if(sides.includes('R')&&s.cart)feeds.push('CART SIM');
   if(sides.includes('L')&&s.apuRun&&s.apuBleed)feeds.push('APU');
   for(const k of sides){
    const n=k==='L'?1:2;
@@ -225,6 +226,7 @@ function validSystems(s){
  if(!s)return true;
  if(['fireSim','fireTest','ice1','ice2','ilsExercise'].some(k=>k in s&&typeof s[k]!=='boolean'))return false;
  if(s.loss&&(typeof s.loss!=='object'||Array.isArray(s.loss)||Object.values(s.loss).some(v=>typeof v!=='boolean')))return false;
+ if('cart' in s&&typeof s.cart!=='boolean')return false;
  if(s.distribution&&(!Number.isFinite(s.distribution.center)||s.distribution.center<0||!Number.isFinite(s.distribution.delta)))return false;
  if(s.apuTicks!==undefined&&(!Number.isInteger(s.apuTicks)||s.apuTicks<0||s.apuTicks>3))return false;
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);

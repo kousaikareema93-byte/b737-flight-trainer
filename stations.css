@@ -175,3 +175,17 @@ body.night .dial input,body.night .ov-label,body.night .ov-state{color:#ffce92;t
 [data-page=cdu] #stationFace{padding:3px}
 [data-page=cdu] #stationFace .cdu-card{padding:4px;margin:0}
 .cduNotes{max-width:720px;margin:8px auto;overflow-wrap:anywhere}
+#labTrim{display:grid;grid-template-columns:clamp(44px,12%,68px) 1fr clamp(44px,12%,68px);gap:12px;text-align:center;padding:10px;background:#182029;border:2px solid #475360;border-radius:12px;max-width:520px;margin:auto}
+.trimWheel{touch-action:none;cursor:ns-resize;border:4px ridge #404751;border-radius:38%;background:linear-gradient(#040609,transparent 25% 75%,#040609),linear-gradient(90deg,#060808,#ffffff32,#08090b),repeating-linear-gradient(#050608 0 5px,#353b42 6px 8px,#080909 9px 11px) 0 var(--turn);box-shadow:0 3px 6px #000;min-height:165px}
+.trimScale{position:relative;margin:14px 4px 3px;background:repeating-linear-gradient(90deg,#eee 0 1px,transparent 1px 5%),#286545;height:14px}
+.trimScale i{position:absolute;width:4px;top:-6px;bottom:-6px;background:#fff4ba;box-shadow:0 0 5px black}
+/* Standalone quadrant keeps both wheels against the lever bank even at mobile fit. */
+[data-page=throttle] #quadrant:has(#labTrim){position:relative;padding-inline:54px}
+[data-page=throttle] #labTrim{display:block}
+[data-page=throttle] #labTrim .trimWheel{position:absolute;width:48px;top:31%;height:46%}
+[data-page=throttle] .trimWheel:first-child{left:0}
+[data-page=throttle] .trimWheel:last-child{right:0}
+[data-page=throttle] #quadrant .console{grid-template-columns:1.18fr 1fr 1fr 1.18fr}
+[data-page=throttle] #stationFace #quadrant .console label:nth-child(n){grid-area:auto;min-width:0}
+[data-page=throttle] #quadrant .console label:has(input) span{font-size:11px;text-align:center}
+[data-page=throttle] #quadrant .console>.btn{grid-column:1/-1}

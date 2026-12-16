@@ -39,7 +39,7 @@ const Sim=(()=>{
  }
  function available(f,i){
   const d=f.motion;
-  if(i===7&&!tugClear(f))return false;
+  if(i===7&&(f.sys.cart||!tugClear(f)))return false;
   if(i===6)return crewStartWindow(f)&&!d.air&&f.sys.eng1!=='run'&&f.sys.eng2!=='run';
   if(i===8)return !!d.atHold&&!d.air;
   if(i>=9&&i<=13)return d.air;
@@ -169,6 +169,7 @@ const Sim=(()=>{
   if((f.missionStep||0)<7||call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
   if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){
+   if(f.sys.cart)return note('GROUND AIR CONNECTED');
    if(!tugClear(f))return note('TUG • DISCONNECT BEFORE TAXI');
    if(![1,2].every(n=>f.sys['eng'+n]==='run'&&onlineGen(f.sys,n)&&fuelFeed(f.sys,n)))return note('SIM TAXI • ENG / GEN / FUEL');
    if(!loads(f.sys).brakes||!loads(f.sys).gear)return note('SIM TAXI • HYD A / BRAKES');
