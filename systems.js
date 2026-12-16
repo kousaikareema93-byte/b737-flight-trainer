@@ -196,7 +196,7 @@ function fcc(s,ch){
 }
 function guidance(f){
  const d=f.motion;
- return {selected:[d.lat,d.vert],armed:d.app?[d.lat!=='LOC'&&'LOC',d.vert!=='G/S'&&'G/S'].filter(Boolean):d.ap?[]:[d.lat,d.vert].filter(x=>!['ROLL','PITCH'].includes(x)),
+ return {selected:[d.lat,d.vert],armed:d.armNav?['LNAV',...(!d.ap&&d.vert!=='PITCH'?[d.vert]:[])]:d.app?[d.lat!=='LOC'&&'LOC',d.vert!=='G/S'&&'G/S'].filter(Boolean):d.ap?[]:[d.lat,d.vert].filter(x=>!['ROLL','PITCH'].includes(x)),
  active:d.ap?[d.lat,d.vert]:[],cmd:d.ap?(d.channel||'A'):null,at:d.at};
 }
 function fmcStatus(f){

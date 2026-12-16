@@ -17,7 +17,7 @@ function motionPFD(f,side='L'){
  <clipPath id="tapes"><rect y="53" width="300" height="153"/></clipPath></defs>
  <rect x="3" y="2" width="294" height="28" fill="#16232b"/>
  ${fma.map((text,j)=>`<text x="${50+100*j}" y="14" fill="${j===0?d.at?'#68ffa4':'white':d.ap?'#68ffa4':'#ededed'}">${j>0&&!d.ap?['','ROLL','PITCH'][j]:text}</text>
- <text x="${50+100*j}" y="26" font-size="10">${d.app&&j?guidance(f).armed.includes(j===1?'LOC':'G/S')?(j===1?'LOC ARM':'G/S ARM'):'':j&&!d.ap&&!['ROLL','PITCH'].includes(text)?text+' ARM':j===2&&d.ap&&!t.final&&['V/S','VNAV','LVL CHG'].includes(d.vert)?'ALT ARM':''}</text>`).join('')}
+ <text x="${50+100*j}" y="26" font-size="10">${d.armNav&&j===1?'LNAV ARM':d.app&&j?guidance(f).armed.includes(j===1?'LOC':'G/S')?(j===1?'LOC ARM':'G/S ARM'):'':j&&!d.ap&&!['ROLL','PITCH'].includes(text)?text+' ARM':j===2&&d.ap&&!t.final&&['V/S','VNAV','LVL CHG'].includes(d.vert)?'ALT ARM':''}</text>`).join('')}
  <g fill="#fc87ff"><text x="26" y="45">${round(t.ias)}</text><text x="259" y="45">${round(t.alt)}</text></g>
  <text x="142" y="44" fill="#65ffad">${d.ap?'CMD '+guidance(f).cmd:m[side==='R'?'fdR':'fdL']?'F/D SEL':'MANUAL'}</text>
  <g clip-path="url(#att)"><g transform="translate(142 130) rotate(${-d.bank}) translate(0 ${d.pitch*3})">
@@ -59,10 +59,16 @@ function motionND(f,side){
  <g transform="rotate(${d.course-90} 150 138)">${nav&&['MAP','PLAN'].includes(e.mode)?`<path d="M${leg?leg.list.map(p=>x(p.x)+' '+(y+p.y*scale)).join(' L'):x(0)+' '+y+'H'+x(f.nm)}" stroke="#ff65ea" stroke-width="2"/>
  ${labels.map((w,i)=>`<g transform="translate(${x(leg?leg.list[i].x:f.nm*i/5)} ${leg?y+leg.list[i].y*scale:y})" fill="${i===next?'#ff8af4':i<next?'#7392a5':'#fff'}"><path d="M0 -5L5 0 0 5 -5 0Z"/><text y="${i%2?-13:20}" font-size="10">${escCdu(w)}</text></g>`).join('')}`:
  '<text x="150" y="99" fill="#ffc065">NO NAV DATA</text>'}
- ${nav&&f.plan?['toc','tod'].map(k=>`<text x="${x(f.ofp[k])}" y="${y-5}" font-size="10" fill="#61e4f9">${k.toUpperCase()}</text>`).join(''):''}</g>
+ ${nav&&f.plan&&['MAP','PLAN'].includes(e.mode)?['toc','tod'].map(k=>{
+   const nm=f.ofp[k],i=leg?.list.findIndex(pt=>pt.x>=nm);
+   if(!Number.isFinite(nm)||leg&&i<1)return '';
+   const a=leg?.list[i-1],b=leg?.list[i];
+   const offset=leg?a.y+(b.y-a.y)*(nm-a.x)/(b.x-a.x):0;
+   return `<g transform="translate(${x(nm)} ${y+offset*scale}) rotate(${90-d.course})"><circle r="4" stroke="#5aff87" fill="none"/><text y="-8" font-size="10" fill="#5aff87">${k==='toc'?'T/C':'T/D'}</text></g>`;
+ }).join(''):''}</g>
  <path transform="translate(150 138) rotate(${d.heading})" d="M0 -14L2 -3 12 3 12 5 2 3 1 9 5 12 -5 12 -1 9 -2 3 -12 5 -12 3 -2 -3Z" fill="white" stroke="black"/>
  </g><text x="150" y="229" fill="#87d7e8">${leg?'SIM IMPORT '+next+'/'+(labels.length-1):'LEG '+d.leg+'/5'}</text>
- <text x="150" y="262" fill="#91d7f0">ALONG ${d.along.toFixed(1)} · XTK ${(leg?.error??d.cross).toFixed(2)} NM</text></svg>`;
+ <text x="150" y="262" fill="#91d7f0">${nav?('TRK '+(d.air&&Number.isFinite(d.trackT)?Math.round(d.trackT)%360+'°T':'---')+' · XTK '+((leg?.error??d.cross)/Math.hypot(1,leg?.slope||0)).toFixed(2)+' NM'):'NAV UNAVAILABLE'}</text></svg>`;
 }
 function MotionNav(f){return f.sys.irsAligned&&f.fmc.rte&&f.fmc.pos}
 function motionEng(f){return engines(f)}

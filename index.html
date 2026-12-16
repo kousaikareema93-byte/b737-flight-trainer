@@ -797,6 +797,7 @@ function checkWorksheet(f,pg,g){
    if(f.plan?.version===3&&+a!==f.ofp.fl)return 'CRZ FL NOT = OFP';
    if(!/^0?\.\d{2,3}$/.test(b)||+b<=0)return 'INVALID MACH FORMAT';
    if(+b<.4||+b>.9)return 'MACH OUTSIDE MODEL';
+   if(Object.values(m.limits||{}).some(x=>!legLimit(x,+a)))return 'CHECK LEGS ALT';
    if(+m.v.clbAlt>+a*100||+m.v.desAlt>=+a*100)return 'CHECK CLB/DES ALT';
   }else{
    if(!whole(a)||+a<100||+a>399)return 'INVALID IAS';
@@ -818,7 +819,44 @@ function fmc(f){ if(!f.fmc) f.fmc={ident:false,pos:false,rte:false,dep:false,per
 function saveF(f){ if(f===f0()&&(UI.screen==='cdu'||document.querySelector('[data-page=cdu]')))saveDesk(f); if(f.sys?.apuTicks)advanceApu(f,0);syncClock(f); if(f.sys?.starts)advanceStarts(f,0);if(f.sys?.units)alignUnits(f);if(f.motion)Motion.sync(f); S.flights[f.id]=f; save(true); }
 function fmcVal(m,k){ return m.p[k]!==undefined?m.p[k]:m.v[k==='targetFL'?'crzFL':k]; }
 function escCdu(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function cduPending(f){const m=fmc(f);if(UI.cduPage==='RTE REF')return !!m.refMod;return Object.values(FIELD[UI.cduPage]||{}).some(k=>m.p[k]!==undefined);}
+// U10-style training subset, 11.31.17 and 11.31.39–40.
+function legLimit(text,fl){
+ const band=/^(?:(\d{3})\/|\/?)(\d{3})A(\d{3})B$/.exec(text);
+ if(band){
+  const lower=legLimit((band[1]?band[1]+'/':'')+band[2]+'A',fl),upper=legLimit(band[3]+'B',fl);
+  return lower&&upper&&lower.feet<upper.feet?{...lower,type:'AB',upper:upper.feet}:null;
+ }
+ const r=/^(?:(\d{3})\/|\/?)(FL\d{3}|\d{3,5})([AB]?)$/.exec(text);
+ if(!r)return null;
+ const speed=Number(r[1]||0),n=r[2].replace('FL','');
+ const feet=n.length===3?100*Number(n):10*Math.round(Number(n)/10);
+ if(!(feet>0&&feet<Number(fl)*100)||r[1]&&(speed<100||speed>399))return null;
+ return {speed,feet,type:r[3]};
+}
+function legEdit(f,m,id){
+ const i=Number(id[0])-1;
+ if(!m.rte||f.motion?.useImport||f.motion?.ga||!id.endsWith('R')||i>=4||i<(f.motion?.leg||0))return 'NOT IN TRAINING RTE';
+ const old=(m.legMod||m.limits||{})[i];
+ if(!UI.sp){UI.sp=old||'';return old?'':'NO DATA'}
+ if(UI.sp==='DELETE'&&!old)return 'INVALID DELETE';
+ if(UI.sp!=='DELETE'&&!legLimit(UI.sp,m.v.crzFL))return m.v.crzFL?'CHECK SPD/ALT OR CRZ':'SET CRZ ALT FIRST';
+ m.legMod??={...m.limits};
+ if(UI.sp==='DELETE')delete m.legMod[i];else m.legMod[i]=UI.sp;
+ UI.sp='';return '';
+}
+let clearTimer;
+function clearHold(){
+ clearTimeout(clearTimer);
+ clearTimer=setTimeout(()=>{if(document.querySelector('.cdu-scratch')){UI.cduError='';UI.sp='';saveF(f0());render()}},700);
+}
+function refAdvice(pg){
+ if(pg==='N1 LIMIT')return '11.32.2–4 · يحسب FMC الحقيقي مرجع الدفع. هنا نراجع N1 من بطاقة EFB يدوياً لأغراض التدريب. TO-1 وTO-2 تصنيفان مخفّضان ثابتان. SEL TEMP حرارة مفترضة أعلى من الفعلية وتتطلب بيانات أداء مناسبة. لا تستنتج CLB N1 من هدف الإقلاع، إذ يتغير مع الارتفاع والتخفيض المختار.';
+ if(pg==='POS REF')return 'SIM DR تقدير من إحداثيات المطار عند بدء الطيران، يتراكم من السرعة الأرضية والاتجاه فوق الأرض. لا تستخدمه كموقع GPS أو كإحداثيات للموقف.';
+ if(pg==='LEGS')return '11.31.17 · بعد تحديد ارتفاع الرحلة أدخل على يمين نقطة TDX ارتفاعاً أدنى من ارتفاع الرحلة، مثلاً 240/FL180. السرعة سقف بالعقد. A حد أدنى وB حد أعلى. مثال على نافذة ارتفاع 220A240B. راجع MOD ثم EXEC. يطبّق VNAV هدفاً مبسطاً للساق الحالية فقط. للحذف DEL ثم مفتاح السطر ثم EXEC.';
+ if(pg==='RTE')return '11.10.9 · انقل المطارات ورقم الرحلة من OFP. راجع المدرج مع الخطة. لا تتوفر قاعدة مسارات الشركة. ACTIVATE يجهّز المسار الأول، ثم EXEC يفعّله. تحقق من ACT قبل المتابعة.';
+ return '11.10.8 · CLR يمسح الرسالة أو آخر حرف، والضغط المطوّل يفرغ السطر. راجع التعديل قبل EXEC. اعتماد الحقول خارج المسار تدريبي، ولم يتوفر القسم 11.40 للتحقق منه.';
+}
+function cduPending(f){const m=fmc(f);if(UI.cduPage==='RTE'&&m.p.routeRW)return true;if(UI.cduPage==='LEGS')return !!m.legMod&&!f.motion?.useImport&&!f.motion?.ga;if(UI.cduPage==='RTE REF')return !!m.refMod;return Object.values(FIELD[UI.cduPage]||{}).some(k=>m.p[k]!==undefined);}
 function cduView(f){
  const m=fmc(f),pg=UI.cduPage, v=k=>m.p[k]??m.v[k==='targetFL'?'crzFL':k]??'□□□□', rows=Array.from({length:6},()=>['','']);
  const group=pageGroups.find(a=>a.includes(pg));
@@ -826,9 +864,13 @@ function cduView(f){
  if(pg==='MENU'){put(1,'<FMC','<ACT>');} else if(pg==='INDEX'){put(1,'<IDENT','N1 LIMIT>');put(2,'<POS INIT','TAKEOFF>');put(3,'<RTE','PROG>');put(4,'<DEP/ARR','APPROACH REF>');put(5,'<LEGS');put(6,'<PERF INIT');}
  else if(pg==='IDENT'){put(1,'MODEL','B737-800');put(2,'ENG','CFM56-7B');put(3,'NAV DATA','TRAINING');put(6,'','POS INIT>');}
  else if(pg==='POS INIT'){put(1,'REF AIRPORT '+v('posRef'));put(3,'IRS STATUS',f.sys?.irsAligned?'ALIGNED':f.sys?.irsMode==='NAV'?'ALIGN / ENTER POS':'OFF');put(4,'SET IRS POS',v('irsPos'));put(5,'GPS POS (TRAINING)',trainingPos(f));put(6,'<COPY GPS POS','ROUTE>');}
- else if(pg==='RTE'){put(4,'NEXT • VIA/TO REF');put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(2,'TRAINING AXIS','FLT NO '+v('fltNo'));put(6,'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':UI.routeActivate===f.id?'EXEC':'ACTIVATE>');}
+ else if(pg==='RTE'){put(4,'NEXT • VIA/TO REF');put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(2,'CO ROUTE -----','FLT NO '+v('fltNo'));put(3,'RUNWAY '+(m.p.routeRW||m.v.rwy||'---'),'SIM AXIS');put(6,'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':UI.routeActivate===f.id?'EXEC':'ACTIVATE>');}
  else if(pg==='POS REF'){
   ['L','R'].forEach((k,i)=>put(i+1,'IRS '+k,f.sys?.units&&inertial(f.sys,k).nav?f.sys.units[k].position:'---'));
+  if(f.motion?.dr&&!f.motion.relativeDR&&f.sys.irsAligned){
+   const d=f.motion;put(3,'SIM DR / ARP',d.air?Math.round(d.trackT)%360+'°T':'---');
+   put(4,'LAT',d.dr[0].toFixed(5));put(5,'LON',d.dr[1].toFixed(5));
+  }
   put(6,'<POS INIT');
  }else if(pg==='DEP/ARR INDEX'){put(1,'<DEP '+f.dep);put(2,'',f.arr+' ARR>');put(4,'NO SID/STAR DB');}
  else if(pg==='RTE REF'||pg==='LEGS REF')routeSheet(f,m,put,pg==='LEGS REF');
@@ -837,14 +879,14 @@ function cduView(f){
  else if(pg==='PERF INIT'){put(1,(m.p.towGW!==undefined?'MOD ':'')+'TOW KG '+v('towGW'),'FUEL KG '+Math.round(fuelNow(f)));put(2,'CRZ FL '+v('crzFL'));put(3,'ZFW KG '+v('zfw'));put(4,'FINAL KG '+v('reserves'));put(5,'COST INDEX '+v('ci'));put(6,'<INDEX','N1 LIMIT>');}
  else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(4,'SEL TEMP','UNAVAIL');put(5,'CLB N1','UNAVAIL');put(3,m.p.n1to?'MOD N1':m.n1?'ACT N1':'SIM REF',efbAccepted(f)?v('n1to'):'---');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
  else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'RWY '+v('rwy'),'VR '+v('vr'));put(3,trimLine(f,m),'V2 '+v('v2'));put(5,efbAccepted(f)?(labCard(f)?'LAB · %MAC / KT':'IMPORT · KT'):'NO SPEED DATA');put(6,'<INDEX');}
- else if(pg==='LEGS'){const cue=routeCue(f);if(cue){
+ else if(pg==='LEGS'){const cue=routeCue(f);if(f.motion?.ga){put(1,'GO AROUND / SIM');put(2,'NO LEG EDIT')}else if(cue){
    cue.list.slice(cue.next,cue.next+5).forEach((pt,i)=>{
     const prev=cue.list[cue.next+i-1];
     put(i+1,(i?'':'▶ ')+pt.name,Math.hypot(pt.x-prev.x,pt.y-prev.y).toFixed(1)+' NM');
    });
    put(6,'SIM IMPORT','LOCAL NM');
   }else if(f.motion?.useImport&&!f.motion.ga)put(1,'ROUTE DISCONTINUITY');
-  else if(m.rte){DWPS.forEach((w,i)=>put(i+1,w,(f.nm/5).toFixed(1)+' NM'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');put(6,'SIM AXIS',f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK');}else put(1,'NO ACTIVE ROUTE');}
+  else if(m.rte){DWPS.forEach((w,i)=>put(i+1,w+' '+(f.nm/5).toFixed(1)+'NM',(m.legMod||m.limits||{})[i]||'---/-----'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');put(6,m.legMod?'<ERASE':'SIM AXIS',f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK');}else put(1,'NO ACTIVE ROUTE');}
  else if(worksheets[pg]){
    worksheets[pg].forEach(([label,k],i)=>put(i+1,label,String(v(k))));
    put(5,pg==='HOLD'?'NO GUIDANCE':'TRAINING',group?(group.indexOf(pg)+1)+'/'+group.length:'');
@@ -864,14 +906,21 @@ function cduView(f){
   put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'LAND KG '+arrivalFuel(f),'PLAN '+f.nm);put(6,'<INDEX');
  }
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
- const key=(label,k=label,disabled=false)=>`<button ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
+ const key=(label,k=label,disabled=false)=>`<button ${k==='CLR'?'onpointerdown="clearHold()" onpointerup="clearTimeout(clearTimer)" onpointerleave="clearTimeout(clearTimer)" onpointercancel="clearTimeout(clearTimer)"':''} ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
  const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','PAGE:CLB'],['CRZ','PAGE:CRZ'],['DES','PAGE:DES'],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR INDEX'],['HOLD','PAGE:HOLD'],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','PAGE:FIX'],["PREV PAGE","PREV",!group],["NEXT PAGE","NEXT",!group]];
- return `<div class="card cdu-card">${Bag.shortcuts(f)}<b>FMC/CDU · ${fmcStatus(f)}</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg==='DEP/ARR'?'DEPARTURES':pg)}${cduPending(f)?' MOD':pg==='RTE REF'&&m.refAct?' ACT REF':pg==='RTE'&&m.rte?' ACT':''}</div>${rows.map(r=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span>${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec ${cduPending(f)?'execLit':''}" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('/')}${key('SP','SP')}${key('DEL')}${key('CLR')}</div></div></div>${exam(f)?'':`<p class="muted">تصميم تدريبي مستوحى من CDU؛ المفاتيح المعطلة غير محاكاة. PREV/NEXT للصفحات المرتبطة فقط؛ الأهداف يدوية للتدريب فقط، دون توجيه VNAV أو رسم المسار أو تنفيذ الانتظار. اكتب القيمة ثم اختر LSK واضغط EXEC. CLR يمسح رسالة الخطأ أولاً.</p>`}${fieldAdvice(f,m,pg)}<p class="warn">${escCdu(fmcWarnTxt(f))}</p>${exam(f)?'':`<button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button>`}</div>`;
+ return `<div class="card cdu-card">${Bag.shortcuts(f)}<b>FMC/CDU · ${fmcStatus(f)}</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg==='DEP/ARR'?'DEPARTURES':pg)}${cduPending(f)?' MOD':pg==='RTE REF'&&m.refAct?' ACT REF':pg==='RTE'&&m.rte?' ACT':''}</div>${rows.map((r,i)=>`<div class="cdu-line"><span>${escCdu(r[0])}</span><span style="color:${pg==='LEGS'&&!f.motion?.useImport&&i<4&&m.legMod&&m.legMod[i]!==m.limits?.[i]?'white':pg==='LEGS'&&!f.motion?.useImport&&m.limits?.[i]&&i===(f.motion?.leg||0)?'#ff63ef':'inherit'}">${escCdu(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec ${cduPending(f)?'execLit':''}" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('SP','SP')}${key('DEL')}${key('/')}${key('CLR')}</div></div></div>${exam(f)?'':`<p class="muted">${refAdvice(pg)}</p>`}${fieldAdvice(f,m,pg)}<p class="warn">${escCdu(fmcWarnTxt(f))}</p>${exam(f)?'':`<button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button>`}</div>`;
 }
 function cduLsk(id){
   const f=f0(); if(!f) return; const m=fmc(f), pg=UI.cduPage;
   if(UI.cduError){render();return;}
-  if(pg==='APPROACH REF'&&id==='4R'){
+  if(pg==='LEGS'){
+   if(id==='6L'&&cduPending(f))delete m.legMod;
+   else {UI.cduError=legEdit(f,m,id);if(UI.cduError)examFault(f,UI.cduError)}
+  }else if(pg==='RTE'&&id==='3L'){
+   if(!UI.sp)UI.sp=m.p.routeRW||m.v.rwy||'';
+   else if(!runwaysFor(f.dep,f).includes(UI.sp))UI.cduError='RUNWAY NOT IN AIRPORT DATA';
+   else {m.p.routeRW=UI.sp;UI.sp='';UI.routeActivate=false}
+  }else if(pg==='APPROACH REF'&&id==='4R'){
    UI.cduError=Arrival.transfer(f);if(UI.cduError)examFault(f,'CDU • '+UI.cduError);
   }else if(['APPROACH REF','PROG'].includes(pg)&&id==='6L')UI.cduPage='INDEX';
   else if(worksheets[pg]&&id==='6R'&&cduPending(f)){
@@ -924,15 +973,19 @@ function fmcExec(f){
   const m=fmc(f), pg=UI.cduPage, keys=FIELD[pg]?Object.values(FIELD[pg]):[];
   const g=k=>fmcVal(m,k);
   let err=null;
-  if(pg==='RTE REF')err=routeSheetExec(f,m);
+  if(pg==='LEGS'){
+   if(!m.rte||f.motion?.useImport||f.motion?.ga||Object.entries(m.legMod).some(([i,x])=>!legLimit(x,m.v.crzFL)||(+i<(f.motion?.leg||0)&&x!==m.limits?.[i])))err='RECHECK ACTIVE LEG';
+   else {m.limits=m.legMod;delete m.legMod}
+  }else if(pg==='RTE REF')err=routeSheetExec(f,m);
   else if(pg==='ARRIVALS'){if(!m.rte)err='ACTIVATE RTE FIRST';else if(!f.plan||g('arrivalRwy')!==f.plan.arrival)err='CHECK ARR RWY / OFP';}
   else if(worksheets[pg])err=checkWorksheet(f,pg,g);
   else if(pg==='POS INIT'){ const r=g('posRef'); if(!Object.hasOwn(AP,r)) err='UNKNOWN REF AIRPORT'; else if(r!==f.dep) err='REF AIRPORT MISMATCH'; else if(!validIRS(f,g('irsPos')))err='ENTER VALID IRS COORDINATES'; else if(!['L','R'].some(k=>['ALIGN','NAV'].includes(f.sys?.['irs'+k]))||!busPower(f.sys))err='SELECT IRS NAV / AC POWER'; else {alignUnits(f,0,g('irsPos'));} }
-  else if(pg==='RTE'){ const o=g('rteO'), d=g('rteD'); if(!o||!d) err='ENTRY REQUIRED'; else if(o!==f.dep||d!==f.arr) err='ROUTE NOT = DISPATCH'; else if(f.trainingVersion===18&&g('fltNo')!==f.no)err='CHECK FLT NO';else m.rte=true; }
+  else if(pg==='RTE'){ const o=g('rteO'), d=g('rteD'); if(!o||!d) err='ENTRY REQUIRED'; else if(o!==f.dep||d!==f.arr) err='ROUTE NOT = DISPATCH'; else if(f.trainingVersion===18&&g('fltNo')!==f.no)err='CHECK FLT NO';else if(m.p.routeRW&&!runwaysFor(f.dep,f).includes(m.p.routeRW))err='CHECK RUNWAY';
+    else {m.rte=true;if(m.p.routeRW){if(m.v.rwy!==m.p.routeRW)m.to=false;m.v.rwy=m.p.routeRW;m.dep=true;delete m.p.routeRW;delete m.p.rwy}} }
   else if(pg==='DEP/ARR'){ if(!runwaysFor(f.dep,f).includes(String(g('rwy')||''))) err='RUNWAY NOT IN AIRPORT DATA'; else { if(String(m.v.rwy)!==String(g('rwy'))) m.to=false; m.dep=true; } }
   else if(pg==='PERF INIT'){ const w=+g('towGW'), c=+g('crzFL'); if(f.plan?.version===3?!massCheck(f,w):!Number.isFinite(w)||!w||Math.abs(w-f.loadsheet.tow)>weightTolerance(f)) err='GW NOT = LOAD SHEET'; else if(!Number.isInteger(c)||!(c>=100&&c<=410)) err='INVALID CRZ FL'; else if(f.plan?.version===3&&c!==f.ofp.fl)err='CRZ FL NOT = OFP';
     else if(f.trainingVersion===18&&(+g('zfw')!==f.loadsheet.zfw||+g('reserves')!==f.ofp.fuel.fr||+g('ci')!==30))err='CHECK ZFW / FINAL / CI';
-    else if(+m.v.clbAlt>c*100||+m.v.desAlt>=c*100)err='CHECK CLB/DES ALT'; else {if(+m.v.towGW!==w){m.to=false;m.n1=false;} m.perf=true;} }
+    else if(Object.values(m.limits||{}).some(x=>!legLimit(x,c)))err='CHECK LEGS ALT';else if(+m.v.clbAlt>c*100||+m.v.desAlt>=c*100)err='CHECK CLB/DES ALT'; else {if(+m.v.towGW!==w){m.to=false;m.n1=false;} m.perf=true;} }
   else if(pg==='N1 LIMIT'){ const n=+g('n1to'); if(!efbAccepted(f)||n!==f.efb.external.n1) err='INVALID N1 %'; else m.n1=true; }
   else if(pg==='TAKEOFF REF'){ const fl=+g('flaps'); if(![1,5,10,15].includes(fl)) err='INVALID FLAPS'; else if(!m.perf||!m.rte||!m.dep) err='PERF/RTE/DEP REQUIRED'; else if(!configReady(f)) err='EFB PERFORMANCE NOT ACCEPTED'; else if(String(m.v.rwy)!==String(efbInputs(f).rwyDes)) err='RUNWAY MISMATCH FMC vs EFB'; else if(!efbMatchFmc(f,g('flaps'),g('towGW'))) err='TAKEOFF REF MISMATCH WITH EFB (FLAPS/TOW)'; else if(efbAccepted(f)&&['v1','vr','v2'].some(k=>+g(k)!==f.efb.external[k]))err='CHECK V SPEEDS';else if(labCard(f)&&!cgMatches(f,g('toCG')))err='ENTER CG FROM LOAD';else m.to=true; }
   else if(pg==='IDENT'){ m.ident=true; }

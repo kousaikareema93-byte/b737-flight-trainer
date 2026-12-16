@@ -25,6 +25,7 @@ const Motion=(()=>{
   if(d.cabin&&!['alt','rate','valve','diff'].every(k=>Number.isFinite(d.cabin[k])))return false;
   if(d.gearSel!==undefined&&!['UP','OFF','DOWN'].includes(d.gearSel))return false;
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
+  if(d.dr!==undefined&&(!Array.isArray(d.dr)||d.dr.length!==2||!d.dr.every(Number.isFinite)||Math.abs(d.dr[0])>90||Math.abs(d.dr[1])>180||!Number.isFinite(d.trackT)))return false;
   if(d.useImport!==undefined&&typeof d.useImport!=='boolean')return false;
   if(d.fixIndex!==undefined&&(!Number.isInteger(d.fixIndex)||d.fixIndex<0||d.fixIndex>401))return false;
   if(d.longitudinal&&!['cg','neutral','trim','elevator','moment','rate'].every(k=>Number.isFinite(d.longitudinal[k])))return false;
@@ -42,7 +43,7 @@ const Motion=(()=>{
  function target(f){
   const d=f.motion,m=mcpState(f),v=f.fmc.v;
   const final=f.missionStep===13&&!d.ga&&m.altitude<=Air.end(f).elev;
-  let alt=m.altitude,ias=m.ias;
+  let alt=m.altitude,ias=m.ias,restricted=false;
   if(d.ap&&d.vert==='VNAV'){
    if(d.ga){alt=f.ofp.intercept||3000;ias=165}
    else if(final){alt=Air.end(f).elev;ias=m.ias}
@@ -54,8 +55,38 @@ const Motion=(()=>{
     ias=d.alt<(+v.clbAlt||10000)?+v.clbIAS||250:270;
    }
   }
+  if(d.ap&&d.vert==='VNAV'&&d.lat==='LNAV'&&!d.ga&&!d.useImport&&!final){
+   const limit=legLimit(f.fmc.limits?.[d.leg]||'',v.crzFL);
+   if(limit){
+    const original=alt;
+    if(limit.speed)ias=Math.min(ias,limit.speed);
+    if(alt>d.alt&&limit.type!=='A')alt=Math.min(alt,Math.max(d.alt,limit.upper??limit.feet));
+    if(alt<d.alt&&limit.type!=='B')alt=Math.max(alt,Math.min(d.alt,limit.feet));
+    restricted=alt!==original;
+   }
+  }
   const a=Air.atmosphere(d.alt);
-  return {alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
+  return {restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
+ }
+ // LNAV capture envelope for the local training leg (11.31.10).
+ function captures(f){
+  const d=f.motion,c=routeCue(f),s=c?.slope||0;
+  const offset=(c?.error??d.cross)/Math.hypot(1,s);
+  if(Math.abs(offset)<=3)return true;
+  const a=delta(d.heading,d.course-Math.atan(-s)/rad)*rad;
+  const remaining=((c?.b.x??f.nm*Math.min(5,d.leg+1)/5)-d.along)*Math.hypot(1,s)-offset*s;
+  return Math.abs(a)<=Math.PI/2&&offset*Math.sin(a)<0&&-offset/Math.tan(a)<remaining;
+ }
+ // Dead reckoning, spherical direct solution. No magnetic model.
+ function advance(f,vx,vy,h){
+  const d=f.motion;
+  if(!d.air||!Fields[f.dep]||!Math.hypot(vx,vy))return;
+  const [lat,lon]=d.dr||Fields[f.dep].coords;
+  const a=lat*rad,t=d.course*rad+Math.atan2(vy,vx),l=Math.hypot(vx,vy)*h/3600/3440.065;
+  const b=Math.asin(clip(Math.sin(a)*Math.cos(l)+Math.cos(a)*Math.sin(l)*Math.cos(t),-1,1));
+  const dl=Math.atan2(Math.sin(t)*Math.sin(l)*Math.cos(a),Math.cos(l)-Math.sin(a)*Math.sin(b));
+  if(!d.dr&&Math.abs(d.along)>0.1)d.relativeDR=true;
+  d.dr=[b/rad,wrap(lon+dl/rad+180)-180];d.trackT=wrap(t/rad);
  }
  function transfer(d){d.stick=clip(d.pitch,-15,15);d.roll=d.bank}
  function navReady(f){
@@ -64,6 +95,7 @@ const Motion=(()=>{
   return f.fmc?.rte&&(s?.units&&f.motion.ap?inertial(s,f.motion.channel==='B'?'R':'L').nav:s?.irsAligned&&f.fmc.pos);
  }
  function disconnect(d){
+  delete d.armNav;
   if(d.ap)transfer(d);
   if(d.app)d.app=false;
   d.ap=false; d.at=false; d.lat='ROLL';d.vert='PITCH';
@@ -95,6 +127,10 @@ const Motion=(()=>{
   if(!busPower(s)){disconnect(d);return}
   if((d.lat==='LOC'||d.vert==='G/S')&&!d.app)cancelApp(d);
   if(d.app&&!Crew.deviations(f)){cancelApp(d);record(d,'SIM APP LOST')}
+  if(d.armNav){
+   if(!navReady(f)||d.app)d.armNav=false;
+   else if(captures(f)){d.armNav=false;d.lat='LNAV';record(d,'LNAV CAPTURE')}
+  }
   if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
   if(!f.fmc?.perf&&d.vert==='VNAV'){d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
   if(![1,2].some(i=>s['eng'+i]==='run'&&fuelFeed(s,String(i)))||d.fuel<=0)d.at=false;
@@ -127,13 +163,13 @@ const Motion=(()=>{
   if(k==='APP'){
    if(d.app){cancelApp(d);return}
    if(!d.ap||!Crew.deviations(f))return 'SIM APP • CMD + SIM LOC / GS + FINAL AXIS';
-   d.app=true;return;
+   d.armNav=false;d.app=true;return;
   }
   if(k==='LOC'||k==='G/S')return 'CAPTURE ONLY';
   if(k==='CMD'||k==='CMD B'){
    const ch=k==='CMD'?'A':'B';
    if(d.ap&&ch!==(d.channel||'A'))return 'CMD ALREADY ENGAGED';
-   if(d.ap){cancelApp(d);transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
+   if(d.ap){cancelApp(d);d.armNav=false;transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
    if(!d.air||!fcc(s,ch))return 'CMD • AIRBORNE + FCC / IRS / HYD';
    d.channel=ch;
    d.ap=true;
@@ -143,6 +179,9 @@ const Motion=(()=>{
   }else if(lateral.includes(k)){
    if(k==='LNAV'&&!navReady(f))return 'LNAV • RTE / IRS REQUIRED';
    if(d.app)cancelApp(d);
+   if(k==='LNAV'&&d.armNav){d.armNav=false;return}
+   d.armNav=k==='LNAV'&&d.lat!=='LNAV'&&!captures(f);
+   if(d.armNav)return;
    d.lat=d.lat===k?'ROLL':k;
   }else if(vertical.includes(k)){
    if(k==='LVL CHG'&&(!d.air||!d.ap||!d.at||Math.abs(m.altitude-d.alt)<4))return 'LVL CHG • AIR / CMD / A/T / ALT';
@@ -227,7 +266,7 @@ const Motion=(()=>{
       d.hold=d.alt;d.vert='ALT HOLD';cmd=0;d.errors++;d.stats.modes++;record(d,'V/S INHIBITED • ALT HOLD');
      }
      cmd=clip(cmd,-Math.abs(err)*6,Math.abs(err)*6);
-     if(d.ap&&Math.abs(err)<4&&d.vert!=='ALT HOLD'){
+     if(d.ap&&!t.restricted&&Math.abs(err)<4&&d.vert!=='ALT HOLD'){
       d.hold=t.alt;d.vert='ALT HOLD';record(d,'ALT HOLD '+Math.round(d.hold));
      }
     }
@@ -325,7 +364,7 @@ const Motion=(()=>{
    if(d.runwayMetres>f.efb.external.tora||Math.abs(d.taxiOffset)>.005){
     d.rollStop='SIM RUNWAY LIMIT';d.gs=0;d.taxiViolation=true;d.rollVerified=false;return;
    }
-  }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}
+  }else{advance(f,vx,vy,h);d.along+=vx*h/3600;d.cross+=vy*h/3600}
   if(!taxi&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
    if(roll)d.rollVerified=true;
    record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=Air.end(f).heading;
@@ -357,5 +396,5 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
  }
- return {record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

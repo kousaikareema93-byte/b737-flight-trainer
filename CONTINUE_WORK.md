@@ -27,3 +27,7 @@ v24 · Field tests with FIELD773=1 or FROM_V23=1 in tests/upgrade_deck.py. Run t
 
 ## v27
 نقطة الرجوع stable-v26. راجع docs/v27/README.md. الاختبارات الإضافية هي link27 وcart27 وtrim26 وFROM_V26=1 مع upgrade_deck. راجع هندسة المحاور عند إدخال ملاحة جغرافية فعلية، خاصة الانتقال إلى الاقتراب. تجنب استخدام بيانات الإسقاط في OFP أو لإثبات صلاحية الأداء.
+
+## v28
+
+ابدأ من [المصفوفة](docs/v28/README.md) واختبار tests/reference28.py. لا تنقل قيود TDX إلى مسار مستورد. يلزم الجزء التالي من الفصل 11.
