@@ -9,3 +9,4 @@
 - 26–27 اختبار رحلة بلا حقن للحالة، سيناريو السحب وعربة الهواء، المسارات والطقس، الهاتف والكمبيوتر والحفظ والتصدير والترقية دون اتصال.
 - 29–33 كرر التدقيق والتنفيذ والتحقق ثم Git والنشر المحمي وتقرير عربي بالقيود والأدلة. لا تستخدم بيانات Boeing غير موثقة.
 v31 checkpoint evidence in TEST_RESULTS.md covers part of P0. Keep the full dynamic user journey, real phones and aircraft reference verification open.
+v31 published. Sections 26–28 verified in part using Chromium. Full dynamic UI-only and actual hardware still open.

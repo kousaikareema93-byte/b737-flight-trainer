@@ -11,3 +11,4 @@
 - Simulator taxi checks now report specific blockers. Old station regression attempted movement in STBY. Test now selects ALT ON through the panel and clears GPU.
 - Repaired overhead bleed row overlap. Exam, stations, radio, controlled vocabulary and repeated taps passed. Remaining risks include nonstandard readbacks, legacy data without cable status, real mobile browser gesture arbitration and airport-specific routing.
 - Clearance Delivery snapshot ordering fixed. Before the change the pending record omitted the newly assigned code. A genuine change to a pending instruction still requires a new request.
+Pages verification passed on v31. No physical phone results, no cloud access to device saves. Open issue to retest historical clearance after runway revision.
