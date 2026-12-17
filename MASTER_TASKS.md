@@ -23,3 +23,4 @@ P0 verified visibility after user scroll. Preserve coverage of captured controls
 - P1 Local CO ROUTE and RTE second page. Open airway expansion, procedure transitions, ILS, route geometry through ND/PROG/AFDS, SimBrief revisions.
 - P1 Station wind vs runway, fuel and load cross-checks. Open integrated wind planning and authorized performance.
 - P2 Stage-specific prompts vs generic hints, Exam isolation. Retain prior systems, cockpit, touch and full-flight work.
+P0 v32 -- saved route compatibility and mobile panel fit tests extended. Continue with stale clearances and yoke during active turns.

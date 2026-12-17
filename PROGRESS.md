@@ -14,3 +14,4 @@ Published UI dynamic VAW872 all 16 phases passed. VAW403 separately reached taxi
 
 v32 based on stable-v31.3 99f619e. Implemented POS, stand import, CO ROUTE, local editable RTE and station winds. Validation continues. No original flight edited.
 Stand negative cases fixed and retested. See OPERATIONS32.md.
+v32 c5a6a4c deployed and verified. Published UI flight VAW546 OKKK–OJAI through Secure. Next work remains open. See docs/v32 and TEST_RESULTS.md.

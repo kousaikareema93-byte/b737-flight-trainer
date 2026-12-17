@@ -58,3 +58,9 @@ Published [VAW872](docs/v31.3/VAW872.txt) complete fresh dynamic 16-stage journe
 Chromium public23 OKKK–OJAI VAW481 dynamic UI flight passed before stand addition. FROM_V313 FIELD773 TAXI773 upgrade_deck passed offline from 99f619e on a reconstructed flight, not phone storage. field24, geo29, consistency and node tests/network.js passed. node tests/wind32.js passed 3640 projection cases including legacy and touchdown. Browser emulation only.
 VAW426 OKKK–OJAI Chromium 360×780 dynamic UI-only reached Secure 16; 14 ARP transfers passed. Initial negative stand upload reset form; after inline fix STAND_ONLY passed mismatched airport, expired, distant and missing source rejection then synthetic TEST1 assignment/OFP/GPS/IRS.
 touch.py PASS widths 320/360/390/412 three cycles, stations.py PASS heading dial and yoke capture during movement.
+
+## v32 Pages c5a6a4c
+- tests/deployed.py passed 21 published runtime files, v32 cache and offline restore in a temporary profile.
+- Local UI-only VAW314 OMDB–OSDI completed with dynamic control. Published COMPANY_CHECK three-flight profile saved VAW132, reused in VAW637 and rejected OMDB mismatched VAW824. See docs/v32/ for published CDU captures.
+- tests/navigation.py first failed because the historical injected taxi state lacked current movement prerequisites. Replaced fixture with real preflight systems-clock actions. All ten panels passed fit, zoom, Home, cockpit, running systems, stationary motion, quick menu and saved reload at 320×640, 390×844 and 844×390. Separate movement checks in stations.py and public23.py. This is not an Android hardware test.
+Published VAW546 OKKK–OJAI passed all 16 stages in fresh Chromium via visible documents, touch UI, POS_CHECK and ROUTE_CHECK, dynamic ground and air. stage-NN screenshots taken after advance, flight-NN at live monitoring. No state injection in this journey.

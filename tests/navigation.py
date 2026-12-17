@@ -41,15 +41,14 @@ async def run(browser, width, height, url):
         "els=>els.map(x=>x.dataset.panel)"
     )
     assert len(keys) == 10
-    # Independent taxi fixture with the required ATC calls already acknowledged.
-    await E(
-        """()=>{const f=f0();f.missionStep=7;f.motion.radio=3;f.checks.confirmed_6=true;
-        Object.assign(f.sys,{bat:true,hydEngA:true,hydEngB:true,eng1:'run',eng2:'run',gen1:true,gen2:true,pumpL:true,pumpR:true,fuelSwitches:{LF:true,RF:true}});migrateSystems(f);f.mcp.heading=102;f.tq.flaps=5;saveF(f);render()}"""
-    )
+    # Exercise the ground systems clock from a clean flight, without manufacturing
+    # Taxi approval. stations.py covers the movement clock and public23 flies Taxi.
+    initial=await E("[f0().mcp.heading,f0().tq.flaps,f0().missionStep,f0().checks]")
+    active="ticking(f0()) && !f0().pauseSys && !Sim.running(f0())"
     fid = await E("S.active")
     await tap("#clock")
     for key in keys:
-        before = await E("f0().motion.time")
+        before = await E("f0().sysTime||0")
         await p.locator("#jumpPanel").select_option(key)
         await fit(key)
         assert (
@@ -60,13 +59,14 @@ async def run(browser, width, height, url):
         await tap("#ratio")
         await fit(key)
         await tap("#simHome")
-        assert await E("UI.screen==='menu' && Sim.running(f0())")
+        assert await E("UI.screen==='menu' && "+active)
         await tap("#deckHome")
-        assert await E("!!document.querySelector('#deckScene') && Sim.running(f0())")
-        assert await E("f0().motion.time") > before
+        assert await E("!!document.querySelector('#deckScene') && "+active)
+        await p.wait_for_function(f"(f0().sysTime||0)>{before}")
+        assert await E("f0().motion.time===0")
         assert await E(
-            "f0().mcp.heading===102 && f0().tq.flaps===5 && f0().missionStep===7 && f0().checks.confirmed_6"
-        )
+            "[f0().mcp.heading,f0().tq.flaps,f0().missionStep,f0().checks]"
+        ) == initial
         print(width, key, "fit + Home + Cockpit passed")
     for key in ["dispatch", "ofp", "efb", "cockpit", "sim", "mission"]:
         await p.locator("#quickNav").select_option(key)
@@ -75,10 +75,10 @@ async def run(browser, width, height, url):
             assert await E("UI.dispTab==='OFP'")
         if key == "sim":
             assert await p.locator("#radioBox").count() == 1
-        assert await E("Sim.running(f0())")
+        assert await E(active)
     await tap("#simHome")
     await tap("#clock")
-    assert not await E("Sim.running(f0())")
+    assert not await E(active)
     saved = await E("f0()")
     await p.reload()
     await tap(f"""[onclick="activate('{fid}')"]""")

@@ -29,3 +29,5 @@ v31.3 mobile evidence for phase reasons above fixed nav after scrolling, includi
 |Procedural 11.40.9–13|REF AIRPORT, optional GATE|2L airport and manual 3L if supplied, 3R copies|Operations file is a simulator convention|
 |Functional 11.40.14–16|CO ROUTE 2L, review changes before execution|Local catalog, unknown name rejected, pending edits, gap rejection and erase in public23 ROUTE_CHECK|Limited to compatible known rows, no proprietary database or exact software claim|
 |Engineering, independent classroom model|Wind follows station|tests/wind32.js checks projected vectors and old saves|Linear interpolation, no forecast aloft|
+
+v32 local library validation via COMPANY_CHECK=1 python tests/positions32.py on Pages. Positive recall into new compatible flight and negative route mismatch. Visual capture shows VIA / TO caption not precisely aligned above right-hand fixes. No claim of visual identity. No procedure database added.

@@ -27,3 +27,4 @@ Remaining UI improvement: generic phase title instruction can compete with curre
 - P1 Uniform flight wind despite station variation. Vector interpolation for motion. Dispatch profile still departure estimate.
 - P2 Generic prompt competing with missing action. Suppressed during outstanding requirements. Full Exam review pending.
 Assignment failure previously rebuilt form. Inline rejection preserves chosen airport, STAND_ONLY verified.
+P2 visual review v32: RTE page 2 has TO caption offset from values and inner pagination alongside page title. Revisit when separating FMC pages from catalog rows.
