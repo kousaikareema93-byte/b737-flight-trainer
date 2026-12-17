@@ -333,6 +333,11 @@ const Motion=(()=>{
     // Energy feedback in training mode. Bias pitch to trade excess IAS for height.
     if(t.mode==='VNAV SPD')cmd=clip((err>0?2000:-1800)+(d.speed-t.ias)*60,-3200,3200);
     if(d.vert==='LVL CHG')cmd=clip((err>0?1800:-1400)+(d.speed-t.ias)*80,-3500,3500);
+    // Classroom acceleration segment. When climb energy is available, spend
+    // it on acceleration before requesting more climb. A real lift deficit
+    // still causes sink in tick(), and a descent target remains unrestricted.
+    if(err>0&&(t.mode==='VNAV SPD'||d.vert==='LVL CHG')&&d.margin>=1&&
+       d.at&&f.sys.eng1==='run'&&f.sys.eng2==='run')cmd=Math.max(0,cmd);
     if(d.vert==='G/S'){
      const rise=6076.11549*Math.tan(3*rad);
      cmd=clip(-d.gs*rise/60+(Air.end(f).elev+(f.nm-d.along)*rise-d.alt)*4,-1600,0);

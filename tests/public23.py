@@ -30,6 +30,9 @@ with sync_playwright() as pw:
             review=p.locator(".review").nth(n)
             if "□" in review.inner_text():review.tap()
         click('missionAdvance()')
+        if os.getenv("UI_SHOTS"):
+            path=os.path.join(os.environ["UI_SHOTS"],f"stage-{i:02}.png")
+            p.screenshot(path=path)
         print('completed',i)
     def field(fn,k,v):
         x=p.locator(f"""[onchange="{fn}('{k}',this.value)"]:visible""").first
@@ -274,6 +277,8 @@ with sync_playwright() as pw:
                         telemetry.filter(has_text="▶").wait_for(timeout=1500)
                     def stopped():
                         telemetry.filter(has_text="Ⅱ").wait_for(timeout=25000)
+                        if os.getenv("UI_SHOTS"):
+                            p.locator(".watch").first.screenshot(path=os.path.join(os.environ["UI_SHOTS"],f"flight-{len(os.listdir(os.environ['UI_SHOTS'])):02}.png"))
                         print(telemetry.inner_text()[:190])
                     thrust.press("End")
                     run(2)

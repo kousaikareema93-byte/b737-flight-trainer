@@ -7,3 +7,4 @@ Rechecked active hourly schedule after pushing v31. Next scheduled at time of ve
 v31.1 checkpoint on ground31 uses same lock and schedule. Do not duplicate.
 Verified v31.1 Pages. Keep active until remaining work verified.
 v31.2 candidate uses existing shared lock and schedule. No second schedule.
+v31.2 checkpoint. Keep lock through release verification.

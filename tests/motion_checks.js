@@ -29,6 +29,25 @@
  const unstable=sample();unstable.missionStep=13;unstable.motion.alt=Air.end(unstable).elev+500;
  Assessment.approach(unstable,25);check(unstable.motion.findings.includes("APP ALIGNMENT"),"unstable");
  unstable.motion.cross=.2;unstable.motion.along=unstable.nm+.2;Assessment.touchdown(unstable);check(unstable.motion.miss,"off runway");
+ // Same sign error as a direct post-rotation engagement. Test on copies.
+ const energy=(mode,altitude,speed)=>{
+  const f=sample(),d=f.motion;
+  f.fmc.v.desAlt=3000; // Remove the scenario intercept floor for this isolated descent target.
+  f.missionStep=9;
+  Object.assign(f.mcp,{altitude,ias:250,fdL:true});
+  Object.assign(f.tq,{parkingBrake:false,thrust1:100,thrust2:100,flaps:5});
+  Object.assign(d,{time:10,air:true,alt:5000,speed,tas:Air.tas(speed,Air.atmosphere(5000)),ap:true,at:true,
+    vert:mode,margin:Air.polar(f.loadsheet.zfw+d.fuel,Air.atmosphere(5000).rho,Air.tas(speed,Air.atmosphere(5000)),0,5,0).limit,flapActual:5});
+  advance(f,1);
+  check(d.ap&&d.at&&d.director,'guidance availability');
+  return d;
+ };
+ for(const mode of ['VNAV','LVL CHG']){
+  check(energy(mode,15000,180).director.pitch===0,mode+' accelerate without commanding descent');
+  check(energy(mode,15000,255).director.pitch>0,mode+' resume climb');
+  check(energy(mode,3000,180).director.pitch<0,mode+' descent preserved');
+  check(energy(mode,15000,95).vs<0,mode+' insufficient lift');
+ }
  const vs=sample();
  Object.assign(vs.motion,{time:10,air:true,alt:12000,speed:230,tas:270,ap:true,vert:'V/S'});
  Object.assign(vs.mcp,{altitude:16000,vs:-1500});

@@ -13,3 +13,4 @@ v31 published. Sections 26–28 verified in part using Chromium. Full dynamic UI
 v31.1 P0 stored departure clearance mismatch addressed. Continue user-only dynamic testing and P1/P2.
 26 UI dynamic through stage 8 tested locally. Published UI dynamic through stage 7 and Taxi ACK. No airborne dynamic UI acceptance yet.
 26/27 extended UI dynamic acceptance in progress. Preserve procedural branch.
+26 fresh UI dynamic scenario now verified locally, other routes and failures remain open.
