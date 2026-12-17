@@ -77,6 +77,7 @@ const Sim=(()=>{
  function readback(){
   const f=f0(),d=f.motion,r=call(f);
   if(!r)return;
+  if(runwayIssue(f))return note(runwayIssue(f));
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run')){
    d.radio=2;d.requested=false;d.issue='';logCrew(f,'FLOW','START ALREADY PERFORMED • NO RETROACTIVE CLEARANCE');saveF(f);render();return;
   }
@@ -112,13 +113,37 @@ const Sim=(()=>{
   }
   return null;
  }
+ // Training interlock. Historic messages are immutable even after a runway revision.
+ function runwayIssue(f){
+  const d=f.motion;
+  if(!d||d.air||d.touch||![7,8].includes(f.missionStep)||d.radio<2||d.radio>4)return '';
+  const selected=f.fmc?.v?.rwy,planned=f.plan?.departure;
+  if(planned&&planned!==selected)return 'راجع CDU وDispatch. المدرج المختار '+(selected||'—')+' والمخطط '+planned;
+  const ack=clearance(f);
+  if(ack&&[2,3].includes(ack.index)&&ack.text!==instruction(f,radio[ack.index]))
+   return 'تغيّر المدرج إلى '+(selected||'—')+'. التصريح السابق غير صالح. أوقف الحركة وثبّت PARK BRAKE واطلب تصريحاً جديداً.';
+  return '';
+ }
+ function renew(){
+  const f=f0(),d=f.motion,ack=clearance(f);
+  if(!runwayIssue(f)||!ack||![2,3].includes(ack.index)||!f.fmc.v.rwy||
+     (f.plan?.departure&&f.plan.departure!==f.fmc.v.rwy))return;
+  if(running(f)||d.gs||!f.tq.parkingBrake)return note('STOP · PARK BRAKE SET');
+  d.radio=ack.index;d.requested=false;d.issue='';
+  delete d.draft;delete d.pendingCall;
+  if(d.groundStop==='RUNWAY CLEARANCE')d.groundStop='';
+  if(d.rollStop==='RUNWAY CLEARANCE')d.rollStop='';
+  Motion.record(d,'ATC • REISSUE RWY '+f.fmc.v.rwy);
+  saveF(f);render();
+ }
  function clearanceBar(f){
-  const d=f.motion,last=clearance(f),taxi=last?.index===2;
+  const d=f.motion,last=clearance(f),taxi=last?.index===2,issue=runwayIssue(f);
   const station=call(f)?.[1]||last?.station||'—';
   return `<article class="clearance31" dir="ltr">
    <b>SIM · ${station} · COM1 ${escCdu(f.ped?.com1||'—')}</b>
-   ${last?`<div>${taxi&&d.atHold?'FULFILLED':last.index+5<f.missionStep?'LAST':'ACTIVE'} · ${escCdu(last.station)} · ACK ${last.legacy?'(v30 cursor)':''}</div><strong>${escCdu(last.text)}</strong>`:''}
-   ${taxi&&!d.atHold?`<div dir="rtl">${f.tq.parkingBrake?'فرامل الوقوف مثبتة. راجع الجاهزية قبل تحريرها.':'اتبع ALPHA وتوقف داخل المنطقة الخضراء قبل الخط الأصفر.'}</div>`:''}
+   ${last?`<div>${issue?'CHECK RWY':taxi&&d.atHold?'FULFILLED':last.index+5<f.missionStep?'LAST':'ACTIVE'} · ${escCdu(last.station)} · ACK ${last.legacy?'(v30 cursor)':''}</div><strong>${escCdu(last.text)}</strong>`:''}
+   ${issue?'<div dir="rtl" class="warn">'+escCdu(issue)+'</div>':''}
+   ${!issue&&taxi&&!d.atHold?`<div dir="rtl">${f.tq.parkingBrake?'فرامل الوقوف مثبتة. راجع الجاهزية قبل تحريرها.':'اتبع ALPHA وتوقف داخل المنطقة الخضراء قبل الخط الأصفر.'}</div>`:''}
   </article>`;
  }
  function atc(f){
@@ -126,6 +151,7 @@ const Sim=(()=>{
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
   return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
+  ${runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
   ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   <span class="warn">${escCdu(d.issue)}</span>
@@ -158,12 +184,13 @@ const Sim=(()=>{
   14:'تحقق من التوقف وفرامل الوقوف قبل إنهاء تشغيل المحركين.',
   15:'افصل المصادر وفق قائمة التأمين.'
  };
- function gate(f,i){return !f.motion||(!call(f)&&physical(f,i))}
+ function gate(f,i){return !f.motion||(!runwayIssue(f)&&!call(f)&&physical(f,i))}
  function task(f){
   const i=f.missionStep||0;
   if(!f.motion||i>=16)return null;
   if(!tugClear(f)&&(!crewStartWindow(f)||[1,2].every(i=>f.sys['eng'+i]==='run')))return {screen:'sim',selector:'#tug',label:'GROUND CREW',why:'أثناء السحب يمكنك تأكيد خلو المنطقة مع الطاقم ثم طلب تصريح التشغيل، أو الانتظار حتى التوقف وتثبيت الفرامل وفصل الجرار.'};
   if(f.motion.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return {screen:'sim',selector:'#radioBox',label:'ATC',why:'بدأ المحرك مسبقاً. سجّل فوات تصريح التشغيل دون إصدار تصريح رجعي.'};
+  if(runwayIssue(f))return {screen:"sim",selector:"#radioBox",label:"ATC • RWY",why:runwayIssue(f)};
   if(call(f))return tuneTask(f)||{screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
   if(i===7&&f.tq.parkingBrake&&!f.motion.atHold)return {screen:'cockpit',selector:"[onclick*=parkingBrake]",label:'PARKING BRAKE · SET',why:'راجع تصريح التحرك ومسار ALPHA وخلو المعدات الأرضية. حرر فرامل الوقوف من Throttle Quadrant فقط عندما تكون مستعداً.'};
   if(!physical(f,i))return {screen:'sim',selector:'#controls',label:'PFD / ND • '+Math.round(f.motion.alt)+' ft',why:hints[i]};
@@ -215,6 +242,7 @@ const Sim=(()=>{
    f.pauseSys=!!(!f.pauseSys&&ticking(f));f.systemsOnly=!f.pauseSys;saveF(f);render();return
   }
   if(!d.air&&gpuBlocked(f.sys))return note('GPU CABLE • Ground crew');
+  if(runwayIssue(f))return note(runwayIssue(f));
   if(call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
   if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){
@@ -415,5 +443,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

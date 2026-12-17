@@ -12,3 +12,5 @@
 - Repaired overhead bleed row overlap. Exam, stations, radio, controlled vocabulary and repeated taps passed. Remaining risks include nonstandard readbacks, legacy data without cable status, real mobile browser gesture arbitration and airport-specific routing.
 - Clearance Delivery snapshot ordering fixed. Before the change the pending record omitted the newly assigned code. A genuine change to a pending instruction still requires a new request.
 Pages verification passed on v31. No physical phone results, no cloud access to device saves. Open issue to retest historical clearance after runway revision.
+
+v31.1 P0. An acknowledged clearance could survive a runway mismatch because the radio cursor was sufficient. Resolved for stored Ground and Tower ACKs with tests in ground22. Legacy cursor-only saves cannot prove original runway after an edit. Dispatch revisions stay locked after motion begins. Reissue is a classroom procedure.

@@ -52,6 +52,21 @@ with sync_playwright() as pw:
     assert 'Taxi via Alpha' in p.inner_text('#radioBox')
     assert 'ACK' in p.inner_text('#radioBox')
     assert 'TAXI' not in E("groundReasons(f0()).join(' ')")
+    # Fixture revision only. Re-clear through the rendered Ground channel.
+    E("f0().plan.departure='30R';render()")
+    assert "CHECK RWY" in p.inner_text("#radioBox")
+    assert E("!Sim.gate(f0(),7)&&groundReasons(f0()).some(x=>x.includes('CDU'))")
+    E("f0().fmc.v.rwy='30R';render()")
+    assert E("Motion.tick(f0(),.1);f0().motion.groundStop==='RUNWAY CLEARANCE'")
+    tap("Sim.renew()")
+    assert E("f0().motion.radio===2")
+    tap("Sim.readback()")
+    for runway in ["12L","30R"]:
+        p.fill("#reply","Taxi via Alpha hold short runway "+runway+" VAW314")
+        tap("Sim.readback()")
+        assert E("f0().motion.radio")== (2 if runway=="12L" else 3)
+    assert E("!Sim.runwayIssue(f0())&&f0().motion.clearanceHistory.length===2")
+    print("Stale runway, blocked motion, reissue and rejection passed")
     def slide(k,value):
         p.locator('[data-axis='+k+']').evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))}",value)
     slide('both',10)
@@ -65,6 +80,19 @@ with sync_playwright() as pw:
     E("()=>{const f=f0();f.missionStep=8;f.motion.radio=4;f.motion.atHold=true;render()}")
     tap('Sim.start()')
     assert E("!Sim.running(f0())&&!f0().motion.air&&nextTask(f0()).selector==='#departure'")
+    # Isolate a Tower runway mismatch after the hold exercise.
+    E("""()=>{
+      const f=f0(),d=f.motion;
+      d.clearanceHistory.push({index:3,station:'Tower',text:'Runway 12L, cleared for takeoff'});
+      d.gs=0;f.tq.parkingBrake=true;
+      render()
+    }""")
+    assert "CHECK RWY" in p.inner_text('#radioBox')
+    assert E("Motion.tick(f0(),.1);f0().motion.rollStop==='RUNWAY CLEARANCE'&&!f0().motion.rollVerified")
+    tap('Sim.renew()')
+    assert E("f0().motion.radio===3&&!f0().motion.rollStop&&f0().motion.atHold")
+    assert "Tower" in p.inner_text('#radioBox')
+    print('Stale Tower clearance blocked, reacquisition at hold passed')
     assert not errors,errors
     print('Taxi clearance, overspeed, protected hold, incomplete readbacks, axes and blocked takeoff passed')
     b.close()

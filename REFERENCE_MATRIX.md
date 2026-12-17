@@ -12,3 +12,7 @@
 
 v31 verification supplement — see TEST_RESULTS.md. Ramp, ATC persistence, cable interlock, relative load and command response passed classroom tests. ALPHA is a fictional exercise with no airport chart or AIRAC claim. PFD and ND corrections do not establish visual equivalence. Reference checks for the exact aircraft options and procedures remain open.
 v31 published UI journey passed. Functional result only. No new aircraft reference evidence.
+
+|Function|Source|Scope|Verification|
+|---|---|---|---|
+|Runway mismatch and reissue|Field requirement 6/8, no airline SOP or FCOM claim|Simulation-only interlock, compares instruction and FMC against plan. No real ATC or airport routing.|ground22.py Ground and Tower, isolated revisions + UI reissue passed|

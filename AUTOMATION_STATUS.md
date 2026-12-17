@@ -4,3 +4,4 @@
 Single writer: only use the inherited shared checkout /workspace/b737-flight-trainer. Before any writes hold flock -n .git/trainer.lock bash -c 'echo HELD; read release' via a live tty session until done. Skip when unavailable or if the checkout is not shared. Never remove the lock file. On session termination the kernel releases the lock. Recheck git status and origin. No separate clone writers. Disable this schedule after verifying all feasible master tasks, not an individual release.
 v31 checkpoint uses ground31. Keep schedule active. Deployment does not close the master tasks.
 Rechecked active hourly schedule after pushing v31. Next scheduled at time of verification 2026-12-17 15:30:39 UTC. First unattended execution not yet observed.
+v31.1 checkpoint on ground31 uses same lock and schedule. Do not duplicate.

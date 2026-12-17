@@ -24,3 +24,8 @@ Chromium with Playwright in isolated profiles. No physical Android or iOS. No Bo
 
 ## Published v31 • 04db5003dffa2f7849dbc1920634b3a25488f948
 GitHub Pages https://kousaikareema93-byte.github.io/b737-flight-trainer/ verified. tests/deployed.py passed in fresh Chromium. 21 live assets matched SHA-256, cache b737-trainer-v31 verified for shell assets except the worker itself. Offline reload and resume passed. Public23 on Pages with SECOND_ROUTE=OEJN completed stages 1–16 via UI only on VAW458 OMDB–OEJN 12L. Not a hand-flown dynamic qualification.
+
+## v31.1
+- Chromium ground22.py simulated revision 12L to 30R. Plan / CDU discrepancy blocked the gate. With the updated selection, old Ground ACK blocked motion. UI reissue rejected 12L and accepted 30R while retaining both acknowledgements. Stale Tower ACK stopped roll and returned to Tower request at hold. Injected scenario setup, not an end-to-end flight.
+- FROM_V301=1 and FROM_V31=1 separately with FIELD773=1 TAXI773=1 python tests/upgrade_deck.py passed. Reconstructed VAW773 only. Offline readback cursor 3/10, ALPHA, brake reason, exact record equality. v31 includes stored instruction. v30.1 uses the legacy cursor fallback.
+- yoke31.py, readiness22.py and node tests/network.js passed. No physical phones tested.

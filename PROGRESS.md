@@ -4,3 +4,4 @@ v30.1 159d506 backup stable-v30.1. Work branch ground31. Recovered pending v31 G
 v31 candidate. Legacy v30.1 Taxi copy upgraded offline without data changes. New procedural OMDB–OEJN passed all 16 stages via public23.py using the UI. Instrumented dynamic regression caught an initial clearance snapshot taken before the assigned squawk became visible. Moved the snapshot after request activation and added wrong-code and wrong-altitude checks. See TEST_RESULTS for verification status.
 Touch regression includes hold, reversal and release while movement time advances. Ten panel captures, overview, 390 and 844 views in docs/v31. These are UI evidence, not a reference comparison.
 Published and verified v31 04db500. Backup stable-v30.1 159d506 remains on origin. Keep developing on ground31. P0 residual and P1/P2 open.
+v31.1 stale clearance guard and offline resumption verified. See TEST_RESULTS. Stable branch stable-v31 at 04db500.

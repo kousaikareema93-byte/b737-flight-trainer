@@ -373,6 +373,7 @@ const Motion=(()=>{
  function tick(f,h){
   const d=f.motion,s=f.sys,q=tqState(f);
   const taxi=f.missionStep===7&&!d.air,roll=f.missionStep===8&&!d.air&&!d.touch;
+  if((taxi||roll)&&typeof Sim!=='undefined'&&Sim.runwayIssue(f)){if(roll){d.rollStop='RUNWAY CLEARANCE';d.rollVerified=false}else d.groundStop='RUNWAY CLEARANCE';return}
   if(taxi&&s.cart){d.groundStop='GROUND AIR CONNECTED';return}
   if(!d.air&&(f.sys.cable||f.sys.gpuPending)){d.groundStop='GPU CABLE';return}
   if(taxi&&d.tug&&d.tug.state!=='clear'){d.groundStop='TUG CONNECTED';return}

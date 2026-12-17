@@ -208,6 +208,7 @@ function departureIssues(f,pm=true){
  need(!s.fireSim&&!s.fireTest,'FIRE');
  if(d){
   need(!gpuBlocked(s),'GPU CABLE');need(tugClear(f),'TUG • DISCONNECT');
+  if(Sim.runwayIssue(f))need(false,Sim.runwayIssue(f));
   need(d.radio>=4&&!d.requested,'TOWER • takeoff clearance');
   need(!d.taxiViolation&&d.atHold&&d.taxi>=.06&&d.taxi<=.1&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
  }
@@ -337,7 +338,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v31</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v31.1</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -800,6 +801,7 @@ function groundReasons(f){
   ...[1,2].map(i=>(s['eng'+i]!=='run'||!onlineGen(s,i)||!fuelFeed(s,i))&&('Overhead · ENG '+i+' → RUN / GEN / FEED')),
   q.parkingBrake&&'Throttle · PARK BRAKE SET → RELEASE عند السماح بالحركة',
   !['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&'Pedestal · XPDR → ALT ON / TA ONLY / TA/RA',
+  d&&Sim.runwayIssue(f),
   d&&d.radio<3&&'ATC · Ground → TAXI READBACK',
   d&&!h.gear&&'Overhead · HYD A → PRESS',
   d&&!h.brakes&&'Overhead · BRAKES → HYD A / B',
