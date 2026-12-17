@@ -290,7 +290,7 @@ function assign(){
   <p class="muted">اختر رحلة التدريب. تُعدّ العمليات الخطة وحسابات الوقود والحمولة وترسلها إلى جهاز الطيار للمراجعة.</p>
   <div class="row"><label>ORIGIN <select id="origin" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OMDB'?'selected':''}>${a}</option>`).join('')}</select></label><label>DEST <select id="destination" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OSDI'?'selected':''}>${a}</option>`).join('')}</select></label></div><details id="scenario"><summary>تخصيص التمرين اختياريًا · المدارج والرياح والمسافة</summary><div class="row"><label>مسافة يدوية اختيارية NM <input id="distance" type="number" min="1" max="5000"></label>${Air.assignment()}</div><div class="card"><b>Ground Operations · استيراد موقف اختياري</b>
  <p>استخدم تكليفاً مصرحاً به من مصدر موثوق. الفحص لا يثبت أصالة البيانات. دون ملف نستخدم مرجع المطار للتدريب، ولا نفترض بوابة.</p>
- <input type="file" id="opsStand" accept=".json" onchange="loadStand(this)"><output id="standResult" dir="ltr"></output></div><label><input style="width:auto" type="checkbox" id="staleLoad"> تمرين اختياري لاكتشاف اختلاف بين الرسائل والمستندات</label></details><button class="btn pri" onclick="assignCustom()">استلام تكليف الرحلة</button></div>`;
+ <input type="file" id="opsStand" accept=".json" onchange="loadStand(this)"><output id="standResult" dir="ltr"></output></div><label><input style="width:auto" type="checkbox" id="staleLoad"> تمرين اختياري لاكتشاف اختلاف بين الرسائل والمستندات</label></details><p role="alert" id="assignmentError"></p><button class="btn pri" onclick="assignCustom()">استلام تكليف الرحلة</button></div>`;
 }
 function replay314(){
  const plan={version:3,source:'geometry',via:[],departure:'12L',arrival:'05R',direction:90,wind:10};
@@ -331,7 +331,7 @@ function assignCustom(){try{
  const el=document.getElementById('opsStand');
  const groundStand=checkedStand(el?.record,dep,true);
  if(el?.busy||el?.files.length&&!groundStand)throw Error('تحقق من ملف الموقف ومطار الرحلة أو أزل الملف.');
- newFlight({plan,dep,arr,groundStand,nm:plan.source==='entered'?Number(document.getElementById('distance').value):Air.routeNm(dep,arr,plan.via)});}catch(e){note(escCdu(e.message));}}
+ newFlight({plan,dep,arr,groundStand,nm:plan.source==='entered'?Number(document.getElementById('distance').value):Air.routeNm(dep,arr,plan.via)});}catch(e){document.getElementById("assignmentError").textContent=e.message;}}
 function newFlight(route){Sim.stop();
   if(route.plan?.version===3)route.plan.wxModel=1;
   const f=genFlight(route);

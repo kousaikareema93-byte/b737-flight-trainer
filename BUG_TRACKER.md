@@ -26,3 +26,4 @@ Remaining UI improvement: generic phase title instruction can compete with curre
 - P1 Local OFP second route page unavailable, no saved route library. Allow edits against known segments only. Full airway database open.
 - P1 Uniform flight wind despite station variation. Vector interpolation for motion. Dispatch profile still departure estimate.
 - P2 Generic prompt competing with missing action. Suppressed during outstanding requirements. Full Exam review pending.
+Assignment failure previously rebuilt form. Inline rejection preserves chosen airport, STAND_ONLY verified.

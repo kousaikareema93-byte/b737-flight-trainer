@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     p.goto(url);go('assign')
     airports=p.locator('#origin option').all_text_contents()
     p.close()
-    for n,dep in enumerate(airports+['OKKK']):
+    for n,dep in enumerate(([] if os.getenv('STAND_ONLY') else airports)+['OKKK']):
         errors=[]
         p=b.new_page(is_mobile=True,has_touch=True,viewport=dict(width=360,height=780))
         p.set_default_timeout(5000)
@@ -34,14 +34,14 @@ with sync_playwright() as pw:
         p.select_option('#origin',dep)
         p.locator('#scenario summary').tap()
         p.select_option('#destination','OEJN' if dep=='OJAI' else 'OJAI')
-        stand=n==len(airports)
+        stand=bool(os.getenv('STAND_ONLY')) or n==len(airports)
         if stand:
             fixture=dict(icao=dep,stand='TEST1',lat=29.223,lon=47.972,source='SYNTHETIC TEST ONLY',revision='T1',validUntil='2099-01-01')
             for bad in [dict(icao='OMDB'),dict(validUntil='2001-01-01'),dict(lat=0),dict(source='')]:
                 upload({**fixture,**bad})
                 p.locator('#standResult').filter(has_text='راجع').wait_for()
                 tap('assignCustom()')
-                assert p.locator('#origin').count()
+                assert p.input_value('#origin')==dep and p.inner_text('#assignmentError')
             upload(fixture)
             p.locator('#standResult').filter(has_text='TEST1').wait_for()
         tap('assignCustom()')

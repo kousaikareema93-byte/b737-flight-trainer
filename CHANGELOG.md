@@ -17,3 +17,4 @@ Published checks of phase text at narrow widths are recorded in docs/v31.3.
 
 ## v32
 GPS copy and input diagnostics, optional Operations stand, second route page and local company routes, station wind and contextual trainer changes. Old flights need no reset. Company routes are browser-local, separate from flight export.
+Preserve assignment fields on stand validation errors.

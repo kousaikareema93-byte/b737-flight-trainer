@@ -56,3 +56,5 @@ Published [VAW872](docs/v31.3/VAW872.txt) complete fresh dynamic 16-stage journe
 
 ## v32 local
 Chromium public23 OKKK–OJAI VAW481 dynamic UI flight passed before stand addition. FROM_V313 FIELD773 TAXI773 upgrade_deck passed offline from 99f619e on a reconstructed flight, not phone storage. field24, geo29, consistency and node tests/network.js passed. node tests/wind32.js passed 3640 projection cases including legacy and touchdown. Browser emulation only.
+VAW426 OKKK–OJAI Chromium 360×780 dynamic UI-only reached Secure 16; 14 ARP transfers passed. Initial negative stand upload reset form; after inline fix STAND_ONLY passed mismatched airport, expired, distant and missing source rejection then synthetic TEST1 assignment/OFP/GPS/IRS.
+touch.py PASS widths 320/360/390/412 three cycles, stations.py PASS heading dial and yoke capture during movement.

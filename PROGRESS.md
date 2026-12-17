@@ -13,3 +13,4 @@ v31.3 deployed as 99f619e, cockpit tests and scrolling checks in TEST_RESULTS.
 Published UI dynamic VAW872 all 16 phases passed. VAW403 separately reached taxi ACK after viewport changes.
 
 v32 based on stable-v31.3 99f619e. Implemented POS, stand import, CO ROUTE, local editable RTE and station winds. Validation continues. No original flight edited.
+Stand negative cases fixed and retested. See OPERATIONS32.md.
