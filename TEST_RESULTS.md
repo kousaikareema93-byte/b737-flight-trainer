@@ -48,3 +48,4 @@ Recovered complete Chromium logs for [VAW159 on Pages](docs/v31.2/VAW159.txt) OM
 
 ### v31.3
 Reconstructed VAW773 offline transition 532bd0d → candidate, exact saved record equality, ALPHA acknowledged, cursor 3, parking brake reason visible. Chromium only. Original phone save untouched.
+VAW613 OMDB–OEJN UI-only fresh dynamic 16-stage run passed on local v31.3. Verified disabled electrical gate, pending review feedback, reason clearing, and two already confirmed disabled responses after liftoff. systems.py exam privacy and power/IRS checks, ground22.py, network.js and readback31.js passed.
