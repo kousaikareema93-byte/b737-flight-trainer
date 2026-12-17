@@ -17,3 +17,4 @@ v31 published UI journey passed. Functional result only. No new aircraft referen
 |---|---|---|---|
 |Runway mismatch and reissue|Field requirement 6/8, no airline SOP or FCOM claim|Simulation-only interlock, compares instruction and FMC against plan. No real ATC or airport routing.|ground22.py Ground and Tower, isolated revisions + UI reissue passed|
 v31.1 UI-only taxi reached Tower on VAW196. Synthetic map only. No airport-specific chart verification.
+Held pitch pause publication is simulator interface behavior only. No Boeing procedural equivalence.

@@ -10,3 +10,4 @@ v31 Pages verified using tests/deployed.py and public23.py. Main 04db500. No cha
 ## v31.1 — runway consistency
 Ground and Tower checks compare departure selection, plan and last acknowledged instruction. With a stale acknowledgement, stop the exercise and set parking brake before requesting reissue. Enter the readback manually. History and position survive. Updated cache namespace.
 UI-only test coverage extended to dynamic Clearance Delivery, Ground start and Taxi ACK.
+v31.2 candidate adds final instrument and clock refresh on pause with controls held.

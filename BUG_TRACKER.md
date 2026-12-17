@@ -15,3 +15,4 @@ Pages verification passed on v31. No physical phone results, no cloud access to 
 
 v31.1 P0. An acknowledged clearance could survive a runway mismatch because the radio cursor was sufficient. Resolved for stored Ground and Tower ACKs with tests in ground22. Legacy cursor-only saves cannot prove original runway after an edit. Dispatch revisions stay locked after motion begins. Reissue is a classroom procedure.
 No remaining observed blocker in fresh UI journey through Taxi on OMDB–OEJN. Test revised takeoff and climb via UI next. Physical device still untested.
+v31.2 candidate. Hold an input during auto pause and verify final telemetry. During v31.1 UI-only flight VAW397 takeoff READY the pause marker timed out at 25 seconds while holding pitch. Render deferral prevented the final update. Added a narrow refresh with pointer retained. Await full regression.

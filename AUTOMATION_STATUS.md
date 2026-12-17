@@ -6,3 +6,4 @@ v31 checkpoint uses ground31. Keep schedule active. Deployment does not close th
 Rechecked active hourly schedule after pushing v31. Next scheduled at time of verification 2026-12-17 15:30:39 UTC. First unattended execution not yet observed.
 v31.1 checkpoint on ground31 uses same lock and schedule. Do not duplicate.
 Verified v31.1 Pages. Keep active until remaining work verified.
+v31.2 candidate uses existing shared lock and schedule. No second schedule.

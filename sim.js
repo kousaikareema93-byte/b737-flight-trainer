@@ -233,7 +233,22 @@ const Sim=(()=>{
  function clockLabel(f){return !f.pauseSys&&ticking(f)?'Ⅱ SYSTEMS':'▶ SYSTEMS'}
  function running(f){return !!owner&&owner===f?.id}
  function stop(){owner=null;carry=0}
- function pause(){stop();if(f0())f0().pauseSys=true;save(true);render()}
+ function pause(){
+  const f=f0();
+  stop();
+  if(f)f.pauseSys=true;
+  save(true);
+  // A held pointer defers render until release. Publish the last frame now.
+  if(f?.motion&&FlightDeck.defer()){
+   update(f);
+   const clock=document.querySelector('#clock');
+   if(clock)clock.textContent='تشغيل الزمن';
+   const quick=document.querySelector('.axisDeck button[onclick="Sim.start()"]');
+   if(quick)quick.textContent='▶ RUN';
+   return;
+  }
+  render();
+ }
  function start(){
   const f=f0(),d=f?.motion;
   if(!d||f.completed)return;

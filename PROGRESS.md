@@ -6,3 +6,4 @@ Touch regression includes hold, reversal and release while movement time advance
 Published and verified v31 04db500. Backup stable-v30.1 159d506 remains on origin. Keep developing on ground31. P0 residual and P1/P2 open.
 v31.1 stale clearance guard and offline resumption verified. See TEST_RESULTS. Stable branch stable-v31 at 04db500.
 Pages release v31.1 dea8a00 verified online and offline. Added an optional UI-only dynamic branch in tests/public23.py after publication. No runtime edits in this test checkpoint.
+P0 held control pause feedback implemented in ground31. Dynamic UI journey extension in tests/public23.py. Not yet release evidence.
