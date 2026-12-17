@@ -168,3 +168,11 @@ body.night .metal,body.night #ovBoard{color:#ffd391;text-shadow:0 0 4px #f39740}
 #app:has(.flightdeck){overflow-anchor:none}
 .ov-selector button[aria-pressed=true]{color:#b4ffc4;background:#123f34}
 #pedestal input[inputmode]{letter-spacing:10px;text-indent:10px;height:40px}
+.columnFace svg,.columnFace svg *{touch-action:none;user-select:none;-webkit-user-select:none}
+.mobileColumn{width:min(65vw,245px);flex:0 0 auto}
+.mobileColumn svg{height:clamp(105px,22vh,160px)}
+.watch [data-clearance]{grid-column:1/-1}
+.clearance31{padding:6px 9px;background:#0b202a;border-inline-start:3px solid #66d4c1;font:12px/1.55 monospace;color:#d9e9f0;white-space:normal}
+.clearance31 strong{display:block;color:#95f7d2;font-size:14px}
+.watch svg.dynamic,.glass svg.dynamic{fill:#fff;text-anchor:middle;font:12px monospace;direction:ltr}
+.watch svg.dynamic text,.glass svg.dynamic text{font-family:monospace}

@@ -4,3 +4,9 @@
 - P0 Prior GPU switch conflated cable and bus. No crew check. Partial v31 changes need combined checks. Verify saved flights without cable metadata.
 - P0 Radio STBY empty, 21px letter spacing hides digit four, full rerender discards viewport. Retest repeated taps.
 - P1 Air selector duplication, readback rigidity, limited simulated procedures. Audit remaining systems per MASTER_ISSUE_TRACKER.md.
+
+## v31 retest
+- Held command and range feedback corrected. Earlier test assumed an unset neutral axis was numeric. Verified command and attitude separately.
+- Radio ACK now survives the station gap. Legacy recovery inferred only at Taxi with index 3 and a runway. Missing historic instructions cannot be recovered exactly.
+- Simulator taxi checks now report specific blockers. Old station regression attempted movement in STBY. Test now selects ALT ON through the panel and clears GPU.
+- Repaired overhead bleed row overlap. Exam, stations, radio, controlled vocabulary and repeated taps passed. Remaining risks include nonstandard readbacks, legacy data without cable status, real mobile browser gesture arbitration and airport-specific routing.

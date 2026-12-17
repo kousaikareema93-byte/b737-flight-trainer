@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     E("go('assign');replay314();Sim.enable();go('sim')")
     assert E("""()=>{
       const f=f0(),s=f.sys,d=f.motion;
-      Object.assign(s,{eng1:'run',eng2:'run',gen1:true,gen2:true,bat:true,hydEngA:true,hydEngB:true,pumpL:true,pumpR:true,fuelSwitches:{LF:true,RF:true}});
+      Object.assign(s,{cable:false,eng1:'run',eng2:'run',gen1:true,gen2:true,bat:true,hydEngA:true,hydEngB:true,pumpL:true,pumpR:true,fuelSwitches:{LF:true,RF:true}});
       Object.assign(f.tq,{parkingBrake:false,thrust1:100,thrust2:100});
       f.fmc.v.rwy=f.plan.departure;
       f.missionStep=7;d.radio=2;
@@ -37,7 +37,7 @@ with sync_playwright() as pw:
       retryTaxi();
       return !d.taxiViolation&&d.radio===2&&d.taxi===0
     }""")
-    E("()=>{const f=f0();f.sys.gpu=true;f.ped.com1=Sim.assignment(f).frequency;f.ped.squawk=Sim.assignment(f).code;render()}")
+    E("()=>{const f=f0();f.sys.eng1=f.sys.eng2='run';f.sys.gen1=f.sys.gen2=true;f.ped.com1=Sim.assignment(f).frequency;f.ped.squawk=Sim.assignment(f).code;render()}")
     def tap(cmd):
         p.locator(f'[onclick="{cmd}"]').first.tap()
     tap('Sim.readback()')
@@ -45,9 +45,13 @@ with sync_playwright() as pw:
         p.fill('#reply',reply)
         tap('Sim.readback()')
         assert E("f0().motion.radio===2")
-    p.fill('#reply','Taxi via Alpha hold short of RWY 12L, VAW314')
+        assert p.input_value('#reply')==reply
+    p.fill('#reply','taxi via alfa, hold short of runwy one two left, vaw three one four')
     tap('Sim.readback()')
     assert E('f0().motion.radio===3')
+    assert 'Taxi via Alpha' in p.inner_text('#radioBox')
+    assert 'ACK' in p.inner_text('#radioBox')
+    assert 'TAXI' not in E("groundReasons(f0()).join(' ')")
     def slide(k,value):
         p.locator('[data-axis='+k+']').evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))}",value)
     slide('both',10)

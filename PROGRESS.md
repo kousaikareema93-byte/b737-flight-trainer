@@ -1,2 +1,4 @@
 # حالة التنفيذ
 v30.1 159d506 backup stable-v30.1. Work branch ground31. Recovered pending v31 GPU, ground crew, lighting, packs, readback, radio and panel fixes. Not released at this checkpoint.
+
+v31 candidate. Legacy v30.1 Taxi copy upgraded offline without data changes. New procedural OMDB–OEJN passed all 16 stages via public23.py using the UI. Instrumented dynamic regression caught an initial clearance snapshot taken before the assigned squawk became visible. Moved the snapshot after request activation and added wrong-code and wrong-altitude checks. See TEST_RESULTS for verification status.

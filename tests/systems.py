@@ -61,6 +61,8 @@ with sync_playwright() as pw:
       m.pos=true;m.v.irsPos=trainingPos(f);
       s.irsAligned=true;
       const ready=i=>!!missionSteps(f)[i][2]();
+      if(ready(5))return false;
+      Object.assign(s,{closed:true,clearCrew:true,lights:{position:true,beacon:true}});
       if(!ready(5))return false;
       s.bat=false;
       if(ready(5)||!nextTask(f).selector.includes('bat'))return false;
@@ -68,6 +70,8 @@ with sync_playwright() as pw:
       if(ready(5)||!nextTask(f).selector.includes('parkingBrake'))return false;
       f.missionStep=7;f.ped.xpdr='TA/RA';
       s.eng1=s.eng2='run';
+      if(ready(7))return false;
+      Object.assign(s,{cable:false,gpu:false,gen1:true,gen2:true});
       if(!ready(7))return false;
       s.pumpR=false;
       if(ready(7)||!nextTask(f).selector.includes('RF'))return false;

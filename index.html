@@ -202,6 +202,7 @@ function go(s){
 
 /* ===================== SCREENS ===================== */
 function render(){
+  if(FlightDeck.defer())return;
   nav();
   const f=f0();syncClock(f); let h="";
   if(storageIssue) h+=`<div class="card warn">${storageIssue} <button class="btn" onclick="exportOriginal()">تصدير الحفظ الأصلي</button> <button class="btn" onclick="exportAll()">تصدير العمل الحالي</button></div>`;
@@ -249,6 +250,7 @@ function render(){
     });
   }
   if(!patch)FlightDeck.restore(prior);
+  if(s==='sim')FlightDeck.bindYoke(app);
   if(labs)document.getElementById('trainingLabs')?.setAttribute('open','');
   if(isOpen)document.querySelector('#systemReadout')?.setAttribute('open','');
   const current=document.querySelector('.flightdeck');
@@ -451,7 +453,7 @@ function markReview(i,j,on){
  const f=f0();
  if(!f||i!==(f.missionStep||0)||!reviewItems[i]?.[j])return;
  f.checks??={};
- if(on&&i&&(i===8?departureIssues(f,false).length:!missionSteps(f)[i][2]())){logCrew(f,'CHECK','STATE NOT READY');saveF(f);return note('لم تتحقق حالة الأجهزة. أكمل التجهيز أولًا.')}
+ if(on&&i&&(i===8?departureIssues(f,false).length:!missionSteps(f)[i][2]())){logCrew(f,'CHECK','STATE NOT READY');saveF(f);return note(phaseBlock(f,i))}
  f.checks['review_'+i+'_'+j]=on;
  saveF(f);render();
 }
@@ -1338,9 +1340,9 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
  return test()&&Sim.gate(f,i);
 }]);}
 function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''?null:Number(v);saveF(f);render();}
-function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(i===8&&!f.motion?.air&&departureIssues(f).length)return note(departureIssues(f).join(' • '));if(!steps[i][2]()||!crewReady(f,i)){examFault(f,'PHASE INCOMPLETE');note('لم تتحقق شروط المرحلة الحالية');return;}Sim.stop();f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
+function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(i===8&&!f.motion?.air&&departureIssues(f).length)return note(departureIssues(f).join(' • '));if(!steps[i][2]()||!crewReady(f,i)){examFault(f,'PHASE INCOMPLETE');note(phaseBlock(f,i));return;}Sim.stop();f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
 function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية — ${escCdu(f.no)}</b><p class="warn">${f.motion?'نموذج حركة تقريبي واتصالات افتراضية. يتطلب التقدم استجابة الطائرة والرد على المراقب.':'مراجعة إجرائية دون محرك حركة أو مراقبة حية.'}</p><details><summary>حدود تسلسل التدريب</summary>
-هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. لا يحاكي التمرين الدفع الخلفي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${steps[i][2]()?'':'<p class="warn">لم تتحقق الشروط بعد.</p>'}`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
 <script src="./crew.js"></script>

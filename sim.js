@@ -29,7 +29,7 @@ const Sim=(()=>{
   if(i===6)options.push('approved to start','approved start');
   if(i===7)for(const via of ['via Alpha','Alpha'])for(const hold of ['hold short','hold short of'])options.push('taxi '+via+' '+hold+' runway '+v);
   if(i===8)options.push('cleared for takeoff runway '+v);
-  if(i===9||i===10)options.push(r[2]+' FL'+Number(v)/100);
+  if((i===9||i===10)&&Number(v)%100===0)options.push(r[2]+' FL'+Number(v)/100);
   if(i===13)options.push('runway '+v+' cleared to land');
   if([7,8,13].includes(i))options.push(...options.map(x=>x.replace(/runway /i,'')));
   return checkReply(f.no,answer,options);
@@ -80,25 +80,57 @@ const Sim=(()=>{
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run')){
    d.radio=2;d.requested=false;d.issue='';logCrew(f,'FLOW','START ALREADY PERFORMED • NO RETROACTIVE CLEARANCE');saveF(f);render();return;
   }
-  if(tuneTask(f))return note('راجع طاقة الراديو وCOM1 ACTIVE ورمز ATC');
+  if(tuneTask(f)){
+   const input=document.getElementById('reply');if(input)d.draft=input.value;
+   return note(tuneTask(f).why);
+  }
   if(!available(f,r[0]))return note('ATC • راجع حالة الحركة والمحركات');
-  if(!d.requested){d.requested=true;delete d.draft;d.issue='';saveF(f);render();return}
+  if(!d.requested){d.requested=true;d.pendingCall={station:r[1],index:d.radio,text:instruction(f,r),frequency:assignment(f)?.frequency};delete d.draft;d.issue='';saveF(f);render();return}
   const answer=d.draft=document.getElementById('reply').value;
   const expected=r[4](f);
-  if(!expected){d.issue='راجع إعداد الارتفاع على MCP قبل الرد.'}
+  if(d.pendingCall&&d.pendingCall.text!==instruction(f,r)){
+   delete d.pendingCall;d.requested=false;d.issue='تغيرت بيانات التصريح. اطلب تصريحاً جديداً.';
+  }else if(!expected){d.issue='راجع إعداد الارتفاع على MCP قبل الرد.'}
   else if(match(f,r,answer)){
+   const entry={station:r[1],index:d.radio,text:instruction(f,r),frequency:assignment(f)?.frequency,answer};
+   (d.clearanceHistory??=[]).push(entry);
+   if(d.clearanceHistory.length>100)d.clearanceHistory.shift();
+   delete d.pendingCall;
    Motion.record(d,r[1]+' • '+answer);logCrew(f,'ATC',r[1]+' • '+answer);delete d.draft;d.radio++;d.requested=false;d.issue='';
   }else{d.stats.radio++;d.errors++;Motion.record(d,'ATC • READBACK ERROR');d.issue=replyError(f,r,answer)}
   saveF(f);render();
  }
+ function clearance(f){
+  const d=f.motion,i=d.radio-1,r=radio[i];
+  if(!r)return null;
+  const stored=d.clearanceHistory?.at(-1);
+  if(stored?.index===i)return stored;
+  // v30.1 saves carry an acknowledged radio cursor. Never advance it on load.
+  if(i===2&&d.radio===3&&f.missionStep===7){
+   const runway=f.fmc?.v?.rwy||f.plan?.departure;
+   if(runway)return {index:i,station:r[1],text:'Taxi via Alpha, hold short runway '+runway,legacy:true};
+  }
+  return null;
+ }
+ function clearanceBar(f){
+  const d=f.motion,last=clearance(f),taxi=last?.index===2;
+  const station=call(f)?.[1]||last?.station||'—';
+  return `<article class="clearance31" dir="ltr">
+   <b>SIM · ${station} · COM1 ${escCdu(f.ped?.com1||'—')}</b>
+   ${last?`<div>${taxi&&d.atHold?'FULFILLED':last.index+5<f.missionStep?'LAST':'ACTIVE'} · ${escCdu(last.station)} · ACK ${last.legacy?'(v30 cursor)':''}</div><strong>${escCdu(last.text)}</strong>`:''}
+   ${taxi&&!d.atHold?`<div dir="rtl">${f.tq.parkingBrake?'فرامل الوقوف مثبتة. راجع الجاهزية قبل تحريرها.':'اتبع ALPHA وتوقف داخل المنطقة الخضراء قبل الخط الأصفر.'}</div>`:''}
+  </article>`;
+ }
  function atc(f){
   const d=f.motion,r=call(f);
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
-  return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${channel(f)}
-  <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':'انتظر المرحلة التالية'}</div>
+  return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
+  <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
   ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
-  <span class="warn">${escCdu(d.issue)}</span></section>`;
+  <span class="warn">${escCdu(d.issue)}</span>
+  <div dir="ltr">${d.requested?'READBACK REQUIRED':r?available(f,r[0])?'REQUEST · '+r[1]:'PENDING · CHECK AIRCRAFT / GROUND CREW':'NO PENDING READBACK'}</div>
+  <details><summary>سجل التصاريح</summary>${(d.clearanceHistory||[]).map(x=>`<p dir="ltr">${escCdu(x.station)} · ${escCdu(x.frequency||'—')} · ${escCdu(x.text)} → ${escCdu(x.answer)}</p>`).join('')}</details></section>`;
  }
  function physical(f,i){
   const d=f.motion,m=mcpState(f),q=tqState(f);
@@ -133,6 +165,7 @@ const Sim=(()=>{
   if(!tugClear(f)&&(!crewStartWindow(f)||[1,2].every(i=>f.sys['eng'+i]==='run')))return {screen:'sim',selector:'#tug',label:'GROUND CREW',why:'أثناء السحب يمكنك تأكيد خلو المنطقة مع الطاقم ثم طلب تصريح التشغيل، أو الانتظار حتى التوقف وتثبيت الفرامل وفصل الجرار.'};
   if(f.motion.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return {screen:'sim',selector:'#radioBox',label:'ATC',why:'بدأ المحرك مسبقاً. سجّل فوات تصريح التشغيل دون إصدار تصريح رجعي.'};
   if(call(f))return tuneTask(f)||{screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
+  if(i===7&&f.tq.parkingBrake&&!f.motion.atHold)return {screen:'cockpit',selector:"[onclick*=parkingBrake]",label:'PARKING BRAKE · SET',why:'راجع تصريح التحرك ومسار ALPHA وخلو المعدات الأرضية. حرر فرامل الوقوف من Throttle Quadrant فقط عندما تكون مستعداً.'};
   if(!physical(f,i))return {screen:'sim',selector:'#controls',label:'PFD / ND • '+Math.round(f.motion.alt)+' ft',why:hints[i]};
   return null;
  }
@@ -143,16 +176,29 @@ const Sim=(()=>{
   saveF(f);go('sim');
  }
  // SIM-only straight apron exercise, a separate local coordinate system in NM.
+ function taxiSvg(f){
+  const d=f.motion;
+  const svg=ground(f).match(/<svg[\s\S]*?<\/svg>/)?.[0];
+  if(!svg)return '';
+  return `<svg viewBox="0 0 320 260" class="dynamic" dir="ltr" aria-label="ND ALPHA SIM">
+  <text x="160" y="32">SIM • ALPHA → RWY ${escCdu(f.plan?.departure)}</text>
+  <text x="160" y="65">GS ${d.gs.toFixed(1)} KT · ${Math.max(0,Math.round((.1-d.taxi)*1852))} m TO LIMIT</text>
+  ${svg.replace('<svg ','<svg y="80" height="81" text-anchor="start" ')}
+  <text x="160" y="194">${d.atHold?'HOLD POSITION':d.radio>=3?'STOP IN GREEN':'AWAIT TAXI CLEARANCE'}</text>
+  <text x="160" y="225">SIM ONLY · NOT AIRPORT DATA</text></svg>`;
+ }
  function ground(f){
   const d=f.motion;
   if(!d||d.air||![7,8].includes(f.missionStep))return '';
   const x=20+Math.min(260,Math.max(0,(d.taxi||0)*2600)),y=42+Math.max(-28,Math.min(28,(d.taxiOffset||0)*2600));
   return `<section id="groundMap" dir="ltr"><b>SIM • ALPHA → HOLD · RWY ${escCdu(f.plan?.departure||'—')}</b>
+  <div>${Math.max(0,Math.round((.1-d.taxi)*1852))} m TO LIMIT · GS ${d.gs.toFixed(1)} KT · TILLER ${d.tiller||0}%</div>
   <svg viewBox="0 0 320 81" width="100%" aria-label="Synthetic ground exercise">
-  <path d="M20 42H300" stroke="#424e58" stroke-width="32"/><path d="M20 42H300" stroke="#ecc75c" stroke-dasharray="9 4"/>
+  <path d="M285 3H316V78H285Z" fill="#576372" stroke="white"/><path d="M302 4V77" stroke="white" stroke-dasharray="5 3"/>
+  <path d="M20 42H284" stroke="#424e58" stroke-width="32"/><path d="M20 42H284" stroke="#ecc75c" stroke-dasharray="9 4"/>
   <path d="M176 42H280" stroke="#6adeb3" stroke-width="24" opacity=".35"/>
   <path d="M278 23V60M282 23V60" stroke="#ffce55" stroke-width="3"/>
-  <g fill="white" font-size="11"><text x="6" y="15">APRON</text><text x="174" y="15">STOP 111–185 m</text><text x="15" y="77">${Math.round(d.taxi*1852)} m · XTK ${Math.round((d.taxiOffset||0)*1852)} m · HDG ${Math.round(d.heading)}°T</text></g>
+  <g fill="white" font-size="11"><text x="6" y="15">STAND · ALPHA</text><text x="174" y="15">STOP 111–185 m</text><text x="15" y="77">${Math.round(d.taxi*1852)} m · XTK ${Math.round((d.taxiOffset||0)*1852)} m · HDG ${Math.round(d.heading)}°T</text></g>
   <path transform="translate(${x} ${y}) rotate(${d.heading-d.course})" d="M11 0L-8 -7 -4 0 -8 7Z" fill="cyan"/></svg>
   <p dir="rtl">محور تمرين مستقيم، لا يمثل مخطط المطار. توقّف داخل الأخضر قبل الخط الأصفر. حد التمرين 20 عقدة و10 في المنعطف. عند التجميد اخفض الدفع وطبّق الفرامل ثم استأنف.</p>
   ${d.groundStop?'<strong class="warn">'+escCdu(d.groundStop)+'</strong>':''}</section>`;
@@ -172,7 +218,8 @@ const Sim=(()=>{
   if(call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
   if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){
-   if(f.sys.cart)return note('GROUND AIR CONNECTED');
+   const blocked=groundReasons(f);if(blocked.length)return note(blocked.join(' • '));
+
    if(!tugClear(f))return note('TUG • DISCONNECT BEFORE TAXI');
    if(![1,2].every(n=>f.sys['eng'+n]==='run'&&onlineGen(f.sys,n)&&fuelFeed(f.sys,n)))return note('SIM TAXI • ENG / GEN / FUEL');
    if(!loads(f.sys).brakes||!loads(f.sys).gear)return note('SIM TAXI • HYD A / BRAKES');
@@ -193,8 +240,9 @@ const Sim=(()=>{
   }else if(['stick','roll'].includes(k)){
    const limit=k==='stick'?15:30;
    if(!String(v).trim()||!Number.isFinite(+v)||Math.abs(+v)>limit)return note('INVALID CONTROL');
-   d[k]=+v;
+   d[k]=+v;FlightDeck.syncYoke(d);
    if(drag)return;
+   saveF(f);return;
   }else if(k==='brake'){d.brake=!d.brake;d.toeL=d.toeR=0;}
   else{
    const error=Motion.select(f,k);
@@ -217,7 +265,7 @@ const Sim=(()=>{
  }
  function monitor(f){
   const m=mcpState(f);
-  return `<div class="watch" dir="ltr">
+  return `<div class="watch" dir="ltr"><div data-clearance>${clearanceBar(f)}</div>
    ${['pfd','nd'].map(id=>`<button type="button" aria-label="Zoom ${id}" onclick="this.classList.toggle('wide')" data-watch="${id}">${displayData(f,id,'L',id==='pfd'?motionPFD:motionND)||'NO AC'}</button>`).join('')}
    <output id="quickEng">${quickEngine(f)}</output>
    ${['ias','heading','altitude','vs'].map(k=>`<label>MCP ${k.toUpperCase()}<input type="number" value="${m[k]}" onchange="return mcpSet('${k}',this.value)"></label>`).join('')}
@@ -286,7 +334,7 @@ const Sim=(()=>{
   const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
-   ${area==='all'&&UI.screen==='sim'?monitor(f)+axes(f)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
+   ${area==='all'&&UI.screen==='sim'?monitor(f)+axes(f)+FlightDeck.column(d)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
    ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','SPD INTV','ALT INTV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
    ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','PITCH',15)+slider('roll','ROLL',30)}
@@ -313,7 +361,7 @@ const Sim=(()=>{
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
-  FlightDeck.live(f);refreshMeters(f);
+  FlightDeck.live(f);FlightDeck.syncYoke(f.motion);refreshMeters(f);
   if(f.motion.at){
    const q=f.tq;
    document.querySelectorAll('#quadrant input[type=range]').forEach((x,i)=>{x.value=q['thrust'+(i+1)];x.nextElementSibling.textContent=x.value+'% lever travel'});
@@ -329,6 +377,7 @@ const Sim=(()=>{
    }
   }
   const gs=document.querySelector('#quickGS');if(gs)gs.textContent=readings(f);
+  const active=document.querySelector('[data-clearance]');if(active&&active.innerHTML!==clearanceBar(f))active.innerHTML=clearanceBar(f);
   const surface=document.querySelector('#surface');if(surface)surface.innerHTML=ground(f);
   const info=document.getElementById('telemetry');
   if(info)info.innerHTML=status(f);
@@ -366,5 +415,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

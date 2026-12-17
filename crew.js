@@ -426,7 +426,13 @@ function checkReply(id,raw,forms){
  const call=readTokens(id),tokens=readTokens(raw);
  if(!call||!(' '+tokens+' ').includes(' '+call+' '))return 'راجع نداء الرحلة · CALLSIGN';
  const body=(' '+tokens+' ').replace(' '+call+' ',' ').trim();
- const clean=x=>x.replace(/\b(KG|KILOGRAMS|PARKING|FEET|PLEASE|ROGER)\b/g,'').replace(/\s+/g,' ').trim();
+ const clean=x=>{
+  let text=x.replace(/\b(PLEASE|ROGER)\b/g,'').replace(/\s+/g,' ').trim();
+  if(forms.some(v=>/BLOCK/i.test(v)))text=text.replace(/(BLOCK \d+) (KG|KILOGRAMS)\b/,'$1');
+  if(forms.some(v=>/BRAKE/i.test(v)))text=text.replace(/\bPARKING BRAKE\b/,'BRAKE');
+  if(/^(CLIMB TO|MAINTAIN|DESCEND TO) \d+ FEET$/.test(text))text=text.slice(0,-5);
+  return text;
+ };
  const options=forms.map(x=>clean(readTokens(x)));
  if(options.includes(clean(body)))return '';
  const label=options[0];

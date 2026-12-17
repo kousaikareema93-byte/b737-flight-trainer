@@ -181,8 +181,15 @@ with sync_playwright() as pw:
           Object.assign(f.sys,{eng1:'run',eng2:'run',hydEngA:true,hydEngB:true,gen1:true,gen2:true});saveF(f);render();
         }""")
         click("locateTask()")
+        assert "gpu" in p.locator("[data-spot]").get_attribute("onclick")
+        click("ovAction('gpu')")
+        click("rampAct('remove')")
+        click("rampAct('clear')")
+        click("locateTask()")
         assert E("document.querySelector('.flightdeck').dataset.page==='throttle'")
         assert p.locator("[data-spot]").count() == 1
+        jump("pedestal")
+        p.locator("select[onchange*=xpdr]").select_option("ALT ON")
         click("Sim.start()")
         for k in keys:
             before = E("f0().motion.time")

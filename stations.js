@@ -13,6 +13,7 @@ const FlightDeck=(()=>{
  }
  function forTask(t){
   if(t.screen==='cdu')return 'cdu';
+  if(t.selector.includes('rampAct'))return 'forward';
   if(t.selector.includes('ovAction'))return /irs[LR]/.test(t.selector)?'aft':'forward';
   if(/xpdr|com1|swap1|squawk/.test(t.selector))return 'pedestal';
   if(t.selector.includes('altitude'))return 'mcp';
@@ -82,32 +83,54 @@ const FlightDeck=(()=>{
    case 'cdu':return `<small>${busPower(f.sys)?'AC BUS • ON':'تدريب مستقل دون تغذية AC'}</small>`+cduView(f);
   }
  }
- function bindYoke(port){
-  const svg=port.querySelector('.columnFace svg'),wheel=svg?.querySelector('.wheel');
-  if(!wheel||!f0()?.motion)return;
-  let grab;
-  const finish=()=>{
-   if(!grab)return;
-   grab=null;Sim.control('stick',0,true);Sim.control('roll',0,true);saveF(f0());render();
-  };
-  wheel.addEventListener('pointerdown',e=>{
-   if(!e.isPrimary||e.button!==0)return;
-   const d=f0().motion;
-   grab={x:e.clientX,y:e.clientY,roll:d.roll,stick:d.stick};
-   wheel.setPointerCapture(e.pointerId);
-  });
-  wheel.addEventListener('pointermove',e=>{
-   if(!grab||!e.isPrimary)return;
-   const unit=svg.getBoundingClientRect().width/420;
-   const roll=Math.abs(e.clientX-grab.x)<4?0:Math.round(Air.clamp(grab.roll+(e.clientX-grab.x)/unit/3,-30,30));
-   const stick=Math.abs(e.clientY-grab.y)<4?0:Math.round(Air.clamp(grab.stick+(e.clientY-grab.y)/unit/4,-15,15));
-   Sim.control('roll',roll,true);Sim.control('stick',stick,true);
-   wheel.setAttribute('transform',`rotate(${roll*2}) translate(0 ${stick})`);
-   const sliders=port.querySelectorAll('#controls input');
-   sliders[0].value=stick;sliders[1].value=roll;
-  });
-  wheel.addEventListener('lostpointercapture',finish);
+ // Capture on the stationary SVG so the moving grip cannot lose the gesture.
+ let grip=null,delayed=false;
+ const held=new Set();
+ function defer(){
+  if(!grip&&!held.size)return false;
+  delayed=true;return true;
  }
+ function syncYoke(d){
+  if(!d)return;
+  for(const wheel of document.querySelectorAll('.columnFace .wheel'))
+   wheel.setAttribute('transform','translate(0 '+d.stick+') rotate('+(2*d.roll)+')');
+  for(const [label,k] of [['PITCH','stick'],['ROLL','roll']]){
+   for(const el of document.querySelectorAll('#controls input[aria-label="'+label+'"]')){
+    el.value=d[k];el.previousElementSibling.value=d[k];
+   }
+  }
+ }
+ function bindYoke(port){
+  const svg=port.querySelector('.columnFace svg');
+  if(!svg||!f0()?.motion||svg.dataset.bound)return;
+  svg.dataset.bound='1';
+  svg.addEventListener('pointerdown',e=>{
+   if(grip||e.button!==0||UI.inspect)return;
+   e.preventDefault();svg.setPointerCapture(e.pointerId);
+   const d=f0().motion;
+   grip={id:e.pointerId,x:e.clientX,y:e.clientY,roll:d.roll,stick:d.stick};
+  });
+  svg.addEventListener('pointermove',e=>{
+   if(grip?.id!==e.pointerId)return;
+   const unit=Math.max(.25,Math.min(svg.getBoundingClientRect().width/420,svg.getBoundingClientRect().height/260));
+   const x=e.clientX-grip.x,y=e.clientY-grip.y;
+   Sim.control('roll',Math.abs(x)<4?0:Math.round(Air.clamp(grip.roll+x/unit/3,-30,30)),true);
+   Sim.control('stick',Math.abs(y)<4?0:Math.round(Air.clamp(grip.stick+y/unit/4,-15,15)),true);
+  });
+ }
+ document.addEventListener('pointerdown',e=>{
+  if(e.target.matches('input[type=range]'))held.add(e.pointerId);
+ },true);
+ function release(e){
+  if(grip&&(grip.id===e.pointerId||e.type==='blur')){
+   grip=null;Sim.control('stick',0,true);Sim.control('roll',0,true);saveF(f0());
+  }
+  if(e.type==='blur')held.clear();else held.delete(e.pointerId);
+  if(!held.size&&!grip&&delayed){delayed=false;setTimeout(render,0)}
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,release,true);
+ window.addEventListener('blur',release);
+ function column(d){return `<div class="columnFace mobileColumn" dir="ltr"><svg viewBox="0 0 500 300" aria-label="YOKE">${defs()}${yoke(250,145,1.85,d)}</svg></div>`}
  function position(){
   const port=document.querySelector('#stationPort');
   if(!port)return;
@@ -174,7 +197,7 @@ const FlightDeck=(()=>{
   let pinch;
   for(const type of ['touchend','touchcancel'])port.addEventListener(type,()=>pinch=null,{passive:true});
   port.addEventListener('touchstart',e=>{
-   if(e.touches.length!==2||!distance(e)){pinch=null;return}
+   if(grip||held.size||e.touches.length!==2||!distance(e)){pinch=null;return}
    const box=port.getBoundingClientRect();
    const x=(e.touches[0].clientX+e.touches[1].clientX)/2-box.left;
    const y=(e.touches[0].clientY+e.touches[1].clientY)/2-box.top;
@@ -363,7 +386,7 @@ const FlightDeck=(()=>{
   ${zone('flight',72,615,300,180,'FLIGHT CONTROLS')}
   </svg>`;
  }
- return {navigation,quick,view,open,zoom,live,forTask,position,restore,reset};
+ return {defer,syncYoke,bindYoke,column,navigation,quick,view,open,zoom,live,forTask,position,restore,reset};
 })();
 
 // Retain the live viewport, observer and pointer bindings when only panel data changes.

@@ -47,6 +47,11 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
             assert state()["errors"] == 1 and state()["radio"] == 0
         no=E("f0().no")
         answers=['Cleared to '+str(value)+' squawk '+str(E("f0().ped.squawk")),'Start approved','Taxi via Alpha hold short '+str(value),'Cleared for takeoff '+str(value),'Climb to '+str(value),'Maintain '+str(value),str(value),'Expect approach at '+str(value),'Cleared to land runway '+str(value),'Parking approved at '+str(value)]
+        if before in (0,4):
+            wrong = (answers[0][:-1]+str((int(answers[0][-1])+1)%8) if before==0 else 'Climb to FL'+str(int(value[2:])+1))+', '+no
+            p.locator("#reply").fill(wrong)
+            click("Sim.readback()")
+            assert state()["radio"] == before and state()["issue"] and p.locator("#reply").input_value()==wrong
         p.locator("#reply").fill(answers[before]+', '+no)
         click("Sim.readback()")
         assert state()["radio"] == before + 1, state()

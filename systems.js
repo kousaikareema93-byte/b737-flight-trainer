@@ -261,7 +261,8 @@ function migrateSystems(f){
 }
 function validSystems(s){
  if(!s)return true;
- if(['fireSim','fireTest','ice1','ice2','ilsExercise'].some(k=>k in s&&typeof s[k]!=='boolean'))return false;
+ if('lights' in s&&(!s.lights||typeof s.lights!=='object'||Array.isArray(s.lights)||Object.values(s.lights).some(x=>typeof x!=='boolean')))return false;
+ if(['cable','gpuPending','closed','clearCrew','startOK','packLHigh','packRHigh','fireSim','fireTest','ice1','ice2','ilsExercise'].some(k=>k in s&&typeof s[k]!=='boolean'))return false;
  if(s.loss&&(typeof s.loss!=='object'||Array.isArray(s.loss)||Object.values(s.loss).some(v=>typeof v!=='boolean')))return false;
  if('cart' in s&&typeof s.cart!=='boolean')return false;
  if(s.distribution&&(!Number.isFinite(s.distribution.center)||s.distribution.center<0||!Number.isFinite(s.distribution.delta)))return false;

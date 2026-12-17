@@ -189,3 +189,11 @@ body.night .dial input,body.night .ov-label,body.night .ov-state{color:#ffce92;t
 [data-page=throttle] #stationFace #quadrant .console label:nth-child(n){grid-area:auto;min-width:0}
 [data-page=throttle] #quadrant .console label:has(input) span{font-size:11px;text-align:center}
 [data-page=throttle] #quadrant .console>.btn{grid-column:1/-1}
+/* Keep the three bleed selectors on a common line even at fractional fit. */
+[data-area=air] .ov-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-area=air] .ov-selector{min-width:0;padding:3px;text-align:center}
+[data-area=air] .ov-selector button{max-width:100%;font-size:11px}
+[data-area=air] .ov-selector:nth-child(7){grid-area:3/1/4/3}
+[data-area=air] .ov-control[onclick*="apuBleed"]{grid-column:1/-1;justify-self:center;grid-row:5}
+[data-area=air] .ov-control[onclick*="bleed1"]{grid-area:4/1}
+[data-area=air] .ov-control[onclick*="bleed2"]{grid-area:4/2}

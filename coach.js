@@ -78,6 +78,8 @@ function nextTask(f){
   if(t.path?.issue)live.why+=' راجع قيود LEGS والتصريح، تعذّر تحقيق المسار التدريبي.';
  }
  if(i===7&&gpuBlocked(s))return task('cockpit',s.gpu?ov('gpu','').selector:button("rampAct('"+(s.gpuPending?'clear':'remove')+"')"),'GPU CABLE','تحقق من تغذية الحافلتين ثم افصل GRD POWER واطلب سحب الكابل وتأكيد الإخلاء قبل الحركة.');
+ if([5,6].includes(i)&&!s.bat)return ov('bat','راجع تغذية البطارية قبل البدء.');
+ if(i===5&&!q.parkingBrake)return brake();
  if([5,6].includes(i)&&grid(s).any){
   const k=!s.closed?'doors':!lit(s,'position')?'position':!lit(s,'beacon')?'beacon':!s.clearCrew?'crew':!f.motion&&!s.startOK?'permit':null;
   if(k)return task('cockpit',button("rampAct('"+k+"')"),exterior[k]?.[0]||'SIM GROUND · '+k,exterior[k]?'Forward Overhead · '+exterior[k][1]+' تحقق من LIT مع وجود AC.':'راجع فريق الأرض مع تثبيت الفرامل وتأكد من إغلاق الأبواب وخلو منطقة البدء والتصريح. إجراء تدريبي.');

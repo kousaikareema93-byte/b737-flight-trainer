@@ -90,6 +90,20 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         "tqSet('parkingBrake')",
     ]:
         click(name)
+    taxi=field and cache=="v30.1" and os.getenv("TAXI773")
+    if taxi:
+        # Legacy persistence fixture only. No stages advanced in the acceptance flight.
+        p.evaluate("""()=>{
+          const f=f0(),s=f.sys;
+          f.reg='A6-VAW52';f.missionStep=7;f.pauseSys=true;
+          Object.assign(f.motion,{radio:3,requested:false,flapActual:5});
+          Object.assign(f.ped,{xpdr:'ALT ON',squawk:'2405'});
+          Object.assign(f.tq,{flaps:5,labTrim:5,parkingBrake:true});
+          Object.assign(s,{bat:true,gpu:false,eng1:'run',eng2:'run',gen1:true,gen2:true,pumpL:true,pumpR:true,hydEngA:true,hydEngB:true});
+          Object.assign(s.fuelSwitches,{LF:true,RF:true});
+          Object.assign(f.fmc.v,{rwy:'12L',toCG:'24.95',v1:'153',vr:'154',v2:'168',n1to:'98.4'});
+          migrateSystems(f);saveF(f)
+        }""")
     saved = p.evaluate("f0()")
     for path in files:
         (Path(folder) / path.name).write_bytes(path.read_bytes())
@@ -111,6 +125,13 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
     assert p.evaluate("f0()") == saved and not errors, errors
+    if taxi:
+        click("go('sim')")
+        assert "Taxi via Alpha, hold short runway 12L" in p.inner_text("#radioBox")
+        assert "PARK BRAKE SET" in p.inner_text("[data-ready]")
+        assert p.evaluate("f0().motion.radio===3 && f0().missionStep===7 && !gpuBlocked(f0().sys)")
+        p.locator('#radioBox').screenshot(path='/tmp/taxi773.png')
+        print('Offline Taxi cursor, clearance and brake reason restored')
     if field:
         assert saved['loadsheet']['zfw']==54625 and saved['no']=='VAW773'
         print("Recreated",cache,saved["plan"],saved["ofp"]["block"],saved["loadsheet"]["tow"])

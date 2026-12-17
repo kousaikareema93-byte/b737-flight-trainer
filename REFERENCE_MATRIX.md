@@ -9,3 +9,5 @@
 |AFDS, instruments|4,10 pending|approximate modes and graphics|trajectory and rendered checks|
 |Ice, fire, warnings|3,8,15 pending|limited exercises|fault and linkage review|
 |Performance|FCTM, aircraft-specific W&B and performance data pending|CLASSROOM only|no certified engine-out or obstacle validation|
+
+v31 verification supplement — see TEST_RESULTS.md. Ramp, ATC persistence, cable interlock, relative load and command response passed classroom tests. ALPHA is a fictional exercise with no airport chart or AIRAC claim. PFD and ND corrections do not establish visual equivalence. Reference checks for the exact aircraft options and procedures remain open.

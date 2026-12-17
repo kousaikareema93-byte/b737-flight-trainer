@@ -787,13 +787,66 @@ function readiness(f){
  const both=[1,2].every(n=>s['eng'+n]==='run'&&onlineGen(s,n)&&fuelFeed(s,String(n)));
  const push=ground&&!rampIssues(f).length&&stage===6&&d?.tug?.state==='attached'&&!s.cart&&!gpuBlocked(s)&&!q.parkingBrake&&!q.thrust1&&!q.thrust2;
  const start=ground&&!rampIssues(f).length&&(d||s.startOK)&&stage===6&&startPermit(f)&&[1,2].some(n=>s['eng'+n]!=='run'&&!startUnit(s,n).starter&&!startUnit(s,n).error&&g.ac[n-1]&&startAir(s,n)&&fuelFeed(s,String(n)));
- const taxi=ground&&!gpuBlocked(s)&&!s.cart&&stage===7&&tugClear(f)&&both&&!q.parkingBrake&&['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&(!d||d.radio>=3&&loads(s).brakes&&loads(s).gear&&!d.taxiViolation);
+ const taxi=stage===7&&groundReasons(f).length===0;
  const takeoff=stage===8&&!d?.air&&!departureIssues(f).length;
  return {'Ground Operations':ground,Pushback:push,'Engine Start':start,Taxi:taxi,Takeoff:takeoff};
 }
+function groundReasons(f){
+ const d=f.motion,q=f.tq,s=f.sys,h=loads(s);
+ return [
+  gpuBlocked(s)&&'Ground crew · GPU cable → CLEAR',
+  s.cart&&'Ground crew · AIR CART → DISCONNECT',
+  !tugClear(f)&&'Ground crew · TUG → DISCONNECT',
+  ...[1,2].map(i=>(s['eng'+i]!=='run'||!onlineGen(s,i)||!fuelFeed(s,i))&&('Overhead · ENG '+i+' → RUN / GEN / FEED')),
+  q.parkingBrake&&'Throttle · PARK BRAKE SET → RELEASE عند السماح بالحركة',
+  !['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&'Pedestal · XPDR → ALT ON / TA ONLY / TA/RA',
+  d&&d.radio<3&&'ATC · Ground → TAXI READBACK',
+  d&&!h.gear&&'Overhead · HYD A → PRESS',
+  d&&!h.brakes&&'Overhead · BRAKES → HYD A / B',
+  d?.taxiViolation&&'ALPHA → RESET EXERCISE'
+ ].filter(Boolean);
+}
+function phaseBlock(f,i){
+ if(i===7){
+  const reasons=groundReasons(f);
+  if(reasons.length)return reasons.join(' • ');
+  if(f.motion&&!f.motion.atHold)return 'ALPHA · توقف في المنطقة الخضراء بمحاذاة المحور وقبل الخط الأصفر.';
+ }
+ if([5,6].includes(i)&&rampIssues(f).length)return 'BEFORE START · '+rampIssues(f).join(' / ');
+ if(!exam(f)){
+  const task=nextTask(f);
+  if(task)return escCdu(task.label+' · '+task.why);
+ }
+ return 'راجع حالة الأجهزة واستجابة PF / PM لهذه المرحلة.';
+}
 function readinessView(f){
  if(!f.sys||!f.tq||f.missionStep>8||f.motion?.air)return '';
- return `<section dir="ltr" class="systemsLine" data-ready>${Object.entries(readiness(f)).map(([name,ok])=>`<b class="${ok?'ok':'muted'}">${name} · ${ok?'READY':'—'}</b>`).join('')}</section>`;
+ const i=f.missionStep||0,d=f.motion,s=f.sys;
+ const status=(name,ready)=>{
+  if(name==='Ground Operations'&&i>=6)return 'COMPLETED';
+  if(name==='Pushback'){
+   if(d?.tug?.state==='clear')return 'COMPLETED';
+   if(!d||!d.tug&&i>6)return 'NOT APPLICABLE';
+   if(d.tug?.state==='moving')return 'IN PROGRESS';
+   if(!d.tug)return 'NOT STARTED';
+  }
+  if(name==='Engine Start'){
+   if(s.eng1==='run'&&s.eng2==='run')return 'COMPLETED';
+   if([1,2].some(n=>startUnit(s,n).starter))return 'IN PROGRESS';
+   if(i<6)return 'NOT STARTED';
+  }
+  if(name==='Taxi'){
+   if(d?.atHold||!d&&i>7)return 'COMPLETED';
+   if(i<7)return 'NOT STARTED';
+   if(ready&&d?.gs>0)return 'IN PROGRESS';
+  }
+  if(name==='Takeoff'&&i<8)return 'NOT STARTED';
+  return ready?'READY':'BLOCKED';
+ };
+ return `<section dir="ltr" class="systemsLine" data-ready>${Object.entries(readiness(f)).map(([name,ok])=>{
+  const state=status(name,ok);
+  return `<b class="${state==='BLOCKED'?'warn':ok||state==='COMPLETED'?'ok':'muted'}">${name} · ${state}</b>`;
+ }).join('')}${i===7?'<span>'+groundReasons(f).join(' • ')+'</span>':''}</section>`;
 }
 function ductMap(s){
  const active='#69e6c0',off='#6e7d8a',path=airPath(s);
