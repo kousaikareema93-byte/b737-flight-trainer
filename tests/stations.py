@@ -200,20 +200,20 @@ with sync_playwright() as pw:
                 svg = p.locator(".columnFace svg")
                 svg.scroll_into_view_if_needed()
                 box = svg.bounding_box()
-                def point(dx):
-                    return dict(x=box["x"]+box["width"]/2+dx, y=box["y"]+box["height"]/2, id=3)
+                def point(dx,dy=0):
+                    return dict(x=box["x"]+box["width"]/2+dx, y=box["y"]+box["height"]/2+dy, id=3)
                 def finger(kind, points):
                     cdp.send("Input.dispatchTouchEvent",dict(type="touch"+kind,touchPoints=points))
                 finger("Start", [point(0)])
-                finger("Move", [point(26)])
-                p.wait_for_function("f0().motion.roll>0")
-                t,roll = E("[f0().motion.time,f0().motion.roll]")
+                finger("Move", [point(26,12)])
+                p.wait_for_function("f0().motion.roll>0&&f0().motion.stick>0")
+                t,roll,stick = E("[f0().motion.time,f0().motion.roll,f0().motion.stick]")
                 p.wait_for_timeout(1300)
-                assert E("f0().motion.time") > t and E("f0().motion.roll")==roll
-                finger("Move", [point(-20)])
-                p.wait_for_function("f0().motion.roll<0")
+                assert E("f0().motion.time") > t and E("f0().motion.roll")==roll and E("f0().motion.stick")==stick
+                finger("Move", [point(-20,-12)])
+                p.wait_for_function("f0().motion.roll<0&&f0().motion.stick<0")
                 finger("End", [])
-                p.wait_for_function("f0().motion.roll===0")
+                p.wait_for_function("f0().motion.roll===0&&f0().motion.stick===0")
                 print("Captured yoke while movement clock advanced")
 
         click("Sim.start()")

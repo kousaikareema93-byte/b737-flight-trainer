@@ -38,3 +38,4 @@ v32 local library validation via COMPANY_CHECK=1 python tests/positions32.py on 
 |ATC safety|Master 6, simulated communications|Detect stale call context, preserve history, block incompatible ACK, request new clearance at rest|ground22 isolated Chromium scenarios. No real ATC or time-based expiration. Legacy cursor cannot establish historical runway.|
 |RTE layout|D6-27370-TBC 11.40.14–16 subset|VIA left and TO right, hide unavailable list navigation|Synthetic rows only for local axis. No exact FMC variant claim.|
 |Import|Training catalog policy|Detect source cycle, runway, revision or position differences|route321.js synthetic SimBrief-shaped data. No AIRAC authenticity verification.|
+Touch input verification is simulator interaction only, not a Boeing flight-control response test. Active movement diagonal check and independent two-contact yoke checks passed.

@@ -17,3 +17,5 @@ Stand negative cases fixed and retested. See OPERATIONS32.md.
 v32 c5a6a4c deployed and verified. Published UI flight VAW546 OKKK–OJAI through Secure. Next work remains open. See docs/v32 and TEST_RESULTS.md.
 v32.1 candidate based on c5a6a4c with stable-v32 backup. History guards, new regression coverage and RTE presentation. Check NEXT_ACTION for deployment.
 Local UI verification passed. Deploy via main then verify cache and live response.
+v32.1 live assets, offline cache, mobile touch and navigation verified. Original phone storage not used.
+v32.1 VAW579 complete through Secure on Pages. Continue from ground31, runtime equals main.

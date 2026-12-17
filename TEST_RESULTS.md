@@ -69,3 +69,6 @@ Published VAW546 OKKK–OJAI passed all 16 stages in fresh Chromium via visible 
 Local isolated Chromium tests/ground22.py passed stale station, channel, callsign and index rejection, historical mismatch, legacy fallback, movement block, changed runway reissue and Tower reacquisition. FROM_V32=1 FIELD773=1 TAXI773=1 python tests/upgrade_deck.py passed reconstructed offline save equality from c5a6a4c. These tests use separate fixtures. Original device data untouched.
 Node tests/network.js, wind32.js (3640) and route321.js passed. No physical mobile device tested.
 Chromium VAW490 OKKK–OJAI full dynamic UI-only through Secure, POS_CHECK and ROUTE_CHECK passed. COMPANY_CHECK passed three-flight recall and mismatch. See docs/v32.1/company-active.png.
+
+Pages 5124f04 v32.1 verified 21 matching runtime files, Service Worker cache, cockpit and offline resume. Chromium yoke31.py passed locally and on Pages (320×780, 844×390, 390×844, 412×875 including two touches). Published navigation.py passed 30 panel checks and three quick menu / save checks. Isolated local stations.py checks sustained diagonal roll and stick, reversal and return to neutral under the movement clock. No hardware test.
+Published VAW579 OKKK–OJAI Chromium dynamic UI-only completed all 16 through Secure, including POS_CHECK and ROUTE_CHECK. Landing status exposed ambiguous signed crosswind label.

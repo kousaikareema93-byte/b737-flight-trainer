@@ -20,3 +20,4 @@ GPS copy and input diagnostics, optional Operations stand, second route page and
 Preserve assignment fields on stand validation errors.
 v32 Pages asset check passed. Additional development tests committed separately from release.
 v32.1 ATC readback and history integrity, stopped reissue, VIA/TO heading placement, Service Worker refresh.
+Development-only regression extension checks both pitch and roll through active motion clock updates.

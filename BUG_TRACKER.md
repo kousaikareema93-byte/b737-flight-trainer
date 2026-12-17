@@ -33,3 +33,5 @@ P2 visual review v32: RTE page 2 has TO caption offset from values and inner pag
 - P0 Missing ACK at radio cursor could produce an invented legacy Taxi clearance from the current runway despite existing history. Reconstruct only for history-free legacy flights. Inconsistent modern history blocks movement until stopped reissue. Explicit pending Tower state prevents replaying Taxi during reissue.
 - P0 Pending readback compared words only. Compare station, cursor, generated frequency, instruction and callsign when recorded. Old records without callsign remain readable.
 - P2 Align right-hand TO heading and suppress no-op subpage captions when all rows fit.
+P0 remaining: verify end-to-end steering and differential braking in the same active gesture as thrust. Current diagonal and second-contact tests are narrower.
+Open P1 sim.js status X FROM R+ -11.7 KT on VAW579 landing. Signed convention ambiguous. Use explicit side and magnitude with tests against EFB and independent directions.
