@@ -162,7 +162,7 @@ with sync_playwright() as pw:
             assert E("document.querySelector('#stationPort').scrollLeft") > left + 20
             hit("#ratio")
         # Isolate clock continuity from the procedural gates covered by flight.py.
-        E("()=>{f0().missionStep=7;f0().motion.radio=3;saveF(f0());render()}")
+        E("()=>{f0().missionStep=7;f0().fmc.v.rwy=f0().plan.departure;f0().motion.radio=3;saveF(f0());render()}")
         click("locateTask()")
         # Check recovery before expecting movement guidance.
         assert E("document.querySelector('.flightdeck').dataset.page==='aft'")
