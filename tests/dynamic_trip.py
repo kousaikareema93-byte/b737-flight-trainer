@@ -305,7 +305,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     )
     assert not state()["findings"], state()["findings"]
     assert state()["stats"]["cmd"] > 0 and state()["stats"]["modes"] >= 2
-    assert state()["stats"]["radio"] == 1
+    assert state()["stats"]["radio"] == 3  # BAD, incorrect squawk, incorrect climb FL
     assert state()["checked"] and 0 < state()["stop"] < 2000
     assert state()["trace"] and p.locator(".reviewSim").count()
     assert len(state()["events"]) >= 12
