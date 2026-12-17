@@ -41,6 +41,14 @@ with sync_playwright() as pw:
     def tap(cmd):
         p.locator(f'[onclick="{cmd}"]').first.tap()
     tap('Sim.readback()')
+    # A response matching the words alone must not acknowledge a stale transmission.
+    for change in ["station='Tower'", "frequency='118.000'", "callsign='VAW999'", "index=3"]:
+        E("f0().motion.pendingCall."+change)
+        p.fill('#reply','Taxi via Alpha hold short runway 12L VAW314')
+        tap('Sim.readback()')
+        assert E("f0().motion.radio===2&&!f0().motion.requested")
+        assert 'تغيرت' in p.inner_text('#radioBox')
+        tap('Sim.readback()')
     for reply in ['12L','VAW314 12L','Taxi via Alpha hold short runway 12R VAW314']:
         p.fill('#reply',reply)
         tap('Sim.readback()')
@@ -52,6 +60,15 @@ with sync_playwright() as pw:
     assert 'Taxi via Alpha' in p.inner_text('#radioBox')
     assert 'ACK' in p.inner_text('#radioBox')
     assert 'TAXI' not in E("groundReasons(f0()).join(' ')")
+    assert E("""()=>{
+      const g=structuredClone(f0()),d=g.motion;
+      d.clearanceHistory[0].callsign='VAW000';
+      if(!Sim.runwayIssue(g))return false;
+      d.clearanceHistory[0].index=1;
+      if(Sim.clearance(g)||!Sim.runwayIssue(g))return false;
+      delete d.clearanceHistory;
+      return Sim.clearance(g)?.legacy&&!Sim.runwayIssue(g)
+    }""")
     # Fixture revision only. Re-clear through the rendered Ground channel.
     E("f0().plan.departure='30R';render()")
     assert "CHECK RWY" in p.inner_text("#radioBox")
@@ -92,6 +109,12 @@ with sync_playwright() as pw:
     tap('Sim.renew()')
     assert E("f0().motion.radio===3&&!f0().motion.rollStop&&f0().motion.atHold")
     assert "Tower" in p.inner_text('#radioBox')
+    assert E("!Sim.clearance(f0())&&!Sim.runwayIssue(f0())&&f0().motion.clearanceHistory.length===3")
+    E("f0().ped.com1=Sim.assignment(f0()).frequency;render()")
+    tap('Sim.readback()')
+    p.fill('#reply','Runway 30R cleared for takeoff VAW314')
+    tap('Sim.readback()')
+    assert E("f0().motion.radio===4&&!Sim.runwayIssue(f0())&&Sim.clearance(f0()).station==='Tower'&&!f0().motion.awaitingTower")
     print('Stale Tower clearance blocked, reacquisition at hold passed')
     assert not errors,errors
     print('Taxi clearance, overspeed, protected hold, incomplete readbacks, axes and blocked takeoff passed')

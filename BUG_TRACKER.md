@@ -28,3 +28,8 @@ Remaining UI improvement: generic phase title instruction can compete with curre
 - P2 Generic prompt competing with missing action. Suppressed during outstanding requirements. Full Exam review pending.
 Assignment failure previously rebuilt form. Inline rejection preserves chosen airport, STAND_ONLY verified.
 P2 visual review v32: RTE page 2 has TO caption offset from values and inner pagination alongside page title. Revisit when separating FMC pages from catalog rows.
+
+## v32.1
+- P0 Missing ACK at radio cursor could produce an invented legacy Taxi clearance from the current runway despite existing history. Reconstruct only for history-free legacy flights. Inconsistent modern history blocks movement until stopped reissue. Explicit pending Tower state prevents replaying Taxi during reissue.
+- P0 Pending readback compared words only. Compare station, cursor, generated frequency, instruction and callsign when recorded. Old records without callsign remain readable.
+- P2 Align right-hand TO heading and suppress no-op subpage captions when all rows fit.

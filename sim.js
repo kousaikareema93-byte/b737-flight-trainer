@@ -74,6 +74,9 @@ const Sim=(()=>{
   if(a.code&&p.squawk!==a.code)return guide('[onchange*="squawk"]','Pedestal • ATC','أدخل رمز المراقب الافتراضي يدوياً لتعريف الرحلة. طابق الخانات الأربع من 0 إلى 7، وإلا لن يقبل الرد.');
   return null;
  }
+ function callRecord(f,r){
+  return {station:r[1],index:f.motion.radio,text:instruction(f,r),frequency:assignment(f)?.frequency,callsign:f.no};
+ }
  function readback(){
   const f=f0(),d=f.motion,r=call(f);
   if(!r)return;
@@ -86,14 +89,15 @@ const Sim=(()=>{
    return note(tuneTask(f).why);
   }
   if(!available(f,r[0]))return note('ATC • راجع حالة الحركة والمحركات');
-  if(!d.requested){d.requested=true;d.pendingCall={station:r[1],index:d.radio,text:instruction(f,r),frequency:assignment(f)?.frequency};delete d.draft;d.issue='';saveF(f);render();return}
+  if(!d.requested){d.requested=true;d.pendingCall=callRecord(f,r);delete d.draft;d.issue='';saveF(f);render();return}
   const answer=d.draft=document.getElementById('reply').value;
   const expected=r[4](f);
-  if(d.pendingCall&&d.pendingCall.text!==instruction(f,r)){
+  const now=callRecord(f,r);
+  if(d.pendingCall&&Object.keys(now).some(k=>!(k==='callsign'&&d.pendingCall[k]===undefined)&&d.pendingCall[k]!==now[k])){
    delete d.pendingCall;d.requested=false;d.issue='تغيرت بيانات التصريح. اطلب تصريحاً جديداً.';
   }else if(!expected){d.issue='راجع إعداد الارتفاع على MCP قبل الرد.'}
   else if(match(f,r,answer)){
-   const entry={station:r[1],index:d.radio,text:instruction(f,r),frequency:assignment(f)?.frequency,answer};
+   const entry={...now,answer};delete d.awaitingTower;
    (d.clearanceHistory??=[]).push(entry);
    if(d.clearanceHistory.length>100)d.clearanceHistory.shift();
    delete d.pendingCall;
@@ -107,7 +111,7 @@ const Sim=(()=>{
   const stored=d.clearanceHistory?.at(-1);
   if(stored?.index===i)return stored;
   // v30.1 saves carry an acknowledged radio cursor. Never advance it on load.
-  if(i===2&&d.radio===3&&f.missionStep===7){
+  if(!d.clearanceHistory&&i===2&&d.radio===3&&f.missionStep===7){
    const runway=f.fmc?.v?.rwy||f.plan?.departure;
    if(runway)return {index:i,station:r[1],text:'Taxi via Alpha, hold short runway '+runway,legacy:true};
   }
@@ -120,16 +124,19 @@ const Sim=(()=>{
   const selected=f.fmc?.v?.rwy,planned=f.plan?.departure;
   if(planned&&planned!==selected)return 'راجع CDU وDispatch. المدرج المختار '+(selected||'—')+' والمخطط '+planned;
   const ack=clearance(f);
-  if(ack&&[2,3].includes(ack.index)&&ack.text!==instruction(f,radio[ack.index]))
+  if(!ack&&d.clearanceHistory&&d.radio>=3&&!(d.radio===3&&d.atHold&&f.missionStep===8&&d.awaitingTower))
+   return 'سجل التصريح لا يطابق مرحلة الاتصال. توقف وثبّت PARK BRAKE واطلب إعادة الإصدار.';
+  if(ack&&[2,3].includes(ack.index)&&(ack.text!==instruction(f,radio[ack.index])||ack.station!==radio[ack.index][1]||
+     (ack.callsign!==undefined&&ack.callsign!==f.no)))
    return 'تغيّر المدرج إلى '+(selected||'—')+'. التصريح السابق غير صالح. أوقف الحركة وثبّت PARK BRAKE واطلب تصريحاً جديداً.';
   return '';
  }
  function renew(){
-  const f=f0(),d=f.motion,ack=clearance(f);
-  if(!runwayIssue(f)||!ack||![2,3].includes(ack.index)||!f.fmc.v.rwy||
+  const f=f0(),d=f.motion;
+  if(!runwayIssue(f)||![2,3].includes(d.radio-1)||!f.fmc.v.rwy||
      (f.plan?.departure&&f.plan.departure!==f.fmc.v.rwy))return;
   if(running(f)||d.gs||!f.tq.parkingBrake)return note('STOP · PARK BRAKE SET');
-  d.radio=ack.index;d.requested=false;d.issue='';
+  d.awaitingTower=d.radio===4;d.radio--;d.requested=false;d.issue='';
   delete d.draft;delete d.pendingCall;
   if(d.groundStop==='RUNWAY CLEARANCE')d.groundStop='';
   if(d.rollStop==='RUNWAY CLEARANCE')d.rollStop='';

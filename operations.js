@@ -338,7 +338,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.1</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -784,7 +784,7 @@ function recallCompany(f,m){
 }
 function routeSheet(f,m,put,legs){
  const rows=routeRows(f),first=(m.refPage||0)*4;
- put(1,legs?'LEG NM / °T':m.refMod?'<ERASE':'VIA       TO',navRows(f).length?'NAVLOG':'TDX SIM');
+ put(1,legs?'LEG NM / °T':m.refMod?'<ERASE':'VIA',legs?(navRows(f).length?'NAVLOG':'TDX SIM'):(navRows(f).length?'NAVLOG · TO':'TDX SIM · TO'));
  if(!rows.length){put(2,'NO NAVLOG');put(3,'EFB OFP / SIMBRIEF');return}
  for(let n=0;n<4;n++){
   const j=first+n,row=rows[j];if(!row)break;
@@ -795,7 +795,7 @@ function routeSheet(f,m,put,legs){
    put(n+2,segment?.via||'□□□□',segment?.to||'□□□□');
   }
  }
- put(6,'< '+(1+first/4)+'/'+Math.ceil(rows.length/4),'NEXT >');
+ if(rows.length>4)put(6,first?'< PREV':'',first+4<rows.length?'NEXT >':'');
 }
 function routeSheetKey(f,m,id){
  const rows=routeRows(f),page=m.refPage||0;

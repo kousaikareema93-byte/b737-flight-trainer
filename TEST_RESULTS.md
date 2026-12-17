@@ -64,3 +64,7 @@ touch.py PASS widths 320/360/390/412 three cycles, stations.py PASS heading dial
 - Local UI-only VAW314 OMDB–OSDI completed with dynamic control. Published COMPANY_CHECK three-flight profile saved VAW132, reused in VAW637 and rejected OMDB mismatched VAW824. See docs/v32/ for published CDU captures.
 - tests/navigation.py first failed because the historical injected taxi state lacked current movement prerequisites. Replaced fixture with real preflight systems-clock actions. All ten panels passed fit, zoom, Home, cockpit, running systems, stationary motion, quick menu and saved reload at 320×640, 390×844 and 844×390. Separate movement checks in stations.py and public23.py. This is not an Android hardware test.
 Published VAW546 OKKK–OJAI passed all 16 stages in fresh Chromium via visible documents, touch UI, POS_CHECK and ROUTE_CHECK, dynamic ground and air. stage-NN screenshots taken after advance, flight-NN at live monitoring. No state injection in this journey.
+
+## v32.1
+Local isolated Chromium tests/ground22.py passed stale station, channel, callsign and index rejection, historical mismatch, legacy fallback, movement block, changed runway reissue and Tower reacquisition. FROM_V32=1 FIELD773=1 TAXI773=1 python tests/upgrade_deck.py passed reconstructed offline save equality from c5a6a4c. These tests use separate fixtures. Original device data untouched.
+Node tests/network.js, wind32.js (3640) and route321.js passed. No physical mobile device tested.

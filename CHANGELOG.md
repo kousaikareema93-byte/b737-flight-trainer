@@ -19,3 +19,4 @@ Published checks of phase text at narrow widths are recorded in docs/v31.3.
 GPS copy and input diagnostics, optional Operations stand, second route page and local company routes, station wind and contextual trainer changes. Old flights need no reset. Company routes are browser-local, separate from flight export.
 Preserve assignment fields on stand validation errors.
 v32 Pages asset check passed. Additional development tests committed separately from release.
+v32.1 ATC readback and history integrity, stopped reissue, VIA/TO heading placement, Service Worker refresh.
