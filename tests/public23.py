@@ -159,6 +159,7 @@ with sync_playwright() as pw:
         ov('apuSelector','apuSelector')
         click('pulse(4)')
         ov('apuGen','gpu','apuBleed','isolation','LF','RF')
+        for k in "doors position beacon crew permit remove clear".split():click(f"rampAct('{k}')")
         stage(6)
         go('cockpit')
         for i in (2,1):

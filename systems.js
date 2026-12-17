@@ -1,6 +1,6 @@
 // Training topology. Each transfer bus has a single upstream source.
 function grid(s){
- const available=s.external!==false, ground=available&&s.gpu, aux=s.apuRun&&s.apuGen;
+ const available=s.external!==false&&s.cable!==false, ground=available&&s.gpu, aux=s.apuRun&&s.apuGen;
  const common=ground?'EXT':aux?'APU':null;
  const local=[1,2].map(i=>s['eng'+i]==='run'&&s['gen'+i]&&!s.loss?.['idg'+i]?'IDG '+i:null);
  const tie=s.tie!==false;
@@ -103,7 +103,7 @@ function duct(s,side){
  // Relative classroom loads only. No conversion to real duct pressure.
  const packs=sides.filter(k=>path[k]&&s['pack'+k]&&!s.loss?.['pack'+k]);
  const starters=sides.map(k=>k==='L'?1:2).filter(n=>starterOpen(s,n));
- const capacity=feeds.length*3,free=capacity-packs.length-2*starters.length;
+ const capacity=feeds.length*3,free=capacity-packs.reduce((sum,k)=>sum+(s["pack"+k+"High"]?2:1),0)-2*starters.length;
  return {feeds,packs,starters,free,capacity};
 }
 function startAir(s,i){
@@ -280,4 +280,53 @@ function validSystems(s){
   if(('energy' in u&&(!Number.isFinite(u.energy)||u.energy<0||u.energy>=1))||!Number.isInteger(u.step)||u.step<0||u.step>4||typeof u.starter!=='boolean'||typeof u.lever!=='boolean')return false;
  }
  return Object.entries(s.hyd||{}).every(([k,v])=>['A','B','STBY'].includes(k)&&obj(v));
+}
+
+// Virtual operator policy. Legacy flights past the stand never acquire new equipment.
+function gpuAttached(s){return s.cable??!!s.gpu}
+function gpuBlocked(s){return gpuAttached(s)||!!s.gpuPending}
+const exterior={
+ position:['POSITION','تحديد اتجاه الطائرة للآخرين أثناء تجهيزها.'],
+ beacon:['ANTI COLLISION','تحذير العاملين قبل دوران المحركات. لا يغني عن تصريح البدء.'],
+ strobe:['STROBE','زيادة وضوح الطائرة على المدرج وفي الطيران. تجنب إبهار الطاقم الأرضي.'],
+ taxi:['TAXI','إنارة مسار الحركة الأرضية، راجع خلو المسار.'],
+ landL:['LANDING L','إنارة المدرج في الإقلاع والهبوط.'],landR:['LANDING R','إنارة الجانب الأيمن في الإقلاع والهبوط.'],
+ turnL:['TURNOFF L','إنارة الجانب الأيسر عند الانعطاف.'],turnR:['TURNOFF R','إنارة الجانب الأيمن عند الانعطاف.'],
+ wing:['WING','إنارة الجناح للفحص البصري.'],logo:['LOGO','إنارة علامة الذيل حسب سياسة المشغل.']
+};
+function lit(s,k){return !!s.lights?.[k]&&grid(s).any}
+function rampIssues(f){
+ const s=f.sys;
+ return [!s.closed&&'DOORS / HATCHES',!lit(s,'position')&&'POSITION',!lit(s,'beacon')&&'ANTI COLLISION',!s.clearCrew&&'GROUND CREW CLEAR'].filter(Boolean);
+}
+function rampAct(k){
+ const f=f0(),s=f.sys;
+ if(UI.inspect)return;
+ const reject=x=>{examFault(f,x);saveF(f);note(x)};
+ if(Object.hasOwn(exterior,k)){
+  s.lights??={};s.lights[k]=!s.lights[k];
+  if(!lit(s,k)&&['position','beacon'].includes(k))s.clearCrew=false;
+ }else if(k==='remove'){
+  if(s.gpu||grid(s).ac.includes('EXT'))return reject('GPU • افصل التغذية الكهربائية أولاً');
+  if(!gpuAttached(s))return;
+  s.gpuPending=true;
+ }else if(k==='clear'&&s.gpuPending&&!s.gpu){
+  s.cable=false;s.gpuPending=false;
+ }else if(k==='doors'&&!f.motion?.air&&!f.motion?.gs)s.closed=true;
+ else if(k==='crew'){
+  if(!s.closed||!lit(s,'position')||!lit(s,'beacon')||!f.tq?.parkingBrake)return reject('CHECK DOORS / LIGHTS / PARKING BRAKE');
+  s.clearCrew=true;
+ }else if(k==='permit'&&!f.motion&&!rampIssues(f).length&&f.tq.parkingBrake)s.startOK=true;
+ else return reject('GROUND • CHECK PREREQUISITES');
+ logCrew(f,'GROUND',k+' • '+(s.lights?.[k]===false?'OFF':'OK'));saveF(f);render();
+}
+function rampView(f){
+ const s=f.sys;
+ const act=(k,t)=>`<button class="btn" onclick="rampAct('${k}')">${t}</button>`;
+ return `<section id="ramp" dir="ltr"><b>SIM · GROUND</b> GPU ${gpuAttached(s)?'CABLE ATTACHED':'CABLE CLEAR'} · ${grid(s).available?'AVAILABLE':'UNAVAILABLE'} · ${grid(s).ac.includes('EXT')?'ON BUS':'OFF BUS'}
+ ${s.gpuPending?act('clear','Ground crew · Confirm cable removed & clear'):gpuAttached(s)?act('remove','Request GPU removal'):''}
+ ${(f.missionStep||0)<=6?`<div>${s.closed?'DOORS CLOSED':act('doors','Cabin · Confirm doors & hatches closed')} ${s.clearCrew?'CREW CLEAR':act('crew','Ground · Check start area clear')} ${f.motion?'ATC · Ground':s.startOK?'START APPROVED':act('permit','SIM · Request stand start approval')}</div>`:''}</section>`;
+}
+function lightPanel(s){
+ return `<section class="metal" dir="ltr"><h4>EXTERIOR LIGHTS · SIM AC</h4><div class="rack">${Object.entries(exterior).map(([k,[name,why]])=>`<button class="ov-control ${s.lights?.[k]?'is-on':''}" title="${why}" onclick="rampAct('${k}')"><span>${name}</span><span class="ov-mech"><i></i></span>${s.lights?.[k]?'ON':'OFF'} · ${lit(s,k)?'LIT':'DARK'}</button>`).join('')}</div><details dir="rtl"><summary>وظائف الأضواء · نموذج تدريبي</summary>${Object.values(exterior).map(([n,w])=>n+' — '+w).join('<br>')}</details></section>`;
 }

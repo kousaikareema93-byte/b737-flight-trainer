@@ -150,19 +150,20 @@ document.addEventListener('pointerdown',e=>{
  if(!pin||!e.isPrimary||e.button!==0||UI.inspect)return;
  const key=pin.closest('.dial').dataset.key;
  const from=pin.style.getPropertyValue('--rot');
- const start=e.clientX;
+ const start=e.clientX,radio=key.startsWith('com');
+ const stepsAt=ev=>Math.trunc(((ev.clientX-start)+(radio?e.clientY-ev.clientY:0))/12);
  const move=event=>{
   if(event.pointerId!==e.pointerId)return;
-  pin.style.setProperty('--rot',(parseFloat(from)+Math.trunc((event.clientX-start)/12)*15)+'deg');
+  pin.style.setProperty('--rot',(parseFloat(from)+stepsAt(event)*15)+'deg');
  };
  const end=event=>{
   if(event.pointerId!==e.pointerId)return;
   pin.removeEventListener('pointermove',move);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])pin.removeEventListener(type,end);
   pin.style.setProperty('--rot',from);
-  const steps=Math.trunc((event.clientX-start)/12);
+  const steps=stepsAt(event);
   if(event.type==='pointerup'&&steps){
-   pin.onclick=null;
+   pin.addEventListener('click',ev=>{ev.stopImmediatePropagation();ev.preventDefault()},{once:true,capture:true,signal:AbortSignal.timeout(250)});
    turn(key,steps);
   }
  };

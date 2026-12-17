@@ -77,6 +77,11 @@ function nextTask(f){
   live.why+=f.motion.speedInt?' مصدر السرعة الآن MCP. اضغط SPD INTV مجدداً لإعادة السرعة إلى FMC.':' راجع هدف السرعة قبل استخدام SPD INTV. 11.31.20–22';
   if(t.path?.issue)live.why+=' راجع قيود LEGS والتصريح، تعذّر تحقيق المسار التدريبي.';
  }
+ if(i===7&&gpuBlocked(s))return task('cockpit',s.gpu?ov('gpu','').selector:button("rampAct('"+(s.gpuPending?'clear':'remove')+"')"),'GPU CABLE','تحقق من تغذية الحافلتين ثم افصل GRD POWER واطلب سحب الكابل وتأكيد الإخلاء قبل الحركة.');
+ if([5,6].includes(i)&&grid(s).any){
+  const k=!s.closed?'doors':!lit(s,'position')?'position':!lit(s,'beacon')?'beacon':!s.clearCrew?'crew':!f.motion&&!s.startOK?'permit':null;
+  if(k)return task('cockpit',button("rampAct('"+k+"')"),exterior[k]?.[0]||'SIM GROUND · '+k,exterior[k]?'Forward Overhead · '+exterior[k][1]+' تحقق من LIT مع وجود AC.':'راجع فريق الأرض مع تثبيت الفرامل وتأكد من إغلاق الأبواب وخلو منطقة البدء والتصريح. إجراء تدريبي.');
+ }
  if(live)return live;
  if(i===3)return !m.rte?cdu('RTE','انقل ORIGIN وDEST وFLT NO من التكليف. المسار محور تدريب دون AIRAC.'):cdu('DEP/ARR','اختر مدرج المغادرة من بيانات سيناريو المطار.');
  if(i===4||i===8&&(!m.to||!configReady(f))){
@@ -107,7 +112,7 @@ function nextTask(f){
     if(!u.lever&&!reason)return {...lever(n),why:'دوران N1 ظاهر ('+e.n1+'%) وN2 بلغ '+e.n2+'%'+(e.n2<25?' واستقر عند أقصى دوران متاح':'')+'. في هذا التمرين حرّك ذراع المحرك '+n+' إلى IDLE وراقب تدفق الوقود ثم ارتفاع EGT وضغط الزيت.'};
     const status='ENG '+n+' · '+e.phase+' · N1 '+e.n1+'% · N2 '+e.n2+'% · EGT '+e.egt+'°C';
     return task('mission',button('runClock()'),status,(f.pauseSys?'ساعة الأنظمة متوقفة. استأنفها لمتابعة الدوران. ':'')+
-     (!u.lever?reason+' · أبق الذراع على CUTOFF حتى يكتمل دوران المحرك بالهواء.':e.valve==='CUTOUT'?'انفصل البادئ. انتظر استقرار الخمول قبل توصيل المولد.':'راقب تدفق الوقود وارتفاع حرارة العادم وضغط الزيت حتى فصل البادئ.'));
+     (!u.lever?reason+' · أبق الذراع على CUTOFF حتى يكتمل دوران المحرك بالهواء.':e.valve==='CUTOUT'?'انفصل البادئ فعاد مفتاح البدء تلقائياً إلى OFF وانقطع هواء البادئ في النموذج. انتظر استقرار الخمول قبل توصيل المولد.':'راقب تدفق الوقود وارتفاع حرارة العادم وضغط الزيت حتى فصل البادئ.'));
    }
   }
  }

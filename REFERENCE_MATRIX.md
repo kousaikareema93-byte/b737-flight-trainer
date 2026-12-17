@@ -1,0 +1,11 @@
+# Reference scope
+737-800 NG classroom configuration. D6-27370-TBC Rev 10 (2002-09-30) identifier supplied by user. Only chapter 11 PDFs available. Other chapter numbering below is requested scope pending edition verification.
+|Scope|Reference|Implementation / difference|Verification required|
+|---|---|---|---|
+|FMC|11.40, see docs/v28 and docs/v29|selected pages, incomplete variants|reference28, geo29, crossing29 and page review|
+|Exterior, radio, ATC|1,5, NP/SP pending|virtual SOP, synthetic channels|ramp31, crew19, dynamic flight|
+|Air, power, engines, fuel|2,6,7,12, NP.20.26–27 pending|relative duct loads, simplified GPU and motoring|network, ground25, cart27, actual curves missing|
+|Controls, hydraulics, gear|9,13,14 pending|command model and training geometry|touch and hydraulic failures|
+|AFDS, instruments|4,10 pending|approximate modes and graphics|trajectory and rendered checks|
+|Ice, fire, warnings|3,8,15 pending|limited exercises|fault and linkage review|
+|Performance|FCTM, aircraft-specific W&B and performance data pending|CLASSROOM only|no certified engine-out or obstacle validation|

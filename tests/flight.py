@@ -441,6 +441,7 @@ with sync_playwright() as pw:
         ov("xfeed")
         assert not E("fuelFeed(f0().sys, '2')")
         ov("RF")
+        for k in "doors position beacon crew permit remove clear".split():click(f"rampAct('{k}')")
         stage(5)
         go("cockpit")
         for i in (2,1):

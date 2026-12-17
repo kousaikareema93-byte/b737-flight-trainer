@@ -154,3 +154,17 @@ body.night .metal,body.night #ovBoard{color:#ffd391;text-shadow:0 0 4px #f39740}
 .watch output{color:#ade6bb;font:12px monospace;text-align:center}
 .watch input{min-height:32px;font:14px monospace;min-width:0}
 .dial button.pin{touch-action:pan-y pinch-zoom;user-select:none;cursor:ew-resize}
+#pedestal .console{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:8px}
+#pedestal .ov-panel{min-width:0;max-width:100%;gap:5px}
+#pedestal .dial{width:100%;max-width:182px}
+#pedestal .dial div{display:flex;justify-content:center;gap:5px}
+#pedestal .dial button:not(.pin){width:auto;min-width:39px;font-size:14px;padding:3px}
+#pedestal .dial input,#pedestal input[inputmode]{width:100%;max-width:146px;text-align:center;padding:5px;font-size:19px}
+#pedestal .code-wheels{display:grid;grid-template-columns:repeat(4,1fr);max-width:100%;gap:2px}
+#pedestal .code-wheels button{width:100%;min-width:32px}
+#pedestal .stops{flex-wrap:wrap}
+#pedestal .dial button.pin{touch-action:none;cursor:grab;width:44px;height:44px}
+#ramp{padding:6px;overflow-wrap:anywhere}
+#app:has(.flightdeck){overflow-anchor:none}
+.ov-selector button[aria-pressed=true]{color:#b4ffc4;background:#123f34}
+#pedestal input[inputmode]{letter-spacing:10px;text-indent:10px;height:40px}

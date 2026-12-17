@@ -33,6 +33,7 @@ with sync_playwright() as pw:
         p.locator("summary").filter(has_text="AIR ·").first.tap()
         tap("groundAirCart()")
         deck()
+    for k in "doors position beacon crew".split():tap(f"rampAct('{k}')")
     cart()
     E("go('mission')")
     p.locator('summary').filter(has_text='AIR ·').first.tap()

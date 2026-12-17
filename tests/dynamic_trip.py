@@ -96,6 +96,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
         "LF",
         "RF",
     )
+    for k in "doors position beacon crew remove clear".split():click(f"rampAct('{k}')")
     stage(5)
     radio(E("f0().no"))
     go("cockpit")

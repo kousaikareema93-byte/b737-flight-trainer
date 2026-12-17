@@ -23,23 +23,21 @@ const Sim=(()=>{
   if(r[0]===8)return 'Runway '+v+', cleared for takeoff';
   return r[2]+' '+v;
  }
- function match(f,r,answer){
-  const words=['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINER'];
-  const compact=v=>v.toUpperCase().replace(/[,.-]/g,' ').trim().split(/\s+/).map(x=>words.includes(x)?words.indexOf(x):x==='NINE'?9:x).join('').replaceAll('RWY','RUNWAY').replaceAll('ALFA','ALPHA').replaceAll('FLIGHTLEVEL','FL').replaceAll('FEET','');
-  const id=compact(f.no),s=compact(answer);
-  if(!id||!(s.startsWith(id)||s.endsWith(id)))return false;
-  const body=s.startsWith(id)?s.slice(id.length):s.slice(0,-id.length);
+ function replyError(f,r,answer){
   const v=String(r[4](f)),i=r[0],options=[instruction(f,r)];
-  if(i===6)options.push('startup approved','approved to start');
-  if(i===7)options.push('taxi Alpha hold short of runway '+v,'taxi via Alpha hold short of runway '+v);
+  if(i===5&&assignment(f)?.code)options.push('squawk '+assignment(f).code+' cleared to '+v);
+  if(i===6)options.push('approved to start','approved start');
+  if(i===7)for(const via of ['via Alpha','Alpha'])for(const hold of ['hold short','hold short of'])options.push('taxi '+via+' '+hold+' runway '+v);
   if(i===8)options.push('cleared for takeoff runway '+v);
   if(i===9||i===10)options.push(r[2]+' FL'+Number(v)/100);
   if(i===13)options.push('runway '+v+' cleared to land');
-  return options.some(x=>compact(x)===body);
+  if([7,8,13].includes(i))options.push(...options.map(x=>x.replace(/runway /i,'')));
+  return checkReply(f.no,answer,options);
  }
+ function match(f,r,answer){return !replyError(f,r,answer)}
  function available(f,i){
   const d=f.motion;
-  if(i===7&&(f.sys.cart||!tugClear(f)))return false;
+  if(i===7&&(gpuBlocked(f.sys)||f.sys.cart||!tugClear(f)))return false;
   if(i===6)return crewStartWindow(f)&&!d.air&&f.sys.eng1!=='run'&&f.sys.eng2!=='run';
   if(i===8)return !!d.atHold&&!d.air;
   if(i>=9&&i<=13)return d.air;
@@ -84,13 +82,13 @@ const Sim=(()=>{
   }
   if(tuneTask(f))return note('راجع طاقة الراديو وCOM1 ACTIVE ورمز ATC');
   if(!available(f,r[0]))return note('ATC • راجع حالة الحركة والمحركات');
-  if(!d.requested){d.requested=true;d.issue='';saveF(f);render();return}
-  const answer=document.getElementById('reply').value.trim().toUpperCase();
+  if(!d.requested){d.requested=true;delete d.draft;d.issue='';saveF(f);render();return}
+  const answer=d.draft=document.getElementById('reply').value;
   const expected=r[4](f);
   if(!expected){d.issue='راجع إعداد الارتفاع على MCP قبل الرد.'}
   else if(match(f,r,answer)){
-   Motion.record(d,r[1]+' • '+answer);logCrew(f,'ATC',r[1]+' • '+answer);d.radio++;d.requested=false;d.issue='';
-  }else{d.stats.radio++;d.errors++;Motion.record(d,'ATC • READBACK ERROR');d.issue='أعد النداء أولاً أو أخيراً وكامل التعليمة، مع المدرج أو الارتفاع أو رمز المراقبة الوارد.'}
+   Motion.record(d,r[1]+' • '+answer);logCrew(f,'ATC',r[1]+' • '+answer);delete d.draft;d.radio++;d.requested=false;d.issue='';
+  }else{d.stats.radio++;d.errors++;Motion.record(d,'ATC • READBACK ERROR');d.issue=replyError(f,r,answer)}
   saveF(f);render();
  }
  function atc(f){
@@ -98,7 +96,7 @@ const Sim=(()=>{
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
   return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':'انتظر المرحلة التالية'}</div>
-  ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
+  ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   <span class="warn">${escCdu(d.issue)}</span></section>`;
  }
@@ -170,6 +168,7 @@ const Sim=(()=>{
   if((f.missionStep||0)<7){
    f.pauseSys=!!(!f.pauseSys&&ticking(f));f.systemsOnly=!f.pauseSys;saveF(f);render();return
   }
+  if(!d.air&&gpuBlocked(f.sys))return note('GPU CABLE • Ground crew');
   if(call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
   if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){

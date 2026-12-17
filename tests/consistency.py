@@ -31,7 +31,7 @@ with sync_playwright() as pw:
        !s.hydElecA&&!s.hydElecB&&!s.packL&&!s.packR&&s.pressMode==='AUTO'&&
        !Object.values(s.fuelSwitches).some(Boolean)&&s.eng1==='off'&&s.eng2==='off'&&
        f.tq.parkingBrake&&!Object.keys(f.fmc.v).length&&!Object.values(f.efb.inputs).some(Boolean)&&
-       !p.squawk&&!p.com1&&!p.com2&&!p.com1Standby&&!p.com2Standby&&p.xpdr==='STBY';
+       !p.squawk&&p.com1==='118.000'&&p.com2==='118.050'&&p.com1Standby==='118.025'&&p.com2Standby==='118.075'&&p.xpdr==='STBY';
     }""")
     comparison = E("""() => {
       const f=structuredClone(f0());
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
       return !d.along&&!d.cross&&!d.gs&&!d.burn;
     }""")
     E("pedSet('com1Standby','123.012');pedSet('squawk','8888');missionAdvance()")
-    assert E("!f0().ped.com1Standby&&!f0().ped.squawk&&!f0().missionStep")
+    assert E("f0().ped.com1Standby==='118.025'&&!f0().ped.squawk&&!f0().missionStep")
     E("Bag.receive();Bag.open('EDIT')")
     alt = E("altChoices(f0()).at(-1)")
     p.locator("#bagAlt").select_option(alt)

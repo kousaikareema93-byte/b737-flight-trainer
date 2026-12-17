@@ -23,7 +23,7 @@ function engineData(f,i){
 function engineStrip(f,i){
  const e=engineData(f,i);
  return `<section class="motor" dir="ltr"><strong>ENG ${i} · ${e.phase}</strong>
- <div>STARTER ${e.valve} · IGN ${e.ign?'ON':'OFF'}</div>
+ <div>SW ${e.valve==='OPEN'?'GRD':'OFF'} · LEVER ${startUnit(f.sys,i).lever?'IDLE':'CUTOFF'}<br>STARTER ${e.valve} · IGN ${e.ign?'ON':'OFF'}</div>
  ${[['N1',e.n1,'%'],['N2',e.n2,'%'],['EGT',e.egt,'°C'],['FF',e.ff,'KG/H'],['OIL',e.oil,'PSI']].map(([k,v,unit])=>`<div><span>${k}</span> <b>${v.toFixed(k[0]==='N'?1:0)}</b> ${unit}</div>`).join('')}
  ${e.error?`<strong class="bad">${escCdu(e.error)}</strong>`:''}</section>`;
 }
@@ -117,7 +117,7 @@ function clockView(f){
  <button class="btn" onclick="runClock()">${f.pauseSys?'استئناف':'إيقاف مؤقت'}</button>
  ${[1,4].map(x=>`<button class="btn" aria-pressed="${!f.pauseSys&&(f.rateSys||1)===x}" onclick="rateClock(${x})">×${x}</button>`).join('')}
  <button class="btn" onclick="pulse(1)">+1</button><button class="btn" onclick="pulse(4)">+4</button>
- ${sourcePanel(f)}${exam(f)?'':airDiagram(s)}${irsPanel(s,!exam(f))}
+ ${rampView(f)}${sourcePanel(f)}${exam(f)?'':airDiagram(s)}${irsPanel(s,!exam(f))}
  ${[1,2].some(i=>startUnit(s,i).starter||startUnit(s,i).error)?motorPanel(f):''}</div>`;
 }
 let clockId,clockOwner;
@@ -207,7 +207,7 @@ function departureIssues(f,pm=true){
  need(f.mcp?.altitude>0&&f.mcp.altitude<=f.ofp.fl*100&&f.mcp.ias===r?.v2,'MCP • ALT / IAS = V2 (SIM)');
  need(!s.fireSim&&!s.fireTest,'FIRE');
  if(d){
-  need(tugClear(f),'TUG • DISCONNECT');
+  need(!gpuBlocked(s),'GPU CABLE');need(tugClear(f),'TUG • DISCONNECT');
   need(d.radio>=4&&!d.requested,'TOWER • takeoff clearance');
   need(!d.taxiViolation&&d.atHold&&d.taxi>=.06&&d.taxi<=.1&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
  }
@@ -337,7 +337,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v25</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v31</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -576,7 +576,7 @@ const Tug=(()=>{
   const q=tqState(f);
   return `<section class="card" id="tug"><b>SIM ONLY • Ground / Tug</b>
    <p dir="ltr">${escCdu(f.no)} · ${t.state.toUpperCase()} · BRAKE ${q.parkingBrake?'SET':'RELEASED'} · <span id="metres">${t.m}</span> m / 30 m</p>
-   ${t.state==='approval'?`<p dir="ltr">Pushback approved, face training axis.</p><input id="pushReply" dir="ltr" placeholder="Read back + callsign">${action('read','Read back')}`:
+   ${t.state==='approval'?`<p dir="ltr">Pushback approved, face training axis.</p><input value="${escCdu(t.draft||'')}" id="pushReply" dir="ltr" placeholder="Read back + callsign">${action('read','Read back')}`:
     t.state==='attached'?'افصل الطاقة الخارجية وتحقق من المصدر البديل. الطاقم يطلب تحرير الفرامل.'+action('move','Brakes released, commence push'):
     t.state==='moving'?'سحب مستقيم على محور محلي. راقب العدّاد ثم ثبّت الفرامل.':
     'توقف الجرار. ثبّت الفرامل قبل تأكيد فصل معدات السحب.'+action('disconnect','Brakes set, disconnect tug')}
@@ -590,13 +590,16 @@ const Tug=(()=>{
   if(!d||f.missionStep!==6||(!t&&d.radio!==1)||d.air)return;
   const fail=()=>note('SIM TUG • راجع النداء وACTIVE والتغذية والفرامل ومرحلة السحب.');
   if(k==='pause'){runClock();return}
+  if(k==='move'&&(gpuBlocked(s)||rampIssues(f).length)){examFault(f,'TOW • GPU / CREW');saveF(f);return note('TOW • '+(gpuBlocked(s)?'GPU CABLE':rampIssues(f).join(' / ')))}
   if(!t&&k==='request'&&q.parkingBrake&&busPower(s)&&f.ped?.com1===Sim.assignment(f)?.frequency&&!d.requested)d.tug={state:'approval',m:0};
   else if(k==='read'&&t?.state==='approval'&&busPower(s)&&f.ped?.com1===Sim.assignment(f)?.frequency){
-   const v=document.querySelector('#pushReply').value.toUpperCase().replace(/[, ]+/g,' ').trim();
-   if(![f.no+' PUSHBACK APPROVED','PUSHBACK APPROVED '+f.no].includes(v))return fail();
+   t.draft=document.querySelector('#pushReply').value;
+   const issue=checkReply(f.no,t.draft,['PUSHBACK APPROVED','APPROVED PUSHBACK']);
+   if(issue){logCrew(f,'CHECK',issue);saveF(f);return note(issue)}
+   delete t.draft;
    t.state='attached';
-  }else if(k==='move'&&t?.state==='attached'&&!s.cart&&!q.parkingBrake&&!s.gpu&&busPower(s)&&!q.thrust1&&!q.thrust2){t.state='moving';f.pauseSys=false}
-  else if(k==='crew'&&t?.state==='moving'&&d.radio===1&&!s.gpu&&busPower(s))t.startOK=true;
+  }else if(k==='move'&&t?.state==='attached'&&!s.cart&&!q.parkingBrake&&!gpuBlocked(s)&&busPower(s)&&!q.thrust1&&!q.thrust2){t.state='moving';f.pauseSys=false}
+  else if(k==='crew'&&t?.state==='moving'&&d.radio===1&&!gpuBlocked(s)&&busPower(s))t.startOK=true;
   else if(k==='disconnect'&&t?.state==='stopped'&&q.parkingBrake)t.state='clear';
   else return fail();
   logCrew(f,'TUG',d.tug.state);saveF(f);render();
@@ -604,7 +607,7 @@ const Tug=(()=>{
  function tick(f){
   const t=f.motion?.tug;
   if(t?.state!=='moving')return;
-  if(f.tq.parkingBrake||f.sys.gpu||!busPower(f.sys)||f.tq.thrust1||f.tq.thrust2){t.state='attached';delete t.startOK;render();return}
+  if(f.tq.parkingBrake||gpuBlocked(f.sys)||!busPower(f.sys)||f.tq.thrust1||f.tq.thrust2){t.state='attached';delete t.startOK;render();return}
   t.m=Math.min(30,t.m+1);
   const el=document.querySelector('#metres');if(el)el.textContent=t.m;
   if(t.m===30){delete t.startOK;t.state='stopped';logCrew(f,'TUG','STOP');render()}
@@ -773,7 +776,7 @@ function tugClear(f){
 }
 function crewStartWindow(f){
  const t=f.motion?.tug;
- return tugClear(f)||t.state==='moving'&&t.startOK===true&&!f.tq.parkingBrake&&!f.sys.gpu;
+ return tugClear(f)||t.state==='moving'&&t.startOK===true&&!f.tq.parkingBrake&&!gpuBlocked(f.sys);
 }
 function startPermit(f){
  return !f.motion||f.motion.radio>=2&&crewStartWindow(f)&&(!tugClear(f)||f.tq.parkingBrake);
@@ -782,9 +785,9 @@ function readiness(f){
  const s=f.sys,d=f.motion,q=f.tq,g=grid(s),stage=f.missionStep||0;
  const ground=!d?.air&&!d?.gs&&g.any&&g.switched&&f.disp?.status==='accepted'&&f.loadsheet.ok;
  const both=[1,2].every(n=>s['eng'+n]==='run'&&onlineGen(s,n)&&fuelFeed(s,String(n)));
- const push=ground&&stage===6&&d?.tug?.state==='attached'&&!s.cart&&!s.gpu&&!q.parkingBrake&&!q.thrust1&&!q.thrust2;
- const start=ground&&stage===6&&startPermit(f)&&[1,2].some(n=>s['eng'+n]!=='run'&&!startUnit(s,n).starter&&!startUnit(s,n).error&&g.ac[n-1]&&startAir(s,n)&&fuelFeed(s,String(n)));
- const taxi=ground&&!s.cart&&stage===7&&tugClear(f)&&both&&!q.parkingBrake&&['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&(!d||d.radio>=3&&loads(s).brakes&&loads(s).gear&&!d.taxiViolation);
+ const push=ground&&!rampIssues(f).length&&stage===6&&d?.tug?.state==='attached'&&!s.cart&&!gpuBlocked(s)&&!q.parkingBrake&&!q.thrust1&&!q.thrust2;
+ const start=ground&&!rampIssues(f).length&&(d||s.startOK)&&stage===6&&startPermit(f)&&[1,2].some(n=>s['eng'+n]!=='run'&&!startUnit(s,n).starter&&!startUnit(s,n).error&&g.ac[n-1]&&startAir(s,n)&&fuelFeed(s,String(n)));
+ const taxi=ground&&!gpuBlocked(s)&&!s.cart&&stage===7&&tugClear(f)&&both&&!q.parkingBrake&&['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&(!d||d.radio>=3&&loads(s).brakes&&loads(s).gear&&!d.taxiViolation);
  const takeoff=stage===8&&!d?.air&&!departureIssues(f).length;
  return {'Ground Operations':ground,Pushback:push,'Engine Start':start,Taxi:taxi,Takeoff:takeoff};
 }
@@ -1026,4 +1029,17 @@ function pathPanel(f){
  <p>هذا إسقاط محلي لشكل المسار على محور المحاكي. تبقى مسافات الخطة والوقود وTOC وTOD على المحور الأصلي. لا توجد حماية عوائق أو قيود إجراءات. راقب NEXT والانحراف على ND.</p>
  <p>${ready?'راجع الشكل قبل اختيار تمرين LNAV.':'أدخل VIA وTO من الملف في RTE REF ثم EXEC. نحتاج إحداثيات كاملة ومقاطع متصلة تتقدم على المحور ضمن حدود النموذج.'}</p>
  <button class="btn" onclick="useNavlog()" ${f.motion.time||!ready&&!f.motion.useImport?'disabled':''}>${f.motion.useImport?'Return to training axis':'Use projected route · SIM'}</button></section>`;
+}
+function airControl(s,k){
+ const iso=k==='isolation',m=iso?s.isoMode||(s.isolation?'OPEN':'CLOSE'):!s[k]?'OFF':s[k+'High']?'HIGH':'AUTO';
+ const actual=iso?airPath(s).open:packActive(s,k);
+ return `<div class="ov-selector"><button class="ov-control ${actual?'is-on':''}" onclick="ovAction('${k}')"><span class="ov-label">${iso?'ISOLATION VALVE':k.at(-1)+' PACK'}</span><span class="ov-mech"><i></i></span><span>${m}</span></button>
+ <div>${(iso?['CLOSE','AUTO','OPEN']:['OFF','AUTO','HIGH']).map(v=>`<button aria-pressed="${v===m}" onclick="airSet('${k}','${v}')">${v}</button>`).join('')}</div>
+ <b>${iso?(actual?'OPEN':'CLOSED'):(actual?'FLOW':'NO FLOW')}</b></div>`;
+}
+function airSet(k,v){
+ if(UI.inspect)return;
+ if(k==='isolation')return isolationSelect(v);
+ if(!['packL','packR'].includes(k)||!['OFF','AUTO','HIGH'].includes(v))return;
+ const f=f0();f.sys[k]=v!=='OFF';f.sys[k+'High']=v==='HIGH';saveF(f);render();
 }

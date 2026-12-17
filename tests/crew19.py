@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     tap("Company.send('dispatch')")
     p.fill("#companyReply","VAW314 REV 0 BLOCK 1")
     tap("Company.reply()")
-    assert "RETRY" in p.inner_text("#company")
+    assert "REV" in p.inner_text("#company") and p.input_value("#companyReply")=="VAW314 REV 0 BLOCK 1"
     import re
     block=re.search(r'block (\d+)',p.inner_text('#company'))[1]
     p.fill("#companyReply",f"REV 1 BLOCK {block} KG VAW314")

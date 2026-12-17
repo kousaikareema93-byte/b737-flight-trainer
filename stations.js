@@ -365,3 +365,37 @@ const FlightDeck=(()=>{
  }
  return {navigation,quick,view,open,zoom,live,forTask,position,restore,reset};
 })();
+
+// Retain the live viewport, observer and pointer bindings when only panel data changes.
+function patchDeck(app,old,html,prior){
+ const temp=document.createElement('template');temp.innerHTML=html;
+ const next=temp.content.querySelector('.flightdeck');
+ const board=next.querySelector('#ovBoard');
+ if(board&&prior.id==='forward'){
+  for(const bay of old.querySelectorAll('#ovBoard>.bay')){
+   const row=bay.cloneNode(false);
+   for(const panel of bay.children)row.append(board.querySelector('[data-area="'+panel.dataset.area+'"]'));
+   board.append(row);
+  }
+ }
+ function sync(a,b){
+  if(a.isEqualNode(b)){
+   if(a instanceof HTMLInputElement&&a!==document.activeElement)a.value=b.value;
+   return;
+  }
+  if(a.nodeName!==b.nodeName){a.replaceWith(b.cloneNode(true));return}
+  if(a.nodeType!==1){a.nodeValue=b.nodeValue;return}
+  if(a.id==='ratio')return;
+  for(const key of a.getAttributeNames())if(!b.hasAttribute(key)&&key!=='open')a.removeAttribute(key);
+  for(const key of b.getAttributeNames())if(!(key==='style'&&a.id==='stationFace'))a.setAttribute(key,b.getAttribute(key));
+  if(a instanceof HTMLInputElement)a.value=b.value;
+  if(a.childNodes.length!==b.childNodes.length)a.replaceChildren(...b.cloneNode(true).childNodes);
+  else [...a.childNodes].forEach((child,i)=>sync(child,b.childNodes[i]));
+ }
+ sync(old.querySelector('#stationFace'),next.querySelector('#stationFace'));
+ while(old.previousSibling)old.previousSibling.remove();
+ while(old.nextSibling)old.nextSibling.remove();
+ old.before(...Array.from(temp.content.childNodes).slice(0,Array.from(temp.content.childNodes).indexOf(next)));
+ next.remove();old.after(...temp.content.childNodes);
+ const port=old.querySelector('#stationPort');port.scrollTo(prior.x,prior.y);
+}

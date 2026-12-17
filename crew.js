@@ -23,10 +23,12 @@ const Company=(()=>{
   if(!m||m.ok)return;
   const c=challenge(f,m.role);
   if(!c||c[1]!==m.call){delete f.company;saveF(f);return note('تغيّرت حالة الرحلة. اطلب رسالة محدثة.')}
-  const normalize=v=>v.toUpperCase().replace(/[,.-]/g,' ').replace(/\b(KG|KILOGRAMS|PARKING)\b/g,'').trim().split(/\s+/).join(' ');
-  const value=normalize(document.getElementById('companyReply').value);
-  const [id,...words]=c[2].split(' ');
-  m.ok=[c[2],[...words,id].join(' ')].includes(value);
+  const value=m.draft=document.getElementById('companyReply').value;
+  const words=c[2].split(' ').slice(1),forms=[words.join(' ')];
+  if(m.role==='dispatch')forms.push(words.slice(2).concat(words.slice(0,2)).join(' '));
+  if(m.role==='cabin')forms.push(f.pax+' passengers');
+  m.issue=checkReply(f.no,value,forms);m.ok=!m.issue;
+  if(m.ok)delete m.draft;
   m.retry=!m.ok;
   if(m.role==='cabin'&&m.ok)f.cabinKey=releaseKey(f);
   logCrew(f,m.ok?'READBACK':'CHECK',c[0]+' / '+(m.ok?'OK':'RETRY'));
@@ -39,7 +41,7 @@ const Company=(()=>{
   <button class="btn" onclick="Company.send('ground')">Brake check</button>
   <button class="btn" onclick="Company.send('dispatch')">Fuel order</button>
   ${m?`<p dir="ltr">${escCdu(m.call)}</p>${m.ok?'READBACK OK':`${exam(f)?'':m.role==='cabin'?'راجع عدد الركاب في Loadsheet ثم أعد النداء و PAX والعدد.':m.role==='ground'?'راجع ذراع فرامل الوقوف. أعد النداء ثم BRAKE والحالة.':'راجع رقم النسخة في OFP والكمية في Fuel Order. أعد النداء ثم REV ورقم النسخة ثم BLOCK والكمية.'}
-  <input id="companyReply" dir="ltr" aria-label="Company readback" maxlength="90"><button class="btn" onclick="Company.reply()">Read back</button>${m.retry?'RETRY':''}`}`:''}</section>`;
+  <input value="${escCdu(m.draft||'')}" id="companyReply" dir="ltr" aria-label="Company readback" maxlength="90"><button class="btn" onclick="Company.reply()">Read back</button>${m.retry?escCdu(m.issue||'CHECK'):''}`}`:''}</section>`;
  }
  return {view,send,reply};
 })();
@@ -223,7 +225,7 @@ function startStation(f){
  <p>AIR ${startAir(s,i)?'✓':'—'} · FEED ${fuelFeed(s,String(i))?'✓':'—'}</p></div>`).join('')}</div>
  <div class="upper" data-upper>${grid(s).any?engines(f):''}</div>
  <div class="startLevers">${leverView(s)}</div>
- <div class="pair">${[1,2].map(i=>`<b>STARTER ${engineData(f,i).valve}</b>`).join('')}</div>
+ <div class="pair">${[1,2].map(i=>`<b>SW ${starterOpen(s,i)?"GRD":"OFF"} · STARTER ${engineData(f,i).valve}</b>`).join('')}</div>
  ${exam(f)?'':airDiagram(s)}<p dir="rtl">تجميع للتدريب. المفاتيح الفعلية موزعة بين اللوحة العلوية ومجموعة الدفع. القراءات تمثيلية.</p></div>`;
 }
 
@@ -397,4 +399,40 @@ function virtualBrief(f,i){
  ];
  const item=lessons[i];if(!item)return '';
  return `<details class="card"><summary>Virtual SOP · ${item[0]}</summary><p>PF ينفّذ، وPM يراجع الحالة ويطلب الرد. في هذا التمرين تؤدي الدورين.</p><p>${item[1]}</p><p dir="ltr">SIM response · ${item[2]}</p><small>عبارة تعليمية افتراضية. لا تُستخدم للتشغيل الحقيقي.</small></details>`;
+}
+
+// Offline controlled vocabulary. Never autocorrect identifiers, quantities or negations.
+function readTokens(raw){
+ const digits='ZERO ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE'.split(' ');
+ const synonyms={NINER:'9',TREE:'3',FIFE:'5',FOWER:'4',ALFA:'ALPHA',RWY:'RUNWAY',PASSENGERS:'PAX',REVISION:'REV',STARTUP:'START'};
+ const vocab=['APPROVED','CLEARED','SQUAWK','RUNWAY','TAKEOFF','APPROACH','MAINTAIN','DESCEND','PUSHBACK','PASSENGERS','REVISION','CLIMB'];
+ const near=(a,b)=>{
+  if(a.length>b.length)return near(b,a);
+  if(b.length-a.length>1)return false;
+  let i=0;while(i<a.length&&a[i]===b[i])i++;
+  return a.slice(i+Number(a.length===b.length))===b.slice(i+1)||
+   a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
+ };
+ return raw.toUpperCase().replace(/\bFLIGHT\s+LEVEL\b/g,'FL').replace(/\b(TAKE OFF|PUSH BACK|START UP)\b/g,x=>x.replace(' ',''))
+ .replace(/(\d),(?=\d{3}\b)/g,'$1').replace(/([A-Z])(\d)/g,'$1 $2').replace(/(\d)([A-Z])/g,'$1 $2')
+ .split(/[\s,.:;!?–—-]+/).filter(Boolean).map(x=>{
+  if(digits.includes(x))return String(digits.indexOf(x));
+  const word=x.length>=5&&/^[A-Z]+$/.test(x)?vocab.find(w=>near(x,w))||x:x;
+  return Object.hasOwn(synonyms,word)?synonyms[word]:word;
+ }).join(' ').replace(/\b(\d)(?: \d\b)+/g,x=>x.replaceAll(' ',''))
+ .replace(/\b(\d+) THOUSAND\b/g,'$1000').replace(/\b(\d{1,2}) (LEFT|RIGHT|CENTER)\b/g,(_,r,l)=>r+' '+l[0]);
+}
+function checkReply(id,raw,forms){
+ const call=readTokens(id),tokens=readTokens(raw);
+ if(!call||!(' '+tokens+' ').includes(' '+call+' '))return 'راجع نداء الرحلة · CALLSIGN';
+ const body=(' '+tokens+' ').replace(' '+call+' ',' ').trim();
+ const clean=x=>x.replace(/\b(KG|KILOGRAMS|PARKING|FEET|PLEASE|ROGER)\b/g,'').replace(/\s+/g,' ').trim();
+ const options=forms.map(x=>clean(readTokens(x)));
+ if(options.includes(clean(body)))return '';
+ const label=options[0];
+ for(const key of ['SQUAWK','BLOCK','REV','PAX','RUNWAY','FL']){
+  const value=label.match(new RegExp('\\b'+key+' (\\d+(?: [LRC]\\b)?)'))?.[1];
+  if(value&&!(' '+body+' ').includes(' '+key+' '+value+' '))return 'راجع '+key+' والقيمة المطلوبة';
+ }
+ return /CLIMB|MAINTAIN|DESCEND/.test(label)?'راجع اتجاه التغيير والارتفاع ووحدة FL أو القدم':'راجع التعليمة وتأكد من عدم وجود قيم إضافية أو متعارضة · '+label.split(' ')[0];
 }
