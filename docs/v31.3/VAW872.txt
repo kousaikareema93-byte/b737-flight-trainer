@@ -1,0 +1,34 @@
+completed 1
+VAW872 OMDB OEJN 12L 4351 09010
+completed 2
+completed 3
+completed 4
+Card 65925 ('152', '153', '167') 5
+completed 5
+completed 6
+Mobile start 2 RUN
+Mobile start 1 RUN
+completed 7
+UI-only dynamic flight reached acknowledged taxi clearance
+Stopped SIM • ALPHA → HOLD · RWY 12L
+61 m TO LIMIT · GS 0.0 KT · TILLER 0%
+124 m · XTK 0 m · HDG 121°T
+completed 8
+UI-only dynamic taxi to Tower passed
+Ⅱ 0:01:17 · AIR · IAS 163.9 · TAS 164.1 · GS 154.1 KT · M 0.248 · 64 FT · 2340 FPM · 121° · 918.1 NM TO GO · 12036.9 KG FUEL · 66137.9 KG GW · EST LAND 5761 KG · INT 3000 FT · FL350 · TOD IN
+completed 9
+Ⅱ 0:22:45 · AIR · IAS 260.6 · TAS 443.5 · GS 446.8 KT · M 0.769 · 34976 FT · 150 FPM · 341° · 798.1 NM TO GO · 10046.9 KG FUEL · 64147.9 KG GW · EST LAND 5503 KG · INT 3000 FT · FL350 · TOD
+completed 10
+Dynamic climb to Center passed
+Ⅱ 1:57:20 · AIR · IAS 250.0 · TAS 427.2 · GS 430.6 KT · M 0.741 · 35000 FT · 0 FPM · 341° · 119.3 NM TO GO · 5658.0 KG FUEL · 59759.0 KG GW · EST LAND 5167 KG · INT 3000 FT · FL350 · TOD IN
+completed 11
+Ⅱ 2:15:39 · AIR · IAS 251.1 · TAS 262.0 · GS 265.3 KT · M 0.400 · 3004 FT · -25 FPM · 342° · 15.6 NM TO GO · 5435.3 KG FUEL · 59536.3 KG GW · EST LAND 5371 KG · INT 3000 FT · FL350 · TOD IN
+completed 12
+Ⅱ 2:17:38 · AIR · IAS 150.1 · TAS 156.8 · GS 159.9 KT · M 0.240 · 3000 FT · 0 FPM · 343° · 9.6 NM TO GO · 5333.6 KG FUEL · 59434.6 KG GW · EST LAND 5294 KG · INT 3000 FT · FL350 · TOD IN -10
+completed 13
+Ⅱ 2:21:24 · GROUND · HW -2.8 / X FROM R+ 9.6 KT · IAS 150.2 · TAS 150.3 · GS 153.4 KT · M 0.227 · 26 FT · 0 FPM · 344° · 0.2 NM TO GO · 5178.2 KG FUEL · 59279.2 KG GW · EST LAND 5178 KG · IN
+Ⅱ 2:21:38 · GROUND · HW -3.4 / X FROM R+ 9.4 KT · IAS 0.0 · TAS 9.9 · GS 0.3 KT · M 0.015 · 26 FT · 0 FPM · 340° · 0.5 NM TO GO · 5175.6 KG FUEL · 59276.6 KG GW · EST LAND 5176 KG · INT 3000
+completed 14
+completed 15
+completed 16
+Fresh UI-only dynamic flight complete

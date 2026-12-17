@@ -9,3 +9,5 @@ Pages release v31.1 dea8a00 verified online and offline. Added an optional UI-on
 P0 held control pause feedback implemented in ground31. Dynamic UI journey extension in tests/public23.py. Not yet release evidence.
 v31.2 local full UI OMDB–OEJN and integration OMDB–OSDI passed. Verify Pages and worker.
 Recovered published v31.2 and Doha evidence. Working on v31.3 feedback and retaining departure responses.
+v31.3 deployed as 99f619e, cockpit tests and scrolling checks in TEST_RESULTS.
+Published UI dynamic VAW872 all 16 phases passed. VAW403 separately reached taxi ACK after viewport changes.

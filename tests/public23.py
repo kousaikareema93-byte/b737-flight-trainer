@@ -34,6 +34,19 @@ with sync_playwright() as pw:
             if "□" in review.inner_text():review.tap()
         if i==2:assert not p.inner_text("#phaseReason")
         click('missionAdvance()')
+        if i==6 and os.getenv("CHECK_REASON"):
+            for width,height in [(320,720),(780,360),(360,780)]:
+                p.set_viewport_size(dict(width=width,height=height))
+                reason=p.locator("#phaseReason")
+                assert "VHF 1" in reason.inner_text()
+                p.mouse.move(width//2,height//2)
+                p.mouse.wheel(0,5000)
+                p.wait_for_timeout(450)
+                rect=reason.bounding_box()
+                nav=p.locator("#flightNav").bounding_box()
+                assert rect["y"]>=0 and rect["y"]+rect["height"]<=nav["y"],(width,rect,nav)
+                p.screenshot(path=f"/tmp/reason-{width}.png")
+                print("Visible above navigation",width)
         if os.getenv("UI_SHOTS"):
             path=os.path.join(os.environ["UI_SHOTS"],f"stage-{i:02}.png")
             p.screenshot(path=path)

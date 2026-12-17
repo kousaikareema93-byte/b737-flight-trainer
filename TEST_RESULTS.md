@@ -49,3 +49,7 @@ Recovered complete Chromium logs for [VAW159 on Pages](docs/v31.2/VAW159.txt) OM
 ### v31.3
 Reconstructed VAW773 offline transition 532bd0d → candidate, exact saved record equality, ALPHA acknowledged, cursor 3, parking brake reason visible. Chromium only. Original phone save untouched.
 VAW613 OMDB–OEJN UI-only fresh dynamic 16-stage run passed on local v31.3. Verified disabled electrical gate, pending review feedback, reason clearing, and two already confirmed disabled responses after liftoff. systems.py exam privacy and power/IRS checks, ground22.py, network.js and readback31.js passed.
+
+## v31.3 published checks
+99f619e on GitHub Pages, 21 assets matched, v31.3 offline cache and cockpit resume verified. CHECK_REASON=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OEJN on Pages. Verified phase text fits above navigation after scrolling on 320×720, 780×360 and 360×780. [Before](docs/v31.2/VAW159/stage-06.png) and [after scrolling](docs/v31.3/reason-320.png). Scroll can be required. Local Chromium touch tests passed at 320, 360, 390, 412. Yoke and ten station suites passed.
+Published [VAW872](docs/v31.3/VAW872.txt) complete fresh dynamic 16-stage journey via UI from OMDB to OEJN, stand start, no injection, including disabled retained checklist after liftoff. Separate VAW403 confirmed text visibility and reached taxi ACK. Chromium touch emulation only.

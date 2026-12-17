@@ -20,3 +20,4 @@ v31.1 UI-only taxi reached Tower on VAW196. Synthetic map only. No airport-speci
 Held pitch pause publication is simulator interface behavior only. No Boeing procedural equivalence.
 P1 VNAV SPD and LVL CHG acceleration in classroom model. Positive climb demand could produce a descent command after rotation. Limit the speed correction to level flight under modeled lift margin >= 1 with A/T and both engines running. This is not a real Boeing law. Inadequate lift still produces sink.
 v31.3 checklist feedback and locking are simulator policy under user requirements 8 and 24. No aircraft checklist or operator SOP equivalence claimed.
+v31.3 mobile evidence for phase reasons above fixed nav after scrolling, including landscape.

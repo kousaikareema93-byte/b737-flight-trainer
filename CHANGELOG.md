@@ -13,3 +13,4 @@ UI-only test coverage extended to dynamic Clearance Delivery, Ground start and T
 v31.2 candidate adds final instrument and clock refresh on pause with controls held.
 Corrected climb acceleration feedback in VNAV SPD and LVL CHG. VAW677 completed a full fresh UI-only dynamic flight.
 v31.3 candidate fixes generic checklist blocker, identifies unanswered checks and protects the departure record after liftoff.
+Published checks of phase text at narrow widths are recorded in docs/v31.3.

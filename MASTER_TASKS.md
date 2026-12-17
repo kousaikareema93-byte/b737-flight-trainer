@@ -15,3 +15,4 @@ v31.1 P0 stored departure clearance mismatch addressed. Continue user-only dynam
 26/27 extended UI dynamic acceptance in progress. Preserve procedural branch.
 26 fresh UI dynamic scenario now verified locally, other routes and failures remain open.
 26/27 documented v31.2 UI-only dynamic evidence for two destinations. Still no physical devices or real airport surface routing.
+P0 verified visibility after user scroll. Preserve coverage of captured controls and disabled gates.
