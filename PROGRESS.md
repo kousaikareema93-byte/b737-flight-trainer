@@ -5,3 +5,4 @@ v31 candidate. Legacy v30.1 Taxi copy upgraded offline without data changes. New
 Touch regression includes hold, reversal and release while movement time advances. Ten panel captures, overview, 390 and 844 views in docs/v31. These are UI evidence, not a reference comparison.
 Published and verified v31 04db500. Backup stable-v30.1 159d506 remains on origin. Keep developing on ground31. P0 residual and P1/P2 open.
 v31.1 stale clearance guard and offline resumption verified. See TEST_RESULTS. Stable branch stable-v31 at 04db500.
+Pages release v31.1 dea8a00 verified online and offline. Added an optional UI-only dynamic branch in tests/public23.py after publication. No runtime edits in this test checkpoint.

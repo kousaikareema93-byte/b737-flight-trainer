@@ -11,3 +11,4 @@
 v31 checkpoint evidence in TEST_RESULTS.md covers part of P0. Keep the full dynamic user journey, real phones and aircraft reference verification open.
 v31 published. Sections 26–28 verified in part using Chromium. Full dynamic UI-only and actual hardware still open.
 v31.1 P0 stored departure clearance mismatch addressed. Continue user-only dynamic testing and P1/P2.
+26 UI dynamic through stage 8 tested locally. Published UI dynamic through stage 7 and Taxi ACK. No airborne dynamic UI acceptance yet.
