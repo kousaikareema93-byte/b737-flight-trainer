@@ -310,7 +310,7 @@ async function readNavlog(el){
   const r=importedRoute(f,JSON.parse(await file.text()));
   if(f!==f0()||f.packet.rev!==rev)return;
   if(f.motion?.useImport)return note('ألغِ تمرين المسار قبل استبدال الملف');
-  r.rev=rev;f.referencePlan=r;delete f.fmc.refMod;delete f.fmc.refAct;f.fmc.refPage=0;saveF(f);render();
+  r.rev=rev;f.referencePlan=r;delete f.fmc.coMod;delete f.fmc.companyId;delete f.fmc.refMod;delete f.fmc.refAct;f.fmc.refPage=0;saveF(f);render();
  }catch{note('راجع مطاري ملف SimBrief وبيانات المقاطع الرقمية. لم تتغير خطة المحاكي.')}
 }
 function refPlanView(f){
@@ -338,7 +338,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v31.3</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -702,6 +702,10 @@ function fieldAdvice(f,m,pg){
  if(pg==='PERF INIT'&&F)return `<div class="letter" dir="ltr">LOAD · ZFW ${l.zfw} + T/O FUEL ${F.tof} = TOW ${l.tow} KG<br>RAMP ${l.ramp} − TAXI ${F.taxi} · GW NOW ${Math.round(l.zfw+fuelNow(f))} KG
  ${w!==undefined&&!massCheck(f,+w)?`<p class="bad">CHECK TOW · ${escCdu(w)} → ${l.tow} KG ${+w===F.tof?' · FUEL ONLY':''}</p>`:''}
  <p dir="rtl">التمرين يطلب وزن الإقلاع المخطط من LOAD. الوزن الحالي يتغير مع الاستهلاك. خانة FINAL هنا احتياطي الخطة النهائي فقط ولا تحاكي سياسة FMC RESERVES للمشغّل.</p></div>`;
+ if(pg==='RTE REF')return '<p>أدخل VIA يساراً وTO يميناً من '+(navRows(f).length?'سجل المسار المستورد':'علامات OFP التدريبية مع DCT')+'. استخدم DEL ثم مفتاح السطر للحذف. يمنع الانقطاع تنفيذ MOD. يُبقي ERASE المسار السابق.</p>';
+ if(f.groundStand&&['POS REF','POS INIT'].includes(pg)&&!UI.cduError)return '<p>الموقف من Ground Operations في التكليف. أدخل المطار في 2L والموقف في 3L. قارن 3R بموقع GPS التدريبي ثم انسخ الموقع إلى 4R. لا تستخدم مرجع المطار بدلاً من الموقف.</p>';
+ if(pg==='POS REF')return '<p>إحداثيات ARP من سجل المطار في التمرين. انسخ من 4L أو 5L ثم PREV أو 6L. قارن Scratchpad قبل الإدخال في 4R. هذه ليست قراءة GPS حقيقية.</p>';
+ if(pg==='POS INIT'&&UI.cduError==='ENTER IRS POS')return '<p>'+(!UI.sp?'لا يوجد موقع في Scratchpad.':!/^([NS]\d{4}\.\d[EW]\d{5}\.\d)$/.test(UI.sp.replace(/\s/g,''))?'صيغة الإحداثيات غير صحيحة.':'الموقع لا يطابق مرجع مطار المغادرة في التمرين.')+' اضغط CLR ثم NEXT وانسخ من 4L. ارجع عبر PREV وأدخل في 4R.</p>';
  if(pg==='POS INIT')return '<p>الموقع من GPS POS التدريبي. 11.40.9–12 · مطار المرجع اختياري في 2L. استخدم NEXT ثم 4L للنسخ وPREV ثم 4R لإدخال الموقع دون EXEC. راقب اكتمال المحاذاة للطرفين.</p>';
  if(f.missionStep===3&&m.rte&&m.dep)return '<p>اكتمل إدخال المسار والمدرج. راجع بندي PM وأكد المرحلة الرابعة في Checklists قبل متابعة التدريب.</p>';
  return '';
@@ -732,31 +736,79 @@ function navRows(f){
  const p=f.referencePlan;
  return p&&p.rev===f.packet?.rev?p.rows:[];
 }
+// Local training catalogue. A saved entry cannot supply coordinates or replace the current OFP.
+function routeRows(f){
+ const rows=navRows(f);
+ return rows.length?rows:DWPS.map((name,j)=>[name,'DCT',Math.round(f.nm*(j+1)/5),'—']);
+}
+function routeSignature(f){
+ return JSON.stringify([f.dep,f.arr,f.plan?.departure,f.plan?.arrival,f.plan?.via,f.nm,routeRows(f).map(r=>r.slice(0,3)),navRows(f).length?[f.referencePlan.cycle,f.referencePlan.points]:null]);
+}
+function routeBook(){
+ try{
+  const items=JSON.parse(localStorage.getItem(KEY+'_company')||'[]');
+  return Array.isArray(items)?items.filter(x=>x&&/^[A-Z0-9]{1,10}$/.test(x.id)&&typeof x.sig==='string'):[];
+ }catch{return []}
+}
+function validSegments(f,segments){
+ return !!segments&&routeRows(f).every((r,j)=>segments[j]?.to===r[0].toUpperCase()&&segments[j]?.via===String(r[1]||'DCT').toUpperCase());
+}
+function storeCompany(){
+ const f=f0(),m=fmc(f),list=routeBook(),id=document.getElementById('companyId').value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{1,10}$/.test(id)||list.some(x=>x.id===id))return note('CHECK NAME · 1–10 A–Z / 0–9 · UNIQUE');
+ if(!m.rte||m.refMod||cduPending(f)||!validSegments(f,m.refAct))return note('CHECK ACTIVE VIA / TO');
+ try{
+  list.push({id,sig:routeSignature(f),segments:m.refAct});
+  localStorage.setItem(KEY+'_company',JSON.stringify(list));
+ }catch{return note('ROUTE STORAGE UNAVAILABLE')}
+ note('SAVED · '+id);
+}
+function companyView(f){
+ const names=routeBook().filter(x=>x.sig===routeSignature(f)).map(x=>escCdu(x.id));
+ return `<details id="coLibrary"><summary>CO ROUTE · مكتبة التدريب المحلية</summary>
+ <p>أدخل VIA وTO من الخطة في NEXT ثم EXEC. احفظ المسار المنفّذ باسم فريد في هذا المتصفح. للاستدعاء أدخل الاسم في RTE 2L وراجع المسار قبل EXEC. أدخل رقم الرحلة يدوياً. لا توجد قاعدة ملاحة تشغيلية.</p>
+ <p dir="ltr">MATCHING · ${names.join(' · ')||'—'}</p>
+ <input id="companyId" maxlength="10" aria-label="Company route name" dir="ltr">
+ <button class="btn" onclick="storeCompany()">حفظ المسار النشط</button></details>`;
+}
+function recallCompany(f,m){
+ if(f.motion?.air||f.motion?.useImport)return 'SIM ROUTE LOCKED';
+ if(!UI.sp){UI.sp=m.coMod?.id||m.companyId||'';return ''}
+ const x=routeBook().find(item=>item.id===UI.sp);
+ if(!x)return 'NOT IN DATA BASE';
+ if(x.sig!==routeSignature(f)||!validSegments(f,x.segments))return 'CHECK ROUTE / OFP';
+ if(m.refMod)return 'EXEC OR ERASE MOD';
+ m.coMod=x;
+ m.p.rteO=f.dep;m.p.rteD=f.arr;
+ UI.routeActivate=false;UI.sp='';return '';
+}
 function routeSheet(f,m,put,legs){
- const rows=navRows(f),first=(m.refPage||0)*4;
- put(1,legs?'LEG NM / °T':'VIA       TO','REF ONLY');
+ const rows=routeRows(f),first=(m.refPage||0)*4;
+ put(1,legs?'LEG NM / °T':m.refMod?'<ERASE':'VIA       TO',navRows(f).length?'NAVLOG':'TDX SIM');
  if(!rows.length){put(2,'NO NAVLOG');put(3,'EFB OFP / SIMBRIEF');return}
  for(let n=0;n<4;n++){
   const j=first+n,row=rows[j];if(!row)break;
   const distance=row[2]-(rows[j-1]?.[2]||0);
-  if(legs)put(n+2,row[0],distance>0?distance+' NM '+row[3]+'T':'CHECK GAP');
+  if(legs)put(n+2,row[0],distance>0?distance+' NM '+(row[3]==='—'?'—':row[3]+'T'):'CHECK GAP');
   else{
-   const segment=m.refMod?.[j]??m.refAct?.[j];
+   const segment=m.refMod?.[j]??m.coMod?.segments?.[j]??m.refAct?.[j];
    put(n+2,segment?.via||'□□□□',segment?.to||'□□□□');
   }
  }
  put(6,'< '+(1+first/4)+'/'+Math.ceil(rows.length/4),'NEXT >');
 }
 function routeSheetKey(f,m,id){
- const rows=navRows(f),page=m.refPage||0;
+ const rows=routeRows(f),page=m.refPage||0;
  if(id==='6L'||id==='6R'){
   m.refPage=Math.max(0,Math.min(Math.ceil(rows.length/4)-1,page+(id==='6R'?1:-1)));return;
  }
+ if(id==='1L'&&m.refMod&&UI.cduPage==='RTE REF'){delete m.refMod;UI.sp='';return}
+ if(m.coMod){UI.cduError='EXEC OR ERASE RTE';return}
  const j=page*4+Number(id[0])-2;
  if(UI.cduPage!=='RTE REF'||!rows[j]||+id[0]<2)return;
  if(f.motion?.useImport){UI.cduError='SIM ROUTE LOCKED';return}
  const k=id[1]==='L'?'via':'to',expected=String(rows[j][k==='via'?1:0]||'DCT').toUpperCase();
- if(!UI.sp){UI.sp=(m.refMod?.[j]??m.refAct?.[j])?.[k]||'';return}
+ if(!UI.sp){UI.sp=(m.refMod?.[j]??m.coMod?.segments?.[j]??m.refAct?.[j])?.[k]||'';return}
  if(UI.sp!==expected&&UI.sp!=='DELETE'){UI.cduError='CHECK NAVLOG '+k.toUpperCase();return}
  m.refMod??=structuredClone(m.refAct||{});
  (m.refMod[j]??={})[k]=UI.sp==='DELETE'?'':UI.sp;
@@ -765,10 +817,10 @@ function routeSheetKey(f,m,id){
 function routeSheetExec(f,m){
  if(!m.refMod)return 'NO MOD';
  if(f.motion?.useImport)return 'SIM ROUTE LOCKED';
- const rows=navRows(f);
+ const rows=routeRows(f);
  if(!m.rte||!rows.length)return 'CHECK RTE / NAVLOG';
  if(rows.some((r,j)=>m.refMod[j]?.to!==r[0].toUpperCase()||m.refMod[j]?.via!==String(r[1]||'DCT').toUpperCase()||r[2]<(rows[j-1]?.[2]||0)))return 'ROUTE DISCONTINUITY';
- m.refAct=m.refMod;delete m.refMod;return '';
+ delete m.companyId;m.refAct=m.refMod;delete m.refMod;return '';
 }
 
 function tugClear(f){

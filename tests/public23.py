@@ -64,6 +64,7 @@ with sync_playwright() as pw:
     try:
         go('assign')
         if os.getenv('SECOND_ROUTE'):
+            if os.getenv('ORIGIN'):p.select_option('#origin',os.environ['ORIGIN'])
             p.locator('#scenario summary').tap()
             p.locator('#destination').select_option(os.getenv('SECOND_ROUTE') if len(os.getenv('SECOND_ROUTE'))==4 else 'OTHH')
             if os.getenv("WEST"):
@@ -81,6 +82,10 @@ with sync_playwright() as pw:
         docs={}
         for doc in ['ASSIGN','OFP','FUEL','LOAD','WX']:
             docs[doc]=body()
+            if doc=="OFP" and os.getenv("ROUTE_CHECK"):
+                click("Bag.page(1)")
+                docs[doc]+="\n"+body()
+                click("Bag.page(-1)")
             click('Bag.check()')
         click('Bag.accept()')
         print('completed 1')
@@ -111,13 +116,61 @@ with sync_playwright() as pw:
         key('PAGE:INDEX')
         lsk('2L')
         entry(dep,'2L')
-        key('NEXT');lsk('4L');key('PREV');lsk('4R')
+        if os.getenv("POS_CHECK"):
+            scratch=p.locator(".cdu-scratch")
+            entry('1','4R')
+            assert 'ENTER IRS POS' in scratch.inner_text()
+            key('CLR');key('CLR');key('NEXT')
+            lsk('4R')
+            assert "USE 4L" in scratch.inner_text()
+            key('CLR');lsk('5L')
+            copied=scratch.inner_text()
+            assert re.fullmatch(r'[NS]\d{4}\.\d[EW]\d{5}\.\d',copied),copied
+            key('PREV')
+            assert scratch.inner_text()==copied
+            lsk('4L')
+            assert 'USE 4R' in scratch.inner_text()
+            key('CLR')
+            assert scratch.inner_text()==copied
+            lsk('4R')
+            assert not scratch.inner_text().strip()
+            print('POS validated',dep,copied)
+        else:
+            key('NEXT');lsk('4L');key('PREV');lsk('4R')
         click('pulse(4)')
         stage(3)
         go('cdu')
         key('PAGE:RTE')
         entry(dep);entry(arr,'1R');entry(flight,'2R')
         lsk('6R');key('EXEC')
+        if os.getenv('ROUTE_CHECK'):
+            scratch=p.locator(".cdu-scratch")
+            key('NEXT')
+            labels=re.findall(r'TDX[0-9]+',docs['OFP'])
+            assert len(labels)==4,labels
+            for n,name in enumerate(labels,2):
+                entry('DCT',str(n)+'L');entry(name,str(n)+'R')
+            key('EXEC')
+            assert 'ACT' in p.inner_text('.cdu-title')
+            key('DEL');lsk('2R');key('EXEC')
+            assert 'ROUTE DISCONTINUITY' in scratch.inner_text()
+            key('CLR');lsk('1L')
+            assert labels[0] in p.inner_text('.cdu-display')
+            key('PREV')
+            p.locator('#coLibrary summary').tap()
+            p.fill('#companyId','TRAIN1')
+            click('storeCompany()')
+            entry('UNKNOWN','2L')
+            assert 'NOT IN DATA BASE' in scratch.inner_text()
+            key('CLR')
+            for _ in 'UNKNOWN':key('CLR')
+            entry('TRAIN1','2L')
+            assert 'MOD' in p.inner_text('.cdu-title')
+            lsk('6L')
+            assert 'MOD' not in p.inner_text('.cdu-title')
+            entry('TRAIN1','2L');key('EXEC')
+            assert 'TRAIN1' in p.inner_text('.cdu-display')
+            print('VIA TO, DEL, discontinuity, ERASE, company save, reject and recall passed')
         key('PAGE:DEP/ARR INDEX');lsk('1L');entry(rwy);key('EXEC')
         key('PAGE:DEP/ARR INDEX');lsk('2R')
         arr_rwy=read('OFP',r'Arrival\s+\w+ RWY (\w+)')

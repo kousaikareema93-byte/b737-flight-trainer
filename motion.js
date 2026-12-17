@@ -161,7 +161,7 @@ const Motion=(()=>{
   d.ap=false; d.at=false; d.lat='ROLL';d.vert='PITCH';
  }
  function groundAir(f,d,a){
-  const w=Air.wind(f,d.heading);
+  const w=Air.flightWind(f,d.heading);
   d.headwind=-w.along;d.crosswind=w.cross;
   const angle=delta(d.wheelTrack??d.heading,d.heading)*rad;
   const forward=d.gs*Math.cos(angle)-w.along;
@@ -178,7 +178,7 @@ const Motion=(()=>{
    const a=Air.atmosphere(d.alt);
 
    if(f.plan?.version===3)groundAir(f,d,a);
-   else {d.tas=Math.max(0,d.gs-Air.wind(f,d.course).along);d.speed=Air.ias(d.tas,a);d.mach=d.tas/a.a;}
+   else {d.tas=Math.max(0,d.gs-Air.flightWind(f,d.course).along);d.speed=Air.ias(d.tas,a);d.mach=d.tas/a.a;}
   }
   // A paused integrator retains spool inertia, never stale fuel flow.
   for(const i of ['1','2']){
@@ -323,7 +323,7 @@ const Motion=(()=>{
     const intercept=clip(Math.atan2(leg?leg.error:d.cross,Math.max(.7,v/95))/rad,-45,45);
     const track=leg?Math.atan(leg.slope)/rad:0;
     const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
-    const correction=leg?.geo?Math.asin(clip(-Air.wind(f,leg.geo.bearing).cross/Math.max(1,v),-1,1))/rad:0;
+    const correction=leg?.geo?Math.asin(clip(-Air.flightWind(f,leg.geo.bearing).cross/Math.max(1,v),-1,1))/rad:0;
     const course=leg?.geo?leg.geo.bearing+correction:d.ga===1?d.course+180-crab:d.course+track+crab-intercept;
     bank=clip(delta((d.lat==='LNAV'||d.lat==='LOC')?course:m.heading,d.heading)*1.3,-25,25);
    }
@@ -394,7 +394,7 @@ const Motion=(()=>{
   sync(f);capture(f);
   if(s.units&&!s.irsAligned&&d.gs>0)alignUnits(f);
   const t=target(f),mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
-  const w=Air.wind(f,d.course),vertical=d.vs*ft/60;
+  const w=Air.flightWind(f,d.course),vertical=d.vs*ft/60;
   const horizontal=()=>Math.sqrt(Math.max(0,d.tas**2-(vertical/knot)**2));
   guide(f,h,t,horizontal(),w);
   // Synthetic travel rate in selector units per simulated second. No alternate drive.

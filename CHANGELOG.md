@@ -14,3 +14,6 @@ v31.2 candidate adds final instrument and clock refresh on pause with controls h
 Corrected climb acceleration feedback in VNAV SPD and LVL CHG. VAW677 completed a full fresh UI-only dynamic flight.
 v31.3 candidate fixes generic checklist blocker, identifies unanswered checks and protects the departure record after liftoff.
 Published checks of phase text at narrow widths are recorded in docs/v31.3.
+
+## v32
+GPS copy and input diagnostics, optional Operations stand, second route page and local company routes, station wind and contextual trainer changes. Old flights need no reset. Company routes are browser-local, separate from flight export.

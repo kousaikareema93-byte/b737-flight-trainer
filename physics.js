@@ -21,6 +21,15 @@ const Air=(()=>{
   const w=f.plan||{wind:0,direction:0},angle=(w.direction-course)*rad;
   return {along:-w.wind*Math.cos(angle),cross:-w.wind*Math.sin(angle)};
  }
+ // Classroom wind field. Interpolate vector components, not compass angles.
+ // Preserve the original planning estimate and legacy uniform-flight records.
+ function flightWind(f,course){
+  const a=wind(f,course),d=f.motion;
+  if(!d||!f.plan?.wxModel||!f.arr||!(f.nm>0))return a;
+  const b=wind({plan:stationWind(f,f.arr)},course);
+  const fraction=d.touch?1:clamp((d.along||0)/f.nm,0,1);
+  return {along:a.along+(b.along-a.along)*fraction,cross:a.cross+(b.cross-a.cross)*fraction};
+ }
  function polar(mass,rho,v,bank,flaps,brake,extension=0){
   const qs=.5*rho*(v*kt)**2*S;
   const clMax=1.50+.035*flaps;
@@ -155,5 +164,5 @@ const Air=(()=>{
   if(f.plan&&nm>f.ofp.tod)return 'DES';
   return 'FL'+cruiseFL(f);
  }
- return {spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
+ return {spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
 })();

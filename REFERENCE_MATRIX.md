@@ -21,3 +21,11 @@ Held pitch pause publication is simulator interface behavior only. No Boeing pro
 P1 VNAV SPD and LVL CHG acceleration in classroom model. Positive climb demand could produce a descent command after rotation. Limit the speed correction to level flight under modeled lift margin >= 1 with A/T and both engines running. This is not a real Boeing law. Inadequate lift still produces sink.
 v31.3 checklist feedback and locking are simulator policy under user requirements 8 and 24. No aircraft checklist or operator SOP equivalence claimed.
 v31.3 mobile evidence for phase reasons above fixed nav after scrolling, including landscape.
+
+## v32 | D6-27370-TBC Rev 10 supplied extracts, NG GPS option
+|Scope|Expected|Change and test|Limit|
+|---|---|---|---|
+|Visual / functional 11.40.9–13|POS REF GPS L/R 4L/5L, POS INIT 4R|Correct side, preserve copy over PREV, wrong side recovery and invalid position in public23 POS_CHECK|Educational messages, ARP or Operations position, no sensor accuracy validation|
+|Procedural 11.40.9–13|REF AIRPORT, optional GATE|2L airport and manual 3L if supplied, 3R copies|Operations file is a simulator convention|
+|Functional 11.40.14–16|CO ROUTE 2L, review changes before execution|Local catalog, unknown name rejected, pending edits, gap rejection and erase in public23 ROUTE_CHECK|Limited to compatible known rows, no proprietary database or exact software claim|
+|Engineering, independent classroom model|Wind follows station|tests/wind32.js checks projected vectors and old saves|Linear interpolation, no forecast aloft|

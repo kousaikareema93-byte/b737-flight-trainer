@@ -219,6 +219,7 @@ const Sim=(()=>{
   if(!d||d.air||![7,8].includes(f.missionStep))return '';
   const x=20+Math.min(260,Math.max(0,(d.taxi||0)*2600)),y=42+Math.max(-28,Math.min(28,(d.taxiOffset||0)*2600));
   return `<section id="groundMap" dir="ltr"><b>SIM • ALPHA → HOLD · RWY ${escCdu(f.plan?.departure||'—')}</b>
+  ${f.groundStand?'<small>START · '+escCdu(standLabel(f))+'</small>':''}
   <div>${Math.max(0,Math.round((.1-d.taxi)*1852))} m TO LIMIT · GS ${d.gs.toFixed(1)} KT · TILLER ${d.tiller||0}%</div>
   <svg viewBox="0 0 320 81" width="100%" aria-label="Synthetic ground exercise">
   <path d="M285 3H316V78H285Z" fill="#576372" stroke="white"/><path d="M302 4V77" stroke="white" stroke-dasharray="5 3"/>
@@ -401,7 +402,7 @@ const Sim=(()=>{
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
   return readinessView(f)+pathPanel(f)+'<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
-   '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول ورياح موحدة • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
+   '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول وريـاح تدريبية • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
   FlightDeck.live(f);FlightDeck.syncYoke(f.motion);refreshMeters(f);

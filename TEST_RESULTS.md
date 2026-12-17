@@ -53,3 +53,6 @@ VAW613 OMDB–OEJN UI-only fresh dynamic 16-stage run passed on local v31.3. Ver
 ## v31.3 published checks
 99f619e on GitHub Pages, 21 assets matched, v31.3 offline cache and cockpit resume verified. CHECK_REASON=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OEJN on Pages. Verified phase text fits above navigation after scrolling on 320×720, 780×360 and 360×780. [Before](docs/v31.2/VAW159/stage-06.png) and [after scrolling](docs/v31.3/reason-320.png). Scroll can be required. Local Chromium touch tests passed at 320, 360, 390, 412. Yoke and ten station suites passed.
 Published [VAW872](docs/v31.3/VAW872.txt) complete fresh dynamic 16-stage journey via UI from OMDB to OEJN, stand start, no injection, including disabled retained checklist after liftoff. Separate VAW403 confirmed text visibility and reached taxi ACK. Chromium touch emulation only.
+
+## v32 local
+Chromium public23 OKKK–OJAI VAW481 dynamic UI flight passed before stand addition. FROM_V313 FIELD773 TAXI773 upgrade_deck passed offline from 99f619e on a reconstructed flight, not phone storage. field24, geo29, consistency and node tests/network.js passed. node tests/wind32.js passed 3640 projection cases including legacy and touchdown. Browser emulation only.

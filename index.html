@@ -288,18 +288,54 @@ function assign(){
   return `<div class="card"><b>استلام رحلة من العمليات الافتراضية</b>
  <button class="btn" onclick="replay314()">VAW314 · OMDB → OSDI / A6-VAW77</button><small>إعادة بناء تدريبية بتحميل افتراضي 145 راكبًا و1000 كغ شحن.</small>
   <p class="muted">اختر رحلة التدريب. تُعدّ العمليات الخطة وحسابات الوقود والحمولة وترسلها إلى جهاز الطيار للمراجعة.</p>
-  <div class="row"><label>ORIGIN <select id="origin" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OMDB'?'selected':''}>${a}</option>`).join('')}</select></label><label>DEST <select id="destination" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OSDI'?'selected':''}>${a}</option>`).join('')}</select></label></div><details id="scenario"><summary>تخصيص التمرين اختياريًا · المدارج والرياح والمسافة</summary><div class="row"><label>مسافة يدوية اختيارية NM <input id="distance" type="number" min="1" max="5000"></label>${Air.assignment()}</div><label><input style="width:auto" type="checkbox" id="staleLoad"> تمرين اختياري لاكتشاف اختلاف بين الرسائل والمستندات</label></details><button class="btn pri" onclick="assignCustom()">استلام تكليف الرحلة</button></div>`;
+  <div class="row"><label>ORIGIN <select id="origin" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OMDB'?'selected':''}>${a}</option>`).join('')}</select></label><label>DEST <select id="destination" onchange="Air.update()">${Object.keys(Fields).map(a=>`<option ${a==='OSDI'?'selected':''}>${a}</option>`).join('')}</select></label></div><details id="scenario"><summary>تخصيص التمرين اختياريًا · المدارج والرياح والمسافة</summary><div class="row"><label>مسافة يدوية اختيارية NM <input id="distance" type="number" min="1" max="5000"></label>${Air.assignment()}</div><div class="card"><b>Ground Operations · استيراد موقف اختياري</b>
+ <p>استخدم تكليفاً مصرحاً به من مصدر موثوق. الفحص لا يثبت أصالة البيانات. دون ملف نستخدم مرجع المطار للتدريب، ولا نفترض بوابة.</p>
+ <input type="file" id="opsStand" accept=".json" onchange="loadStand(this)"><output id="standResult" dir="ltr"></output></div><label><input style="width:auto" type="checkbox" id="staleLoad"> تمرين اختياري لاكتشاف اختلاف بين الرسائل والمستندات</label></details><button class="btn pri" onclick="assignCustom()">استلام تكليف الرحلة</button></div>`;
 }
 function replay314(){
  const plan={version:3,source:'geometry',via:[],departure:'12L',arrival:'05R',direction:90,wind:10};
  newFlight({dep:'OMDB',arr:'OSDI',plan,nm:Air.routeNm('OMDB','OSDI',[]),replay:true});
 }
+// Optional Ground Operations record supplied for a single new exercise.
+// This screens formats and gross airport mismatches, not chart authenticity.
+function checkedStand(g,dep,checkValidity=false){
+ if(!g||!Object.hasOwn(Fields,dep)||g.icao!==dep||typeof g.stand!=='string'||!/^[A-Z0-9-]{1,5}$/.test(g.stand)||
+    !['source','revision'].every(k=>typeof g[k]==='string'&&g[k].trim()&&g[k].length<=100&&!/[<>]/.test(g[k]))||
+    typeof g.validUntil!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(g.validUntil)||!Number.isFinite(Date.parse(g.validUntil))||
+    new Date(g.validUntil).toISOString().slice(0,10)!==g.validUntil||
+    checkValidity&&g.validUntil<new Date().toISOString().slice(0,10)||
+    !Number.isFinite(g.lat)||!Number.isFinite(g.lon)||Math.abs(g.lat)>90||Math.abs(g.lon)>180)return null;
+ const [lat,lon]=Fields[dep].coords;
+ if(Math.hypot(g.lat-lat,(g.lon-lon)*Math.cos(lat*Math.PI/180))*60>10)return null;
+ return {icao:dep,stand:g.stand,source:g.source,revision:g.revision,validUntil:g.validUntil,lat:g.lat,lon:g.lon};
+}
+async function loadStand(el){
+ const file=el.files[0],msg=document.getElementById('standResult');
+ el.record=null;el.busy=!!file;msg.textContent='';
+ if(!file)return;
+ try{
+  if(file.size>8192)throw Error();
+  const g=checkedStand(JSON.parse(await file.text()),document.getElementById('origin').value,true);
+  if(el.files[0]!==file)return;
+  if(!g)throw Error();
+  el.record=g;msg.textContent=g.icao+' · '+g.stand+' · '+g.source+' · '+g.revision+' · '+g.validUntil;
+ }catch{if(el.files[0]===file)msg.textContent='راجع مطار المغادرة والموقع والمصدر وصلاحية الملف أو أزل الملف.'}
+ finally{if(el.files[0]===file)el.busy=false}
+}
+function standLabel(f){
+ const g=checkedStand(f.groundStand,f.dep);
+ return g?g.stand+' · '+trainingPos(f)+' · '+g.source+' / '+g.revision+' · '+g.validUntil:'UNASSIGNED · ARP SIM';
+}
 function assignCustom(){try{
  const plan=Air.read(),dep=document.getElementById('origin').value,arr=document.getElementById('destination').value;
- newFlight({plan,dep,arr,nm:plan.source==='entered'?Number(document.getElementById('distance').value):Air.routeNm(dep,arr,plan.via)});}catch(e){note(escCdu(e.message));}}
+ const el=document.getElementById('opsStand');
+ const groundStand=checkedStand(el?.record,dep,true);
+ if(el?.busy||el?.files.length&&!groundStand)throw Error('تحقق من ملف الموقف ومطار الرحلة أو أزل الملف.');
+ newFlight({plan,dep,arr,groundStand,nm:plan.source==='entered'?Number(document.getElementById('distance').value):Air.routeNm(dep,arr,plan.via)});}catch(e){note(escCdu(e.message));}}
 function newFlight(route){Sim.stop();
   if(route.plan?.version===3)route.plan.wxModel=1;
   const f=genFlight(route);
+  if(route.groundStand)f.groundStand=route.groundStand;
   if(route.replay){
    Object.assign(f,{no:'VAW314',reg:'A6-VAW77',alternate:'OJAI',pax:145,cargo:1000});computeOFP(f);
   }
@@ -520,6 +556,7 @@ async function shareInstructor(){
 function exportFlight(){const f=f0(); download(f.no+".json",f);}
 function validateFlight(x){
   if(!x||typeof x!=='object'||Array.isArray(x)) return 'بيانات الرحلة غير صالحة';
+  if(x.groundStand&&!checkedStand(x.groundStand,x.dep))return 'INVALID STAND';
   if(Object.hasOwn(x,'plan')&&!Air.valid(x))return 'بيانات التخطيط غير صالحة';
   if(Object.hasOwn(x,'motion')&&!Motion.valid(x))return 'حالة حركة غير صالحة';
   if(Object.hasOwn(x,'missionStep')&&(!Number.isInteger(x.missionStep)||x.missionStep<0||x.missionStep>16))return 'مرحلة الرحلة غير صالحة';
@@ -586,7 +623,7 @@ function importFile(inp){
 /* ===================== COCKPIT SYSTEMS (Phase 2, training model) ===================== */
 function trainingPos(f,coords){
  const fmt=(x,lat)=>{const a=Math.abs(x),t=Math.round(a*600),d=Math.floor(t/600),m=(t%600/10).toFixed(1).padStart(4,'0');return (lat?(x<0?'S':'N'):(x<0?'W':'E'))+String(d).padStart(lat?2:3,'0')+m;};
- const p=coords||(f.plan?Fields[f.dep].coords:COORD[f.dep]);return p?fmt(p[0],true)+fmt(p[1],false):'';
+ const stand=checkedStand(f.groundStand,f.dep);const p=coords||(stand?[stand.lat,stand.lon]:f.plan?Fields[f.dep].coords:COORD[f.dep]);return p?fmt(p[0],true)+fmt(p[1],false):'';
 }
 function validIRS(f,v){return !!trainingPos(f)&&String(v||'').replace(/\s/g,'').toUpperCase()===trainingPos(f);}
 function sysDefault(){return {cable:true,bat:false,gpu:false,apuRun:false,apuGen:false,irsAligned:false,irsMode:'OFF',gen1:false,gen2:false,pumpL:false,pumpR:false,xfeed:false,eng1:"off",eng2:"off",warn:[]};}
@@ -888,17 +925,17 @@ function cduView(f){
  else if(pg==='IDENT'){put(1,'B737-800','CFM56-7B SIM');put(2,'NAV DATA','NO AIRAC');put(4,'OP PROGRAM','SIM U10.3');put(6,'','POS INIT>');}
  else if(pg==='POS INIT'){
   put(1,'LAST POS','---');
-  if(!f.motion?.air){put(2,'REF AIRPORT '+(fmcVal(m,'posRef')||'----'),m.v.posRef?trainingPos(f):'');put(3,'GATE','NO DATA')}
+  if(!f.motion?.air){put(2,'REF AIRPORT '+(fmcVal(m,'posRef')||'----'),m.v.posRef?trainingPos(f,Fields[f.dep]?.coords):'');put(3,'GATE '+(m.v.gate||'-----'),m.v.gate?trainingPos(f):f.groundStand?'-----':'NO DATA')}
   if(!f.sys?.irsAligned)put(4,'SET IRS POS',v('irsPos'));
   put(6,'<INDEX','ROUTE>');
  }
- else if(pg==='RTE'){put(4,'NEXT • VIA/TO REF');put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(2,'CO ROUTE -----','FLT NO '+v('fltNo'));put(3,'RUNWAY '+(m.p.routeRW||m.v.rwy||'---'),'SIM AXIS');put(6,'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':UI.routeActivate===f.id?'EXEC':'ACTIVATE>');}
+ else if(pg==='RTE'){put(4,'NEXT • VIA/TO');put(1,'ORIGIN '+v('rteO'),'DEST '+v('rteD'));put(2,'CO ROUTE '+(m.coMod?.id||m.companyId||'-----'),'FLT NO '+v('fltNo'));put(3,'RUNWAY '+(m.p.routeRW||m.v.rwy||'---'),'SIM AXIS');put(6,cduPending(f)?'<ERASE':'<INDEX',m.rte&&!cduPending(f)?'PERF INIT>':UI.routeActivate===f.id?'EXEC':'ACTIVATE>');}
  else if(pg==='POS REF'){
   const d=f.motion,live=d?.dr&&!d.relativeDR,position=live?trainingPos(f,d.dr):d?.air?'---':trainingPos(f);
   put(1,f.sys?.irsAligned?'FMC '+position:'FMC ---',f.sys?.irsAligned?Math.round(d?.gs||0)+'KT':'');
   ['L','R'].forEach((k,i)=>put(i+2,'IRS '+k,f.sys?.units&&inertial(f.sys,k).nav?position:'---'));
-  put(4,'GPS L SIM',position);put(5,'GPS R SIM',position);
-  put(6,'<POS INIT',live?'SIM DR':'ARP SIM');
+  put(4,position,'GPS L SIM');put(5,position,'GPS R SIM');
+  put(6,'<POS INIT',live?'SIM DR':f.groundStand?'STAND SIM':'ARP SIM');
  }else if(pg==='DEP/ARR INDEX'){put(1,'<DEP '+f.dep);put(2,'',f.arr+' ARR>');put(4,'NO SID/STAR DB');}
  else if(pg==='RTE REF'||pg==='LEGS REF')routeSheet(f,m,put,pg==='LEGS REF');
  else if(pg==='ARRIVALS'){put(1,f.arr+' RWY',v('arrivalRwy'));put(2,'PLAN',f.plan?.arrival||'—');put(3,'NO STAR / APP DB');put(6,'<DEP/ARR INDEX');}
@@ -941,7 +978,7 @@ function cduView(f){
   if(geo)put(4,'DEST NM',geoDistances(geo)[geo.list.length-1].toFixed(1));
   else put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'LAND KG '+arrivalFuel(f),d?.geo29?'GEO SIM':'PLAN '+f.nm);put(6,'<INDEX');
  }
- const titles={'TAKEOFF REF':'TAKEOFF REF 1/2','TAKEOFF REF 2':'TAKEOFF REF 2/2','RTE':'RTE 1/2'};
+ const titles={'TAKEOFF REF':'TAKEOFF REF 1/2','TAKEOFF REF 2':'TAKEOFF REF 2/2','RTE':'RTE 1/2','RTE REF':'RTE 2/2'};
  const field=text=>{
   const pair=/^(ORIGIN|DEST|CO ROUTE|FLT NO|RUNWAY|RW WIND|RW COND|SLOPE|HDG|FUEL KG|CRZ FL|TOW KG|ZFW KG|FINAL KG|COST INDEX|FLAPS|V1|VR|V2|REF AIRPORT) (.+)$/.exec(text);
   return pair?`<small style="display:block;color:#aed8ee;font-size:.78em;line-height:1">${pair[1]}</small>${escCdu(pair[2])}`:escCdu(text);
@@ -949,7 +986,7 @@ function cduView(f){
  const lsk=side=>Array.from({length:6},(_,i)=>`<button aria-label="${i+1}${side}" onclick="cduLsk('${i+1}${side}')">—</button>`).join('');
  const key=(label,k=label,disabled=false)=>`<button ${k==='CLR'?'onpointerdown="clearHold()" onpointerup="clearTimeout(clearTimer)" onpointerleave="clearTimeout(clearTimer)" onpointercancel="clearTimeout(clearTimer)"':''} ${disabled?'disabled':''} onclick="cduKey('${k}')">${label}</button>`;
  const funcs=[['INIT REF','PAGE:INDEX'],['RTE','PAGE:RTE'],['CLB','PAGE:CLB'],['CRZ','PAGE:CRZ'],['DES','PAGE:DES'],['MENU','PAGE:MENU'],['LEGS','PAGE:LEGS'],['DEP ARR','PAGE:DEP/ARR INDEX'],['HOLD','PAGE:HOLD'],['PROG','PAGE:PROG'],['N1 LIMIT','PAGE:N1 LIMIT'],['FIX','PAGE:FIX'],["PREV PAGE","PREV",!group],["NEXT PAGE","NEXT",!group]];
- return `<div class="card cdu-card">${Bag.shortcuts(f)}<b>FMC/CDU · ${fmcStatus(f)}</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg==='DEP/ARR'?'DEPARTURES':titles[pg]||pg)}${cduPending(f)?' MOD':pg==='RTE REF'&&m.refAct?' ACT REF':pg==='RTE'&&m.rte?' ACT':''}</div>${rows.map((r,i)=>`<div class="cdu-line"><span>${field(r[0])}</span><span style="color:${pg==='LEGS'&&!f.motion?.useImport&&i<4&&m.legMod&&m.legMod[i]!==m.limits?.[i]?'white':pg==='LEGS'&&!f.motion?.useImport&&m.limits?.[i]&&i===(f.motion?.leg||0)?'#ff63ef':'inherit'}">${field(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec ${cduPending(f)?'execLit':''}" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('SP','SP')}${key('DEL')}${key('/')}${key('CLR')}</div></div></div>${exam(f)?'':`<p class="muted">${refAdvice(pg)}</p>`}${fieldAdvice(f,m,pg)}<p class="warn">${escCdu(fmcWarnTxt(f))}</p>${exam(f)?'':`<button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button>`}</div>`;
+ return `<div class="card cdu-card">${Bag.shortcuts(f)}<b>FMC/CDU · ${fmcStatus(f)}</b><div class="cdu"><div class="cdu-face"><div class="cdu-lsk">${lsk('L')}</div><div class="cdu-display"><div class="cdu-title">${escCdu(pg==='INDEX'?'INIT REF INDEX':pg==='DEP/ARR'?'DEPARTURES':titles[pg]||pg)}${cduPending(f)?' MOD':pg==='RTE REF'&&m.refAct?' ACT REF':pg==='RTE'&&m.rte?' ACT':''}</div>${rows.map((r,i)=>`<div class="cdu-line"><span>${field(r[0])}</span><span style="color:${pg==='LEGS'&&!f.motion?.useImport&&i<4&&m.legMod&&m.legMod[i]!==m.limits?.[i]?'white':pg==='LEGS'&&!f.motion?.useImport&&m.limits?.[i]&&i===(f.motion?.leg||0)?'#ff63ef':'inherit'}">${field(r[1])}</span></div>`).join('')}<div class="cdu-scratch" aria-live="polite">${escCdu(UI.cduError||UI.sp)||'&nbsp;'}</div></div><div class="cdu-lsk">${lsk('R')}</div></div><div class="cdu-functions">${funcs.map(x=>key(...x)).join('')}<button class="cdu-exec ${cduPending(f)?'execLit':''}" onclick="cduKey('EXEC')"><span class="exec-lamp ${cduPending(f)&&(pg!=='RTE'||m.rte||UI.routeActivate===f.id)?'lit':''}"></span>EXEC</button></div><div class="cdu-keypad"><div class="cdu-num">${['1','2','3','4','5','6','7','8','9','.','0','+/-'].map(k=>key(k)).join('')}</div><div class="cdu-alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k=>key(k)).join('')}${key('SP','SP')}${key('DEL')}${key('/')}${key('CLR')}</div></div></div>${exam(f)?'':`<p class="muted">${refAdvice(pg)}</p>`}${fieldAdvice(f,m,pg)}${pg==='RTE'?companyView(f):''}<p class="warn">${escCdu(fmcWarnTxt(f))}</p>${exam(f)?'':`<button class="btn" onclick="cduKey('HELP')">مساعدة المدرّب</button>`}</div>`;
 }
 function cduLsk(id){
   const f=f0(); if(!f) return; const m=fmc(f), pg=UI.cduPage;
@@ -959,12 +996,30 @@ function cduLsk(id){
    else if(!UI.sp)UI.sp=m.v.posRef||'';
    else if(!Object.hasOwn(AP,UI.sp))UI.cduError='UNKNOWN REF AIRPORT';
    else if(UI.sp!==f.dep)UI.cduError='REF AIRPORT MISMATCH';
-   else {m.v.posRef=UI.sp;delete m.p.posRef;UI.sp=''}
-  }else if(pg==='POS REF'&&['4L','5L'].includes(id)&&!f.motion?.air)UI.sp=trainingPos(f);
+   else {delete m.v.gate;m.v.posRef=UI.sp;delete m.p.posRef;UI.sp=''}
+  }else if(pg==='POS REF'&&/^[45][LR]$/.test(id)){
+   if(f.motion?.air)UI.cduError='IN FLIGHT';
+   else if(id[1]==='R')UI.cduError='GPS POS USE '+id[0]+'L';
+   else UI.sp=trainingPos(f);
+  }else if(pg==='POS INIT'&&id==='2R'&&m.v.posRef&&!f.motion?.air)UI.sp=trainingPos(f,Fields[f.dep]?.coords);
+  else if(pg==='POS INIT'&&id==='4L')UI.cduError='SET IRS POS USE 4R';
+  else if(pg==='POS INIT'&&id==='3L'){
+   const gate=checkedStand(f.groundStand,f.dep);
+   if(f.motion?.air)UI.cduError='IN FLIGHT';
+   else if(!m.v.posRef)UI.cduError='ENTER REF AIRPORT';
+   else if(!gate)UI.cduError='NO GATE DATA';
+   else if(!UI.sp)UI.sp=m.v.gate||'';
+   else if(UI.sp==='DELETE'){delete m.v.gate;UI.sp=''}
+   else if(UI.sp!==gate.stand)UI.cduError='NOT IN DATA BASE';
+   else {m.v.gate=gate.stand;UI.sp=''}
+  }else if(pg==='POS INIT'&&id==='3R'&&!f.motion?.air&&m.v.gate)UI.sp=trainingPos(f);
   else if(pg==='POS INIT'&&id==='4R'){
-   if(!busPower(f.sys)||f.sys.irsAligned||f.motion?.air||!['L','R'].some(k=>['ALIGN','NAV'].includes(f.sys['irs'+k])))UI.cduError='CHECK IRS MODE';
+   if(!busPower(f.sys))UI.cduError='AC BUS OFF';
+   else if(f.motion?.air)UI.cduError='IN FLIGHT';
+   else if(f.sys.irsAligned)UI.cduError='IRS ALREADY ALIGNED';
+   else if(!['L','R'].some(k=>['ALIGN','NAV'].includes(f.sys['irs'+k])))UI.cduError='CHECK IRS MODE';
    else if(!validIRS(f,UI.sp))UI.cduError='ENTER IRS POS';
-   else {m.v.irsPos=UI.sp;delete m.p.irsPos;alignUnits(f,0,UI.sp);UI.sp=''}
+   else {m.v.irsPos=trainingPos(f);delete m.p.irsPos;alignUnits(f,0,m.v.irsPos);UI.sp=''}
   }else if(pg==='TAKEOFF REF 2'){
    if(id==='6L')UI.cduPage='INDEX';
    else if(id==='1R')m.cond29=({DRY:'WET',WET:'SK-R','SK-R':'DRY'})[m.cond29]||'DRY';
@@ -1000,6 +1055,11 @@ function cduLsk(id){
     }
    }
    else {UI.cduError=legEdit(f,m,id);if(UI.cduError)examFault(f,UI.cduError)}
+  }else if(pg==='RTE'&&id==='2L'){
+   UI.cduError=recallCompany(f,m);
+  }else if(pg==='RTE'&&id==='6L'&&cduPending(f)){
+   for(const k of [...Object.values(FIELD.RTE),'routeRW'])delete m.p[k];
+   delete m.coMod;UI.routeActivate=false;UI.sp='';
   }else if(pg==='RTE'&&id==='3L'){
    if(!UI.sp)UI.sp=m.p.routeRW||m.v.rwy||'';
    else if(!runwaysFor(f.dep,f).includes(UI.sp))UI.cduError='RUNWAY NOT IN AIRPORT DATA';
@@ -1073,7 +1133,7 @@ function fmcExec(f){
   else if(worksheets[pg])err=checkWorksheet(f,pg,g);
   else if(pg==='POS INIT'){ const r=g('posRef'); if(!Object.hasOwn(AP,r)) err='UNKNOWN REF AIRPORT'; else if(r!==f.dep) err='REF AIRPORT MISMATCH'; else if(!validIRS(f,g('irsPos')))err='ENTER VALID IRS COORDINATES'; else if(!['L','R'].some(k=>['ALIGN','NAV'].includes(f.sys?.['irs'+k]))||!busPower(f.sys))err='SELECT IRS NAV / AC POWER'; else {alignUnits(f,0,g('irsPos'));} }
   else if(pg==='RTE'){ const o=g('rteO'), d=g('rteD'); if(!o||!d) err='ENTRY REQUIRED'; else if(o!==f.dep||d!==f.arr) err='ROUTE NOT = DISPATCH'; else if(f.trainingVersion===18&&g('fltNo')!==f.no)err='CHECK FLT NO';else if(m.p.routeRW&&!runwaysFor(f.dep,f).includes(m.p.routeRW))err='CHECK RUNWAY';
-    else {m.rte=true;if(m.p.routeRW){if(m.v.rwy!==m.p.routeRW)m.to=false;m.v.rwy=m.p.routeRW;m.dep=true;delete m.p.routeRW;delete m.p.rwy}} }
+    else if(m.coMod&&(f.motion?.air||m.coMod.sig!==routeSignature(f)||!validSegments(f,m.coMod.segments)))err='CHECK ROUTE / OFP';else {if(m.coMod){m.refAct=m.coMod.segments;m.companyId=m.coMod.id;delete m.coMod}m.rte=true;if(m.p.routeRW){if(m.v.rwy!==m.p.routeRW)m.to=false;m.v.rwy=m.p.routeRW;m.dep=true;delete m.p.routeRW;delete m.p.rwy}} }
   else if(pg==='DEP/ARR'){ if(!runwaysFor(f.dep,f).includes(String(g('rwy')||''))) err='RUNWAY NOT IN AIRPORT DATA'; else { if(String(m.v.rwy)!==String(g('rwy'))) m.to=false; m.dep=true; } }
   else if(pg==='PERF INIT'){ const w=+g('towGW'), c=+g('crzFL'); if(f.plan?.version===3?!massCheck(f,w):!Number.isFinite(w)||!w||Math.abs(w-f.loadsheet.tow)>weightTolerance(f)) err='GW NOT = LOAD SHEET'; else if(!Number.isInteger(c)||!(c>=100&&c<=410)) err='INVALID CRZ FL'; else if(f.plan?.version===3&&c!==f.ofp.fl)err='CRZ FL NOT = OFP';
     else if(f.trainingVersion===18&&(+g('zfw')!==f.loadsheet.zfw||+g('reserves')!==f.ofp.fuel.fr||+g('ci')!==30))err='CHECK ZFW / FINAL / CI';
@@ -1343,7 +1403,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''?null:Number(v);saveF(f);render();}
 function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(i===8&&!f.motion?.air&&departureIssues(f).length)return note(departureIssues(f).join(' • '));if(!steps[i][2]()||!crewReady(f,i)){examFault(f,'PHASE INCOMPLETE');note(phaseBlock(f,i));return;}Sim.stop();f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);render();}
 function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية — ${escCdu(f.no)}</b><p class="warn">${f.motion?'نموذج حركة تقريبي واتصالات افتراضية. يتطلب التقدم استجابة الطائرة والرد على المراقب.':'مراجعة إجرائية دون محرك حركة أو مراقبة حية.'}</p><details><summary>حدود تسلسل التدريب</summary>
-هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)?'':`<div class="hint">${escCdu(steps[i][1])}</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button><p id="phaseReason" class="warn" role="status">${phaseReason(f,i,steps[i][2]())}</p>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)||!steps[i][2]()?'':`<div class="hint">تحققت حالة المرحلة. راجع استجابات الطاقم قبل الانتقال.</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button><p id="phaseReason" class="warn" role="status">${phaseReason(f,i,steps[i][2]())}</p>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
 <script src="./crew.js"></script>

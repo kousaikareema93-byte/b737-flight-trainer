@@ -51,6 +51,7 @@ if os.getenv("FROM_V301"): revision,cache="159d506","v30.1"
 if os.getenv("FROM_V31"): revision,cache="04db500","v31"
 if os.getenv("FROM_V311"): revision,cache="dea8a00","v31.1"
 if os.getenv("FROM_V312"): revision,cache="532bd0d","v31.2"
+if os.getenv("FROM_V313"): revision,cache="99f619e","v31.3"
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     assets = (".js", ".css", ".webmanifest", ".html", ".png")
     files = [path for path in Path(".").iterdir() if path.suffix in assets]
@@ -72,7 +73,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p.goto(f"http://127.0.0.1:{server.server_port}/index.html")
     p.wait_for_function("!!navigator.serviceWorker.controller")
     assert p.evaluate(f"caches.has('b737-trainer-{cache}')")
-    field=os.getenv("FIELD773") and cache in ("v22","v27","v28","v29","v30","v30.1","v31","v31.1","v31.2")
+    field=os.getenv("FIELD773") and cache in ("v22","v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3")
     if field:
         # Reconstruct the reported test case on the original v22 runtime.
         p.evaluate("""()=>{
@@ -93,7 +94,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         "tqSet('parkingBrake')",
     ]:
         click(name)
-    taxi=field and cache in ("v30.1","v31","v31.1","v31.2") and os.getenv("TAXI773")
+    taxi=field and cache in ("v30.1","v31","v31.1","v31.2","v31.3") and os.getenv("TAXI773")
     if taxi:
         # Legacy persistence fixture only. No stages advanced in the acceptance flight.
         p.evaluate("""()=>{
@@ -119,7 +120,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v31.3');
+        const cache=await caches.open('b737-trainer-v32');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -139,7 +140,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if field:
         assert saved['loadsheet']['zfw']==54625 and saved['no']=='VAW773'
         print("Recreated",cache,saved["plan"],saved["ofp"]["block"],saved["loadsheet"]["tow"])
-        if cache in ("v27","v28","v29","v30","v30.1","v31","v31.1","v31.2"):
+        if cache in ("v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3"):
             assert saved['ofp']['block']==12292 and saved['loadsheet']['tow']==66617
             assert p.evaluate('arrivalFuel(f0())===f0().ofp.fuel.land&&!massCheck(f0(),12023)&&massCheck(f0(),66617)')
         else:
@@ -148,6 +149,6 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v31.3 offline upgrade passed. Saved flight identical.")
+    print(revision,"-> v32 offline upgrade passed. Saved flight identical.")
     browser.close()
     server.shutdown()

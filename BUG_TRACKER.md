@@ -19,3 +19,10 @@ v31.2 candidate. Hold an input during auto pause and verify final telemetry. Dur
 Held input pause corrected. VNAV SPD attempted descent during initial acceleration VAW194. Corrected and verified VAW677. Open limits include autothrottle energy model and equipment-specific AFDS behavior.
 P0 stage-06.png from VAW159 showed a generic blocker despite a specific coach task. The mission view did not use phaseBlock. Confirmed preflight checks could be unchecked after liftoff but never rechecked. Freeze the two recorded responses after liftoff without setting either automatically.
 Remaining UI improvement: generic phase title instruction can compete with current prerequisite. Use prerequisite-first guidance, especially start permission before the first starter action.
+
+## v32
+- P0 POS REF GPS values rendered on opposite side from active keys. Repositioned and added recoverable diagnostics. Cannot infer exact VAW302 keystrokes.
+- P1 Missing stand identity / ARP ambiguity. Optional Operations record. Catalog and geographic ground map open.
+- P1 Local OFP second route page unavailable, no saved route library. Allow edits against known segments only. Full airway database open.
+- P1 Uniform flight wind despite station variation. Vector interpolation for motion. Dispatch profile still departure estimate.
+- P2 Generic prompt competing with missing action. Suppressed during outstanding requirements. Full Exam review pending.

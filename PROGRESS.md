@@ -11,3 +11,5 @@ v31.2 local full UI OMDB–OEJN and integration OMDB–OSDI passed. Verify Pages
 Recovered published v31.2 and Doha evidence. Working on v31.3 feedback and retaining departure responses.
 v31.3 deployed as 99f619e, cockpit tests and scrolling checks in TEST_RESULTS.
 Published UI dynamic VAW872 all 16 phases passed. VAW403 separately reached taxi ACK after viewport changes.
+
+v32 based on stable-v31.3 99f619e. Implemented POS, stand import, CO ROUTE, local editable RTE and station winds. Validation continues. No original flight edited.

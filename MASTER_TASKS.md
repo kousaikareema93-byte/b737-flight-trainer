@@ -16,3 +16,10 @@ v31.1 P0 stored departure clearance mismatch addressed. Continue user-only dynam
 26 fresh UI dynamic scenario now verified locally, other routes and failures remain open.
 26/27 documented v31.2 UI-only dynamic evidence for two destinations. Still no physical devices or real airport surface routing.
 P0 verified visibility after user scroll. Preserve coverage of captured controls and disabled gates.
+
+## VAW302 / OKKK–OJAI
+- P0 GPS POS copy, wrong side and error recovery, preserve scratch across pages. Verify each airport and saved Taxi.
+- P1 Stand provenance → assignment/OFP/POS/map. Open authorized catalog, actual stand geometry and taxi paths.
+- P1 Local CO ROUTE and RTE second page. Open airway expansion, procedure transitions, ILS, route geometry through ND/PROG/AFDS, SimBrief revisions.
+- P1 Station wind vs runway, fuel and load cross-checks. Open integrated wind planning and authorized performance.
+- P2 Stage-specific prompts vs generic hints, Exam isolation. Retain prior systems, cockpit, touch and full-flight work.
