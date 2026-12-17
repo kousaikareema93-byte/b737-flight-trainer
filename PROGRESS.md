@@ -8,3 +8,4 @@ v31.1 stale clearance guard and offline resumption verified. See TEST_RESULTS. S
 Pages release v31.1 dea8a00 verified online and offline. Added an optional UI-only dynamic branch in tests/public23.py after publication. No runtime edits in this test checkpoint.
 P0 held control pause feedback implemented in ground31. Dynamic UI journey extension in tests/public23.py. Not yet release evidence.
 v31.2 local full UI OMDB–OEJN and integration OMDB–OSDI passed. Verify Pages and worker.
+Recovered published v31.2 and Doha evidence. Working on v31.3 feedback and retaining departure responses.

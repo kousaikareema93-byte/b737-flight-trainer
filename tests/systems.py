@@ -29,6 +29,8 @@ with sync_playwright() as pw:
     click("go('assign')")
     click("assignCustom()")
     read("chooseMode('exam')")
+    click("go('mission')")
+    assert page.inner_text("#phaseReason")=="المراجعة غير مكتملة. تحقق من حالة الطائرة واستجابات الطاقم."
     click("go('cockpit')")
     click("FlightDeck.open('all')")
     overhead("gen1")

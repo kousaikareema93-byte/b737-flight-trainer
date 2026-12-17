@@ -26,9 +26,13 @@ with sync_playwright() as pw:
         for k in keys:p.locator(f"""[onclick^="ovAction('{k}'"]:visible""").first.tap()
     def stage(i):
         go('mission')
+        if i==9 and os.getenv("UI_CLIMB"):
+            assert p.locator(".review[disabled][aria-pressed=true]").count()==2
+        if i==2:assert "PM" in p.inner_text("#phaseReason")
         for n in range(2):
             review=p.locator(".review").nth(n)
             if "□" in review.inner_text():review.tap()
+        if i==2:assert not p.inner_text("#phaseReason")
         click('missionAdvance()')
         if os.getenv("UI_SHOTS"):
             path=os.path.join(os.environ["UI_SHOTS"],f"stage-{i:02}.png")
@@ -81,6 +85,10 @@ with sync_playwright() as pw:
         land=read('OFP',r'LAND ALT .SIM FT.\s+(\d+)')
         initial,descent=re.search(r'descent FT\s+(\d+) / (\d+)',docs['OFP']).groups()
         go('cockpit')
+        go("mission")
+        assert p.inner_text("#phaseReason") and "لم تتحقق الشروط" not in p.inner_text("#phaseReason")
+        assert p.locator("[onclick='missionAdvance()']").is_disabled()
+        go("cockpit")
         ov('bat','gpu')
         stage(2)
         go('cockpit')

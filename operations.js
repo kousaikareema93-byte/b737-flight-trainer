@@ -338,7 +338,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v31.2</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v31.3</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -808,10 +808,28 @@ function groundReasons(f){
   d?.taxiViolation&&'ALPHA → RESET EXERCISE'
  ].filter(Boolean);
 }
+function phaseReason(f,i,ready){
+ if(ready&&crewReady(f,i))return '';
+ if(exam(f))return 'المراجعة غير مكتملة. تحقق من حالة الطائرة واستجابات الطاقم.';
+ if(!ready){
+  if(i===8&&!f.motion?.air){
+   const issues=departureIssues(f,false);
+   if(issues.length)return escCdu(issues.join(' • '));
+   if(!crewReady(f,i))return pendingReviews(f,i);
+  }
+  return phaseBlock(f,i);
+ }
+ return pendingReviews(f,i);
+}
+function pendingReviews(f,i){
+ const labels=i===8?['V SPEEDS / CG / TRIM','FLAPS / CLEARANCE / BRAKES']:
+  i===4&&f.packet?['PERF INIT','EFB / TAKEOFF REF']:reviewItems[i];
+ return 'PM · راجع الحالة ثم أكّد الاستجابة المتبقية — '+labels.filter((_,j)=>!f.checks?.['review_'+i+'_'+j]).join(' • ');
+}
 function phaseBlock(f,i){
  if(i===7){
   const reasons=groundReasons(f);
-  if(reasons.length)return reasons.join(' • ');
+  if(reasons.length)return escCdu(reasons.join(' • '));
   if(f.motion&&!f.motion.atHold)return 'ALPHA · توقف في المنطقة الخضراء بمحاذاة المحور وقبل الخط الأصفر.';
  }
  if([5,6].includes(i)&&rampIssues(f).length)return 'BEFORE START · '+rampIssues(f).join(' / ');

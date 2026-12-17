@@ -14,3 +14,4 @@ v31.1 P0 stored departure clearance mismatch addressed. Continue user-only dynam
 26 UI dynamic through stage 8 tested locally. Published UI dynamic through stage 7 and Taxi ACK. No airborne dynamic UI acceptance yet.
 26/27 extended UI dynamic acceptance in progress. Preserve procedural branch.
 26 fresh UI dynamic scenario now verified locally, other routes and failures remain open.
+26/27 documented v31.2 UI-only dynamic evidence for two destinations. Still no physical devices or real airport surface routing.

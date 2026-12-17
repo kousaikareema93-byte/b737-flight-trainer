@@ -429,7 +429,13 @@ const Sim=(()=>{
    if(screen)screen.innerHTML=displayData(f,id,screen.closest('[data-page=officer]')?'R':'L',draw);
   }
   const b=document.querySelector('[onclick="missionAdvance()"]');
-  if(b)b.disabled=!missionSteps(f)[f.missionStep][2]()||!crewReady(f,f.missionStep);
+  if(b){
+   const i=f.missionStep,ready=missionSteps(f)[i][2]();
+   b.disabled=!ready||!crewReady(f,i);
+   const reason=document.querySelector('#phaseReason');
+   if(reason)reason.innerHTML=phaseReason(f,i,ready);
+   if(i===8&&f.motion.air)document.querySelectorAll('.review').forEach(el=>el.disabled=true);
+  }
  }
  function frame(){
   if(!owner)return;

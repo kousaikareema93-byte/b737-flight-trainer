@@ -42,3 +42,9 @@ v31.2 held-PITCH regression now shows paused AIR with IAS 164.9 and altitude 64 
 VAW194 reached 64 ft then prematurely touched down in climb. Cause was negative pitch guidance with a positive altitude error during acceleration. After correction VAW677 OMDB–OEJN departed 12L and landed on 34C. Fresh Playwright Chromium 360×780, interface only, no JavaScript evaluation, storage injection or private fixture. Used taps, keyboard, held pointer, accelerated simulation clock, stand start, CLASSROOM performance and simulated route. Reached all 16 phases including both shutdowns and Secure. [Recorded visible readings](docs/v31.2/VAW677.txt). This exercise does not include pushback, airport-accurate taxi-in or operational performance validation.
 Run UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OEJN python -u tests/public23.py. Require the final dynamic success line, not only a zero exit status.
 DYNAMIC=1 LAB=1 flight.py OMDB–OSDI passed including new motion_checks for acceleration, resumption of climb, descent and inadequate lift in both modes. First isolated descent case conflicted with the FMC altitude floor. Retested with the isolated floor equal to the assigned descent target. Save/export/import passed. Phone panel regressions passed in Chromium.
+
+### v31.2 previous interrupted session evidence
+Recovered complete Chromium logs for [VAW159 on Pages](docs/v31.2/VAW159.txt) OMDB–OEJN and [VAW728 locally](docs/v31.2/VAW728.txt) OMDB–OTHH. Both contain stage 16 and the final success marker for UI-only dynamic acceptance. [Published flight captures](docs/v31.2/VAW159/) include stage transitions, not every interaction. The stage-06 image shows the generic blocker on entering Engine Start.
+
+### v31.3
+Reconstructed VAW773 offline transition 532bd0d → candidate, exact saved record equality, ALPHA acknowledged, cursor 3, parking brake reason visible. Chromium only. Original phone save untouched.
