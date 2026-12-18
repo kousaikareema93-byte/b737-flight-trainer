@@ -471,7 +471,7 @@ const Motion=(()=>{
     d.rollStop='SIM RUNWAY LIMIT';d.gs=0;groundAir(f,d,a);d.taxiViolation=true;d.rollVerified=false;return;
    }
   }else{advance(f,vx,vy,h);
-   if(d.geo29&&d.useImport&&d.dr&&d.air&&!d.ga){
+   if(d.geo29&&d.useImport&&d.dr&&d.air){
     const frame=geoFrame(f,d.dr);
     d.along=frame.x;d.cross=frame.y;d.course=frame.bearing;
    }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}}

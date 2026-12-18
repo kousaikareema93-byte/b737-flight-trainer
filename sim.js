@@ -48,7 +48,13 @@ const Sim=(()=>{
   const f=f0(),d=f.motion;
   if(!d.air||![12,13].includes(f.missionStep)||d.ga||!d.ap||!d.at||!MotionNav(f)||!f.fmc.perf)return note('GA • CMD + A/T + RTE + PERF');
   stop();Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
-  f.missionStep=12;delete f.checks.confirmed_12;delete f.checks.review_12_0;delete f.checks.review_12_1;d.radio=7;d.requested=false;d.issue='';
+  f.missionStep=12;
+  for(const i of [12,13]){
+   delete f.checks['confirmed_'+i];
+   for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
+  }
+  delete d.pendingCall;delete d.draft;
+  d.radio=7;d.requested=false;d.issue='';
   Motion.record(d,'GO AROUND • outbound / inbound');saveF(f);render();
  }
  function call(f){if(requiresGroundReset(f))return null;const r=radio[f.motion.radio];return r&&r[0]<=f.missionStep?r:null}

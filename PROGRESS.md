@@ -37,3 +37,4 @@ Published regular and negative flights passed. Added offline roll and multi-turn
 v32.7 first geographic multi-turn landing passed with revised guidance, final ND integration under verification.
 Final SIM FINAL display and control integration verified locally via VAW603.
 v32.7 published 7a7db2f. Next repeat full turns and process restart on Pages.
+v32.8 tested local VAW602 full multi-turn with one go-around and fresh Approach and Tower acknowledgements. See docs/v32.8.

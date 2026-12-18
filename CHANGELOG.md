@@ -33,3 +33,4 @@ Added regression for closely spaced synthetic constraints and Arabic ALPHA recov
 v32.6 Prevent runway reissue after leaving the hold with invalid Tower clearance. Retain at-hold reissue and old radio history.
 Development tests only — public23 OFFLINE_ROLL and TURN_ROUTE. Published v32.6 unchanged.
 v32.7 — Separate course tangent from direct-to bearing. Tie final synthetic LNAV guidance and ND XTK to the landing exercise frame. Add persistent Chromium restart and FLY_TURNS coverage.
+v32.8 — Keep spherical position through simulated go-around. Label ND directions and axis, reset both approach and landing reviews and pending ATC drafts, retain history.

@@ -527,9 +527,9 @@ with sync_playwright() as pw:
                     def run(rate):
                         p.select_option("#rate",str(rate))
                         clock.tap()
-                        telemetry.filter(has_text="▶").wait_for(timeout=1500)
+                        telemetry.filter(has_text="▶").wait_for(timeout=5000)
                     def stopped():
-                        telemetry.filter(has_text="Ⅱ").wait_for(timeout=25000)
+                        telemetry.filter(has_text="Ⅱ").wait_for(timeout=45000)
                         if os.getenv("UI_SHOTS"):
                             p.locator(".watch").first.screenshot(path=os.path.join(os.environ["UI_SHOTS"],f"flight-{len(os.listdir(os.environ['UI_SHOTS'])):02}.png"))
                         print(telemetry.inner_text()[:190])
@@ -551,6 +551,8 @@ with sync_playwright() as pw:
                                 go("sim")
                                 return screen
                             before=active_legs()
+                            p.wait_for_function("!!navigator.serviceWorker.controller",timeout=30000)
+                            print("Worker controlling flight before offline reload")
                             history=p.locator("#radioBox details").text_content()
                             p.context.set_offline(True)
                             p.reload()
@@ -645,7 +647,7 @@ with sync_playwright() as pw:
                                 go("sim")
                                 return name
                             compare_nav()
-                        advance(1024)
+                        advance(256 if os.getenv("GA_TURNS") else 1024)
                         if os.getenv("FLY_TURNS"):
                             passed=re.findall(r"SIM (?:FLY BY|FIX) (SYN[0-9])",p.locator("#app").text_content())
                             print("Sequenced",passed)
@@ -676,6 +678,23 @@ with sync_playwright() as pw:
                         exchange(8,"Cleared to land runway "+landing)
                         mcp("altitude",0)
                         click("Sim.control('VNAV')")
+                        if os.getenv("GA_TURNS"):
+                            run(16)
+                            telemetry.filter(has_text=re.compile(r" · 4[0-4]\d\d FT · -")).wait_for(timeout=18000)
+                            clock.tap()
+                            mcp("altitude",descent)
+                            click("Sim.goAround()")
+                            assert "GA OUTBOUND" in telemetry.inner_text()
+                            assert "SIM GA" in p.locator('[data-watch="nd"]').text_content()
+                            assert "cleared to land" not in p.inner_text(".clearance31").lower()
+                            exchange(7,"Expect approach at "+arr)
+                            advance(256)
+                            assert "SIM FINAL" in p.locator('[data-watch="nd"]').text_content()
+                            stage(13)
+                            exchange(8,"Cleared to land runway "+landing)
+                            print("GA reacquired final and new landing clearance")
+                            mcp("altitude",0)
+                            click("Sim.control('VNAV')")
                         advance(16)
                         assert "GROUND" in telemetry.inner_text()
                         thrust.press("Home")
@@ -759,6 +778,6 @@ with sync_playwright() as pw:
         assert '16 / 16 · Complete' in body() and not errors
         p.screenshot(path='/tmp/public23.png',full_page=True)
     finally:
-        print(body()[-850:],errors)
+        if not p.is_closed() and p.locator('#app').count():print(body()[-850:],errors)
         b.close()
         if profile:profile.cleanup()

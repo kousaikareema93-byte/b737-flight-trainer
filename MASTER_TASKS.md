@@ -37,3 +37,4 @@ P1 geographic VNAV conflict branch tested on cloned TEST1/TEST2, synthetic const
 v32.6 P0 stale Tower after movement and reset. P1 verify multi-turn geometry through UI. P2 test landscape guidance with old clearance history.
 v32.6 P0 offline stop and recovery, P1 geographic LEGS checks and P2 landscape reload passed. Live turns and device ergonomics open.
 v32.7 P0 offline cold browser restart after Ground renewal. P1 geographic tangent, terminal LNAV and ND/PROG. P2 SIM FINAL indication. Remaining work includes constrained multi-turn paths, off-axis extremes, AFDS and hardware tests.
+v32.8 P0 offline verification, P1 spherical GA transition, P2 GA ND. Still open cold SW timing, late constrained turns, real-device verification and previous tasks.

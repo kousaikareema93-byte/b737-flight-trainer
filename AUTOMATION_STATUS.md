@@ -25,3 +25,4 @@ v32.5 resumed after session interruption under reacquired exclusive lock. Keep s
 v32.6 cycle held the shared lock. Continue scheduled work on ground31. Rollback stable-v32.5.
 v32.6 post-release verification held exclusive shared lock. Keep scheduling enabled for remaining work.
 v32.7 cycle under exclusive trainer.lock, rollback stable-v32.6, leave schedule active.
+v32.8 cycle retained shared exclusive lock, stable-v32.7 rollback branch. Schedule retained.

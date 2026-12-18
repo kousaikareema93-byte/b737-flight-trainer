@@ -98,6 +98,19 @@ with sync_playwright() as pw:
         Motion.tick(f,.1);
         if(d.fixIndex!==i)throw Error('sequence '+i);
       }
+      const missed=structuredClone(f),g=missed.motion;
+      missed.missionStep=12;
+      g.dr=Fields[missed.arr].coords.slice();
+      g.heading=(geoFrame(missed,g.dr).bearing+180)%360;
+      for(const phase of [1,2]){
+        g.ga=phase;
+        Motion.tick(missed,.1);
+        const frame=geoFrame(missed,g.dr);
+        if(Math.abs(g.along-frame.x)>1e-7||Math.abs(g.cross-frame.y)>1e-7||
+           Math.abs(g.course-frame.bearing)>1e-7)throw Error('GA frame divergence');
+        const nd=motionND(missed);
+        if(!nd.includes(phase===1?'OUTBOUND':'INBOUND')||nd.includes('TDX'))throw Error('GA ND');
+      }
       f.referencePlan.points[0]=null;Motion.tick(f,.1);
       return !routeCue(f)&&d.lat==='ROLL';
     }""")
@@ -168,3 +181,25 @@ with sync_playwright() as pw:
     assert E("!f0().motion.speedInt&&f0().motion.vert==='ALT HOLD'")
     assert not errors,errors
     print('Mobile ALT INTV, SPD INTV, PFD, ALT HOLD passed')
+    # Isolated transition test, separate from the unseeded public23 flight.
+    E("""()=>{const f=f0(),d=f.motion; f.missionStep=13;
+      Object.assign(d,{radio:9,at:false,draft:'stale',requested:true,pendingCall:{station:'Tower'}});
+      f.checks={confirmed_11:true,confirmed_12:true,confirmed_13:true,review_12_0:true,review_13_1:true};
+      render()}""")
+    tap("Sim.goAround()")
+    assert E("!f0().motion.ga&&f0().motion.radio===9&&f0().checks.confirmed_13")
+    E("Object.assign(f0().sys,{eng1:'run',pumpL:true,fuelSwitches:{LF:true}});render()")
+    tap("Sim.control('A/T')")
+    assert E("f0().motion.at")
+    tap("Sim.goAround()")
+    assert E("""()=>{const f=f0(),d=f.motion;
+      return d.ga===1&&d.radio===7&&!d.requested&&!d.draft&&!d.pendingCall&&
+        f.checks.confirmed_11&&!f.checks.confirmed_12&&!f.checks.confirmed_13&&
+        !f.checks.review_12_0&&!f.checks.review_13_1}""")
+    for width,height in [(320,780),(780,360),(844,390)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        nd=p.locator('[data-watch="nd"]')
+        assert 'SIM GA' in nd.text_content() and 'TDX' not in nd.text_content()
+        assert nd.bounding_box()['width']<=width
+    assert not errors,errors
+    print('Go-around interlocks, clearance, review reset and ND labels passed')
