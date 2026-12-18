@@ -51,3 +51,4 @@ v32.2 four-contact cancel verified with tests/axes322.py on Pages. This tests re
 
 ## v32.3 imported distance handling
 Simulator-specific validation, no Boeing minimum assumed. SimBrief-shaped JSON distances retained in NM to JS numeric precision, rounded only for display. A zero initial origin is allowed. Subsequent cumulative distances must increase. A reviewed short segment can be valid for LEGS yet outside the separate projected guidance envelope. pathPanel explains missing coordinates, revision, cumulative distance or geometry. The 1 NM projected step and 0.6 slope restrictions are legacy simulation constraints, not AIRAC rules. Existing rounded files cannot recover discarded precision without reimport.
+Imported route test covers zero origin, 0.1 NM fractional leg and zero duplicate. The classroom projection cannot guide a 0.1 NM along-axis step.
