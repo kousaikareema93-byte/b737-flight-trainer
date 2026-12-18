@@ -51,3 +51,5 @@ Published fdadc2d on main. GitHub initially returned HTTP 500 on main only. Veri
 Pages VAW156 dispatch to Closed passed through public controls. All 34 axes remain in scope.
 v32.13 · 34.22 partially implemented. ARP integration test does not close the licensed navigation criterion. Coverage counts unchanged across axes.
 Published a21c4c2, next checkpoint tracked on ground31.
+
+v32.14 candidate recovered on ground31 after scheduled interruption. Prior local VAW604 completed OSAP via OLBA to HECA. New independent postflight navigation archive pending final UI verification.

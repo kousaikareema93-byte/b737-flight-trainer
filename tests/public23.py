@@ -180,6 +180,7 @@ with sync_playwright() as pw:
         key('PAGE:RTE')
         entry(dep);entry(arr,'1R');entry(flight,'2R')
         lsk('6R');key('EXEC')
+        arp_flight=os.getenv("ARP_CHECK") and os.getenv("UI_COMPLETE")
         if os.getenv('ARP_CHECK'):
             go("efb");click("Bag.open('OFP')")
             click("reviewOfficeNav()")
@@ -206,7 +207,8 @@ with sync_playwright() as pw:
                     p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
             assert not errors,errors
             print("Manual ARP review, RTE MOD EXEC, LEGS PROG ND and offline passed")
-            raise SystemExit(0)
+            if not arp_flight:raise SystemExit(0)
+            go("cdu")
         if os.getenv("TURN_ROUTE") or os.getenv("FLY_TURNS"):
             import json
             assert (dep,arr)==("OKKK","OJAI")
@@ -397,7 +399,7 @@ with sync_playwright() as pw:
             if index==6:return assigned
         if dynamic_ground:
             go("flight")
-            if not os.getenv("FLY_TURNS"):click("Sim.enable()")
+            if not arp_flight and not os.getenv("FLY_TURNS"):click("Sim.enable()")
             exchange(0,"Cleared to "+arr)
         go('cockpit')
         ov('apuSelector','apuSelector')
@@ -684,14 +686,14 @@ with sync_playwright() as pw:
                             run(rate)
                             stopped()
                         exchange(5,"Maintain FL"+fl)
-                        if os.getenv("FLY_TURNS"):
+                        if arp_flight or os.getenv("FLY_TURNS"):
                             def compare_nav():
                                 nd=p.locator('[data-watch="nd"]').text_content()
                                 print("ND",nd[:230])
                                 go("cdu");key("PAGE:PROG")
                                 prog=p.inner_text(".cdu-display")
                                 print("PROG",prog)
-                                name=re.search(r"NEXT (SYN[123]|OJAI)",prog)[1]
+                                name=re.search(r"NEXT (SYN[123]|OJAI|OLBA|HECA)",prog)[1]
                                 key("PAGE:LEGS")
                                 assert "▶ "+name in p.inner_text(".cdu-display")
                                 distance=re.search(r"NEXT "+name+r"\s+([0-9.]+) SIM NM",prog)[1]
@@ -709,10 +711,15 @@ with sync_playwright() as pw:
                                 assert restriction in p.inner_text(".cdu-display")
                                 go("sim")
                         advance(256 if os.getenv("GA_TURNS") or os.getenv("CROSS_CHECK") else 1024)
-                        if os.getenv("FLY_TURNS"):
-                            passed=re.findall(r"SIM (?:FLY BY|FIX) (SYN[0-9])",p.locator("#app").text_content())
+                        if arp_flight or os.getenv("FLY_TURNS"):
+                            passed=re.findall(r"SIM (?:FLY BY|FIX) (SYN[0-9]|OLBA)",p.locator("#app").text_content())
                             print("Sequenced",passed)
-                            assert passed==["SYN1","SYN2","SYN3"],passed
+                            assert passed==(["OLBA"] if arp_flight else ["SYN1","SYN2","SYN3"]),passed
+                            if arp_flight:
+                                line=p.locator("#app li").filter(has_text="OLBA · XTK").text_content()
+                                print(line)
+                                assert first=="OLBA" and " NM · LEAD " in line
+                                assert float(re.search(r"XTK ([0-9.]+)",line)[1])<=3
                             if os.getenv("CROSS_CHECK"):
                                 report=p.locator("#app li").filter(has_text="SIM CROSS SYN2")
                                 assert report.count()==1
@@ -740,7 +747,7 @@ with sync_playwright() as pw:
                         field("tqSet","speedBrake","ARMED")
                         go("sim")
                         advance(256)
-                        if os.getenv("FLY_TURNS"):
+                        if arp_flight or os.getenv("FLY_TURNS"):
                             assert "SIM FINAL" in p.locator('[data-watch="nd"]').text_content()
                         stage(13)
                         landing=read("OFP",r"Arrival\s+\w+ RWY (\w+)")
@@ -784,6 +791,13 @@ with sync_playwright() as pw:
                         click("pulse(4)")
                         stage(16)
                         assert "16 / 16 · Complete" in body() and not errors
+                        if arp_flight:
+                            assert p.locator('.navHistory li').all_text_contents()==[line]
+                            p.reload()
+                            p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
+                            go('mission')
+                            assert p.locator('.navHistory li').all_text_contents()==[line]
+                            print('Offline postflight waypoint history restored',line)
                         if os.getenv('OFFICE'):
                             go('menu')
                             click("Ops.open('pilot')")

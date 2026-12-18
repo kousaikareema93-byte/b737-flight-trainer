@@ -77,3 +77,4 @@ v32.11 | virtual operations workflow, no Boeing conformity claim | packet issue 
 |VNAV|نموذج رياضي تعليمي للمسارات الجغرافية|geo29، إسقاط الرياح على اتجاه كل مقطع لاحق باستخدام TAS الحالي|لا توقعات رياح مستقبلية أو منحنيات أداء ملزمة، لا تحقق مرجعي من جهاز فعلي|
 
 v32.13 · 34.22 جزئي. مصدر إحداثيات مراكز المطارات Fields من OurAirports. حساب المسافة المخططة من altDistance والاتجاه الحقيقي من sphereLeg. تقديم السجل ومراجعته إجراءات تعليمية خاصة بالتطبيق. لا إثبات لمطابقة FMC فعلي أو بيانات AIRAC أو صلاحية ممر جوي.
+v32.14 · XTK is the absolute spherical leg cross-track distance. LEAD and PAST use signed remaining along-track distance at sequencing. Training model, no Boeing tolerance or true overflight implied.

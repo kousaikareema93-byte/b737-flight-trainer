@@ -121,3 +121,5 @@ Pages v32.11 1fa70c4 deployed.py all 21 assets identical, cache and offline resu
 - tests/public23.py OFFICE=1 on Pages passed fresh VAW156 OSAP–HECA dispatch through all 16 stages and Closed in Pilot Inbox. Chromium mobile emulation, default direct training track, no state injection. Pushback not applicable in this scenario.
 v32.13 · OFFICE=1 ARP_CHECK=1 python tests/public23.py passed locally on fresh Chromium via OSAP OLBA HECA. RTE blank before entry, incomplete EXEC refused, MOD then ACT, spherical LEGS PROG ND matched OLBA before and after offline reload. Ground verification only. FROM_V3212 FIELD302 and FIELD773 TAXI773 upgrade copies passed unchanged.
 Pages a21c4c2 matched all 22 files and cache. OFFICE ARP_CHECK passed against the live site including offline LEGS PROG ND.
+
+v32.14 candidate. Recovered /tmp/flight14 showed VAW604 completed and closed offline via UI, OLBA sequenced at 1714 s, XTK 0.01 NM and LEAD 0.67 NM. First harness attempt timed out on DEP/ARR because test stayed on ND. Fixed explicit CDU return. Additional postflight persistence test added.

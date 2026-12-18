@@ -60,3 +60,4 @@ v32.11 no dedicated dispatch desk or change summary. Added desk, discrepancy lin
 - مفتوح ربط VIA الجغرافي بالملاحة وتعديل الحزم المرسلة ومقارنة دليل التشغيل واختبار Android فعلي.
 
 v32.13 · كانت نقاط Via في الجدول تعدّل تقديرات OFP دون تقديم سجل إحداثيات للطيار. يتيح OFP الآن المراجعة الاختيارية لمسار المكتب. تظل المزامنة بعد تغيير إصدار الحزمة وقيود الانعطاف ومصادر الإجراءات مفتوحة.
+v32.14 · The last 32 general events could lose early waypoint transitions before shutdown. Added optional bounded navHistory with escaped output and validation.

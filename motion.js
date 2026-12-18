@@ -31,6 +31,8 @@ const Motion=(()=>{
   if(['speedInt','spdDescent'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
   if('vnavLevel' in d&&(!Number.isFinite(d.vnavLevel)||d.vnavLevel<0||d.vnavLevel>42000))return false;
   if(d.useImport!==undefined&&typeof d.useImport!=='boolean')return false;
+  if(d.navHistory!==undefined&&(!Array.isArray(d.navHistory)||d.navHistory.length>400||
+     !d.navHistory.every(e=>typeof e==='string'&&e.length<150)))return false;
   if(d.fixIndex!==undefined&&(!Number.isInteger(d.fixIndex)||d.fixIndex<0||d.fixIndex>401))return false;
   if(d.longitudinal&&!['cg','neutral','trim','elevator','moment','rate'].every(k=>Number.isFinite(d.longitudinal[k])))return false;
   if(d.director&&(!Number.isFinite(d.director.pitch)||!Number.isFinite(d.director.bank)))return false;
@@ -524,7 +526,16 @@ const Motion=(()=>{
    const constraint=leg.geo&&f.fmc.geoLimits?.[leg.next];
    const limit=constraint&&legLimit(constraint,f.fmc.v.crzFL);
    if(limit)record(d,crossingReport(d,leg.b.name,limit,leg.error));
-   d.fixIndex=leg.next;record(d,(leg.geo?.remaining>0?'SIM FLY BY ':'SIM FIX ')+leg.b.name);
+   const lead=leg.geo?.remaining>0;
+   const snapshot=leg.geo?' · XTK '+Math.abs(leg.error).toFixed(2)+' NM · '+(lead?'LEAD ':'PAST ')+Math.abs(leg.geo.remaining).toFixed(2)+' NM':'';
+   d.fixIndex=leg.next;
+   record(d,(lead?'SIM FLY BY ':'SIM FIX ')+leg.b.name+snapshot);
+   // Preserve geographic sequencing after the general event ring rolls over.
+   if(leg.geo){
+    d.navHistory??=[];
+    d.navHistory.push(d.events.at(-1));
+    if(d.navHistory.length>400)d.navHistory.shift();
+   }
   }
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);

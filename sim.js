@@ -449,10 +449,14 @@ const Sim=(()=>{
  function review(f){
   const d=f.motion;
   if(!d||exam(f)&&!f.completed)return '';
+  const history=f.completed?d.navHistory||[]:[];
+  const recent=history.length?d.events.filter(e=>!history.includes(e)):d.events;
   return `<details class="reviewSim" ${f.completed?'open':''}><summary>سجل التدريب · ${d.errors} أخطاء · ${d.radio}/10 اتصالات</summary>
   <p>أقصى ارتفاع ${Math.round(d.peak)} قدم · الوقود المستهلك ${d.burn.toFixed(1)} كغ · معدل التلامس ${d.touch?Math.round(d.impact)+' قدم/دقيقة':'—'}</p>
+  ${history.length?`<h4>سجل نقاط المسار · SIM</h4><ol class="navHistory" dir="ltr">${history.map(e=>`<li>${escCdu(e)}</li>`).join('')}</ol>`:''}
+  ${history.length||d.events.some(e=>e.includes(' NM · LEAD ')||e.includes(' NM · PAST '))?'<p>عند انتقال التوجيه للنقطة التالية يعرض XTK مقدار الانحراف الجانبي عن المقطع السابق. LEAD مسافة التقديم قبل خط النقطة للانعطاف، وPAST المسافة بعده. الانتقال وحده لا يثبت المرور فوق النقطة.</p>':''}
   ${d.events.some(e=>e.includes('SIM CROSS '))?'<p>عند عبور خط النقطة المقيّدة، قارن الارتفاع والسرعة مع قيد LEGS. يوضح LOW أو HIGH فرق الارتفاع بالقدم، وOVER مقدار تجاوز السرعة بالعقد. راجع XTK لمعرفة البعد الجانبي عن المسار. المقارنة تدريبية بعد التقريب ولا تغيّر التقييم.</p>':''}
-  ${Assessment.report(f)}<ol dir="ltr">${d.events.map(e=>`<li>${escCdu(e)}</li>`).join('')}</ol></details>`;
+  ${Assessment.report(f)}<ol dir="ltr">${recent.map(e=>`<li>${escCdu(e)}</li>`).join('')}</ol></details>`;
  }
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
