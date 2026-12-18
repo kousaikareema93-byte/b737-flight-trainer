@@ -1103,11 +1103,18 @@ function sphereLeg(a,b,p){
  const along=R*Math.atan2(Math.sin(ap.arc)*Math.cos(diff),Math.cos(ap.arc));
  const remaining=R*ab.arc-along;
  const direction=remaining>0.01?pb.angle:inverse(b,a).angle+Math.PI;
- return {along,cross,remaining,length:R*ab.arc,dist:R*pb.arc,bearing:(direction/r+360)%360};
+ // The oriented great-circle tangent remains continuous past the endpoint.
+ // Project the path normal onto local east/north at the aircraft.
+ const lat=a[0]*r,lon=(p[1]-a[1])*r,phi=p[0]*r;
+ const east=Math.sin(ab.angle),north=Math.cos(ab.angle);
+ const normalEast=east*Math.sin(lat)*Math.sin(lon)-north*Math.cos(lon);
+ const normalNorth=(east*Math.sin(lat)*Math.cos(lon)+north*Math.sin(lon))*Math.sin(phi)+east*Math.cos(lat)*Math.cos(phi);
+ const tangent=(Math.atan2(normalNorth,-normalEast)/r+360)%360;
+ return {tangent,along,cross,remaining,length:R*ab.arc,dist:R*pb.arc,bearing:(direction/r+360)%360};
 }
 function geoFrame(f,p){
  const g=sphereLeg(Fields[f.dep].coords,Fields[f.arr].coords,p);
- return {...g,x:g.along*f.nm/g.length,y:g.cross};
+ return {...g,bearing:g.tangent,x:g.along*f.nm/g.length,y:g.cross};
 }
 // Opt-in local path exercise. Project imported coordinates onto the existing
 // simulator frame. Never fly a raw coordinate or infer an airway procedure.
@@ -1168,7 +1175,9 @@ function routeCue(f){
   const pos=d.dr||list[0].pos,g=sphereLeg(start,b.pos,pos);
   if(start!==a.pos)list[next-1]={...geoFrame(f,start),pos:start,name:'DIR'};
   if(g.remaining< -3&&next<list.length-1)return null;
-  return {list,next,b,slope,geo:g,error:g.cross,dist:g.dist};
+  // Classroom transition only, never a localizer or an airport procedure.
+  const corridor=next===list.length-1&&f.missionStep>=12&&f.nm-d.along<=20;
+  return {list,next,b,slope,geo:g,corridor,error:corridor?d.cross:g.cross,dist:g.dist};
  }
  return {list,next,b,slope,error:d.cross-y,dist:Math.hypot(b.x-d.along,b.y-d.cross)};
 }
@@ -1189,7 +1198,7 @@ function pathPanel(f){
   rows.some((_,j)=>!Array.isArray(f.referencePlan.points?.[j]))?'الإحداثيات ناقصة. يمكن مراجعة المسار دون تفعيل التوجيه.':
   'الهندسة خارج حدود الإسقاط التعليمي. يتطلب كل مقطع تقدماً بميل بحري على المحور وميلًا جانبياً لا يتجاوز 0.6. هذه حدود المحاكي فقط.';
  return `<section class="card"><b>SIM · ${f.motion.geo29?'SPHERICAL NAV':f.motion.useImport?'NAVLOG SHAPE':'TRAINING AXIS'}</b>
- <p>خيار SPHERICAL يوجّه بين إحداثيات الملف على كرة ويستخدم موضع المحاكاة من الإقلاع. لا يضمن توافق محور الاقتراب مع المدرج. الخيار القديم يختلف عنه.</p>
+ <p>خيار SPHERICAL يوجّه بين إحداثيات الملف على كرة ويستخدم موضع المحاكاة من الإقلاع. في مرحلة الاقتراب وعلى المقطع الأخير ضمن 20 NM من نهاية محور التمرين يتحول LNAV إلى محور الهبوط التدريبي SIM FINAL. لا يمثّل إجراء اقتراب أو إشارة ILS. الخيار القديم يختلف عنه.</p>
  ${!f.motion.time&&!f.motion.useImport&&ready&&projectedRoute(f,true)?'<button class="btn" onclick="useNavlog(true)">SPHERICAL · SIM</button>':''}
  <p>هذا إسقاط محلي لشكل المسار على محور المحاكي. تبقى مسافات الخطة والوقود وTOC وTOD على المحور الأصلي. لا توجد حماية عوائق أو قيود إجراءات. راقب NEXT والانحراف على ND.</p>
  <p>${ready?'راجع الشكل قبل اختيار تمرين LNAV.':cause}</p>

@@ -32,3 +32,4 @@ v32.5 Protect ALPHA restart, show clearance cancellation and coordinate coach, r
 Added regression for closely spaced synthetic constraints and Arabic ALPHA recovery guide on ground31.
 v32.6 Prevent runway reissue after leaving the hold with invalid Tower clearance. Retain at-hold reissue and old radio history.
 Development tests only — public23 OFFLINE_ROLL and TURN_ROUTE. Published v32.6 unchanged.
+v32.7 — Separate course tangent from direct-to bearing. Tie final synthetic LNAV guidance and ND XTK to the landing exercise frame. Add persistent Chromium restart and FLY_TURNS coverage.

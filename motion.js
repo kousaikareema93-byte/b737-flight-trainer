@@ -325,11 +325,14 @@ const Motion=(()=>{
   if(d.air&&(d.ap||m.fdL||m.fdR)){
    if(d.lat!=='ROLL'){
     const leg=d.lat==='LNAV'&&routeCue(f);
+    // Final synthetic corridor uses the same great circle as touchdown scoring.
+    // Never skip an intermediate fix or claim an instrument procedure.
+    const corridor=leg?.corridor;
     const intercept=clip(Math.atan2(leg?leg.error:d.cross,Math.max(.7,v/95))/rad,-45,45);
-    const track=leg?Math.atan(leg.slope)/rad:0;
+    const track=leg&&!corridor?Math.atan(leg.slope)/rad:0;
     const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
     const correction=leg?.geo?Math.asin(clip(-Air.flightWind(f,leg.geo.bearing).cross/Math.max(1,v),-1,1))/rad:0;
-    const course=leg?.geo?leg.geo.bearing+correction:d.ga===1?d.course+180-crab:d.course+track+crab-intercept;
+    const course=leg?.geo&&!corridor?leg.geo.bearing+correction:d.ga===1?d.course+180-crab:d.course+track+crab-intercept;
     bank=clip(delta((d.lat==='LNAV'||d.lat==='LOC')?course:m.heading,d.heading)*1.3,-25,25);
    }
    if(d.vert!=='PITCH'){

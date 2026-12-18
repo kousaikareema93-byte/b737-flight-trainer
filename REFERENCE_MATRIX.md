@@ -63,3 +63,4 @@ v32.5 | ALPHA restart | simulator exercise only, no Boeing procedure | require i
 VNAV | educational rate bounds only | geo29.py close successive fixes and non-closing leg passed | no certified performance validation.
 v32.6 | runway limit and Tower reissue | simulator protection only | ground22 stale clearance after 80 synthetic metres vs at hold | no real ATC or rejected takeoff procedure simulated.
 LEGS | simulator spherical model, independent cosine check using radius 3440.065 NM | TURN_ROUTE verified adjacent distances and persistence only | no AIRAC or Boeing fidelity claim.
+v32.7 | sphereLeg tangent and LNAV SIM FINAL | mathematical great-circle normal projected onto local east/north, synthetic 20 NM transition | geo29 tests tangent continuity and guards | no procedure or localizer claim. See docs/v32.7.

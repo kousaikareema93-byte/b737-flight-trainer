@@ -65,7 +65,7 @@ function motionND(f,side){
  <g stroke="#6b8796" fill="none"><circle cx="150" cy="138" r="106"/><circle cx="150" cy="138" r="53" stroke-dasharray="4 5"/></g>
  <text x="150" y="28" fill="#ff94ff">${!nav?'IRS / RTE':!leg&&d.leg===5?'ARR':escCdu(labels[next])+' '+dist.toFixed(1)+' NM'}</text>
  <g clip-path="url(#scope)">
- <g transform="rotate(${d.course-90} 150 138)">${nav&&['MAP','PLAN'].includes(e.mode)?`<path d="M${leg?leg.list.map((p,i)=>plot(i)).slice(d.direct29?d.direct29.index-1:0).join(' L'):x(0)+' '+y+'H'+x(f.nm)}" stroke="#ff65ea" stroke-width="2"/>
+ <g transform="rotate(${d.course-90} 150 138)">${nav&&['MAP','PLAN'].includes(e.mode)?`<path d="M${leg?.corridor?x(f.nm-20)+' '+y+'H'+x(f.nm):leg?leg.list.map((p,i)=>plot(i)).slice(d.direct29?d.direct29.index-1:0).join(' L'):x(0)+' '+y+'H'+x(f.nm)}" stroke="#ff65ea" stroke-width="2"/>
  ${labels.map((w,i)=>`<g transform="translate(${plot(i)})" fill="${i===next?'#ff8af4':i<next?'#7392a5':'#fff'}"><path d="M0 -5L5 0 0 5 -5 0Z"/><text y="${i%2?-13:20}" font-size="10">${escCdu(w)}</text></g>`).join('')}`:
  '<text x="150" y="99" fill="#ffc065">NO NAV DATA</text>'}
  ${nav&&!leg?.geo&&f.plan&&['MAP','PLAN'].includes(e.mode)?['toc','tod'].map(k=>{
@@ -76,7 +76,7 @@ function motionND(f,side){
    return `<g transform="translate(${x(nm)} ${y+offset*scale}) rotate(${90-d.course})"><circle r="4" stroke="#5aff87" fill="none"/><text y="-8" font-size="10" fill="#5aff87">${k==='toc'?'T/C':'T/D'}</text></g>`;
  }).join(''):''}</g>
  <path transform="translate(150 138) rotate(${d.heading})" d="M0 -14L2 -3 12 3 12 5 2 3 1 9 5 12 -5 12 -1 9 -2 3 -12 5 -12 3 -2 -3Z" fill="white" stroke="black"/>
- </g><text x="150" y="229" fill="#87d7e8">${leg?(leg.geo?'GEO SIM ':'SIM IMPORT ')+next+'/'+(labels.length-1):'LEG '+d.leg+'/5'}</text>
+ </g><text x="150" y="229" fill="#87d7e8">${leg?.corridor?'SIM FINAL · 20 NM':leg?(leg.geo?'GEO SIM ':'SIM IMPORT ')+next+'/'+(labels.length-1):'LEG '+d.leg+'/5'}</text>
  <text x="150" y="262" fill="#91d7f0">${nav?('TRK '+(d.air&&Number.isFinite(d.trackT)?Math.round(d.trackT)%360+'°T':'---')+' · XTK '+((leg?.error??d.cross)/Math.hypot(1,leg?.geo?0:leg?.slope||0)).toFixed(2)+' NM'):'NAV UNAVAILABLE'}</text></svg>`;
 }
 function MotionNav(f){return f.sys.irsAligned&&f.fmc.rte&&f.fmc.pos}

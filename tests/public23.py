@@ -9,12 +9,22 @@ with sync_playwright() as pw:
         server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
         Thread(target=server.serve_forever,daemon=True).start()
         url=f'http://127.0.0.1:{server.server_port}/'
-    b=pw.chromium.launch(executable_path='/usr/bin/chromium')
-    p=b.new_page(is_mobile=True,has_touch=True,viewport=dict(width=360,height=780))
+    from tempfile import TemporaryDirectory
+    profile=TemporaryDirectory() if os.getenv("RESTART_ROLL") else None
     errors=[]
-    p.on('pageerror',lambda e: errors.append(e))
-    p.on('dialog',lambda d:d.accept())
-    p.set_default_timeout(3000)
+    def browser_session():
+        opts=dict(is_mobile=True,has_touch=True,viewport=dict(width=360,height=780))
+        if profile:
+            browser=pw.chromium.launch_persistent_context(profile.name,executable_path='/usr/bin/chromium',**opts)
+            page=browser.pages[0]
+        else:
+            browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+            page=browser.new_page(**opts)
+        page.on('pageerror',lambda e:errors.append(e))
+        page.on('dialog',lambda d:d.accept())
+        page.set_default_timeout(3000)
+        return browser,page
+    b,p=browser_session()
     p.goto(url)
     def click(c):
         p.locator(f'[onclick="{c}"]:visible').first.tap()
@@ -149,7 +159,7 @@ with sync_playwright() as pw:
         key('PAGE:RTE')
         entry(dep);entry(arr,'1R');entry(flight,'2R')
         lsk('6R');key('EXEC')
-        if os.getenv("TURN_ROUTE"):
+        if os.getenv("TURN_ROUTE") or os.getenv("FLY_TURNS"):
             import json
             assert (dep,arr)==("OKKK","OJAI")
             # Synthetic geometry for the importer only. No operational fixes.
@@ -181,14 +191,15 @@ with sync_playwright() as pw:
                     assert abs(nm-shown)<.1,(shown,nm)
                 return legs
             active=check_path()
-            p.set_viewport_size(dict(width=780,height=360))
-            p.context.set_offline(True)
-            p.reload()
-            p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
-            go("sim")
-            assert check_path()==active and not errors,errors
-            print("UI-only synthetic multi-turn route and offline LEGS passed")
-            raise SystemExit(0)
+            if not os.getenv("FLY_TURNS"):
+                p.set_viewport_size(dict(width=780,height=360))
+                p.context.set_offline(True)
+                p.reload()
+                p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
+                go("sim")
+                assert check_path()==active and not errors,errors
+                print("UI-only synthetic multi-turn route and offline LEGS passed")
+                raise SystemExit(0)
         if os.getenv('SHORT_LEG'):
             import json
             for gap in [0,.1]:
@@ -215,7 +226,7 @@ with sync_playwright() as pw:
             assert "الهندسة خارج حدود" in body() and not errors,body()[:450]
             print("UI-only synthetic duplicate rejected and short leg preserved")
             raise SystemExit(0)
-        if os.getenv('ROUTE_CHECK'):
+        if os.getenv('ROUTE_CHECK') and not os.getenv('FLY_TURNS'):
             scratch=p.locator(".cdu-scratch")
             key('NEXT')
             labels=re.findall(r'TDX[0-9]+',docs['OFP'])
@@ -338,7 +349,7 @@ with sync_playwright() as pw:
             if index==6:return assigned
         if dynamic_ground:
             go("flight")
-            click("Sim.enable()")
+            if not os.getenv("FLY_TURNS"):click("Sim.enable()")
             exchange(0,"Cleared to "+arr)
         go('cockpit')
         ov('apuSelector','apuSelector')
@@ -562,6 +573,22 @@ with sync_playwright() as pw:
                         assert "PARK SET" in p.inner_text(".axisDeck")
                         assert "Taxi via Alpha" in p.inner_text(".clearance31")
                         assert not errors,errors
+                        if profile:
+                            history=p.locator("#radioBox details").text_content()
+                            b.close()
+                            b,p=browser_session()
+                            p.bring_to_front()
+                            p.set_default_timeout(12000)
+                            p.context.set_offline(True)
+                            p.goto(url)
+                            p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
+                            assert active_legs()==before
+                            assert p.locator("#radioBox details").text_content()==history
+                            assert "Taxi via Alpha" in p.inner_text(".clearance31")
+                            assert "PARK SET" in p.inner_text(".axisDeck")
+                            assert "185 m TO LIMIT" in p.inner_text("#groundMap")
+                            assert not errors,errors
+                            print("Offline Chromium process restart after Ground renewal passed")
                         print("Runway limit, cancelled Tower, protected restart and Ground renewal passed")
                         raise SystemExit(0)
                     pitch=p.get_by_label("PITCH",exact=True)
@@ -603,7 +630,27 @@ with sync_playwright() as pw:
                             run(rate)
                             stopped()
                         exchange(5,"Maintain FL"+fl)
+                        if os.getenv("FLY_TURNS"):
+                            def compare_nav():
+                                nd=p.locator('[data-watch="nd"]').text_content()
+                                print("ND",nd[:230])
+                                go("cdu");key("PAGE:PROG")
+                                prog=p.inner_text(".cdu-display")
+                                print("PROG",prog)
+                                name=re.search(r"NEXT (SYN[123]|OJAI)",prog)[1]
+                                key("PAGE:LEGS")
+                                assert "▶ "+name in p.inner_text(".cdu-display")
+                                distance=re.search(r"NEXT "+name+r"\s+([0-9.]+) SIM NM",prog)[1]
+                                assert name+" "+distance+" NM" in nd and "GEO SIM" in nd
+                                go("sim")
+                                return name
+                            compare_nav()
                         advance(1024)
+                        if os.getenv("FLY_TURNS"):
+                            passed=re.findall(r"SIM (?:FLY BY|FIX) (SYN[0-9])",p.locator("#app").text_content())
+                            print("Sequenced",passed)
+                            assert passed==["SYN1","SYN2","SYN3"],passed
+                            assert compare_nav()==arr
                         go("mission")
                         fuel=p.locator("#app input[type=number]")
                         fuel.fill(read("FUEL",r"Est\. landing\s+(\d+)"))
@@ -622,6 +669,8 @@ with sync_playwright() as pw:
                         field("tqSet","speedBrake","ARMED")
                         go("sim")
                         advance(256)
+                        if os.getenv("FLY_TURNS"):
+                            assert "SIM FINAL" in p.locator('[data-watch="nd"]').text_content()
                         stage(13)
                         landing=read("OFP",r"Arrival\s+\w+ RWY (\w+)")
                         exchange(8,"Cleared to land runway "+landing)
@@ -712,3 +761,4 @@ with sync_playwright() as pw:
     finally:
         print(body()[-850:],errors)
         b.close()
+        if profile:profile.cleanup()

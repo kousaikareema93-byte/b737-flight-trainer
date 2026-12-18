@@ -36,3 +36,4 @@ v32.5 P0 ALPHA reset, clearance lifecycle and touch recovery. Remaining P0 faile
 P1 geographic VNAV conflict branch tested on cloned TEST1/TEST2, synthetic constraints only. Multi-turn full UI validation remains open.
 v32.6 P0 stale Tower after movement and reset. P1 verify multi-turn geometry through UI. P2 test landscape guidance with old clearance history.
 v32.6 P0 offline stop and recovery, P1 geographic LEGS checks and P2 landscape reload passed. Live turns and device ergonomics open.
+v32.7 P0 offline cold browser restart after Ground renewal. P1 geographic tangent, terminal LNAV and ND/PROG. P2 SIM FINAL indication. Remaining work includes constrained multi-turn paths, off-axis extremes, AFDS and hardware tests.

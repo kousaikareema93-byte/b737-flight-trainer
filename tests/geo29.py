@@ -64,6 +64,21 @@ with sync_playwright() as pw:
     assert E("f0().motion.useImport&&routeCue(f0()).b.name==='TEST1'")
     print("Saved spherical path resumed")
     assert E("""()=>{
+      for(const lon of [-1,-.1,0,.1,1]){
+        const g=sphereLeg([0,-10],[0,0],[1,lon]);
+        if(Math.abs(g.tangent-90)>1e-6)throw Error("unstable tangent");
+      }
+      const f=structuredClone(f0()),d=f.motion;
+      f.missionStep=12;d.along=f.nm-9;d.cross=.35;
+      if(routeCue(f).corridor)throw Error("skipped fix");
+      d.fixIndex=routeCue(f).list.length-2;
+      const c=routeCue(f);
+      if(!c.corridor||c.error!==.35||!motionND(f).includes("SIM FINAL"))return false;
+      d.along=f.nm-21;
+      return !routeCue(f).corridor;
+    }""")
+    print("Tangent continuity, fix protection and final corridor passed")
+    assert E("""()=>{
       const f=structuredClone(f0()),d=f.motion,c=routeCue(f);
       if(!d.geo29||!c.geo||!motionND(f).includes('GEO SIM'))return false;
       const savedAlong=d.along; d.along=c.b.x+4;
