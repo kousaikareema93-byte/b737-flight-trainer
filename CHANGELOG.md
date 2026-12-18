@@ -22,3 +22,4 @@ v32 Pages asset check passed. Additional development tests committed separately 
 v32.1 ATC readback and history integrity, stopped reissue, VIA/TO heading placement, Service Worker refresh.
 Development-only regression extension checks both pitch and roll through active motion clock updates.
 v32.2 pilot-relative wind components, explicit true reference, independent touch captures, separate PERF and takeoff guidance.
+Touch regression: verify independent left/right brakes and steering neutral after cancellation.

@@ -21,3 +21,5 @@ v32.1 live assets, offline cache, mobile touch and navigation verified. Original
 v32.1 VAW579 complete through Secure on Pages. Continue from ground31, runtime equals main.
 v32.2 checkpoint. Backup stable-v32.1. Wind display, concurrent axes, trainer pages and migration regression coverage.
 Local dynamic and procedural UI journeys passed. Publish and check Pages.
+v32.2 Pages verified. Four-contact cancellation and recapture exercised separately from dynamic taxi.
+Published VAW560 UI journey verified. Next candidate tackles rounded route distances.

@@ -47,3 +47,4 @@ Touch input verification is simulator interaction only, not a Boeing flight-cont
 |PERF INIT|11.40.27–28, U10.1 options|Guidance identifies LOAD, FUEL and OFP for initial weights and altitude.|Exercise TOW and final reserve differ from real FMC policies.|
 |TAKEOFF REF|11.40.42–43 U10.1 options|Guidance depends on PERF completion and accepted EFB evidence.|Manual CLASSROOM inputs. No certified speeds or full variant equivalence.|
 |Touch|Simulator UI only|One captured pointer per range|Synthetic Chromium touch, not aircraft response validation.|
+v32.2 four-contact cancel verified with tests/axes322.py on Pages. This tests retained slider settings, not hydraulic braking forces.

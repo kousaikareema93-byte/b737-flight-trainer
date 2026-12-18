@@ -16,3 +16,4 @@ v32 Pages verification checkpoint under same exclusive lock. No scheduling chang
 v32.1 exclusive /workspace checkout locked. Automation retained, no usage-limit override.
 v32.1 deployed at 5124f04, schedule left unchanged. Use ground31 for tests and records.
 v32.2 resumed uncommitted work under shared exclusive lock. Existing schedule retained.
+v32.2 shared checkout, backup stable-v32.1. No change to scheduled task or goal.

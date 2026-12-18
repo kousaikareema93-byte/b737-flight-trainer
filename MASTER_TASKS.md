@@ -27,3 +27,4 @@ P0 v32 -- saved route compatibility and mobile panel fit tests extended. Continu
 v32.1 P0 history validation, P1 import compatibility tests and P2 RTE labels. Keep multi-axis turns, wind planning, authorized procedures, AFDS and remaining master work open.
 P0 mobile diagonal input verified during isolated ground movement. Open real-flight concurrent steering, thrust and differential toe brakes; Android hardware not available.
 v32.2 P0 concurrent touch, P1 true wind and P2 coach context. Open exact magnetic variation, aloft forecast planning, live device, AFDS, route and procedure integration.
+Next P1: reconcile routeSheetExec allowing equal cumulative distances with projectedRoute rejecting them. Distinguish rounded distance and duplicate fixes. Preserve valid endpoints. Check LEGS/ND/PROG activation with synthetic geographic routes.
