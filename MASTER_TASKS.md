@@ -35,3 +35,4 @@ P2 next: separate trajectory errors from stop-state display, test narrow landsca
 v32.5 P0 ALPHA reset, clearance lifecycle and touch recovery. Remaining P0 failed roll recovery in full UI, P1 VNAV constraints, P2 device checks.
 P1 geographic VNAV conflict branch tested on cloned TEST1/TEST2, synthetic constraints only. Multi-turn full UI validation remains open.
 v32.6 P0 stale Tower after movement and reset. P1 verify multi-turn geometry through UI. P2 test landscape guidance with old clearance history.
+v32.6 P0 offline stop and recovery, P1 geographic LEGS checks and P2 landscape reload passed. Live turns and device ergonomics open.

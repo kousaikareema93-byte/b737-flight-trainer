@@ -23,3 +23,4 @@ v32.4 single writer on ground31. Hourly automation retained. Stable backup stabl
 v32.4 released under existing schedule. Keep enabled for unfinished master work.
 v32.5 resumed after session interruption under reacquired exclusive lock. Keep scheduling enabled.
 v32.6 cycle held the shared lock. Continue scheduled work on ground31. Rollback stable-v32.5.
+v32.6 post-release verification held exclusive shared lock. Keep scheduling enabled for remaining work.

@@ -149,6 +149,46 @@ with sync_playwright() as pw:
         key('PAGE:RTE')
         entry(dep);entry(arr,'1R');entry(flight,'2R')
         lsk('6R');key('EXEC')
+        if os.getenv("TURN_ROUTE"):
+            import json
+            assert (dep,arr)==("OKKK","OJAI")
+            # Synthetic geometry for the importer only. No operational fixes.
+            fixes=[dict(ident="SYN"+str(j),distance=160,pos_lat=a,pos_long=b)
+                   for j,(a,b) in enumerate([(30,45),(30,42),(31.5,39)],1)]
+            plan=dict(origin=dict(icao_code=dep),destination=dict(icao_code=arr),navlog=dict(fix=fixes))
+            go("efb");click("Bag.open('OFP')")
+            p.locator("#navlogFile").set_input_files(dict(name="synthetic.json",mimeType="application/json",buffer=json.dumps(plan).encode()))
+            p.locator("table").filter(has_text="SYN3").first.wait_for()
+            go("cdu");key("PAGE:RTE");key("NEXT")
+            for j,fix in enumerate(fixes,2):
+                entry("DCT",str(j)+"L");entry(fix["ident"],str(j)+"R")
+            key("EXEC")
+            assert "ACT" in p.inner_text(".cdu-title")
+            go("flight");click("Sim.enable()");click("useNavlog(true)")
+            def check_path():
+                assert "SPHERICAL NAV" in body(),body()[:450]
+                go("cdu");key("PAGE:LEGS")
+                legs=p.inner_text(".cdu-display")
+                # Independent spherical law of cosines for internal legs.
+                from math import radians,acos,sin,cos
+                assert "▶ SYN1" in legs and "GEO NM" in legs,legs
+                assert re.findall(r"SYN[0-9]",legs)==[x["ident"] for x in fixes]
+                for prev,nxt in zip(fixes,fixes[1:]):
+                    a,b=map(radians,[prev["pos_lat"],nxt["pos_lat"]])
+                    dl=radians(prev["pos_long"]-nxt["pos_long"])
+                    nm=3440.065*acos(sin(a)*sin(b)+cos(a)*cos(b)*cos(dl))
+                    shown=float(re.search(nxt["ident"]+r"\s+([0-9.]+) NM",legs)[1])
+                    assert abs(nm-shown)<.1,(shown,nm)
+                return legs
+            active=check_path()
+            p.set_viewport_size(dict(width=780,height=360))
+            p.context.set_offline(True)
+            p.reload()
+            p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
+            go("sim")
+            assert check_path()==active and not errors,errors
+            print("UI-only synthetic multi-turn route and offline LEGS passed")
+            raise SystemExit(0)
         if os.getenv('SHORT_LEG'):
             import json
             for gap in [0,.1]:
@@ -491,6 +531,25 @@ with sync_playwright() as pw:
                         assert "SIM RUNWAY LIMIT" in body(),body()[:800]
                         assert "CLEARANCE CANCELLED" in p.inner_text(".clearance31")
                         assert p.locator("#retryTaxi").count()
+                        if os.getenv("OFFLINE_ROLL"):
+                            def active_legs():
+                                go("cdu")
+                                key("PAGE:LEGS")
+                                screen=p.inner_text(".cdu-display")
+                                assert "LEGS" in screen and len(screen)>40,screen
+                                go("sim")
+                                return screen
+                            before=active_legs()
+                            history=p.locator("#radioBox details").text_content()
+                            p.context.set_offline(True)
+                            p.reload()
+                            p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
+                            assert active_legs()==before
+                            assert "CLEARANCE CANCELLED" in p.inner_text(".clearance31")
+                            assert p.locator("#radioBox details").text_content()==history
+                            assert "SIM RUNWAY LIMIT" in body()
+                            assert "Ⅱ" in telemetry.inner_text()
+                            print("Offline runway stop, CDU LEGS and clearance history restored")
                         thrust.press("Home")
                         p.locator(".axisDeck button[onclick*=parkingBrake]").tap()
                         click("retryTaxi()")

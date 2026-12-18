@@ -62,3 +62,4 @@ v32.4 educational ALPHA guide and limits in docs/v32.4. No Boeing airframe fidel
 v32.5 | ALPHA restart | simulator exercise only, no Boeing procedure | require idle and parking brake, renewed Ground clearance | ground22 and public23 RETRY_CHECK passed | synthetic geometry.
 VNAV | educational rate bounds only | geo29.py close successive fixes and non-closing leg passed | no certified performance validation.
 v32.6 | runway limit and Tower reissue | simulator protection only | ground22 stale clearance after 80 synthetic metres vs at hold | no real ATC or rejected takeoff procedure simulated.
+LEGS | simulator spherical model, independent cosine check using radius 3440.065 NM | TURN_ROUTE verified adjacent distances and persistence only | no AIRAC or Boeing fidelity claim.

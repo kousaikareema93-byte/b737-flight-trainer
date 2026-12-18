@@ -33,3 +33,4 @@ v32.5 local Chromium VAW246 OKKK–OJAI recovered and finished. Release verifica
 Published v32.5 53e0c6b and verified. See docs/v32.5 for recovery. Remaining priorities in NEXT_ACTION.
 v32.6 P0 shared ground recovery guard tested in ground22. Full browser verification tracked in TEST_RESULTS.
 Pages v32.6 a191cf0 verified on retry. Next full normal UI flight and saved recovery checks on Pages.
+Published regular and negative flights passed. Added offline roll and multi-turn route regression coverage on ground31 only. No runtime change.
