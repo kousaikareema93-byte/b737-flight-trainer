@@ -75,6 +75,9 @@ with sync_playwright() as pw:
         if os.getenv('OFFICE'):
             click('Ops.open()')
             click('Ops.edit()')
+            if os.getenv('ARP_CHECK'):
+                p.fill('[name=via]','OLBA')
+                p.locator('[name=via]').blur()
             click('Ops.schedule()')
             assert "NOTAM · Pending" in body()
             for doc in ['ASSIGN','OFP','FUEL','LOAD','WX','NOTAM']:
@@ -177,6 +180,33 @@ with sync_playwright() as pw:
         key('PAGE:RTE')
         entry(dep);entry(arr,'1R');entry(flight,'2R')
         lsk('6R');key('EXEC')
+        if os.getenv('ARP_CHECK'):
+            go("efb");click("Bag.open('OFP')")
+            click("reviewOfficeNav()")
+            assert "Dispatch · ARP SIM / OurAirports" in body()
+            go("cdu");key("PAGE:RTE");key("NEXT")
+            assert "OLBA" not in p.inner_text(".cdu-display")
+            entry("DCT","2L");key("EXEC")
+            assert "ROUTE DISCONTINUITY" in p.inner_text(".cdu-scratch")
+            key("CLR");entry("OLBA","2R")
+            assert "MOD" in p.inner_text(".cdu-title")
+            key("EXEC")
+            assert "ACT" in p.inner_text(".cdu-title")
+            go("flight");click("Sim.enable()");click("useNavlog(true)")
+            assert "SPHERICAL NAV" in body()
+            for repeat in range(2):
+                go("cdu");key("PAGE:LEGS")
+                assert "▶ OLBA" in p.inner_text(".cdu-display")
+                key("PAGE:PROG")
+                assert "NEXT OLBA" in p.inner_text(".cdu-display")
+                go("sim")
+                assert "OLBA" in p.locator('[data-watch="nd"]').text_content()
+                if not repeat:
+                    p.context.set_offline(True);p.reload()
+                    p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
+            assert not errors,errors
+            print("Manual ARP review, RTE MOD EXEC, LEGS PROG ND and offline passed")
+            raise SystemExit(0)
         if os.getenv("TURN_ROUTE") or os.getenv("FLY_TURNS"):
             import json
             assert (dep,arr)==("OKKK","OJAI")

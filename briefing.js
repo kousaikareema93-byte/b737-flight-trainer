@@ -329,7 +329,7 @@ const Bag=(()=>{
  function sources(f){
   const b=f.packet,plan=f.referencePlan;
   const item=(title,info)=>`<article class="letter" dir="ltr" style="overflow-wrap:anywhere"><strong>${esc(title)}</strong><p>${esc(info)}</p></article>`;
-  const evidence=[['OFP',plan&&'SimBrief · '+plan.cycle+' · '+plan.units+(plan.rev===b.rev?' · REV MATCH':' · STALE')],
+  const evidence=[['OFP',plan&&(plan.officeARP?'Dispatch ARP SIM · ':'SimBrief · ')+plan.cycle+' · '+plan.units+(plan.rev===b.rev?' · REV MATCH':' · STALE')],
    ['TO',f.efb?.external&&f.efb.external.source+' · KG/M/KT · '+(perfValid(f,f.efb.external)?'MATCH':'CHECK')],
    ['LDG',f.landing?.report&&f.landing.report.source+' · KG/M/KT · '+(Arrival.valid(f,f.landing.report)?'MATCH':'CHECK')],
    ...extras.map(k=>[k,b.extra?.[k]&&b.extra[k].source+' · '+b.extra[k].issuedUTC+' · '+(pending(f).includes(k)?'CHECK':'REVIEWED')])];

@@ -332,9 +332,36 @@ async function readNavlog(el){
   r.rev=rev;f.referencePlan=r;delete f.fmc.coMod;delete f.fmc.companyId;delete f.fmc.refMod;delete f.fmc.refAct;f.fmc.refPage=0;saveF(f);render();
  }catch{note('راجع مطاري ملف SimBrief وبيانات المقاطع الرقمية. لم تتغير خطة المحاكي.')}
 }
+// Office ICAOs are training points at published airport reference positions.
+function officeNavAvailable(f){
+ return !!(f.office&&f.packet?.received&&f.plan?.via?.length&&
+  !f.referencePlan&&!f.fmc.coMod&&!f.fmc.refAct&&!f.fmc.refMod&&!f.motion?.time&&!f.motion?.useImport);
+}
+function reviewOfficeNav(){
+ const f=f0();
+ if(!officeNavAvailable(f))return;
+ let prev=f.dep;
+ const fix=f.plan.via.map(ident=>{
+  const [pos_lat,pos_long]=Fields[ident].coords;
+  const distance=altDistance(prev,ident,true);
+  const track_true=+sphereLeg(Fields[prev].coords,[pos_lat,pos_long],Fields[prev].coords).bearing.toFixed(1);
+  prev=ident;
+  return {ident,pos_lat,pos_long,distance,track_true,via_airway:'DCT'};
+ });
+ const plan=importedRoute(f,{origin:{icao_code:f.dep},destination:{icao_code:f.arr},
+  general:{route:[f.dep,...f.plan.via,f.arr].join(' DCT ')},navlog:{fix}});
+ Object.assign(plan,{officeARP:true,rev:f.packet.rev});
+ f.referencePlan=plan;
+ delete f.fmc.companyId;f.fmc.refPage=0;
+ saveF(f);render();
+}
 function refPlanView(f){
  const r=f.referencePlan;
- return `<details ${r&&r.rev===f.packet.rev?'open':''}><summary>SimBrief · مقارنة مسار مستورد</summary>
+ const office=officeNavAvailable(f)?`<section class="card"><b>Dispatch · ARP SIM</b>
+ <p dir="ltr">${[f.dep,...f.plan.via,f.arr].map(escCdu).join(' DCT ')}</p>
+ <p>راجع المسار مع OFP. تستخدم النقاط مراكز المطارات من OurAirports للتدريب فقط. بعد المراجعة أدخل DCT واسم كل مطار وسيط في RTE 2 ثم EXEC. لا تُحمّل المراجعة أي إدخالات في CDU.</p>
+ <button class="btn" onclick="reviewOfficeNav()">Review Dispatch VIA</button></section>`:'';
+ return office+`<details ${r&&r.rev===f.packet.rev?'open':''}><summary>${r?.officeARP?'Dispatch · ARP SIM / OurAirports':'SimBrief · مقارنة مسار مستورد'}</summary>
  <p>اختر JSON مصرحًا لك باستخدامه. المقارنة لا تغيّر الخطة. يمكن تفعيل إسقاط تدريبي منفصل بعد إدخال المقاطع يدوياً في RTE REF، ولا تتحقق من صلاحية AIRAC.</p>
  <input id="navlogFile" type="file" accept=".json" onchange="readNavlog(this)">
  ${r&&r.rev===f.packet.rev?`<div dir="ltr" style="overflow:auto"><p>REV ${r.rev} · AIRAC ${escCdu(r.cycle)} · ${escCdu(r.route)}</p>
