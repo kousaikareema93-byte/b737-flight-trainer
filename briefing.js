@@ -80,15 +80,23 @@ const Bag=(()=>{
   });
   const data={
    ASSIGN:[[['CREW ASSIGNMENT',''],['Flight',f.no],['Registration',f.reg],['Equipment','B737-800 NG / CFM56-7B (SIM)'],['Ground Ops / stand',standLabel(f)],['Maintenance / tech log / MEL-CDL','Not supplied'],['Origin / Destination',pair],['Scenario STD / ETA',utc(start)+' / '+utc(start+o.ete)],['Source','Virtual Dispatch'],...(f.office?[[ 'SIM date / crew',f.office.date+' / '+f.office.crew],['SIM gate / stand',f.office.gate+' / '+f.office.stand],['Dispatch revision',String(f.office.rev)]]:[])]],
-   OFP:[[['FLIGHT PLAN',''],['Ground Ops / stand',standLabel(f)],['Departure',f.dep+' RWY '+w.departure+' / '+Air.runwayLength(f)+' m'],['Arrival',f.arr+' RWY '+w.arrival+' / '+Air.end(f).length+' m'],['Alternate',o.alt+' / '+o.altNm+' NM'],['Cruise','FL'+o.fl],['Training cost index',30],['LAND ALT (SIM FT)',Air.end(f).elev],['Procedural exercise only · initial / descent FT','5000 / 3000'],['Distance',f.nm+' NM'],['Basis',w.source==='entered'?'Manual exercise':w.via.length?'Estimated airport legs':'Great-circle estimate'],['ETE',o.ete+' MIN'],['Block',mass(F.block)],...[[f.dep,w.departure],[f.arr,w.arrival]].map(([code,rwy])=>[code+' '+rwy+' WIND °T',Air.windText(Air.wind({plan:stationWind(f,code)},Fields[code].ends[rwy].heading))]),['Profile',o.short?'Procedural only':'Training projection']],
+   OFP:[[['FLIGHT PLAN',''],['Ground Ops / stand',standLabel(f)],['Departure',f.dep+' RWY '+w.departure+' / '+Air.runwayLength(f)+' m'],['Arrival',f.arr+' RWY '+w.arrival+' / '+Air.end(f).length+' m'],['Alternate',o.alt+' / '+o.altNm+' NM'],['Cruise','FL'+o.fl],['Training cost index',planCI(f)],['LAND ALT (SIM FT)',Air.end(f).elev],['Procedural exercise only · initial / descent FT','5000 / 3000'],['Distance',f.nm+' NM'],['Basis',w.source==='entered'?'Manual exercise':w.via.length?'Estimated airport legs':'Great-circle estimate'],['ETE',o.ete+' MIN'],['Block',mass(F.block)],...[[f.dep,w.departure],[f.arr,w.arrival]].map(([code,rwy])=>[code+' '+rwy+' WIND °T',Air.windText(Air.wind({plan:stationWind(f,code)},Fields[code].ends[rwy].heading))]),['Profile',o.short?'Procedural only':'Training projection']],
     [['ROUTE SUMMARY',''],...route.slice(1).map((c,i)=>[route[i]+' - '+c,altDistance(route[i],c,true)+' NM direct']),['TOC / TOD',o.toc.toFixed(1)+' / '+o.tod.toFixed(1)+' NM'],['SID / STAR / AIRAC','Unavailable'],['Track','Local training axis only'],['SYNTHETIC MARKERS / EST. FUEL',''],...markers,[f.arr,f.nm+' NM / '+mass(F.land)]]],
-   FUEL:[[['FUEL ORDER / SIM',''],['Additional','Not specified'],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK':F.block,Takeoff:F.tof,'Est. landing':F.land,Capacity:FUEL_CAP}).map(([k,v])=>[k,mass(v)])]],
+   FUEL:[[['FUEL ORDER / SIM',''],...(Number.isInteger(f.office?.costIndex)?[['FMC reserves SIM',mass(reservePlan(f))]]:[]),['Additional','Not specified'],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK':F.block,Takeoff:F.tof,'Est. landing':F.land,Capacity:FUEL_CAP}).map(([k,v])=>[k,mass(v)])]],
    LOAD:[[['LOAD CONTROL',f.disp.status==='accepted'?'FINAL LOADSHEET · SIM':'PRELIMINARY · SIM'],['LAB TO %MAC / TRIM',cg+' / '+trim],['DOW','N/A · OEW used in LAB'],['LAB CG envelope','15–35 %MAC · fictional'],['Bags FWD / AFT KG',w.wxModel?(5*l.pax)+' / '+(5*l.pax):'N/A'],['Passengers',l.pax],['PAX allowance',mass(l.pax*AC.PAX_KG)],['Bags within PAX / DOW',w.wxModel?mass(10*l.pax)+' · split 50/50 / DOW N/A':'Not supplied'],['Zones A / B / C (sim)',[zoneA,zoneB,l.pax-zoneA-zoneB].join(' / ')],['Fwd / aft KG (sim)',forward+' / '+(l.cargo-forward)],['Cargo',mass(l.cargo)],['OEW',mass(AC.OEW)],['Payload',mass(o.payload)],['Ramp fuel',mass(l.fuel)],...(w.wxModel?[['SIM fuel L / C / R KG',[(l.fuel-(f.centerOrder||0))/2,f.centerOrder||0,(l.fuel-(f.centerOrder||0))/2].join(' / ')]]:[]),['Ramp weight',mass(l.ramp)],['WEIGHT / LIMIT (KG)',''],['ZFW',l.zfw+' / '+l.mzfw],['TOW',l.tow+' / '+l.mtow],['LDW',l.ldw+' / '+l.mlw],['Status',l.ok?'Within weight limits':'LIMIT EXCEEDED'],['CLASSROOM ONLY · ZFW / LDG %MAC',zCG+' / '+ldCG],['TO CG / TRIM',efbAccepted(f)&&balanceOK(f)?f.efb.external.cg+' %MAC / '+f.efb.external.trim+ ' units · '+f.efb.external.source:'Weight review only - pending balance']]],
    WX:[[['SIMULATED CONDITIONS',''],['Wind from (true)',windCode(f,'')],...[[f.dep,w.departure],[f.arr,w.arrival]].map(([code,rwy])=>{
     const vec=Air.wind({plan:stationWind(f,code)},Fields[code].ends[rwy].heading);
     return [code+' '+rwy+' SIM °T',Air.windText(vec)];
    }),['OAT / QNH',weatherCard.oat+' C / '+weatherCard.qnh+' hPa'],['Surface (scenario only)',weatherCard.cond],['Arrival '+f.arr+' SIM',windLabel(f,f.arr)],['Alternate '+o.alt+' SIM',windLabel(f,o.alt)],['METAR / TAF','Unavailable'],['NOTAM','Unavailable'],['Restrictions','Weight, fuel & EFB training limits only']]]
   };
+  if(w.version===3&&w.source==='geometry'){
+   const legs=Ops.legs(f);
+   const log=legs.map(l=>{
+    const ratio=l.total/legs.at(-1).total;
+    return [l.to+' '+l.b.map(n=>n.toFixed(4)).join(' '),l.nm.toFixed(1)+' NM '+l.track.toFixed(1)+'T / '+l.total.toFixed(1)+' NM / '+Math.round(o.ete*ratio)+' min / '+mass(fuelAt(f,f.nm*ratio))];
+   });
+   data.OFP.push([['ARP NAVLOG / SIM ONLY',''],['Source','OurAirports / geometry, no AIRAC'],['Field elevation FT',f.dep+' '+Fields[f.dep].elev+' / '+f.arr+' '+Fields[f.arr].elev],['ICAO LAT LON','Leg / initial true / total / ETE / fuel'],...log]);
+  }
   // Keep the paper reader and the fixed-height PDF generator on the same pages.
   for(const key of docs)data[key]=data[key].flatMap(rows=>
    rows.length<=22?[rows]:[rows.slice(0,17),rows.slice(17)]);
@@ -352,7 +360,7 @@ const Bag=(()=>{
   if(!b.received)return `<h3>ملف الرحلة جاهز للاستلام</h3><p>أرسلت العمليات الافتراضية التكليف وخطة التشغيل وبيان الحمولة والوقود ونشرة التمرين.</p><button class="primary" onclick="Bag.receive()">استلام المستندات</button>`;
   if(k==='DATA')return sources(f);
   if(k==='SCENARIO')return scenarioCard();
-  if(docs.includes(k))return reader(f,k)+(k==='OFP'?refPlanView(f):'');
+  if(docs.includes(k))return reader(f,k)+(k==='OFP'?`<button class="primary" onclick="Ops.flightMap()">Flight Planning Map</button><div id="flightMap"></div>`+refPlanView(f):'');
   if(k==='TO')return shortcuts(f)+efbView(f);
   if(k==='DOCS')return links(docs)+'<button onclick="Bag.downloadDoc()">↓ كامل الملف PDF</button>';
   if(k==='EDIT'){

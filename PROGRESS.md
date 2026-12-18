@@ -59,3 +59,4 @@ v32.15 candidate from 69d0297. 34.24 partial. Tests and guide recorded. Axis cov
 Published 79afba2. Next compare pilot-side amendments to original before revision. 34 axes retained.
 v32.16 from 6ee21e8. Office and EFB revision comparison tested. 34.24 partial, counts unchanged.
 Published ddbd7a5. Next chronological audit, withdrawal and continued VNAV work.
+v32.17 candidate from b08e7f1. See MASTER_PLAN.md, axis 35, tests and limitations. Do not close prior axes.

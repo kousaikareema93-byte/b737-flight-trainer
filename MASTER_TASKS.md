@@ -1,4 +1,4 @@
-# برنامج التطوير | أمر 34 محوراً
+# برنامج التطوير | أمر 35 محوراً
 كل بند مفتوح جزئياً ما لم يسجل TEST_RESULTS تحققاً محدداً. راجع أيضاً MASTER_ISSUE_TRACKER.md وDEVELOPMENT_BACKLOG.md وCONTINUE_WORK.md.
 - 1–3 الاستئناف، النسخة الاحتياطية، التدقيق والمراجع. راجع الملفات الثمانية ومصفوفات docs.
 - P0 4–8، 18، 23، 28 المقود متعدد اللمس وربط المدخلات والسطوح، خريطة ALPHA، التصاريح الفعالة والتاريخ، الفريق والجاهزية وقوائم التحقق، أرقام PFD وND، مساحة الطيران واستئناف VAW773.
@@ -80,3 +80,22 @@ v32.10 P0 v32.9 restart verified, P1 actual geographic fix crossing observations
 34.22 · Verify airborne sequencing and postflight preservation separately from ARP route transfer. Keep licensed procedures and revisions open.
 v32.15 · 34.24 partial. Pilot request and dispatcher reply with separate reissue tested. Continue pilot-side change comparison and unified audit history without overwriting original flights.
 v32.16 · 34.24 comparison and decision history implemented. Full cross-role chronological audit including legacy records and proposal withdrawal still open.
+
+## 35 · اختبار Android · VAW702 · OMDB–OSDI
+كل معيار عينة تحقق محددة. تبقى التفاصيل الأوسع أدناه مفتوحة ولو نجحت العينة.
+- [x] 35.1 سحب طلب قيد المراجعة وإبطال المسودة وحفظ التسلسل وإتاحة طلب جديد دون اتصال.
+- [x] 35.2 التمييز بين Gate وStand في ASSIGN وOFP وإدخال بوابة المكتب التدريبية في POS INIT بعد REF AIRPORT.
+- [ ] 35.3 إحداثيات موقف موثوقة وتحرك Pushback وTaxi من الموقف وربط تصريح الفريق الأرضي بالموقع.
+- [ ] 35.4 مسار جغرافي موحد لجميع الرحلات بما فيها المباشرة وWaypoints وAirways وVOR وNDB وإجراءات SID وSTAR وApproach المرخصة وقيود التعديل الجوي.
+- [x] 35.5 خريطة OFP للمنشأ والوجهة والبديل ومسافات واتجاهات مقاطع المطار، وتكبيرها والتحقق من تطابق المقاطع مع CDU بعد إعادة التحميل دون اتصال.
+- [ ] 35.6 ربط حي لموقع الطائرة والتقدم وTOC وTOD والانحراف بالمقاطع والإجراءات عبر كامل الرحلة وفحص اللمس المتعدد داخل EFB.
+- [x] 35.7 تصدير سجل ARP يتضمن إحداثيات واتجاهاً حقيقياً ومسافات وزمناً ووقوداً تقديريين، وفحص نص PDF لرحلة VAW702 دون علامة استفهام بديلة.
+- [ ] 35.8 توثيق صلاحية METAR وTAF وNOTAM والرياح الحقيقية والمغناطيسية والحرارة على المسار والتحقق من التقارير القديمة.
+- [x] 35.9 رفض TOW كمدخل GW في الرحلة المختبرة، حساب ZFW من GW وعرض الأوزان ومراجعة RSV مستقلة عن FINAL.
+- [ ] 35.10 اختبار حساب GW من ZFW ورفض CI خاطئ وقبول قيمة صحيحة غير 30 في رحلة كاملة.
+- [ ] 35.11 N1 LIMIT وSEL TEMP وCLB وDerate وفق تجهيز ومصدر أداء مرجعي معتمد.
+- [ ] 35.12 TORA وTODA وASDA والتقاطعات والميل الفعلي والتحقق من أثر التعديلات ومنع النتائج القديمة.
+- [x] 35.13 اختبار STROBE & STEADY وSTEADY وOFF عند انقطاع الكهرباء وعودتها ضمن نموذج SIM AC.
+- [ ] 35.14 مراجعة المدرب واللوحات الفعلية ومرحلة Before Start وإضاءة خارجية وتكبير واستعادة موضع CDU وPDF على Android حقيقي.
+- [x] 35.15 إنشاء VAW702 من الواجهة حتى Before Start ومقارنة بطاقة الأداء وترقية الحفظ دون اتصال لنسخ VAW702 وVAW302 وVAW773.
+تظل متطلبات المشغل والصلاحيات والتسلسل الموحد لجميع المستندات ومراحلها ضمن 34 مع توثيق التقدم في 35.1. لا تغلق 1–34 أو توقف الجدولة. استمر في قيود النزول المتتالية في VNAV. مرجع العمل التفصيلي MASTER_TASKS.md ونقطة البدء NEXT_ACTION.md.

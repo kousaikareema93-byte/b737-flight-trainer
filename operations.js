@@ -752,8 +752,9 @@ function fieldAdvice(f,m,pg){
  }
  if(pg==='PERF INIT'&&F)return `<div class="letter" dir="ltr">LOAD · ZFW ${l.zfw} + T/O FUEL ${F.tof} = TOW ${l.tow} KG<br>RAMP ${l.ramp} − TAXI ${F.taxi} · GW NOW ${Math.round(l.zfw+fuelNow(f))} KG
  ${w!==undefined&&!massCheck(f,+w)?`<p class="bad">CHECK TOW · ${escCdu(w)} → ${l.tow} KG ${+w===F.tof?' · FUEL ONLY':''}</p>`:''}
- <p dir="rtl">التمرين يطلب وزن الإقلاع المخطط من LOAD. الوزن الحالي يتغير مع الاستهلاك. خانة FINAL هنا احتياطي الخطة النهائي فقط ولا تحاكي سياسة FMC RESERVES للمشغّل.</p></div>`;
+ <p dir="rtl">طابق وزن الإقلاع المخطط مع LOAD. الوزن الحالي يتغير مع الاستهلاك. ${Number.isInteger(f.office?.costIndex)?'أدخل ZFW في 3L أو GW الحالي في 1L. نستخدم كغ كاملة للتدريب. اقرأ RSV من FUEL. سياسة التمرين تجمع Alternate وFinal. أدخل CI من OFP.':'خانة FINAL هي احتياطي الخطة النهائي في التمارين القديمة.'}</p></div>`;
  if(pg==='RTE REF')return '<p>أدخل VIA يساراً وTO يميناً من '+(navRows(f).length?'سجل المسار المستورد':'علامات OFP التدريبية مع DCT')+'. استخدم DEL ثم مفتاح السطر للحذف. يمنع الانقطاع تنفيذ MOD. يُبقي ERASE المسار السابق.</p>';
+ if(simGate(f)&&!f.groundStand&&pg==='POS INIT'&&!UI.cduError)return '<p>أدخل Gate من ASSIGN في 3L بعد REF AIRPORT. رقم البوابة مختلف عن الموقف. الإحداثيات المعروضة مرجع المطار التدريبي فقط.</p>';
  if(f.groundStand&&['POS REF','POS INIT'].includes(pg)&&!UI.cduError)return '<p>الموقف من Ground Operations في التكليف. أدخل المطار في 2L والموقف في 3L. قارن 3R بموقع GPS التدريبي ثم انسخ الموقع إلى 4R. لا تستخدم مرجع المطار بدلاً من الموقف.</p>';
  if(pg==='POS REF')return '<p>إحداثيات ARP من سجل المطار في التمرين. انسخ من 4L أو 5L ثم PREV أو 6L. قارن Scratchpad قبل الإدخال في 4R. هذه ليست قراءة GPS حقيقية.</p>';
  if(pg==='POS INIT'&&UI.cduError==='ENTER IRS POS')return '<p>'+(!UI.sp?'لا يوجد موقع في Scratchpad.':!/^([NS]\d{4}\.\d[EW]\d{5}\.\d)$/.test(UI.sp.replace(/\s/g,''))?'صيغة الإحداثيات غير صحيحة.':'الموقع لا يطابق مرجع مطار المغادرة في التمرين.')+' اضغط CLR ثم NEXT وانسخ من 4L. ارجع عبر PREV وأدخل في 4R.</p>';

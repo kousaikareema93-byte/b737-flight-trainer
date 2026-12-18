@@ -71,10 +71,19 @@ with sync_playwright() as pw:
         for c in str(v):key(c)
         lsk(k)
     def body():return p.locator('#app').inner_text()
+    field702=os.getenv('FIELD702')
     try:
         if os.getenv('OFFICE'):
             click('Ops.open()')
             click('Ops.edit()')
+            if os.getenv("OFFICE_CI"):
+                p.fill('[name=ci]',os.environ["OFFICE_CI"])
+            if field702:
+                for k,v in dict(dep='OMDB',arr='OSDI',departure='12L',arrival='05R',alt='OJAI').items():
+                    p.select_option('[name='+k+']',v)
+                for k,v in dict(no='VAW702',reg='A6-VAW54',pax=154,cargo=732,gate='G2',stand='S3',ci=os.getenv('CI702','30')).items():
+                    p.fill('[name='+k+']',str(v))
+                    p.locator('[name='+k+']').blur()
             if os.getenv('ARP_CHECK'):
                 p.fill('[name=via]','OLBA')
                 p.locator('[name=via]').blur()
@@ -89,7 +98,7 @@ with sync_playwright() as pw:
         else:
             go('assign')
         if os.getenv('OFFICE'):
-            assert 'OSAP' in body()
+            assert ('OMDB' if field702 else 'OSAP') in body()
         elif os.getenv('SECOND_ROUTE'):
             if os.getenv('ORIGIN'):p.select_option('#origin',os.environ['ORIGIN'])
             p.locator('#scenario summary').tap()
@@ -113,6 +122,17 @@ with sync_playwright() as pw:
         docs={}
         for doc in ['ASSIGN','OFP','FUEL','LOAD','WX']:
             docs[doc]=body()
+            if doc=='OFP' and field702:
+                click('Ops.flightMap()')
+                assert 'ALTN OJAI' in p.inner_text('#flightMap')
+                assert '1099' in p.inner_text('#flightMap')
+                p.locator('#flightMap button').first.tap()
+                assert 'scale(1.4)' in p.locator('#flightMap svg > g').get_attribute('transform')
+                from subprocess import check_output
+                with p.expect_download() as pdf:click('Bag.downloadDoc()')
+                text=check_output(['pdftotext',str(pdf.value.path()),'-']).decode()
+                assert 'ARP NAVLOG' in text and 'GATE G2' in text and '?' not in text,text
+                print('EFB map and navlog PDF passed')
             if doc=="OFP" and os.getenv("ROUTE_CHECK"):
                 click("Bag.page(1)")
                 docs[doc]+="\n"+body()
@@ -135,16 +155,32 @@ with sync_playwright() as pw:
 
         tow=read('LOAD',r'TOW\s+(\d+)')
         zfw=read('LOAD',r'ZFW\s+(\d+)')
-        reserve=read('FUEL',r'Final reserve\s+(\d+)')
+        reserve=read('FUEL',r'(?:FMC reserves SIM|Final reserve)\s+(\d+)')
         fl=read('OFP',r'FL(\d+)')
         land=read('OFP',r'LAND ALT .SIM FT.\s+(\d+)')
+        ci=read('OFP',r'Training cost index\s+(\d+)')
+        if field702:
+            print('702',flight,dep,arr,rwy,wind,tow,zfw,reserve,ci)
+            assert (flight,dep,arr,rwy,wind,tow,zfw,fl)==('VAW702','OMDB','OSDI','12L','09010','66679','55692','350')
+            assert '11287' in docs['FUEL'] and '66979' in docs['LOAD']
+            for k in ('ASSIGN','OFP'):assert 'SIM S3 / GATE G2' in docs[k]
         initial,descent=re.search(r'descent FT\s+(\d+) / (\d+)',docs['OFP']).groups()
         go('cockpit')
         go("mission")
         assert p.inner_text("#phaseReason") and "لم تتحقق الشروط" not in p.inner_text("#phaseReason")
         assert p.locator("[onclick='missionAdvance()']").is_disabled()
         go("cockpit")
+        if field702:
+            click("rampAct('strobe')")
+            assert 'POS DARK · STROBE DARK' in p.inner_text('#posLights')
         ov('bat','gpu')
+        if field702:
+            assert 'POS LIT · STROBE LIT' in p.inner_text('#posLights')
+            click("rampAct('position')")
+            assert 'POS LIT · STROBE DARK' in p.inner_text('#posLights')
+            click("rampAct('positionOff')")
+            assert 'POS DARK · STROBE DARK' in p.inner_text('#posLights')
+            print('Position selector and power check passed')
         stage(2)
         go('cockpit')
         click('runClock()')
@@ -153,6 +189,9 @@ with sync_playwright() as pw:
         key('PAGE:INDEX')
         lsk('2L')
         entry(dep,'2L')
+        if field702:
+            entry('G2','3L')
+            assert 'GATE G2' in p.inner_text('.cdu-display')
         if os.getenv("POS_CHECK"):
             scratch=p.locator(".cdu-scratch")
             entry('1','4R')
@@ -196,6 +235,9 @@ with sync_playwright() as pw:
             go("flight");click("Sim.enable()");click("useNavlog(true)")
             assert "SPHERICAL NAV" in body()
             for repeat in range(2):
+                go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                assert 'ACT VIA MATCH' in p.inner_text('#flightMap')
+                assert 'OLBA' in p.inner_text('#flightMap')
                 go("cdu");key("PAGE:LEGS")
                 assert "▶ OLBA" in p.inner_text(".cdu-display")
                 key("PAGE:PROG")
@@ -342,6 +384,7 @@ with sync_playwright() as pw:
             assert float(trim)==float(read('LOAD',r'LAB TO %MAC / TRIM\s+[\d.]+ / ([\d.]+)'))
             assert 'NOT BOEING' in report and 'weight ceiling' in report
             print('Card',tow,speeds,trim)
+            if field702:assert 'N1 98.4' in report
             if os.getenv('FIELD_SHOTS'):
                 p.locator('.bag').screenshot(path='/tmp/field-efb.png')
             click('efbAcceptPerf()')
@@ -349,7 +392,21 @@ with sync_playwright() as pw:
         key('PAGE:INDEX');lsk('6L')
         if os.getenv("WIND_CHECK"):
             assert 'GW NOW' in body()
-        for j,v in enumerate([tow,fl,zfw,reserve,30],1):entry(v,'1R' if j==2 else str(j)+'L')
+        if field702:
+            entry(tow,'1L')
+            assert 'CHECK GW' in p.inner_text('.cdu-scratch')
+            key('CLR')
+            for _ in tow:key('CLR')
+            entry('66979','1L')
+            assert '55692' in p.inner_text('.cdu-display')
+        if os.getenv('OFFICE_CI'):assert ci==os.environ['OFFICE_CI']
+        if not os.getenv('OFFICE'):entry(tow,'1L')
+        for j,v in enumerate([fl,zfw,reserve,ci],2):entry(v,'1R' if j==2 else str(j)+'L')
+        if field702:assert all(n in p.inner_text('.cdu-display') for n in ['66979','66679','55692','11287'])
+        if os.getenv('OFFICE_CI'):
+            entry('30','5L');key('EXEC')
+            assert 'CHECK ZFW / RSV / CI' in p.inner_text('.cdu-scratch')
+            key('CLR');entry(ci,'5L')
         key('EXEC');lsk('6R')
         if not ground_only:
             entry('1')
@@ -372,7 +429,15 @@ with sync_playwright() as pw:
             assert 'CG '+cg+'% / '+format(float(trim),'.1f') in body()
             print('Missing, wrong and correct CG passed',cg)
         key('EXEC')
+        if field702:
+            key("NEXT")
+            screen=p.inner_text('.cdu-display')
+            assert '121T' in screen and 'EFB LINKED' in screen,screen
         stage(5)
+        if field702:
+            assert speeds==('153','154','168') and float(cg)==24.93 and float(trim)==5
+            print('VAW702 Before Start passed')
+            raise SystemExit(0)
         dynamic_ground = os.getenv("DYNAMIC_GROUND")
         def exchange(index,reply):
             go("sim")

@@ -80,3 +80,11 @@ v32.13 · 34.22 جزئي. مصدر إحداثيات مراكز المطارات 
 v32.14 · XTK is the absolute spherical leg cross-track distance. LEAD and PAST use signed remaining along-track distance at sequencing. Training model, no Boeing tolerance or true overflight implied.
 v32.15 · 34.24 virtual airline exercise, no Boeing reference claimed. Local same-device requests tested in reissue3215, no remote dispatcher or in-flight amendment.
 v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No operational data source added. Office approval covers a specific proposal and EFB revision. Not a Boeing procedure.
+
+## v32.17 · D6-27370-TBC · Chapter 11 Part 2
+|الصفحات|المراجعة|التطبيق والحدود|
+|---|---|---|
+|11.40.9–10 POS INIT|البوابة الحقيقية مرتبطة بقاعدة الملاحة|رمز Ground Operations تجريبي فقط. من دون بيانات موقف لا تتغير إحداثيات ARP. لا تخمين لموقع البوابة|
+|11.40.27–31 PERF INIT|GW وZFW متبادلان مع وقود الطائرة وRESERVES وCI 0–500|تكليف المكتب الجديد يعرض كغ كاملة لا صيغة xxx.x. طريقة الاحتياطي Alternate + Final سياسة تمرين. لا نموذج ECON من CI. تبقى الرحلات القديمة بأسلوبها السابق|
+|11.40.58–59 TAKEOFF REF|مراجعة الرياح والميل واتجاه المدرج وحالته|اتجاه حقيقي من OurAirports للمدرج المخطط. المدخلات المرجعية لا تعيد حساب بطاقة EFB. لم تتوفر جداول أداء Boeing|
+|الفصل 1 غير متاح هنا|POSITION حسب طلب المستخدم|مفتاح تدريبي ثلاثي بتمثيل SIM AC. لا تحقق من التوصيلات الفعلية أو الشكل أو الإضاءة الخارجية|

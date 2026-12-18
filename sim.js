@@ -239,7 +239,7 @@ const Sim=(()=>{
   const progress=roll?(tora>0?(d.runwayMetres||0)/tora:0):(d.taxi||0)*10;
   const x=20+Math.min(260,Math.max(0,progress*260)),y=42+Math.max(-28,Math.min(28,(d.taxiOffset||0)*2600));
   return `<section id="groundMap" dir="ltr"><b>SIM • ${roll?"ROLL":"ALPHA → HOLD"} · RWY ${escCdu(f.plan?.departure||'—')}</b>
-  ${f.groundStand?'<small>START · '+escCdu(standLabel(f))+'</small>':''}
+  ${f.groundStand||simGate(f)?'<small>START · '+escCdu(standLabel(f))+'</small>':''}
   <div>${roll?Math.round(d.runwayMetres||0)+' m ROLL':Math.max(0,Math.round((.1-d.taxi)*1852))+' m TO LIMIT'} · GS ${d.gs.toFixed(1)} KT · TILLER ${d.tiller||0}%</div>
   <small data-taxi-live>${roll?'SIM RWY':'SIM LIMIT '+Motion.taxiLimit(d)+' KT'} · XTK ${Math.abs(offset).toFixed(1)} m ${side(offset)} · HDG Δ ${Math.abs(angle).toFixed(1)}° ${side(angle)} · BRAKES L ${d.toeL||0}% / R ${d.toeR||0}%</small>
   <svg viewBox="0 0 320 81" width="100%" aria-label="Synthetic ground exercise">

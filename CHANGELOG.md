@@ -46,3 +46,4 @@ v32.13 · Optional Dispatch ARP reference from OFP before manual route entry, wi
 v32.14 candidate · 34.22 geographical sequencing and independent replay of the last 400 waypoint transitions after flight closure.
 v32.15 · EFB requests, dispatcher decline or selective revision, new independent package, visible revision on saves and deletion confirmation.
 v32.16 · Dispatch snapshots for new issues. Three-way comparison, explicit decision and stale approval invalidation on EFB changes. Legacy missing baseline marked unavailable.
+v32.17 · 35 added, ARP EFB map and navlog, office gate/stand, GW/ZFW, CI and reserves, heading and reference-only inputs, position switch, withdrawal and UTC audit. New assignments only for PERF workflow.

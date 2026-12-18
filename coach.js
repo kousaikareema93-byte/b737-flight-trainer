@@ -26,13 +26,13 @@ function nextTask(f){
   if(UI.cduError)return task('cdu',button("cduKey('CLR')"),'CDU • CLR','اقرأ خطأ الإدخال ثم امسح الرسالة وراجع القيمة مع مصدرها.',page);
   const valid={
    posRef:v=>!v||v===f.dep,irsPos:v=>validIRS(f,v),rteO:v=>v===f.dep,rteD:v=>v===f.arr,fltNo:v=>f.trainingVersion!==18||v===f.no,
-   zfw:v=>f.trainingVersion!==18||+v===f.loadsheet.zfw,reserves:v=>f.trainingVersion!==18||+v===f.ofp.fuel.fr,ci:v=>f.trainingVersion!==18||+v===30,
+   zfw:v=>f.trainingVersion!==18||+v===f.loadsheet.zfw,reserves:v=>f.trainingVersion!==18||+v===reservePlan(f),ci:v=>f.trainingVersion!==18||+v===planCI(f),
    ...Object.fromEntries(['v1','vr','v2'].map(k=>[k,v=>!efbAccepted(f)||+v===f.efb.external[k]])),
    rwy:v=>runwaysFor(f.dep,f).includes(v),towGW:v=>Math.abs(+v-f.loadsheet.tow)<=weightTolerance(f),
    crzFL:v=>Number.isInteger(+v)&&+v>=100&&+v<=410&&(f.plan?.version!==3||+v===f.ofp.fl),n1to:v=>efbAccepted(f)&&+v===f.efb.external.n1,
    toCG:v=>!labCard(f)||!efbAccepted(f)||cgMatches(f,v),flaps:v=>+v===+inputs.flaps
   };
-  const fields=Object.entries(FIELD[page]);
+  const fields=Object.entries(FIELD[page]).filter(([,k])=>!officePerf(f)||k!=='towGW');
   const entry=fields.find(([,k])=>!valid[k](fmcVal(m,k)))||(!cduPending(f)&&fields[0]);
   const activate=page==='RTE'&&!m.rte&&UI.routeActivate!==f.id;
   const key=entry?entry[0]:activate?'6R':'EXEC';
@@ -88,7 +88,7 @@ function nextTask(f){
  if(live)return live;
  if(i===3)return !m.rte?cdu('RTE','انقل ORIGIN وDEST وFLT NO من التكليف. المسار محور تدريب دون AIRAC.'):cdu('DEP/ARR','اختر مدرج المغادرة من بيانات سيناريو المطار.');
  if(i===4||i===8&&(!m.to||!configReady(f))){
-  if(!m.perf)return cdu('PERF INIT','انقل TOW وZFW بالكيلوغرام من LOAD، وFL وCI من OFP، وFINAL من FUEL. الوقود الحالي يأتي من المحاكي. اختلافهما يمنع اعتماد الأداء.');
+  if(!m.perf)return cdu('PERF INIT',officePerf(f)?'أدخل ZFW بالكيلوغرام من LOAD في 3L، ثم راجع GW في 1L مع الوقود الحالي. اقرأ FL وCI من OFP وRSV من FUEL. TOW للتدقيق مع EFB.':'انقل TOW وZFW بالكيلوغرام من LOAD، وFL وCI من OFP، واقرأ من FUEL قيمة FMC reserves لخانة RSV أو Final reserve لخانة FINAL حسب نسخة التكليف. تحقق من GW بجمع ZFW والوقود المتبقي. لا تنقل GW إلى خانة TOW.');
   if(!configReady(f)){
    const sources={rwyDes:'مدرج المغادرة في OFP وDEP/ARR',rwyLen:'طول المدرج في OFP',cond:'حالة السطح في التمرين',tow:'TOW من LOAD بالكيلوغرام',wdir:'اتجاه الرياح من WX',wspd:'سرعة الرياح من WX',oat:'درجة الحرارة من WX',qnh:'الضغط من WX',flaps:'Training Scenario للتمرين',packs:'Training Scenario للتكييف',aice:'Training Scenario لمكافحة الجليد',thrust:'تصنيف الدفع في Training Scenario'};
    const k=Object.keys(sources).find(k=>inputs[k]==='');

@@ -6,8 +6,40 @@ const Ops=(()=>{
  function open(role='dispatch'){
   Sim.stop();mode=role;editing=-1;draft=null;msg='';go('office');
  }
+ function withdraw(){
+  const f=f0(),source=rows().find(r=>r.issued===f.id),q=source?.request;
+  if(!q||!['Requested','In review'].includes(q.state))return;
+  if(!confirm('سحب الطلب وإيقاف إصدار المسودة المرتبطة؟ تبقى الرحلة الأصلية محفوظة.'))return;
+  const at=Date.now();
+  for(const r of rows())if(r.parent===f.id&&!r.issued&&!r.withdrawn)r.withdrawn=at;
+  Object.assign(q,{state:'Withdrawn',answered:at});
+  persist();
+ }
+ function timeline(r){
+  const log=[],seen=new Set();
+  const add=(at,owner,detail)=>{
+   if(Number.isFinite(at))log.push({at,owner,detail});
+  };
+  let item=r;
+  while(item&&!seen.has(item)){
+   seen.add(item);
+   const f=S.flights[item.issued],rev=item.history.length;
+   const parent=item.parent&&rows().find(x=>x.issued===item.parent);
+   item.history.forEach((h,i)=>{if(i>=(parent?.history.length||0))add(h.at,'Dispatch REV '+(i+1),h.reason)});
+   for(const [key,a] of Object.entries(item.approvals))if(a.rev>(parent?.history.length||0))add(a.at,'Desk review',key+' REV '+a.rev);
+   add(item.sentAt,'Dispatch','Sent REV '+rev);
+   for(const m of f?.packet?.mail||[])add(m.time,'EFB REV '+m.rev,m.title+' · '+m.body);
+   for(const q of [...(item.previousRequests||[]),item.request].filter(Boolean)){
+    add(q.at,'Pilot',q.reason);
+    add(q.answered,q.state==='Withdrawn'?'Pilot':'Dispatch',q.state+' '+(q.reply||''));
+   }
+   for(const d of [...(item.decisions||[]),item.reconciliation].filter(Boolean))add(d.at,'Dispatch review',d.reason);
+   item=parent;
+  }
+  return `<details class="officeAudit"><summary>سجل العمليات · UTC</summary><ol style="overflow-wrap:anywhere">${log.sort((a,b)=>a.at-b.at).map(e=>`<li dir="auto">${stamp(e.at)} · ${esc(e.owner)} · ${esc(e.detail)}</li>`).join('')}</ol></details>`;
+ }
  function past(r){
-  return (r.previousRequests||[]).map(q=>`<p>${stamp(q.at)} · ${esc(q.reason)} · Declined · ${esc(q.reply)}</p>`).join('');
+  return (r.previousRequests||[]).map(q=>`<p>${stamp(q.at)} · ${esc(q.reason)} · ${esc(q.state)} · ${esc(q.reply)}</p>`).join('');
  }
  function requestView(f){
   const r=rows().find(row=>row.issued===f.id);
@@ -16,13 +48,15 @@ const Ops=(()=>{
   return `<div style="overflow-wrap:anywhere">Dispatch REV ${r.history.length} · EFB REV ${f.packet.rev}
    ${r.reconciliation?summary(r.reconciliation)+esc(r.reconciliation.reason):""}
    ${past(r)}${q?`<p>${stamp(q.at)} · ${esc(q.reason)} · ${esc(q.state)} ${esc(q.reply)}</p>`:''}
-   ${(!q||q.state==='Declined')&&!f.completed?`<p>يُرسل الطلب إلى المكتب. إعادة الإصدار تنشئ تكليفاً مستقلاً من البداية وتحفظ تقدم الرحلة الأصلية.</p>
+   ${timeline(r)}
+   ${['Requested','In review'].includes(q?.state)?'<button class="primary" onclick="Ops.withdraw()">Withdraw request</button>':''}
+   ${(!q||['Declined','Withdrawn'].includes(q.state))&&!f.completed?`<p>يُرسل الطلب إلى المكتب. إعادة الإصدار تنشئ تكليفاً مستقلاً من البداية وتحفظ تقدم الرحلة الأصلية.</p>
    <input id="pilotReason" maxlength="200" placeholder="سبب طلب التعديل">
    <button class="primary" onclick="Ops.request()">Request Dispatch REV</button><span id="requestError" role="alert"></span>`:''}</div>`;
  }
  function request(){
   const f=f0(),r=rows().find(row=>row.issued===f.id);
-  if(!r||(r.request&&r.request.state!=='Declined')||!f.packet.received||f.completed)return;
+  if(!r||(r.request&&!['Declined','Withdrawn'].includes(r.request.state))||!f.packet.received||f.completed)return;
   const reason=document.querySelector('#pilotReason').value.trim();
   if(!reason){document.querySelector('#requestError').textContent='أدخل سبب الطلب';return}
   const prior=r.request;
@@ -51,12 +85,12 @@ const Ops=(()=>{
   <button class="btn" onclick="Ops.respond(true)">Decline</button>`:''}`;
  }
  function edit(i=-1){
-  if(mode==='pilot'||(rows()[i]?.issued&&rows()[i].request?.state!=='Requested'))return;
+  if(mode==='pilot'||rows()[i]?.withdrawn||(rows()[i]?.issued&&rows()[i].request?.state!=='Requested'))return;
   editing=i;msg='';
-  draft=i<0?{no:VAW_no(),reg:'A6-VAW52',date:new Date().toISOString().slice(0,10),time:'08:30',crew:'TEAM1',gate:'G1',stand:'S1',dep:'OSAP',arr:'HECA',via:'',alt:'',pax:135,cargo:800,extra:0,direction:90,wind:10}:structuredClone(rows()[i].input);
+  draft=i<0?{no:VAW_no(),reg:'A6-VAW52',date:new Date().toISOString().slice(0,10),time:'08:30',crew:'TEAM1',ci:30,gate:'G1',stand:'S1',dep:'OSAP',arr:'HECA',via:'',alt:'',pax:135,cargo:800,extra:0,direction:90,wind:10}:{ci:30,...structuredClone(rows()[i].input)};
   render();
  }
- const labels={no:'Flight',reg:'B738 registration',date:'UTC date',time:'STD UTC',crew:'Crew team',gate:'SIM gate',stand:'SIM stand',dep:'Origin',arr:'Destination',via:'Via · ICAO',alt:'Alternate',pax:'Passengers',cargo:'Cargo kg',extra:'Extra fuel kg',direction:'Wind °T',wind:'Wind kt',departure:'DEP RWY',arrival:'ARR RWY'};
+ const labels={no:'Flight',reg:'B738 registration',date:'UTC date',time:'STD UTC',crew:'Crew team',ci:'Cost Index · SIM',gate:'SIM gate',stand:'SIM stand',dep:'Origin',arr:'Destination',via:'Via · ICAO',alt:'Alternate',pax:'Passengers',cargo:'Cargo kg',extra:'Extra fuel kg',direction:'Wind °T',wind:'Wind kt',departure:'DEP RWY',arrival:'ARR RWY'};
  function form(){
   return `<form id="opsForm" dir="ltr" onsubmit="return false" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">${Object.entries(labels).map(([k,label])=>{
    const type=['date','time'].includes(k)?k:typeof draft[k]==='number'?'number':'text';
@@ -84,7 +118,8 @@ const Ops=(()=>{
   dispState(f).extra=x.extra;
   f.trainingVersion=18;f.gearExercise=true;
   const [h,m]=x.time.split(':').map(Number);
-  f.office={date:x.date,minutes:h*60+m,crew:x.crew,gate:x.gate,stand:x.stand};
+  if(!Number.isInteger(x.ci)||x.ci<0||x.ci>500)throw Error('CI SIM 0–500');
+  f.office={costIndex:x.ci,date:x.date,minutes:h*60+m,crew:x.crew,gate:x.gate,stand:x.stand};
   computeOFP(f);
   const error=validateFlight(f);
   if(error||!f.loadsheet.ok||!validDerived(f))throw Error(error||f.loadsheet.violations.join(' ')||'راجع البيانات');
@@ -94,7 +129,7 @@ const Ops=(()=>{
    const base=rows()[editing];
    const parent=base?.issued||base?.parent;
    if(parent&&['no','dep','arr','date'].some(k=>x[k]!==base.input[k]))throw Error('حافظ على رقم الرحلة والتاريخ والمطارين');
-   if(i===editing||r.request?.state==='Reissued'||(parent&&r.issued===parent)||end<=r.start||start>=r.end)continue;
+   if(i===editing||r.withdrawn||r.request?.state==='Reissued'||(parent&&r.issued===parent)||end<=r.start||start>=r.end)continue;
    const key=['no','reg','crew',...(x.dep===r.input.dep?['gate','stand']:[])].find(k=>r.input[k]===x[k]);
    if(key)throw Error('تعارض زمني · '+labels[key]+' / '+r.input.no);
   }
@@ -138,7 +173,7 @@ const Ops=(()=>{
  }
  function approve(key){
   const r=rows()[editing];
-  if(!r||r.issued||!Object.hasOwn(r.signatures,key))return;
+  if(!r||r.withdrawn||r.issued||!Object.hasOwn(r.signatures,key))return;
   r.approvals[key]={rev:r.history.length,at:Date.now()};
   persist();
  }
@@ -188,7 +223,7 @@ const Ops=(()=>{
  function issue(){
   attempt(()=>{
    const r=rows()[editing];
-   if(!r||r.issued||Object.keys(r.signatures).some(k=>!r.approvals[k]))throw Error('راجع كل المستندات');
+   if(!r||r.withdrawn||r.issued||Object.keys(r.signatures).some(k=>!r.approvals[k]))throw Error('راجع كل المستندات');
    if(!cleared(r,compare(r)))throw Error('راجع فروق الحزمة قبل الإرسال');
    const f=structuredClone(r.f);
    if(S.flights[f.id])throw Error('Duplicate ID');
@@ -201,6 +236,7 @@ const Ops=(()=>{
     Object.assign(source.request,{state:'Reissued',reply:'Dispatch REV '+r.history.length,answered:Date.now(),replacement:f.id});
     f.office.parent=r.parent;
    }
+   r.sentAt=Date.now();
    r.baseline=Bag.snapshot(f);
    S.flights[f.id]=f;r.issued=f.id;delete r.f;editing=-1;
    msg='أُرسلت إلى Pilot Inbox';persist();
@@ -216,8 +252,9 @@ const Ops=(()=>{
   return !f?'Archived':f.completed?'Closed':f.packet?.received?'Received':'Sent';
  }
  function review(r){
+  if(r.withdrawn)return `<h3>Withdrawn</h3>${timeline(r)}`;
   const c=compare(r);
-  return `${ticket(r)}${(r.decisions||[]).map(d=>`<p>قرار سابق غير ساري · EFB REV ${esc(d.rev)} · ${stamp(d.at)} · ${esc(d.reason)}</p>`).join('')}${reconciliationPanel(r,c)}<h3>${esc(r.input.no)} · REV ${r.history.length}</h3>${r.history.map(h=>`<p>${stamp(h.at)} · ${esc(h.reason)} · ${h.changed.join(' / ')}</p>`).join('')}
+  return `${ticket(r)}${timeline(r)}${(r.decisions||[]).map(d=>`<p>قرار سابق غير ساري · EFB REV ${esc(d.rev)} · ${stamp(d.at)} · ${esc(d.reason)}</p>`).join('')}${reconciliationPanel(r,c)}<h3>${esc(r.input.no)} · REV ${r.history.length}</h3>${r.history.map(h=>`<p>${stamp(h.at)} · ${esc(h.reason)} · ${h.changed.join(' / ')}</p>`).join('')}
    ${Object.entries(r.signatures).map(([k,s])=>`<details><summary style="padding:12px">${k} · ${r.approvals[k]?'Reviewed REV '+r.approvals[k].rev:'Pending'}</summary>
    <div dir="ltr">${r.approvals[k]?stamp(r.approvals[k].at):""}${JSON.parse(s).at(-1).flat().map(([a,b])=>`<p>${esc(a)} · ${esc(b)}</p>`).join('')}</div>
    ${r.approvals[k]?'':`<button class="btn" onclick="Ops.approve('${k}')">Reviewed · ${k}</button>`}</details>`).join('')}
@@ -232,7 +269,7 @@ const Ops=(()=>{
   <div id="officeError" role="alert" style="color:#ffc875">${esc(msg)}</div>
   ${mode==='dispatch'?'':`<h3>Pilot Inbox</h3>${inbox||'لا توجد حزم'}`}
   ${mode==='pilot'?'':draft?`${form()}<div id="preview"></div><input id="whyRev" placeholder="سبب المراجعة"><button class="btn pri" onclick="Ops.schedule()">Save schedule</button>`:editing>=0?review(rows()[editing]):`<h3>Flight Schedule · UTC</h3><button class="btn pri" onclick="Ops.edit()">New schedule · OSAP → HECA</button>
-  ${rows().map((r,i)=>`<p dir="ltr">${esc(r.input.date+' '+r.input.time+' '+r.input.no+' '+r.input.dep+' → '+r.input.arr+' '+r.input.reg+' '+r.input.crew)} <button class="btn" onclick="Ops.select(${i})">${r.issued?status(r):'Review'}</button></p>`).join('')}`}</section>`
+  ${rows().map((r,i)=>`<p dir="ltr">${esc(r.input.date+' '+r.input.time+' '+r.input.no+' '+r.input.dep+' → '+r.input.arr+' '+r.input.reg+' '+r.input.crew)} <button class="btn" onclick="Ops.select(${i})">${r.withdrawn?'Withdrawn':r.issued?status(r):'Review'}</button></p>`).join('')}`}</section>`
  }
  function select(i){editing=i;render()}
  function bind(){
@@ -261,14 +298,61 @@ const Ops=(()=>{
   }
   form.onchange=refresh;refresh();
  }
- function draw(f,add){
-  const root=document.querySelector('#opsMap');
-  const xy=c=>{const [lat,lon]=Fields[c].coords;return [(lon-29)*19,30+(37-lat)*22]};
-  const route=[f.dep,...f.plan.via,f.arr];
+ function legs(f){
+  const path=[f.dep,...f.plan.via,f.arr];
+  let total=0;
+  return path.slice(1).map((to,i)=>{
+   const from=path[i],a=Fields[from].coords,b=Fields[to].coords;
+   const g=sphereLeg(a,b,a);
+   total+=g.length;
+   return {from,to,a,b,nm:g.length,total,track:g.bearing};
+  });
+ }
+ // Spherical interpolation for regional great-circle legs.
+ function arc(a,b,t){
+  const r=Math.PI/180;
+  const xyz=([lat,lon])=>[Math.cos(lat*r)*Math.cos(lon*r),Math.cos(lat*r)*Math.sin(lon*r),Math.sin(lat*r)];
+  const u=xyz(a),v=xyz(b),d=Math.acos(Math.max(-1,Math.min(1,u.reduce((s,n,i)=>s+n*v[i],0))));
+  if(d<1e-9)return b;
+  const [x,y,z]=u.map((n,i)=>n*Math.sin((1-t)*d)+v[i]*Math.sin(t*d));
+  return [Math.atan2(z,Math.hypot(x,y))/r,Math.atan2(y,x)/r];
+ }
+ function flightMap(){
+  const f=f0(),root=document.querySelector('#flightMap');
+  if(!root||!f?.packet?.received)return;
+  draw(f,null,root);
+ }
+ function draw(f,add,root=document.querySelector('#opsMap')){
+  const route=[f.dep,...f.plan.via,f.arr],log=legs(f),total=log.at(-1).total;
+  const alt=f.ofp.alt,refs=navRows(f),pts=f.referencePlan?.points;
+  const imported=!add&&refs.length&&pts?.length===refs.length&&pts.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
+  const pointsToFit=codes.map(k=>Fields[k].coords).concat(imported?pts:[]);
+  const bounds=i=>[Math.min(...pointsToFit.map(p=>p[i])),Math.max(...pointsToFit.map(p=>p[i]))];
+  const [south,north]=bounds(0),[west,east]=bounds(1);
+  const project=([lat,lon])=>[32+486*(lon-west)/(east-west),34+340*(north-lat)/(north-south)];
+  const xy=c=>project(Fields[c].coords);
+  const curve=log.flatMap(l=>Array.from({length:25},(_,j)=>project(arc(l.a,l.b,j/24))));
+  function marker(name,nm){
+   if(!(nm>0&&nm<f.nm)||f.plan.source!=='geometry')return '';
+   const distance=nm*total/f.nm,l=log.find(x=>x.total>=distance);
+   return pin(name,arc(l.a,l.b,1-(l.total-distance)/l.nm),'#ffda75');
+  }
+  function pin(label,p,color){
+   return `<g transform="translate(${project(p)})" fill="${color}"><circle r="5"/><text font-size="13" y="18" text-anchor="middle">${esc(label)}</text></g>`;
+  }
+  const dr=f.motion?.geo29&&f.motion?.useImport&&f.motion.dr;
+  const matches=refs.length&&validSegments(f,f.fmc.refAct);
+  const extra=add?'':marker('TOC',f.ofp.toc)+marker('TOD',f.ofp.tod)+
+   (imported?`<polyline points="${[Fields[f.dep].coords,...pts,Fields[f.arr].coords].map(project).join(' ')}" stroke="#ff94ff" stroke-dasharray="7 5" stroke-width="2" fill="none"/>`+pts.map((p,i)=>pin(refs[i][0],p,'#ff94ff')).join(''):'')+
+   (dr?pin('AC SIM',dr,'#fff'):'');
   root.innerHTML=`<svg viewBox="0 0 550 410" style="width:100%;touch-action:none;background:#071827">
-   <g><polyline points="${route.map(xy).join(' ')}" fill="none" stroke="#48ebbc" stroke-width="3"/>
-   ${codes.map(c=>`<g data-code="${c}" transform="translate(${xy(c)})" fill="${route.includes(c)?'#48ebbc':'#daeafa'}"><circle r="7"/><text y="${c==='OMDB'||c==='OBBI'?21:-10}" text-anchor="middle" font-size="14">${c}</text></g>`).join('')}</g></svg>
-   <button class="btn">+</button><button class="btn">−</button><button class="btn">Fit</button>`;
+   <g><polyline points="${curve.join(' ')}" fill="none" stroke="#48ebbc" stroke-width="3"/>
+   ${codes.map(c=>`<g data-code="${c}" transform="translate(${xy(c)})" fill="${route.includes(c)?'#48ebbc':c===alt?'#ffbf60':'#daeafa'}"><circle r="7"/><text y="${c==='OMDB'||c==='OBBI'?21:-10}" text-anchor="middle" font-size="14">${c}</text></g>`).join('')}${extra}</g></svg>
+   <button class="btn">+</button><button class="btn">−</button><button class="btn">Fit</button>
+   ${add?'':`<div dir="ltr">OFP · ${f.plan.source==='geometry'?'ARP SIM':'DIRECT REFERENCE ONLY'} · ALTN ${esc(alt)}
+   <p>FMC · ${f.fmc.refMod?'MOD':matches?'ACT VIA MATCH':refs.length?'VIA NOT ACTIVE':'NO GEO NAVLOG'} · ${dr?'AC SIM':'NO GEO POSITION'}</p>
+   ${log.map(l=>`<p>${l.from} → ${l.to} · ${l.nm.toFixed(1)} NM · ${l.track.toFixed(1)}°T · Σ ${l.total.toFixed(1)} NM</p>`).join('')}</div>
+   <p>الأخضر مقاطع مراكز المطارات. البنفسجي نقاط السجل إن توفرت. TOC وTOD تقدير من الخطة. التطابق يخص إدخال المقاطع فقط. أعد فتح الخريطة لتحديث الموقع.</p>`}`;
   const svg=root.querySelector('svg'),group=svg.firstElementChild,points=new Map();
   let zoom=1,x=0,y=0,hit=null,start;
   const paint=()=>group.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
@@ -291,8 +375,8 @@ const Ops=(()=>{
    if(points.size===1){x+=p.x-prev.x;y+=p.y-prev.y;paint()}
    else{const q=[...points.values()].find(v=>v!==p);scale(dist(p,q)/Math.max(1,dist(prev,q)),q.x,q.y)}
   };
-  svg.onpointerup=e=>{points.delete(e.pointerId);if(hit&&hit!==f.dep&&hit!==f.arr)add(hit);hit=null};
+  svg.onpointerup=e=>{points.delete(e.pointerId);if(add&&hit&&hit!==f.dep&&hit!==f.arr)add(hit);hit=null};
   svg.onpointercancel=e=>{points.delete(e.pointerId);hit=null};
  }
- return {reconcile,requestView,request,respond,open,view,edit,select,schedule,approve,issue,pickup,bind};
+ return {withdraw,legs,flightMap,reconcile,requestView,request,respond,open,view,edit,select,schedule,approve,issue,pickup,bind};
 })();

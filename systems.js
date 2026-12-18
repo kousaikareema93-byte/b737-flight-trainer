@@ -304,8 +304,13 @@ function rampAct(k){
  const f=f0(),s=f.sys;
  if(UI.inspect)return;
  const reject=x=>{examFault(f,x);saveF(f);note(x)};
- if(Object.hasOwn(exterior,k)){
-  s.lights??={};s.lights[k]=!s.lights[k];
+ if(Object.hasOwn(exterior,k)||k==='positionOff'){
+  s.lights??={};
+  if(['position','positionOff','strobe'].includes(k)){
+   s.lights.position=k!=='positionOff';
+   s.lights.strobe=k==='strobe';
+   if(!lit(s,'position'))s.clearCrew=false;
+  }else s.lights[k]=!s.lights[k];
   if(!lit(s,k)&&['position','beacon'].includes(k))s.clearCrew=false;
  }else if(k==='remove'){
   if(s.gpu||grid(s).ac.includes('EXT'))return reject('GPU • افصل التغذية الكهربائية أولاً');
@@ -319,7 +324,7 @@ function rampAct(k){
   s.clearCrew=true;
  }else if(k==='permit'&&!f.motion&&!rampIssues(f).length&&f.tq.parkingBrake)s.startOK=true;
  else return reject('GROUND • CHECK PREREQUISITES');
- logCrew(f,'GROUND',k+' • '+(s.lights?.[k]===false?'OFF':'OK'));saveF(f);render();
+ logCrew(f,'GROUND',k+' • '+(k==='positionOff'||s.lights?.[k]===false?'OFF':'OK'));saveF(f);render();
 }
 function rampView(f){
  const s=f.sys;
@@ -328,6 +333,13 @@ function rampView(f){
  ${s.gpuPending?act('clear','Ground crew · Confirm cable removed & clear'):gpuAttached(s)?act('remove','Request GPU removal'):''}
  ${(f.missionStep||0)<=6?`<div>${s.closed?'DOORS CLOSED':act('doors','Cabin · Confirm doors & hatches closed')} ${s.clearCrew?'CREW CLEAR':act('crew','Ground · Check start area clear')} ${f.motion?'ATC · Ground':s.startOK?'START APPROVED':act('permit','SIM · Request stand start approval')}</div>`:''}</section>`;
 }
+function positionSelector(s){
+ const selected=s.lights?.strobe?'strobe':s.lights?.position?'position':'positionOff';
+ return `<div id="posLights" role="group" aria-label="POSITION"><b>POSITION · SIM</b>
+ ${[['strobe','STROBE &amp; STEADY'],['positionOff','OFF'],['position','STEADY']].map(([k,label])=>
+ `<button class="btn ${selected===k?'pri':''}" aria-pressed="${selected===k}" style="display:block;width:100%;min-height:40px;white-space:normal" onclick="rampAct('${k}')">${label}</button>`).join('')}
+ <small>POS ${lit(s,'position')?'LIT':'DARK'} · STROBE ${lit(s,'strobe')?'LIT':'DARK'}</small></div>`;
+}
 function lightPanel(s){
- return `<section class="metal" dir="ltr"><h4>EXTERIOR LIGHTS · SIM AC</h4><div class="rack">${Object.entries(exterior).map(([k,[name,why]])=>`<button class="ov-control ${s.lights?.[k]?'is-on':''}" title="${why}" onclick="rampAct('${k}')"><span>${name}</span><span class="ov-mech"><i></i></span>${s.lights?.[k]?'ON':'OFF'} · ${lit(s,k)?'LIT':'DARK'}</button>`).join('')}</div><details dir="rtl"><summary>وظائف الأضواء · نموذج تدريبي</summary>${Object.values(exterior).map(([n,w])=>n+' — '+w).join('<br>')}</details></section>`;
+ return `<section class="metal" dir="ltr"><h4>EXTERIOR LIGHTS · SIM AC</h4><div class="rack">${positionSelector(s)}${Object.entries(exterior).filter(([k])=>!['position','strobe'].includes(k)).map(([k,[name,why]])=>`<button class="ov-control ${s.lights?.[k]?'is-on':''}" title="${why}" onclick="rampAct('${k}')"><span>${name}</span><span class="ov-mech"><i></i></span>${s.lights?.[k]?'ON':'OFF'} · ${lit(s,k)?'LIT':'DARK'}</button>`).join('')}</div><details dir="rtl"><summary>وظائف الأضواء · نموذج تدريبي</summary>${Object.values(exterior).map(([n,w])=>n+' — '+w).join('<br>')}</details></section>`;
 }

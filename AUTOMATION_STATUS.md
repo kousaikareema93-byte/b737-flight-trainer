@@ -34,3 +34,4 @@ v32.13 scheduled cycle held exclusive shared lock. Retain hourly work. Backup st
 v32.14 resumed under newly acquired exclusive lock after environment restart. No schedule changes.
 v32.15 · Scheduled cycle held exclusive lock. Backup stable-v32.14. Keep hourly work enabled.
 v32.16 scheduled run acquired shared lock. Backup stable-v32.15. No changes to schedule.
+v32.17 · Confirmed active hourly Automation_9104d84b5c708191ab5229cd1e7ef576 after adding 35/VAW702 to prompt. Existing thread and schedule preserved. Exclusive writer lock and backup stable-v32.16.
