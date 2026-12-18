@@ -36,3 +36,4 @@ Pages v32.6 a191cf0 verified on retry. Next full normal UI flight and saved reco
 Published regular and negative flights passed. Added offline roll and multi-turn route regression coverage on ground31 only. No runtime change.
 v32.7 first geographic multi-turn landing passed with revised guidance, final ND integration under verification.
 Final SIM FINAL display and control integration verified locally via VAW603.
+v32.7 published 7a7db2f. Next repeat full turns and process restart on Pages.
