@@ -27,3 +27,5 @@ v32.3 imported route changes ready for Pages verification after migration and ro
 v32.3 release 190725c verified on Pages. Ground and runtime checkpoints on origin. Continue all open items.
 v32.4 local Taxi and independent movement tests passed. Full journey and deployment verification pending.
 v32.4 VAW671 reached Secure via public controls. Isolated runway excursion test passed.
+v32.4 Pages asset verification passed. See docs/v32.4 for Arabic ALPHA guide.
+VAW433 completed via Pages, next recovery tests tracked in NEXT_ACTION.

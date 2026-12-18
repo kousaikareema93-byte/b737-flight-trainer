@@ -58,3 +58,4 @@ Imported route test covers zero origin, 0.1 NM fractional leg and zero duplicate
 - Visual/procedural: map shows independent toe commands, signed lateral and heading deviation expressed as sides, and current speed limit. ND requires compatible clearance. Ground22 covers branching using isolated fixtures. Public23 TURN_CHECK exercises actual touch inputs after normal readback.
 - Navigation: geographic overshoot evaluated against spherical leg remaining distance rather than duplicated legacy axis. Projected guard unchanged. geo29 and link27 cover both. Route shape restrictions still apply before activation.
 The ground lock is an educational freeze. Displayed IAS recomputed from simulated wind at zero ground speed. No certified stop-distance or real airport geometry.
+v32.4 educational ALPHA guide and limits in docs/v32.4. No Boeing airframe fidelity claim.

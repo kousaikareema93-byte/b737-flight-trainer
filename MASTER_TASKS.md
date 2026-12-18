@@ -31,3 +31,4 @@ Next P1: reconcile routeSheetExec allowing equal cumulative distances with proje
 v32.3 P1 preserve fractional navlog distances. Still open: decouple geographic guidance from legacy projection, evaluate curved/backtracking routes, test actual licensed procedure data.
 P0 active taxi turns and stopping distances need sustained steering trials beyond captured inputs. P1 full geographic steering and forecast-aware planning remain open.
 v32.4 P0 steering, braking, ground map feedback, P1 geographic overshoot. Further work: curved routes, sustained turn corridors, non-straight approach transitions, device validation and previous master items.
+P2 next: separate trajectory errors from stop-state display, test narrow landscape readability, preserve P0 touch. Continue P1 spherical guidance, route constraints and AFDS.

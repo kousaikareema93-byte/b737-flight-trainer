@@ -43,3 +43,4 @@ v32.3 reproduced 220 + 0.1 NM becoming 220/220. Store original numeric sums, rej
 v32.3 short-leg defect corrected and tested. Source precision already lost in legacy imports requires reimport of originals. Automatic remediation of missing data is not attempted.
 v32.4 P0 partial brake masked acceleration overspeed; inconsistent warning 30 vs exercise 20/10, no differential turn limit. P1 legacy overshoot could invalidate a geographic leg. Corrected and regression tested.
 v32.4 P0 forced stop stale air data addressed. Taxi heading tolerance does not guarantee continued runway tracking. User must steer. Synthetic runway display scales by available TORA.
+v32.4 legacy flight.py expected removed generic hint. Now checks the context coach and retains PM selection across mode changes.
