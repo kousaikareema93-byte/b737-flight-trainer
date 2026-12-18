@@ -476,6 +476,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

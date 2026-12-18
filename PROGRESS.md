@@ -57,3 +57,4 @@ v32.14 local release check passed. 34.22 still partial. No count changes as lice
 v32.14 published c96d6c0. Next pilot-to-dispatch revision request and successive descent gates. All 34 axes retained.
 v32.15 candidate from 69d0297. 34.24 partial. Tests and guide recorded. Axis coverage counts unchanged.
 Published 79afba2. Next compare pilot-side amendments to original before revision. 34 axes retained.
+v32.16 from 6ee21e8. Office and EFB revision comparison tested. 34.24 partial, counts unchanged.

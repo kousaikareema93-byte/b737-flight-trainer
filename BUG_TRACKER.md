@@ -62,3 +62,4 @@ v32.11 no dedicated dispatch desk or change summary. Added desk, discrepancy lin
 v32.13 · كانت نقاط Via في الجدول تعدّل تقديرات OFP دون تقديم سجل إحداثيات للطيار. يتيح OFP الآن المراجعة الاختيارية لمسار المكتب. تظل المزامنة بعد تغيير إصدار الحزمة وقيود الانعطاف ومصادر الإجراءات مفتوحة.
 v32.14 · The last 32 general events could lose early waypoint transitions before shutdown. Added optional bounded navHistory with escaped output and validation.
 v32.15 · Source for revisions is the original issued schedule, not pilot-side amendments. Separate EFB and Dispatch history still needs reconciliation. Original archived flight remains resumable.
+v32.16 · Dispatcher previously could reissue over divergent EFB planning inputs without reviewing differences. New gate checks current EFB revision and values against the reviewed proposal. Cross-tab concurrency remains open.

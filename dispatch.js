@@ -14,6 +14,7 @@ const Ops=(()=>{
   if(!r||!f.packet.received)return '';
   const q=r.request;
   return `<div style="overflow-wrap:anywhere">Dispatch REV ${r.history.length} · EFB REV ${f.packet.rev}
+   ${r.reconciliation?summary(r.reconciliation)+esc(r.reconciliation.reason):""}
    ${past(r)}${q?`<p>${stamp(q.at)} · ${esc(q.reason)} · ${esc(q.state)} ${esc(q.reply)}</p>`:''}
    ${(!q||q.state==='Declined')&&!f.completed?`<p>يُرسل الطلب إلى المكتب. إعادة الإصدار تنشئ تكليفاً مستقلاً من البداية وتحفظ تقدم الرحلة الأصلية.</p>
    <input id="pilotReason" maxlength="200" placeholder="سبب طلب التعديل">
@@ -128,6 +129,7 @@ const Ops=(()=>{
     old.request.state='In review';
     editing=S.officeSchedule.push(r)-1;
    }else if(old){
+    if(old.decisions||old.reconciliation)r.decisions=[...(old.decisions||[]),...(old.reconciliation?[old.reconciliation]:[])];
     if(old.parent)r.parent=old.parent;
     S.officeSchedule[editing]=r;
    }else editing=S.officeSchedule.push(r)-1;
@@ -140,10 +142,54 @@ const Ops=(()=>{
   r.approvals[key]={rev:r.history.length,at:Date.now()};
   persist();
  }
+ // Compare planning values, never changing fuel remaining or the live flight.
+ function compare(r){
+  if(!r?.parent||r.issued)return null;
+  const source=rows().find(x=>x.issued===r.parent),f=S.flights[r.parent];
+  if(!source||!f)return {missing:true};
+  const current=Bag.snapshot(f),proposed=Bag.snapshot(r.f),rev=f.packet.rev;
+  const original=source.baseline;
+  const fields=Object.keys(current);
+  const amended=original?fields.some(k=>current[k]!==original[k]):rev>1;
+  if(!amended&&rev===source.request?.efbRev)return null;
+  const keys=fields.filter(k=>!original||current[k]!==original[k]||proposed[k]!==original[k]);
+  const data={rev,requested:source.request?.efbRev,original,current,proposed,keys};
+  return {...data,signature:JSON.stringify(data)};
+ }
+ function cleared(r,c){
+  return !c||(!c.missing&&r.reconciliation?.signature===c.signature);
+ }
+ function summary(c){
+  return `<div class="reconcile" style="overflow-wrap:anywhere">EFB REV ${esc(c.requested)} → ${esc(c.rev)}
+   <p>الإصدار الأصلي ← تعديلات الطيار الحالية ← المقترح. القيم تخص التخطيط فقط.</p>
+   ${!c.original?'<p>الحزمة القديمة لا تحتوي لقطة أصلية. راجع المستندات المؤرشفة.</p>':''}
+   ${c.keys.map(k=>`<p dir="ltr">${esc(k)} · ${esc(c.original?.[k]??'—')} → ${esc(c.current[k])} → ${esc(c.proposed[k])}</p>`).join('')}</div>`;
+ }
+ function reconciliationPanel(r,c){
+  if(r.issued&&r.reconciliation)return summary(r.reconciliation)+'<p>'+esc(r.reconciliation.reason)+'</p>';
+  if(!c)return '';
+  if(c.missing)return '<p>تعذرت المقارنة لغياب الرحلة الأصلية. أعد استيرادها.</p>';
+  return summary(c)+(cleared(r,c)?`<p>تمت مراجعة الفروق · ${esc(r.reconciliation.reason)}</p>`:
+   `<p>استخدم Revise لتعديل المقترح يدوياً أو وضّح سبب الإبقاء عليه. لا تُنقل تعديلات الطيار تلقائياً.</p>
+    <input id="resolution" maxlength="200" placeholder="قرار المراجعة وسببه">
+    <button class="btn" onclick="Ops.reconcile()">Review differences</button>`);
+ }
+ function reconcile(){
+  attempt(()=>{
+   const r=rows()[editing],c=compare(r);
+   if(mode==='pilot'||!c||c.missing)return;
+   const reason=document.querySelector('#resolution').value.trim();
+   if(!reason)throw Error('أدخل سبب القرار');
+   if(r.reconciliation)(r.decisions??=[]).push(r.reconciliation);
+   r.reconciliation={...c,reason,at:Date.now()};
+   persist();
+  });
+ }
  function issue(){
   attempt(()=>{
    const r=rows()[editing];
    if(!r||r.issued||Object.keys(r.signatures).some(k=>!r.approvals[k]))throw Error('راجع كل المستندات');
+   if(!cleared(r,compare(r)))throw Error('راجع فروق الحزمة قبل الإرسال');
    const f=structuredClone(r.f);
    if(S.flights[f.id])throw Error('Duplicate ID');
    Object.assign(f.office,{rev:r.history.length,approvals:r.approvals,history:r.history.map(({previous,...h})=>h)});
@@ -155,6 +201,7 @@ const Ops=(()=>{
     Object.assign(source.request,{state:'Reissued',reply:'Dispatch REV '+r.history.length,answered:Date.now(),replacement:f.id});
     f.office.parent=r.parent;
    }
+   r.baseline=Bag.snapshot(f);
    S.flights[f.id]=f;r.issued=f.id;delete r.f;editing=-1;
    msg='أُرسلت إلى Pilot Inbox';persist();
   })
@@ -169,12 +216,13 @@ const Ops=(()=>{
   return !f?'Archived':f.completed?'Closed':f.packet?.received?'Received':'Sent';
  }
  function review(r){
-  return `${ticket(r)}<h3>${esc(r.input.no)} · REV ${r.history.length}</h3>${r.history.map(h=>`<p>${stamp(h.at)} · ${esc(h.reason)} · ${h.changed.join(' / ')}</p>`).join('')}
+  const c=compare(r);
+  return `${ticket(r)}${(r.decisions||[]).map(d=>`<p>قرار سابق غير ساري · EFB REV ${esc(d.rev)} · ${stamp(d.at)} · ${esc(d.reason)}</p>`).join('')}${reconciliationPanel(r,c)}<h3>${esc(r.input.no)} · REV ${r.history.length}</h3>${r.history.map(h=>`<p>${stamp(h.at)} · ${esc(h.reason)} · ${h.changed.join(' / ')}</p>`).join('')}
    ${Object.entries(r.signatures).map(([k,s])=>`<details><summary style="padding:12px">${k} · ${r.approvals[k]?'Reviewed REV '+r.approvals[k].rev:'Pending'}</summary>
    <div dir="ltr">${r.approvals[k]?stamp(r.approvals[k].at):""}${JSON.parse(s).at(-1).flat().map(([a,b])=>`<p>${esc(a)} · ${esc(b)}</p>`).join('')}</div>
    ${r.approvals[k]?'':`<button class="btn" onclick="Ops.approve('${k}')">Reviewed · ${k}</button>`}</details>`).join('')}
    ${r.issued?status(r):`<button class="btn" onclick="Ops.edit(${editing})">Revise</button>
-   <button class="btn pri" onclick="Ops.issue()" ${Object.keys(r.signatures).every(k=>r.approvals[k])?'':'disabled'}>Send to Pilot EFB</button>`}`
+   <button class="btn pri" onclick="Ops.issue()" ${Object.keys(r.signatures).every(k=>r.approvals[k])&&cleared(r,c)?'':'disabled'}>Send to Pilot EFB</button>`}`
  }
  function view(){
   const inbox=Object.values(S.flights).filter(f=>f.office).map(f=>`<button class="btn" onclick="Ops.pickup('${f.id}')">${esc(f.no)} · REV ${esc(f.office.rev)} · ${f.dep} → ${f.arr} · ${f.completed?'Closed':f.packet?.received?'Resume':'Receive'}</button>`).join('');
@@ -246,5 +294,5 @@ const Ops=(()=>{
   svg.onpointerup=e=>{points.delete(e.pointerId);if(hit&&hit!==f.dep&&hit!==f.arr)add(hit);hit=null};
   svg.onpointercancel=e=>{points.delete(e.pointerId);hit=null};
  }
- return {requestView,request,respond,open,view,edit,select,schedule,approve,issue,pickup,bind};
+ return {reconcile,requestView,request,respond,open,view,edit,select,schedule,approve,issue,pickup,bind};
 })();

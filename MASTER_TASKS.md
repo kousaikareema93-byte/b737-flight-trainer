@@ -79,3 +79,4 @@ v32.10 P0 v32.9 restart verified, P1 actual geographic fix crossing observations
 تقدم 34.22 في v32.13 يشمل مراجعة ARP يدوياً عبر OFP وإدخال DCT في CDU والتحقق من الشاشات. المعيار ما زال مفتوحاً.
 34.22 · Verify airborne sequencing and postflight preservation separately from ARP route transfer. Keep licensed procedures and revisions open.
 v32.15 · 34.24 partial. Pilot request and dispatcher reply with separate reissue tested. Continue pilot-side change comparison and unified audit history without overwriting original flights.
+v32.16 · 34.24 comparison and decision history implemented. Full cross-role chronological audit including legacy records and proposal withdrawal still open.

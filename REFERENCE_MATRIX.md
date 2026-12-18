@@ -79,3 +79,4 @@ v32.11 | virtual operations workflow, no Boeing conformity claim | packet issue 
 v32.13 · 34.22 جزئي. مصدر إحداثيات مراكز المطارات Fields من OurAirports. حساب المسافة المخططة من altDistance والاتجاه الحقيقي من sphereLeg. تقديم السجل ومراجعته إجراءات تعليمية خاصة بالتطبيق. لا إثبات لمطابقة FMC فعلي أو بيانات AIRAC أو صلاحية ممر جوي.
 v32.14 · XTK is the absolute spherical leg cross-track distance. LEAD and PAST use signed remaining along-track distance at sequencing. Training model, no Boeing tolerance or true overflight implied.
 v32.15 · 34.24 virtual airline exercise, no Boeing reference claimed. Local same-device requests tested in reissue3215, no remote dispatcher or in-flight amendment.
+v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No operational data source added. Office approval covers a specific proposal and EFB revision. Not a Boeing procedure.

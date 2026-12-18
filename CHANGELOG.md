@@ -45,3 +45,4 @@ v32.11 EFB Operations Center with live document owners, conflict navigation, rel
 v32.13 · Optional Dispatch ARP reference from OFP before manual route entry, with explicit source and no automatic activation. Cache v32.13.
 v32.14 candidate · 34.22 geographical sequencing and independent replay of the last 400 waypoint transitions after flight closure.
 v32.15 · EFB requests, dispatcher decline or selective revision, new independent package, visible revision on saves and deletion confirmation.
+v32.16 · Dispatch snapshots for new issues. Three-way comparison, explicit decision and stale approval invalidation on EFB changes. Legacy missing baseline marked unavailable.
