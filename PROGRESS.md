@@ -56,3 +56,4 @@ v32.14 candidate recovered on ground31 after scheduled interruption. Prior local
 v32.14 local release check passed. 34.22 still partial. No count changes as licensed navigation and revision handling remain open.
 v32.14 published c96d6c0. Next pilot-to-dispatch revision request and successive descent gates. All 34 axes retained.
 v32.15 candidate from 69d0297. 34.24 partial. Tests and guide recorded. Axis coverage counts unchanged.
+Published 79afba2. Next compare pilot-side amendments to original before revision. 34 axes retained.
