@@ -76,3 +76,4 @@ Published VAW579 OKKK–OJAI Chromium dynamic UI-only completed all 16 through S
 ## v32.2
 wind32.js 3640 projections plus cardinal, rotated, calm and missing checks. readiness22 and ground22 isolated Chromium passed wind quadrants, evidence invalidation, stale clearance and hold guards.
 FROM_V321=1 FIELD302=1 and FROM_V321=1 FIELD773=1 TAXI773=1 upgrade_deck.py separately verified full saved flight equality offline after upgrading from 5124f04. Reconstructed VAW302 packet, pending destination, reference airport and route stage. VAW773 Taxi ACK and brake. Neither is an actual device export. Previous FROM_V32 FIELD773 test did not enter intended fixture and cannot count for Taxi.
+Local mobile VAW298 OKKK–OJAI full UI dynamic through Secure with concurrent thrust, tiller and left toe 8/8/19 and hold stop. VAW877 OMDB–OEJN WEST 30014 procedural 16 stages, WX/OFP equality and EFB side. No direct state injection in either journey.
