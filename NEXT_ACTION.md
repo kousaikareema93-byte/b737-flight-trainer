@@ -5,3 +5,4 @@ Next P0 run a sustained taxi turn plus differential stopping with visible ALPHA 
 COMPANY_CHECK=1 python tests/positions32.py checks compatible fresh flight and incompatible departure. Route signature and RTE heading checks in tests/route321.js and docs/v32.1. Treat historical test fixtures separately from clean user flights.
 Use MULTI_TAXI=1 WIND_CHECK=1 with UI-only public23 flags. New migration flags FROM_V321=1 FIELD302=1 or FROM_V321=1 FIELD773=1 TAXI773=1.
 v32.3 deployed. SHORT_LEG=1 ORIGIN=OKKK SECOND_ROUTE=OJAI python tests/public23.py and FROM_V322=1 migrations. Retain stable-v32.2.
+v32.4 candidate: run TURN_CHECK=1 MULTI_TAXI=1 WIND_CHECK=1 plus previous UI flight flags. Verify Pages, retain stable-v32.3. FROM_V323=1 for migrations.

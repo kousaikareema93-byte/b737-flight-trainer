@@ -25,3 +25,4 @@ v32.2 Pages verified. Four-contact cancellation and recapture exercised separate
 Published VAW560 UI journey verified. Next candidate tackles rounded route distances.
 v32.3 imported route changes ready for Pages verification after migration and route recall checks.
 v32.3 release 190725c verified on Pages. Ground and runtime checkpoints on origin. Continue all open items.
+v32.4 local Taxi and independent movement tests passed. Full journey and deployment verification pending.

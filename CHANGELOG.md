@@ -25,3 +25,4 @@ v32.2 pilot-relative wind components, explicit true reference, independent touch
 Touch regression: verify independent left/right brakes and steering neutral after cancellation.
 v32.3 import precision and guidance diagnostic changes. No change to dispatch weights or persistent schema.
 v32.3 released after short-leg route and compatibility checks. Keep stable-v32.2.
+v32.4 unify simulated Taxi speed limits, permit actual braking recovery, deduplicate stop event, add live map deviation and pedal feedback, separate geographic and axis overshoot checks.

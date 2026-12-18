@@ -218,16 +218,19 @@ const Sim=(()=>{
   <text x="160" y="32">SIM • ALPHA → RWY ${escCdu(f.plan?.departure)}</text>
   <text x="160" y="65">GS ${d.gs.toFixed(1)} KT · ${Math.max(0,Math.round((.1-d.taxi)*1852))} m TO LIMIT</text>
   ${svg.replace('<svg ','<svg y="80" height="81" text-anchor="start" ')}
-  <text x="160" y="194">${d.atHold?'HOLD POSITION':d.radio>=3?'STOP IN GREEN':'AWAIT TAXI CLEARANCE'}</text>
+  <text x="160" y="194">${d.atHold?'HOLD POSITION':d.radio>=3&&!runwayIssue(f)?'STOP IN GREEN':'AWAIT TAXI CLEARANCE'}</text>
   <text x="160" y="225">SIM ONLY · NOT AIRPORT DATA</text></svg>`;
  }
  function ground(f){
   const d=f.motion;
   if(!d||d.air||![7,8].includes(f.missionStep))return '';
+  const offset=(d.taxiOffset||0)*1852,angle=((d.heading-d.course+540)%360)-180;
+  const side=v=>Math.abs(v)<.05?'CENTER':v>0?'RIGHT':'LEFT';
   const x=20+Math.min(260,Math.max(0,(d.taxi||0)*2600)),y=42+Math.max(-28,Math.min(28,(d.taxiOffset||0)*2600));
   return `<section id="groundMap" dir="ltr"><b>SIM • ALPHA → HOLD · RWY ${escCdu(f.plan?.departure||'—')}</b>
   ${f.groundStand?'<small>START · '+escCdu(standLabel(f))+'</small>':''}
   <div>${Math.max(0,Math.round((.1-d.taxi)*1852))} m TO LIMIT · GS ${d.gs.toFixed(1)} KT · TILLER ${d.tiller||0}%</div>
+  ${f.missionStep===7?`<small data-taxi-live>SIM LIMIT ${Motion.taxiLimit(d)} KT · XTK ${Math.abs(offset).toFixed(1)} m ${side(offset)} · HDG Δ ${Math.abs(angle).toFixed(1)}° ${side(angle)} · BRAKES L ${d.toeL||0}% / R ${d.toeR||0}%</small>`:''}
   <svg viewBox="0 0 320 81" width="100%" aria-label="Synthetic ground exercise">
   <path d="M285 3H316V78H285Z" fill="#576372" stroke="white"/><path d="M302 4V77" stroke="white" stroke-dasharray="5 3"/>
   <path d="M20 42H284" stroke="#424e58" stroke-width="32"/><path d="M20 42H284" stroke="#ecc75c" stroke-dasharray="9 4"/>
@@ -235,7 +238,7 @@ const Sim=(()=>{
   <path d="M278 23V60M282 23V60" stroke="#ffce55" stroke-width="3"/>
   <g fill="white" font-size="11"><text x="6" y="15">STAND · ALPHA</text><text x="174" y="15">STOP 111–185 m</text><text x="15" y="77">${Math.round(d.taxi*1852)} m · XTK ${Math.round((d.taxiOffset||0)*1852)} m · HDG ${Math.round(d.heading)}°T</text></g>
   <path transform="translate(${x} ${y}) rotate(${d.heading-d.course})" d="M11 0L-8 -7 -4 0 -8 7Z" fill="cyan"/></svg>
-  <p dir="rtl">محور تمرين مستقيم، لا يمثل مخطط المطار. توقّف داخل الأخضر قبل الخط الأصفر. حد التمرين 20 عقدة و10 في المنعطف. عند التجميد اخفض الدفع وطبّق الفرامل ثم استأنف.</p>
+  <p dir="rtl">محور تمرين مستقيم، لا يمثل مخطط المطار. توقّف داخل الأخضر قبل الخط الأصفر. حد التمرين 20 عقدة و10 عند التوجيه الحاد، بما فيه الكبح التفاضلي. طابق الاتجاه ضمن 3 درجات عند التوقف. عند التجميد اخفض الدفع وطبّق الفرامل ثم استأنف.</p>
   ${d.groundStop?'<strong class="warn">'+escCdu(d.groundStop)+'</strong>':''}</section>`;
  }
  function clockLabel(f){return !f.pauseSys&&ticking(f)?'Ⅱ SYSTEMS':'▶ SYSTEMS'}
@@ -483,8 +486,9 @@ const Sim=(()=>{
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
    Motion.tick(f,.1);carry-=.1;
    for(const a of Motion.warnings(f))if(!warnings.includes(a)){
+    if(a==='TAXI SPEED')continue; // counted once in the taxi interlock
     Motion.record(d,a);
-    if(['OFF ROUTE','LOW SPEED','TAXI SPEED','SINK RATE','BELOW OFP RESERVE'].includes(a))d.errors++;
+    if(['OFF ROUTE','LOW SPEED','SINK RATE','BELOW OFP RESERVE'].includes(a))d.errors++;
    }
    if((i===7&&d.groundStop)||(i===8&&d.rollStop)){pause();return}
    const ready=physical(f,i);

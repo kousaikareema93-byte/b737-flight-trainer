@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     assert response.ok and response.body() == Path("index.html").read_bytes(), response.status
     p.wait_for_function("!!navigator.serviceWorker.controller")
     hashes = p.evaluate("""async paths=>{
-      const cache=await caches.open("b737-trainer-v32.3");
+      const cache=await caches.open("b737-trainer-v32.4");
       const digest=async r=> {
         if(!r?.ok)return null;
         const bytes=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         assert expected == online, (name,online)
         if name!="sw.js":
             assert expected == offline, ("cached",name,offline)
-    print(len(assets),"live files identical, offline cache v32.3 verified")
+    print(len(assets),"live files identical, offline cache v32.4 verified")
     for cmd in ["go('assign')","assignCustom()","Sim.enable()","go('cockpit')"]:
         p.locator(f'[onclick="{cmd}"]').first.tap()
     assert p.locator(".hotspot").count()==10

@@ -66,6 +66,10 @@ with sync_playwright() as pw:
     assert E("""()=>{
       const f=structuredClone(f0()),d=f.motion,c=routeCue(f);
       if(!d.geo29||!c.geo||!motionND(f).includes('GEO SIM'))return false;
+      const savedAlong=d.along; d.along=c.b.x+4;
+      if(routeCue(f)?.b.name!==c.b.name)throw Error("Legacy axis overrode geographic leg");
+      d.geo29=false; if(routeCue(f))throw Error("Projected overshoot guard missing");
+      d.geo29=true; d.along=savedAlong;
       const off=sphereLeg([0,0],[0,10],[1,5]);
       if(Math.abs(off.cross+60.04)>.02||Math.abs(off.along-300.2)>.1)return false;
       f.missionStep=9;f.tq.parkingBrake=false;f.sys.irsAligned=true;delete f.sys.units;

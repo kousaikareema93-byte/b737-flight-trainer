@@ -338,7 +338,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.3</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.4</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -1136,7 +1136,7 @@ function routeCue(f){
  const list=projectedRoute(f);
  if(!list||d.fixIndex>=list.length-1)return null;
  const next=Math.min(list.length-1,(d.fixIndex||0)+1),a=list[next-1],b=list[next];
- if(next<list.length-1&&d.along>b.x+3)return null;
+ if(!d.geo29&&next<list.length-1&&d.along>b.x+3)return null;
  const slope=(b.y-a.y)/(b.x-a.x),y=a.y+slope*Air.clamp(d.along-a.x,0,b.x-a.x);
  if(d.geo29){
   const start=d.direct29?.index===next?d.direct29.pos:a.pos;

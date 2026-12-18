@@ -375,6 +375,30 @@ with sync_playwright() as pw:
                     thrust.press("Home")
                     for _ in range(8):thrust.press("ArrowUp")
 
+                    if os.getenv("TURN_CHECK"):
+                        p.locator("#groundMap div").filter(has_text=re.compile(r"GS [45]\.")).wait_for(timeout=30000)
+                        boxes=[x.bounding_box() for x in sliders]
+                        live=p.locator("[data-taxi-live]")
+                        for n in range(1,4):gesture("Start",[.08,.5,0][:n])
+                        gesture("Move",[.08,.61,0])
+                        p.wait_for_timeout(850)
+                        right=live.inner_text()
+                        print("Turn",right)
+                        assert "° RIGHT" in right and "10 KT" in right
+                        gesture("Move",[.08,.41,.18])
+                        p.wait_for_timeout(720)
+                        left=live.inner_text()
+                        print("Recovery",left)
+                        assert "BRAKES L 0%" not in left and "R 0%" in left
+                        gesture("Move",[.08,.5,0])
+                        gesture("End",[])
+                        assert sliders[1].input_value()=="0" and sliders[2].input_value()=="0"
+                        thrust.press("Home")
+                        for _ in range(8):thrust.press("ArrowUp")
+                        p.wait_for_timeout(400)
+                        assert "20 KT" in live.inner_text()
+                        assert float(re.search(r"Δ ([0-9.]+)",live.inner_text())[1])<=3,live.inner_text()
+                        print("Recentered",live.inner_text())
                 p.locator("#groundMap div").filter(has_text=re.compile(r"^[56]\d m TO LIMIT")).wait_for(timeout=40000)
                 clock.tap()
                 thrust.press("Home")

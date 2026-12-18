@@ -30,6 +30,29 @@ with sync_playwright() as pw:
       d.radio=3;
       for(let n=0;n<150;n++){Motion.tick(f,.1);if(d.groundStop)break}
       if(d.groundStop!=='TAXI SPEED'||d.gs>21||d.air||d.along!==0)return false;
+      // Very weak braking cannot mask acceleration. Strong braking permits recovery.
+      const probe=structuredClone(f),test=probe.motion;
+      test.gs=20.5;test.toeL=test.toeR=1;
+      const count=test.errors;
+      Motion.tick(probe,.1);
+      if(test.gs<=20.5||test.groundStop!=='TAXI SPEED'||test.errors!==count||!Motion.warnings(probe).includes('TAXI SPEED'))return false;
+      test.toeL=test.toeR=100;
+      probe.tq.thrust1=probe.tq.thrust2=0;
+      for(let n=0;n<80&&test.gs>0;n++){
+        const prev=test.gs;
+        Motion.tick(probe,.1);
+        if(test.gs>=prev||test.groundStop)return false;
+      }
+      if(test.gs||test.speedEvent||Motion.warnings(probe).includes('TAXI SPEED'))return false;
+      test.toeL=0;test.toeR=90;test.gs=11;
+      if(Motion.taxiLimit(test)!==10||!Motion.warnings(probe).includes('TAXI SPEED'))return false;
+      const heading=test.heading;
+      Motion.tick(probe,.1);
+      if(test.heading<=heading||test.gs>=11||test.groundStop)return false;
+      test.toeL=90;test.toeR=0;
+      const after=test.heading;
+      Motion.tick(probe,.1);
+      if(test.heading>=after)return false;
       d.taxiAlong=.09999;d.gs=5;
       Motion.tick(f,.1);
       if(!d.taxiViolation||d.gs!==0||d.atHold||Sim.gate(f,7))return false;

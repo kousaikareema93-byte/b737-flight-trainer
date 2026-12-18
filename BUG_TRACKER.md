@@ -41,3 +41,4 @@ Correction to prior reports: v32 as a source was missing from the FIELD773 allow
 Audit finding, needs reproduction: routeSheetExec compares < vs projectedRoute <= for consecutive distances. Rounded short navlog legs can pass CDU and fail imported navigation. Keep existing rejection of invalid coordinates.
 v32.3 reproduced 220 + 0.1 NM becoming 220/220. Store original numeric sums, reject equal consecutive distances on EXEC and recall, explain unsupported geometry. Do not rewrite legacy records.
 v32.3 short-leg defect corrected and tested. Source precision already lost in legacy imports requires reimport of originals. Automatic remediation of missing data is not attempted.
+v32.4 P0 partial brake masked acceleration overspeed; inconsistent warning 30 vs exercise 20/10, no differential turn limit. P1 legacy overshoot could invalidate a geographic leg. Corrected and regression tested.

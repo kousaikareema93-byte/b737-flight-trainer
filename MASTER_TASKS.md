@@ -30,3 +30,4 @@ v32.2 P0 concurrent touch, P1 true wind and P2 coach context. Open exact magneti
 Next P1: reconcile routeSheetExec allowing equal cumulative distances with projectedRoute rejecting them. Distinguish rounded distance and duplicate fixes. Preserve valid endpoints. Check LEGS/ND/PROG activation with synthetic geographic routes.
 v32.3 P1 preserve fractional navlog distances. Still open: decouple geographic guidance from legacy projection, evaluate curved/backtracking routes, test actual licensed procedure data.
 P0 active taxi turns and stopping distances need sustained steering trials beyond captured inputs. P1 full geographic steering and forecast-aware planning remain open.
+v32.4 P0 steering, braking, ground map feedback, P1 geographic overshoot. Further work: curved routes, sustained turn corridors, non-straight approach transitions, device validation and previous master items.

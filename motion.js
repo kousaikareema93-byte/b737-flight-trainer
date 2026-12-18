@@ -273,6 +273,11 @@ const Motion=(()=>{
   d.events.push(Math.floor(d.time)+' s • '+message);
   if(d.events.length>32)d.events.shift();
  }
+ // Exercise limits, not aircraft or airport limits. Include differential steering.
+ function taxiLimit(d){
+  const yaw=(d.tiller||0)*.12+(d.rudder||0)*.03+((d.toeR||0)-(d.toeL||0))*.04;
+  return Math.abs(d.tiller||0)>20||Math.abs(yaw)>2.4?10:20;
+ }
  function warnings(f){
   const d=f.motion,s=f.sys||sysDefault(),q=tqState(f),a=[];
   if(!busPower(s))a.push('AC BUS OFF');
@@ -286,7 +291,7 @@ const Motion=(()=>{
   if(d.air&&d.margin<1.08)a.push('LOW SPEED');
   if(d.air&&Math.abs(routeCue(f)?.error??d.cross)>3)a.push('OFF ROUTE');
   if(d.air&&d.alt-Air.end(f).elev<1000&&d.vs< -1200)a.push('SINK RATE');
-  if(!d.air&&f.missionStep===7&&d.gs>30)a.push('TAXI SPEED');
+  if(!d.air&&f.missionStep===7&&d.gs>taxiLimit(d))a.push('TAXI SPEED');
   if(d.miss)a.push('OUTSIDE ARRIVAL ZONE');
   if(d.impact>900)a.push('HARD TOUCHDOWN');
   for(const n of [1,2])if(s['eng'+n]==='run'&&!fuelFeed(s,String(n)))a.push('ENG '+n+' NO FEED');
@@ -427,6 +432,7 @@ const Motion=(()=>{
   const braking=q.parkingBrake?1:!loads(s).brakes?0:d.brake?1:((d.toeL||0)+(d.toeR||0))/200;
   const acc=(thrust-polar.drag)/mass-gravity;
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
+  const previousGS=d.gs;
   let vx,vy;
   if(d.air){
    d.tas=clip(d.tas+acc*h/knot,0,a.a*.95);
@@ -441,14 +447,19 @@ const Motion=(()=>{
    const next=(d.taxiAlong||0)+vx*h/3600;
    d.taxiOffset=(d.taxiOffset||0)+vy*h/3600;
    d.taxiAlong=Math.max(0,Math.min(.1,next));d.taxi=d.taxiAlong;
-   const limit=Math.abs(d.tiller||0)>20?10:20;
+   const limit=taxiLimit(d);
    const outside=Math.abs(d.taxiOffset)>.005;
    d.groundStop='';
-   if(next>.1||outside||d.gs>limit&&!braking){
+   const unsafeSpeed=d.gs>limit&&!(braking>0&&d.gs<previousGS);
+   if(next>.1||outside||unsafeSpeed){
     d.groundStop=outside?'OFF ALPHA':next>.1?'HOLD LIMIT':'TAXI SPEED';
     if(next>.1||outside){d.gs=0;d.taxiViolation=true}
-    record(d,d.groundStop);d.errors++;
+    if(!unsafeSpeed||outside||next>.1||!d.speedEvent){
+     record(d,d.groundStop);d.errors++;
+    }
+    if(unsafeSpeed)d.speedEvent=true;
    }
+   if(d.gs<=limit)delete d.speedEvent;
    d.atHold=!d.taxiViolation&&d.gs===0&&d.taxi>=.06&&!outside&&Math.abs(delta(d.heading,d.course))<=3;
   }else if(roll){
    d.runwayMetres=(d.runwayMetres||0)+vx*h*1852/3600;
@@ -492,5 +503,5 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
  }
- return {resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();
