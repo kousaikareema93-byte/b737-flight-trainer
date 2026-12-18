@@ -375,6 +375,36 @@ with sync_playwright() as pw:
                     thrust.press("Home")
                     for _ in range(8):thrust.press("ArrowUp")
 
+                    if os.getenv("RETRY_CHECK"):
+                        p.locator("#groundMap div").filter(has_text=re.compile(r"GS [45]\.")).wait_for(timeout=30000)
+                        boxes=[x.bounding_box() for x in sliders]
+                        gesture("Start",[.04,.95])
+                        p.locator("#groundMap").filter(has_text="OFF ALPHA").wait_for(timeout=18000)
+                        gesture("End",[])
+                        assert "CLEARANCE CANCELLED" in p.inner_text(".clearance31")
+                        assert "GS 0.0 KT" in p.inner_text("#groundMap")
+                        print("Corridor exit",p.inner_text("#groundMap")[:170])
+                        click("retryTaxi()")
+                        assert p.locator("#retryTaxi").count()
+                        thrust.press("Home")
+                        click("retryTaxi()")
+                        assert p.locator("#retryTaxi").count()
+                        p.locator(".axisDeck button[onclick*=parkingBrake]").tap()
+                        click("retryTaxi()")
+                        assert not p.locator("#retryTaxi").count()
+                        assert "PARK SET" in p.inner_text(".axisDeck")
+                        assert "2/10" in p.inner_text("#radioBox") and "185 m TO LIMIT" in p.inner_text("#groundMap")
+                        clock.tap()
+                        assert "Ⅱ" in p.inner_text("#telemetry")
+                        exchange(2,"Taxi via Alpha hold short runway "+rwy)
+                        assert "PARK SET" in p.inner_text(".axisDeck")
+                        assert p.locator("#radioBox details").text_content().count("Taxi via Alpha")>=2
+                        p.locator(".axisDeck button[onclick*=parkingBrake]").tap()
+                        thrust.press("Home")
+                        for _ in range(8):thrust.press("ArrowUp")
+                        clock.tap()
+                        p.locator(".axisDeck").scroll_into_view_if_needed()
+                        print("Fresh taxi clearance after protected restart")
                     if os.getenv("TURN_CHECK"):
                         p.locator("#groundMap div").filter(has_text=re.compile(r"GS [45]\.")).wait_for(timeout=30000)
                         boxes=[x.bounding_box() for x in sliders]

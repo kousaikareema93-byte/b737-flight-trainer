@@ -2,6 +2,7 @@
 function nextTask(f){
  const i=f.missionStep||0,steps=missionSteps(f);
  if(i>=steps.length)return null;
+ const recovery=taxiRecovery(f);if(recovery)return recovery;
  if(i===8&&!f.motion?.air){
   const reasons=departureIssues(f);
   if(reasons[0]?.startsWith('CDU • CG'))return {screen:'cdu',page:'TAKEOFF REF',selector:`[onclick="cduLsk('3L')"]`,label:'TAKEOFF REF · 3L',why:'راجع CG من LOAD ثم أدخله عبر 3L وراجع التعديلات قبل EXEC.'};

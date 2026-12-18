@@ -146,6 +146,7 @@ const Sim=(()=>{
  function clearanceBar(f){
   const d=f.motion,last=clearance(f),taxi=last?.index===2,issue=runwayIssue(f);
   const station=call(f)?.[1]||last?.station||'—';
+  if(taxiRecovery(f))return '<article class="clearance31" dir="ltr">SIM · CLEARANCE CANCELLED · RESET ALPHA</article>';
   return `<article class="clearance31" dir="ltr">
    <b>SIM · ${station} · COM1 ${escCdu(f.ped?.com1||'—')}</b>
    ${last?`<div>${issue?'CHECK RWY':taxi&&d.atHold?'FULFILLED':last.index+5<f.missionStep?'LAST':'ACTIVE'} · ${escCdu(last.station)} · ACK ${last.legacy?'(v30 cursor)':''}</div><strong>${escCdu(last.text)}</strong>`:''}
@@ -218,7 +219,7 @@ const Sim=(()=>{
   <text x="160" y="32">SIM • ALPHA → RWY ${escCdu(f.plan?.departure)}</text>
   <text x="160" y="65">GS ${d.gs.toFixed(1)} KT · ${Math.max(0,Math.round((.1-d.taxi)*1852))} m TO LIMIT</text>
   ${svg.replace('<svg ','<svg y="80" height="81" text-anchor="start" ')}
-  <text x="160" y="194">${d.atHold?'HOLD POSITION':d.radio>=3&&!runwayIssue(f)?'STOP IN GREEN':'AWAIT TAXI CLEARANCE'}</text>
+  <text x="160" y="194">${d.taxiViolation?'RESET ALPHA':d.atHold?'HOLD POSITION':d.radio>=3&&!runwayIssue(f)?'STOP IN GREEN':'AWAIT TAXI CLEARANCE'}</text>
   <text x="160" y="225">SIM ONLY · NOT AIRPORT DATA</text></svg>`;
  }
  function ground(f){
@@ -319,7 +320,7 @@ const Sim=(()=>{
   const d=f.motion;
   if(!d)return `<div class="card">${(f.missionStep||0)<=7?'<button class="btn pri" onclick="Sim.enable()">تفعيل المحاكاة الديناميكية لهذه الرحلة</button>':'احتُفظ بالرحلة الإجرائية الجارية. اختر رحلة جديدة لتجربة الحركة.'}
   <p>تدريب تقريبي غير معتمد. يبدأ الزمن قبل التاكسي بعد التحضير. يستمر اختيار النمط الديناميكي في هذه الرحلة ويضيف شروط الحركة والاتصال.</p></div>`;
-  return `${(d.taxiViolation||f.missionStep===8&&!d.air&&!d.atHold)?'<button class="btn" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
+  return `${(d.taxiViolation||f.missionStep===8&&!d.air&&!d.atHold)?'<button class="btn" id="retryTaxi" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
   <button class="btn pri" id="clock" onclick="Sim.start()" ${f.completed?'disabled':''}>${(f.missionStep||0)<7?clockLabel(f):running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
   <select id="rate" aria-label="Simulation rate" onchange="Sim.control('rate',this.value)">${Motion.rates.map(v=>`<option value="${v}" ${d.rate===v?'selected':''}>×${v}</option>`).join('')}</select>
   <button class="btn" onclick="go('mission')">قائمة المرحلة</button>

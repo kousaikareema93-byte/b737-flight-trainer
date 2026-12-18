@@ -503,5 +503,5 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
  }
- return {taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

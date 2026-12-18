@@ -57,7 +57,14 @@ with sync_playwright() as pw:
       Motion.tick(f,.1);
       if(!d.taxiViolation||d.gs!==0||d.atHold||Sim.gate(f,7))return false;
       Object.assign(f.tq,{parkingBrake:true,thrust1:0,thrust2:0});
+      if(nextTask(f).label!=='RESET ALPHA'||!Sim.atc(f).includes('CLEARANCE CANCELLED'))return false;
+      const prior=JSON.stringify([d.time,d.fuel,d.dr,f.fmc,f.sys.units]);
+      Object.assign(d,{pendingCall:{index:2},draft:"STALE",issue:"STALE",awaitingTower:true,toeL:23,toeR:17});
+      Object.assign(f.checks,{confirmed_7:true,confirmed_8:true,review_7_0:true,review_8_1:true});
       retryTaxi();
+      if(prior!==JSON.stringify([d.time,d.fuel,d.dr,f.fmc,f.sys.units])||!f.tq.parkingBrake||d.toeL!==23||d.toeR!==17||
+          d.pendingCall||d.draft||d.issue||d.awaitingTower||f.checks.confirmed_7||f.checks.confirmed_8||f.checks.review_7_0||f.checks.review_8_1)return false;
+      d.toeL=d.toeR=0;
       return !d.taxiViolation&&d.radio===2&&d.taxi===0
     }""")
     E("()=>{const f=f0();f.sys.eng1=f.sys.eng2='run';f.sys.gen1=f.sys.gen2=true;f.ped.com1=Sim.assignment(f).frequency;f.ped.squawk=Sim.assignment(f).code;render()}")
@@ -125,6 +132,13 @@ with sync_playwright() as pw:
       const f=f0(),d=f.motion;
       d.clearanceHistory.push({index:3,station:'Tower',text:'Runway 12L, cleared for takeoff'});
       d.gs=0;f.tq.parkingBrake=true;
+      const runway=structuredClone(f);
+      runway.motion.taxiViolation=true;
+      runway.motion.rollStop='SIM RUNWAY LIMIT';
+      runway.tq.thrust1=50;
+      if(nextTask(runway).label!=='BOTH THRUST → 0%'||!readinessView(runway).includes('Taxi · BLOCKED'))throw Error('Recovery priority');
+      runway.tq.thrust1=runway.tq.thrust2=0;runway.tq.parkingBrake=false;
+      if(nextTask(runway).label!=='PARK BRAKE → SET')throw Error('Brake priority');
       render()
     }""")
     assert "CHECK RWY" in p.inner_text('#radioBox')
@@ -138,6 +152,13 @@ with sync_playwright() as pw:
     p.fill('#reply','Runway 30R cleared for takeoff VAW314')
     tap('Sim.readback()')
     assert E("f0().motion.radio===4&&!Sim.runwayIssue(f0())&&Sim.clearance(f0()).station==='Tower'&&!f0().motion.awaitingTower")
+    for width,height in [(320,720),(720,320),(844,390)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        panel=p.locator('#groundMap')
+        panel.scroll_into_view_if_needed()
+        assert 'SIM RWY' in panel.inner_text()
+        assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1'),width
+    print('Roll panel widths and recovery priorities passed')
     print('Stale Tower clearance blocked, reacquisition at hold passed')
     assert not errors,errors
     print('Taxi clearance, overspeed, protected hold, incomplete readbacks, axes and blocked takeoff passed')

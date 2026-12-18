@@ -32,3 +32,4 @@ v32.3 P1 preserve fractional navlog distances. Still open: decouple geographic g
 P0 active taxi turns and stopping distances need sustained steering trials beyond captured inputs. P1 full geographic steering and forecast-aware planning remain open.
 v32.4 P0 steering, braking, ground map feedback, P1 geographic overshoot. Further work: curved routes, sustained turn corridors, non-straight approach transitions, device validation and previous master items.
 P2 next: separate trajectory errors from stop-state display, test narrow landscape readability, preserve P0 touch. Continue P1 spherical guidance, route constraints and AFDS.
+v32.5 P0 ALPHA reset, clearance lifecycle and touch recovery. Remaining P0 failed roll recovery in full UI, P1 VNAV constraints, P2 device checks.

@@ -215,12 +215,24 @@ function departureIssues(f,pm=true){
  if(pm)need(crewReady(f,8),'PM • Before takeoff');
  return out;
 }
+function taxiRecovery(f){
+ const d=f.motion,q=f.tq;
+ if(!d||d.air||![7,8].includes(f.missionStep)||(!d.taxiViolation&&!(f.missionStep===8&&!d.atHold)))return null;
+ const task=(selector,label,why)=>({screen:'sim',selector,label,why});
+ if(Sim.running(f))return task('#clock','PAUSE','أوقف زمن الحركة قبل إعادة التمرين.');
+ if(q.thrust1||q.thrust2)return task('[data-axis=both]','BOTH THRUST → 0%','اخفض ذراعي الدفع للصفر حتى لا تتحرك الطائرة فور إعادة التمرين.');
+ if(!q.parkingBrake)return task('.axisDeck button[onclick*=parkingBrake]','PARK BRAKE → SET','ثبّت فرامل الوقوف قبل إعادة الطائرة إلى بداية مسار التدريب.');
+ return task('#retryTaxi','RESET ALPHA','أعد التمرين مع بقاء المحركات والوقود وحالة الملاحة. اطلب تصريحاً جديداً من Ground قبل تحرير الفرامل.');
+}
 function retryTaxi(){
  const f=f0(),d=f.motion;
  if(!d||(!d.taxiViolation&&!(f.missionStep===8&&!d.atHold))||d.air||![7,8].includes(f.missionStep)||Sim.running(f)||f.tq.thrust1||f.tq.thrust2||!f.tq.parkingBrake)return note('SIM • أوقف الزمن وصفّر الدفع وثبّت فرامل الوقوف');
+ for(const key of ['draft','pendingCall','awaitingTower','speedEvent','wheelTrack'])delete d[key];
+ d.issue='';d.rudder=d.tiller=0;
  if(!d.atHold&&d.taxiAlong===undefined){d.along=d.cross=0}
  Object.assign(d,{taxiViolation:false,taxi:0,taxiAlong:0,taxiOffset:0,runwayMetres:0,rollVerified:false,groundStop:'',rollStop:'',gs:0,atHold:false,heading:d.course,radio:2,requested:false});
- f.checks??={};f.missionStep=7;for(const i of [7,8])for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
+ Motion.groundAir(f,d,Air.atmosphere(d.alt));
+ f.checks??={};delete f.checks.confirmed_7;delete f.checks.confirmed_8;f.missionStep=7;for(const i of [7,8])for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
  logCrew(f,'RETRY','ALPHA');saveF(f);render();
 }
 function departureCard(f){
@@ -338,7 +350,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.4</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.5</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -854,13 +866,16 @@ function readiness(f){
  return {'Ground Operations':ground,Pushback:push,'Engine Start':start,Taxi:taxi,Takeoff:takeoff};
 }
 function groundReasons(f){
+ const recovery=taxiRecovery(f);
+ if(recovery&&exam(f))return ['ALPHA · BLOCKED'];
+ if(recovery)return [recovery.label+' · '+recovery.why];
  const d=f.motion,q=f.tq,s=f.sys,h=loads(s);
  return [
   gpuBlocked(s)&&'Ground crew · GPU cable → CLEAR',
   s.cart&&'Ground crew · AIR CART → DISCONNECT',
   !tugClear(f)&&'Ground crew · TUG → DISCONNECT',
   ...[1,2].map(i=>(s['eng'+i]!=='run'||!onlineGen(s,i)||!fuelFeed(s,i))&&('Overhead · ENG '+i+' → RUN / GEN / FEED')),
-  q.parkingBrake&&'Throttle · PARK BRAKE SET → RELEASE عند السماح بالحركة',
+  q.parkingBrake&&(!d||d.radio>=3)&&'Throttle · PARK BRAKE SET → RELEASE عند السماح بالحركة',
   !['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr)&&'Pedestal · XPDR → ALT ON / TA ONLY / TA/RA',
   d&&Sim.runwayIssue(f),
   d&&d.radio<3&&'ATC · Ground → TAXI READBACK',
@@ -888,6 +903,8 @@ function pendingReviews(f,i){
  return 'PM · راجع الحالة ثم أكّد الاستجابة المتبقية — '+labels.filter((_,j)=>!f.checks?.['review_'+i+'_'+j]).join(' • ');
 }
 function phaseBlock(f,i){
+ const recovery=taxiRecovery(f);
+ if(recovery&&!exam(f))return escCdu(recovery.label+' · '+recovery.why);
  if(i===7){
   const reasons=groundReasons(f);
   if(reasons.length)return escCdu(reasons.join(' • '));
@@ -917,6 +934,7 @@ function readinessView(f){
    if(i<6)return 'NOT STARTED';
   }
   if(name==='Taxi'){
+   if(d?.taxiViolation)return 'BLOCKED';
    if(d?.atHold||!d&&i>7)return 'COMPLETED';
    if(i<7)return 'NOT STARTED';
    if(ready&&d?.gs>0)return 'IN PROGRESS';

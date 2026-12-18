@@ -44,3 +44,4 @@ v32.3 short-leg defect corrected and tested. Source precision already lost in le
 v32.4 P0 partial brake masked acceleration overspeed; inconsistent warning 30 vs exercise 20/10, no differential turn limit. P1 legacy overshoot could invalidate a geographic leg. Corrected and regression tested.
 v32.4 P0 forced stop stale air data addressed. Taxi heading tolerance does not guarantee continued runway tracking. User must steer. Synthetic runway display scales by available TORA.
 v32.4 legacy flight.py expected removed generic hint. Now checks the context coach and retains PM selection across mode changes.
+v32.5 Fixed stale active Ground message and conflicting brake release guidance after corridor exit. Reset invalidates prior acknowledgements and pending calls while preserving history.

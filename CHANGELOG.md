@@ -28,3 +28,4 @@ v32.3 released after short-leg route and compatibility checks. Keep stable-v32.2
 v32.4 unify simulated Taxi speed limits, permit actual braking recovery, deduplicate stop event, add live map deviation and pedal feedback, separate geographic and axis overshoot checks.
 Recompute speed indications on protected stop and replace taxi strip during roll. Show distance remaining vs scenario TORA.
 Added Arabic ALPHA exercise guide and published-device regression evidence.
+v32.5 Protect ALPHA restart, show clearance cancellation and coordinate coach, readiness and post-reset motion.
