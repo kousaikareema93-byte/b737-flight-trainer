@@ -42,3 +42,4 @@ Pages v32.8 6183e92 verified. Next run GA_TURNS on published URL.
 v32.9 verified local cold install and offline fallback, navigation, touch, migration and late waypoint regression. Published baseline v32.8 VAW170 GA passed.
 v32.9 f678d49 Pages confirmed. Next full browser restart and live constraint tracking.
 v32.10 added SIM CROSS and crosswind UI test. See docs/v32.10. No save schema change.
+Published e707839 verified. Next repeat CROSS_CHECK on Pages and exercise successive descent constraints.
