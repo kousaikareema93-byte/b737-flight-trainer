@@ -67,3 +67,4 @@ v32.7 | sphereLeg tangent and LNAV SIM FINAL | mathematical great-circle normal 
 v32.8 | GA, ND, ATC | training-only outbound/inbound, geography from same spherical frame, no published missed approach or Boeing validation | geo29 + VAW602 UI | real procedure data absent.
 v32.9 | PWA | browser Service Worker controller and Cache Storage, no aircraft applicability | cold329 controlled HTTP failures. SIM FINAL | synthetic 20 NM boundary | geo29 late fix guard, no procedure data.
 v32.10 | SIM CROSS | classroom geographic intermediate fix transition | displayed IAS and altitude vs executed LEGS constraints, absolute XTK | geo29 isolated AT, A, B, window, overspeed and duplicate checks plus public23 UI. No certified tolerance or navigation source claim.
+v32.11 | virtual operations workflow, no Boeing conformity claim | packet issue time, owner, mismatch routing and crew acceptance | ops3211 and briefing passed | per-document signatures and timing remain open.

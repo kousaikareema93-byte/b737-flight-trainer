@@ -79,7 +79,10 @@ with sync_playwright() as pw:
     text=pdf()
     for item in [f["no"],alt,"12R",f["ofp"]["block"],f["loadsheet"]["tow"],"09012KT"]:
         assert str(item) in text,item
-    assert text.count("TRAINING ONLY")==6
+    pages=[page for page in text.split("\f") if page.strip()]
+    assert len(pages)>=6 and all(page.count("TRAINING ONLY")==1 for page in pages)
+    assert all(label in text for label in ("FLIGHT ASSIGNMENT","OPERATIONAL FLIGHT PLAN","FUEL PLANNING","LOADSHEET","WEATHER BRIEFING"))
+    individual_pages=0
     for k in ["ASSIGN","OFP","LOAD","FUEL","WX"]:
         app(k)
         click("Bag.zoom(1)")
@@ -89,8 +92,12 @@ with sync_playwright() as pw:
             click("Bag.page(1)")
             assert "ROUTE SUMMARY" in p.locator("article").inner_text()
             click("Bag.page(-1)")
-        assert f["reg"] in pdf()
+        single=pdf()
+        individual_pages+=len([page for page in single.split("\f") if page.strip()])
+        assert f["reg"] in single
         app("DOCS")
+    assert individual_pages==len(pages)
+    print(len(pages),"PDF pages with training label and matching total")
     for w,h in [(320,640),(390,844),(844,390)]:
         p.set_viewport_size(dict(width=w,height=h))
         for k in ["NOTAM","CHART","LDG","TO","WX","OFP","FUEL","EDIT"]:

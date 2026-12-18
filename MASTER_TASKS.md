@@ -40,3 +40,24 @@ v32.7 P0 offline cold browser restart after Ground renewal. P1 geographic tangen
 v32.8 P0 offline verification, P1 spherical GA transition, P2 GA ND. Still open cold SW timing, late constrained turns, real-device verification and previous tasks.
 v32.9 P0 cold install status and retry plus cached navigation for server failure. P1 isolated constrained late waypoint. Remaining live constraint tracking, crosswind and device validation stay open.
 v32.10 P0 v32.9 restart verified, P1 actual geographic fix crossing observations, P2 Arabic feedback. Remaining consecutive descent constraints, speed intervention, history retention, hardware and master tasks.
+
+## 34 · Airline Operations & Flight Dispatch Center
+النطاق المستخلص من المتطلبات المتاحة في المحادثة. لا توجد مواصفات مستقلة باسم المركز في المستودع قبل هذه الدفعة. لا تسقط أي متطلبات لاحقة.
+- [x] 34.1 الوصول من EFB إلى مركز الرحلة النشطة والاستلام اليدوي.
+- [x] 34.2 عرض الجهات المسؤولة عن المستندات الخمسة ورقم الإصدار ووقت إصدار الحزمة.
+- [x] 34.3 كشف تعارض Load Control وإحالة الطيار للمستند وطلب تصحيح.
+- [x] 34.4 إظهار حالة مراجعة المستندات ومتابعة الاعتماد اليدوي.
+- [x] 34.5 تسجيل فرق الركاب وإبطال الاعتماد بعد LMC.
+- [x] 34.6 استعادة سجل التغييرات دون اتصال والتحقق من عرض الأزرار على الهاتف.
+- [ ] 34.7 سجل إصدار مستقل لكل مستند، مصدر البيانات وصلاحيتها وسبب المراجعة وتوقيع الجهة وتاريخ الموافقة.
+- [ ] 34.8 لوحة تكليف متعددة الرحلات والتسجيلات والتجهيزات والأوقات والبوابات والمواقف الموثقة وربط الموقع.
+- [ ] 34.9 مقارنة البدائل والطقس والقيود والوقود وبيانات المدرج واتخاذ القرار مع أسباب الاستبعاد.
+- [ ] 34.10 صيانة وMEL/CDL وNOTAM وتقارير الطقس المستوردة وفترات الصلاحية وحالات المنع.
+- [ ] 34.11 مسار OFP والملاحة المستوردة وإصدارات البيانات، مزامنة EFB وFMC مع الحفاظ على الإدخال اليدوي.
+- [ ] 34.12 تسليمات وتأكيدات مستقلة بين Operations وDispatcher وLoad Control وMaintenance وFueling وGround وCabin وATC والطيارين.
+- [ ] 34.13 التحقق من فروق كل تعديل بما فيها الحمولة والتوزيع وCG وTrim والمدارج والوقود والطقس وأثرها على الأداء والاعتمادات.
+- [ ] 34.14 أرشيف كل إصدار ومستند PDF وفروق الإصدار وسجل القبول والرفض والتصدير والاستيراد.
+- [ ] 34.15 اختبار رحلة كاملة عبر المركز وتعدد الرحلات واستقلال Exam Mode واستئناف الهاتف الحقيقي.
+
+## قاعدة كل دورة
+قارن الفرعين بنقطة البداية المحفوظة. سجّل الالتزامات الجديدة ونتائج الاختبار وأي عائق. حدّث AXIS_COVERAGE.md وأضف الأدلة. لا تعِد إصدار تقرير قديم عند غياب التغييرات. لا تُحسب إعادة الاختبار كتطوير جديد.

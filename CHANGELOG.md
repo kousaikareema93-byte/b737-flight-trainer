@@ -36,3 +36,4 @@ v32.7 — Separate course tangent from direct-to bearing. Tie final synthetic LN
 v32.8 — Keep spherical position through simulated go-around. Label ND directions and axis, reset both approach and landing reviews and pending ATC drafts, retain history.
 v32.9 — Show offline readiness in Arabic, automatically retry failed asset download once, allow manual retry and serve cached navigation on 5xx.
 v32.10 Log geographic constrained fix crossings in the training report, including altitude and speed deviations, lateral distance and Arabic explanation.
+v32.11 EFB Operations Center with live document owners, conflict navigation, release state and revision delta history. Hourly prompt now requires new evidence and comparative reporting.

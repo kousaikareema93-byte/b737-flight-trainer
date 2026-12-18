@@ -39,3 +39,7 @@ dialog.ref form{position:sticky;top:0;background:#101f30;padding:8px}
 .weather{background:#162c42;padding:14px;margin-top:12px;border-radius:12px}
 .weather a{color:#95f4ef}
 .weather code{white-space:pre-wrap;overflow-wrap:anywhere}
+#opsDesk{overflow-wrap:anywhere}
+#opsDesk article[data-owner]{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px;margin:8px 0;border:1px solid #5d7785;border-radius:8px;background:#142936;color:#eef6ff}
+#opsDesk article[data-owner] p{flex-basis:100%;margin:0}
+#opsDesk summary{padding:14px 0;cursor:pointer}

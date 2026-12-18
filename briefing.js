@@ -1,6 +1,6 @@
 // Pilot-side training packet. Dispatch figures always come from the flight ledger.
 const Bag=(()=>{
- const titles={DATA:'Data Source Manager',TECH:'Technical Log · MEL/CDL',SCENARIO:'Training Scenario',HOME:'Flight Briefing',ASSIGN:'Flight Assignment',OFP:'Operational Flight Plan',LOAD:'Loadsheet',FUEL:'Fuel Planning',WX:'Weather Briefing',NOTAM:'NOTAMs',CHART:'Airport Charts',TO:'Takeoff Performance',LDG:'Landing Performance',DOCS:'Flight Documents',LIST:'Checklists',MAIL:'Dispatch Inbox',EDIT:'Request Revision',RELEASE:'Flight Release'};
+ const titles={OPS:'Airline Operations & Flight Dispatch Center',DATA:'Data Source Manager',TECH:'Technical Log · MEL/CDL',SCENARIO:'Training Scenario',HOME:'Flight Briefing',ASSIGN:'Flight Assignment',OFP:'Operational Flight Plan',LOAD:'Loadsheet',FUEL:'Fuel Planning',WX:'Weather Briefing',NOTAM:'NOTAMs',CHART:'Airport Charts',TO:'Takeoff Performance',LDG:'Landing Performance',DOCS:'Flight Documents',LIST:'Checklists',MAIL:'Dispatch Inbox',EDIT:'Request Revision',RELEASE:'Flight Release'};
  // Scenario inputs belong to the briefing, never to the pilot's EFB form.
  const weatherCard={cond:'DRY',oat:'20',qnh:'1013',flaps:'5',packs:'ON',aice:'OFF',thrust:'TO'};
  const docs=['ASSIGN','OFP','FUEL','LOAD','WX'];
@@ -17,6 +17,36 @@ const Bag=(()=>{
  function send(f,title,body,key){
   const b=f.packet;
   b.mail.unshift({title,body,key,rev:b.rev,time:Date.now()});
+ }
+ function snapshot(f){
+  return {'PAX':f.pax,'Cargo KG':f.cargo,'ZFW KG':f.loadsheet.zfw,'TOW KG':f.loadsheet.tow,
+   'Extra KG':f.disp.extra,'Block KG':f.ofp.block,'Center KG':f.centerOrder||0,
+   'Departure RWY':f.plan.departure,'Arrival RWY':f.plan.arrival,'Alternate':f.ofp.alt,'Wind':windCode(f,'')};
+ }
+ function operationsDesk(f){
+  const b=f.packet,owners={ASSIGN:'Operations',OFP:'Dispatch',LOAD:'Load Control',FUEL:'Fueling Team',WX:'Dispatch · WX'};
+  const stamp=t=>Number.isFinite(t)?new Date(t).toISOString().slice(0,19)+'Z':'—';
+  const rows=comparisons(f);
+  const verified=docs.filter(k=>reviewed(f,k)).length;
+  const accepted=f.disp.status==='accepted';
+  const state=!b.received?'AWAITING RECEIPT':accepted?'ACCEPTED':locked(f)?'LOCKED':ready(f)?'READY FOR CREW':'HOLD';
+  const revisions=b.mail.filter(m=>['Revision changes','Discrepancy report','OFP Revision','Operational Message'].includes(m.title));
+  return `<section id="opsDesk"><strong dir="ltr">REV ${b.rev} · ${state} · ${verified}/5</strong>
+   <p>ملف تدريب افتراضي · وقت إصدار الحزمة <bdi>${stamp(b.release?.issued)}</bdi></p>
+   ${!b.received?'<button class="primary" onclick="Bag.receive()">استلام ملف العمليات</button>':`
+   <p dir="ltr">ALTN ${esc(f.ofp.alt)} · ${f.pax} PAX · BLOCK ${f.ofp.block} KG · TOW ${f.loadsheet.tow} KG</p>
+   ${docs.map(k=>{
+     const conflicts=rows[k].filter(([,a,,b])=>a!==b);
+     const status=reviewed(f,k)?'VERIFIED':!exam(f)&&conflicts.length?'MISMATCH':'REVIEW';
+     return `<article data-owner="${k}" dir="ltr"><small>${owners[k]} · ${status}</small>${btn(k)}
+      ${exam(f)?'':conflicts.map(([label,a,source,b])=>`<p class="bad">${esc(label)} ${esc(a)} ≠ ${esc(source)} ${esc(b)}</p>`).join('')}</article>`;
+   }).join('')}
+   ${pending(f).map(k=>btn(k,'HOLD · '+titles[k])).join('')}
+   ${!accepted&&!exam(f)?issues(f).map(x=>'<p class="bad">'+esc(x)+'</p>').join(''):''}
+   ${btn('RELEASE')}${locked(f)?'':btn('EDIT')}${btn('MAIL')}
+   <details><summary>سجل التعديلات والاعتماد</summary>
+   ${revisions.map(m=>`<p dir="ltr">REV ${m.rev} · ${stamp(m.time)}<br>${esc(m.title)} · ${esc(m.body)}</p>`).join('')}</details>`}
+   </section>`;
  }
  function issue(f){
   f.fmc.n1=f.fmc.to=false;
@@ -185,6 +215,7 @@ const Bag=(()=>{
   const alt=el('bagAlt'),extra=+el('extra'),direction=+el('dir'),wind=+el('kt');
   const fail=msg=>document.getElementById('requestError').textContent=msg;
   if(['extra','dir','kt'].some(id=>!/^\d+$/.test(el(id)))||extra>FUEL_CAP||direction>360||wind>30||alt&&!altChoices(f).includes(alt))return fail('تحقق من الوقود والرياح والبديل ضمن حدود التمرين.');
+  const previous=snapshot(f);
   const trial=structuredClone(f);
   if(!/^\d+$/.test(el('revPax'))||!/^\d+$/.test(el('revCargo'))||+el('revPax')>AC.MAX_PAX||+el('revCargo')>10000)return fail('تحقق من أعداد الركاب والشحن.');
   trial.pax=+el('revPax');trial.cargo=+el('revCargo');
@@ -215,6 +246,8 @@ const Bag=(()=>{
   send(f,'OFP Revision',summary(b.release),'OFP');
   send(f,'Updated Loadsheet','TOW '+f.loadsheet.tow+' KG','LOAD');
   send(f,'Fuel Amendment',`BLOCK ${old} -> ${f.ofp.block} KG`,'FUEL');
+  const changes=Object.entries(snapshot(f)).filter(([k,v])=>previous[k]!==v);
+  if(changes.length)send(f,'Revision changes',changes.map(([k,v])=>k+' '+previous[k]+' → '+v).join(' · '),'DOCS');
   if(wx)weather(f);
   saveF(f);open('MAIL');
  }
@@ -313,6 +346,7 @@ const Bag=(()=>{
  function panel(f,k){
   const b=f.packet,l=f.loadsheet;
   const links=keys=>`<div class="tiles" dir="ltr">${keys.map(id=>btn(id,`<small>${docs.includes(id)?reviewed(f,id)?'✓ VERIFIED':'REVIEW':id==='LDG'?(Arrival.active(f)?'REVIEWED':'IMPORT'):extras.includes(id)?(pending(f).includes(id)?'REVIEW / HOLD':b.extra?.[id]?'REVIEWED':'IMPORT'):id==='CHART'?'DATA UNAVAILABLE':'TRAINING'}</small>${titles[id]}`)).join('')}</div>`;
+  if(k==='OPS')return operationsDesk(f);
   if(k==='MAIL')return Company.view(f)+(!b.received?btn('HOME','استلام الملف'):'')+b.mail.map(m=>`<section class="letter" dir="ltr"><small>REV ${m.rev} · ${new Date(m.time).toISOString().slice(0,16)}Z</small><h4>${esc(m.title)}</h4>${esc(m.body)} ${b.received&&m.rev===b.rev?btn(m.key,'Open ›'):''}</section>`).join('');
   if(!b.received)return `<h3>ملف الرحلة جاهز للاستلام</h3><p>أرسلت العمليات الافتراضية التكليف وخطة التشغيل وبيان الحمولة والوقود ونشرة التمرين.</p><button class="primary" onclick="Bag.receive()">استلام المستندات</button>`;
   if(k==='DATA')return sources(f);
@@ -347,7 +381,7 @@ const Bag=(()=>{
  function view(f,k){
   const b=f.packet;
   if(!Object.hasOwn(titles,k))k='HOME';
-  return `<section class="bag"><div class="bagbar" dir="ltr">${btn('HOME','▦ EFB')} ${btn('MAIL','Inbox · '+b.mail.length)}<button onclick="FlightDeck.open('home')">Cockpit</button></div>
+  return `<section class="bag"><div class="bagbar" dir="ltr">${btn('HOME','▦ EFB')} ${btn('OPS','Operations Center')} ${btn('MAIL','Inbox · '+b.mail.length)}<button onclick="FlightDeck.open('home')">Cockpit</button></div>
    <div class="identity" dir="ltr"><small>VIRTUAL AIRWAYS · CREW EFB · SIM ONLY</small>
    <h2>${f.dep} → ${f.arr}</h2><span>${f.no} · ${f.reg} · REV ${b.rev}</span><small class="status">${f.disp.status.toUpperCase()}</small></div>
    <div class="bagbar" dir="ltr"><b>${titles[k]}</b><span>${docs.filter(x=>reviewed(f,x)).length}/5 ✓</span></div>
