@@ -99,3 +99,4 @@ v32.16 · 34.24 comparison and decision history implemented. Full cross-role chr
 - [ ] 35.14 مراجعة المدرب واللوحات الفعلية ومرحلة Before Start وإضاءة خارجية وتكبير واستعادة موضع CDU وPDF على Android حقيقي.
 - [x] 35.15 إنشاء VAW702 من الواجهة حتى Before Start ومقارنة بطاقة الأداء وترقية الحفظ دون اتصال لنسخ VAW702 وVAW302 وVAW773.
 تظل متطلبات المشغل والصلاحيات والتسلسل الموحد لجميع المستندات ومراحلها ضمن 34 مع توثيق التقدم في 35.1. لا تغلق 1–34 أو توقف الجدولة. استمر في قيود النزول المتتالية في VNAV. مرجع العمل التفصيلي MASTER_TASKS.md ونقطة البدء NEXT_ACTION.md.
+v32.18 · 35.6 partial. Validate an airborne imported route through turns and pause with live map open, including XTK and TOC/TOD. Keep remaining tasks open.

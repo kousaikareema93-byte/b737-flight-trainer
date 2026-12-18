@@ -8,3 +8,4 @@
 - قارن كل دورة بالفرعين، وحدث سجلات الاختبار والمعايير ونقطة الاستئناف. لا تعد الاختبارات القديمة إنجازات جديدة.
 v32.17 • VAW702 and VAW812 UI evidence in TEST_RESULTS.md. Next verify geographic guidance, consecutive descent and map tracking. Keep all 35 axes open.
 Pages 2d14299 verified. Extend VAW702 UI coverage beyond Before Start.
+v32.18 · 35.6 partial. VAW702 UI now continues through taxi and climb. Next verify geographic tracking airborne, consecutive VNAV constraints and remaining axes.

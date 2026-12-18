@@ -128,6 +128,19 @@ with sync_playwright() as pw:
                 assert '1099' in p.inner_text('#flightMap')
                 p.locator('#flightMap button').first.tap()
                 assert 'scale(1.4)' in p.locator('#flightMap svg > g').get_attribute('transform')
+                svg=p.locator('#flightMap svg')
+                svg.scroll_into_view_if_needed()
+                rect=svg.bounding_box()
+                cdp=p.context.new_cdp_session(p)
+                for kind,radius in [('Start',22),('Move',40),('Move',55),('End',0)]:
+                    touches=[dict(id=i,x=rect['x']+rect['width']/2+sign*radius,
+                                  y=rect['y']+rect['height']/2) for i,sign in enumerate([-1,1])] if radius else []
+                    cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=touches))
+                transform=p.locator('#flightMap svg > g').get_attribute('transform')
+                assert float(re.search(r'scale\(([0-9.]+)',transform)[1])>2,transform
+                p.locator('#flightMap button').last.tap()
+                assert 'scale(1)' in p.locator('#flightMap svg > g').get_attribute('transform')
+                print('Pinch zoom and Fit passed',transform)
                 from subprocess import check_output
                 with p.expect_download() as pdf:click('Bag.downloadDoc()')
                 text=check_output(['pdftotext',str(pdf.value.path()),'-']).decode()
@@ -437,7 +450,7 @@ with sync_playwright() as pw:
         if field702:
             assert speeds==('153','154','168') and float(cg)==24.93 and float(trim)==5
             print('VAW702 Before Start passed')
-            raise SystemExit(0)
+            if not os.getenv("UI_TAXI"):raise SystemExit(0)
         dynamic_ground = os.getenv("DYNAMIC_GROUND")
         def exchange(index,reply):
             go("sim")
@@ -513,6 +526,18 @@ with sync_playwright() as pw:
                 p.locator(".axisDeck select").select_option(str(flap))
                 if os.getenv("WIND_CHECK"):
                     assert wx[0] in p.inner_text("#telemetry"),p.inner_text("#telemetry")
+                if field702:
+                    p.locator("#clock").tap()
+                    assert "▶" in p.inner_text("#telemetry")
+                    go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                    p.locator('#flightMap button').first.tap()
+                    status=p.locator('[data-flight-status]')
+                    before=status.inner_text()
+                    assert 'NO GEO POSITION' in before and 'GS 0.0 KT' in before,before
+                    status.filter(has_text=before).wait_for(state='hidden',timeout=5000)
+                    assert 'scale(1.4)' in p.locator('#flightMap svg > g').get_attribute('transform')
+                    print("Map clock live with zoom retained",before,status.inner_text())
+                    go("sim");p.locator("#clock").tap()
                 thrust=p.locator("[data-axis=both]")
                 thrust.press("Home")
                 for _ in range(8):thrust.press("ArrowUp")

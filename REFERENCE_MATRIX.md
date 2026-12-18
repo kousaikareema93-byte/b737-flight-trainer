@@ -88,3 +88,4 @@ v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No opera
 |11.40.27–31 PERF INIT|GW وZFW متبادلان مع وقود الطائرة وRESERVES وCI 0–500|تكليف المكتب الجديد يعرض كغ كاملة لا صيغة xxx.x. طريقة الاحتياطي Alternate + Final سياسة تمرين. لا نموذج ECON من CI. تبقى الرحلات القديمة بأسلوبها السابق|
 |11.40.58–59 TAKEOFF REF|مراجعة الرياح والميل واتجاه المدرج وحالته|اتجاه حقيقي من OurAirports للمدرج المخطط. المدخلات المرجعية لا تعيد حساب بطاقة EFB. لم تتوفر جداول أداء Boeing|
 |الفصل 1 غير متاح هنا|POSITION حسب طلب المستخدم|مفتاح تدريبي ثلاثي بتمثيل SIM AC. لا تحقق من التوصيلات الفعلية أو الشكل أو الإضاءة الخارجية|
+|EFB training overlay|35.6 user request|Simulated geographic dead reckoning only for active geographic routes. No Boeing display equivalence. Airborne tracking pending.|

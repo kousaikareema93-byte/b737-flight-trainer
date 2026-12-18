@@ -62,3 +62,4 @@ Published ddbd7a5. Next chronological audit, withdrawal and continued VNAV work.
 v32.17 candidate from b08e7f1. See MASTER_PLAN.md, axis 35, tests and limitations. Do not close prior axes.
 Local flight VAW812 passed after final PERF changes. 35.10 verified, 8/15 tests for axis 35. Other coverage counts unchanged.
 v32.17 released main 2d14299 (code fd622b8), Pages verified. Keep 35 axes active. Resume via NEXT_ACTION.md.
+v32.18 · Live EFB telemetry without reset. Partial 35.6, no new full criteria. Old saves and storage schema untouched.

@@ -340,20 +340,34 @@ const Ops=(()=>{
   function pin(label,p,color){
    return `<g transform="translate(${project(p)})" fill="${color}"><circle r="5"/><text font-size="13" y="18" text-anchor="middle">${esc(label)}</text></g>`;
   }
-  const dr=f.motion?.geo29&&f.motion?.useImport&&f.motion.dr;
+
   const matches=refs.length&&validSegments(f,f.fmc.refAct);
   const extra=add?'':marker('TOC',f.ofp.toc)+marker('TOD',f.ofp.tod)+
    (imported?`<polyline points="${[Fields[f.dep].coords,...pts,Fields[f.arr].coords].map(project).join(' ')}" stroke="#ff94ff" stroke-dasharray="7 5" stroke-width="2" fill="none"/>`+pts.map((p,i)=>pin(refs[i][0],p,'#ff94ff')).join(''):'')+
-   (dr?pin('AC SIM',dr,'#fff'):'');
+   `<g data-aircraft fill="white" visibility="hidden"><circle r="5"/><text y="-10" text-anchor="middle">AC SIM</text></g>`;
   root.innerHTML=`<svg viewBox="0 0 550 410" style="width:100%;touch-action:none;background:#071827">
    <g><polyline points="${curve.join(' ')}" fill="none" stroke="#48ebbc" stroke-width="3"/>
    ${codes.map(c=>`<g data-code="${c}" transform="translate(${xy(c)})" fill="${route.includes(c)?'#48ebbc':c===alt?'#ffbf60':'#daeafa'}"><circle r="7"/><text y="${c==='OMDB'||c==='OBBI'?21:-10}" text-anchor="middle" font-size="14">${c}</text></g>`).join('')}${extra}</g></svg>
    <button class="btn">+</button><button class="btn">−</button><button class="btn">Fit</button>
    ${add?'':`<div dir="ltr">OFP · ${f.plan.source==='geometry'?'ARP SIM':'DIRECT REFERENCE ONLY'} · ALTN ${esc(alt)}
-   <p>FMC · ${f.fmc.refMod?'MOD':matches?'ACT VIA MATCH':refs.length?'VIA NOT ACTIVE':'NO GEO NAVLOG'} · ${dr?'AC SIM':'NO GEO POSITION'}</p>
+   <p>FMC · ${f.fmc.refMod?'MOD':matches?'ACT VIA MATCH':refs.length?'VIA NOT ACTIVE':'NO GEO NAVLOG'}</p><p data-flight-status></p>
    ${log.map(l=>`<p>${l.from} → ${l.to} · ${l.nm.toFixed(1)} NM · ${l.track.toFixed(1)}°T · Σ ${l.total.toFixed(1)} NM</p>`).join('')}</div>
-   <p>الأخضر مقاطع مراكز المطارات. البنفسجي نقاط السجل إن توفرت. TOC وTOD تقدير من الخطة. التطابق يخص إدخال المقاطع فقط. أعد فتح الخريطة لتحديث الموقع.</p>`}`;
+   <p>الأخضر مقاطع مراكز المطارات. البنفسجي نقاط السجل إن توفرت. TOC وTOD تقدير من الخطة. التطابق يخص إدخال المقاطع فقط. يتحدث الموقع تلقائياً عند توفر الملاحة الجغرافية.</p>`}`;
   const svg=root.querySelector('svg'),group=svg.firstElementChild,points=new Map();
+  if(!add){
+   const plane=svg.querySelector('[data-aircraft]'),status=root.querySelector('[data-flight-status]');
+   function refresh(){
+    const active=f0();
+    if(!svg.isConnected||active?.id!==f.id)return;
+    const m=active.motion,dr=m?.geo29&&m.useImport&&m.dr;
+    plane.setAttribute('visibility',dr?'visible':'hidden');
+    if(dr)plane.setAttribute('transform','translate('+project(dr)+')');
+    const pos=dr?'AC SIM '+dr.map(v=>v.toFixed(4)).join(' / '):'NO GEO POSITION';
+    status.textContent=pos+(m?' · GS '+m.gs.toFixed(1)+' KT · SIM '+Math.floor(m.time)+' s':'');
+    setTimeout(refresh,500);
+   }
+   refresh();
+  }
   let zoom=1,x=0,y=0,hit=null,start;
   const paint=()=>group.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
   function scale(k,a=275,b=205){
