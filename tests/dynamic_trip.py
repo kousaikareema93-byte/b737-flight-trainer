@@ -155,6 +155,14 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     go("sim")
     tq("thrust1", 100)
     tq("thrust2", 100)
+    assert E("""()=>{
+      const f=structuredClone(f0()),d=f.motion;
+      d.runwayMetres=f.efb.external.tora-.1;d.gs=110;
+      Motion.tick(f,.1);
+      return d.rollStop==='SIM RUNWAY LIMIT'&&d.gs===0&&!d.rollVerified&&d.speed<=f.plan.wind+1&&
+        Sim.ground(f).includes('SIM RUNWAY LIMIT')&&Sim.ground(f).includes('0 m LEFT')
+    }""")
+    print("Isolated runway stop airspeed and runway display passed")
     blocked(8)
     run(4, "f0().motion.speed>=f0().efb.external.vr")
     assert not state()["air"]

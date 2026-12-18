@@ -26,3 +26,4 @@ Touch regression: verify independent left/right brakes and steering neutral afte
 v32.3 import precision and guidance diagnostic changes. No change to dispatch weights or persistent schema.
 v32.3 released after short-leg route and compatibility checks. Keep stable-v32.2.
 v32.4 unify simulated Taxi speed limits, permit actual braking recovery, deduplicate stop event, add live map deviation and pedal feedback, separate geographic and axis overshoot checks.
+Recompute speed indications on protected stop and replace taxi strip during roll. Show distance remaining vs scenario TORA.

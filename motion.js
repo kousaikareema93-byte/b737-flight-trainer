@@ -453,7 +453,7 @@ const Motion=(()=>{
    const unsafeSpeed=d.gs>limit&&!(braking>0&&d.gs<previousGS);
    if(next>.1||outside||unsafeSpeed){
     d.groundStop=outside?'OFF ALPHA':next>.1?'HOLD LIMIT':'TAXI SPEED';
-    if(next>.1||outside){d.gs=0;d.taxiViolation=true}
+    if(next>.1||outside){d.gs=0;groundAir(f,d,a);d.taxiViolation=true}
     if(!unsafeSpeed||outside||next>.1||!d.speedEvent){
      record(d,d.groundStop);d.errors++;
     }
@@ -465,7 +465,7 @@ const Motion=(()=>{
    d.runwayMetres=(d.runwayMetres||0)+vx*h*1852/3600;
    d.taxiOffset=(d.taxiOffset||0)+vy*h/3600;
    if(d.runwayMetres>f.efb.external.tora||Math.abs(d.taxiOffset)>.005){
-    d.rollStop='SIM RUNWAY LIMIT';d.gs=0;d.taxiViolation=true;d.rollVerified=false;return;
+    d.rollStop='SIM RUNWAY LIMIT';d.gs=0;groundAir(f,d,a);d.taxiViolation=true;d.rollVerified=false;return;
    }
   }else{advance(f,vx,vy,h);
    if(d.geo29&&d.useImport&&d.dr&&d.air&&!d.ga){

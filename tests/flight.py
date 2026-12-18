@@ -151,7 +151,7 @@ with sync_playwright() as pw:
     rwy = E("f0().plan.departure")
     print(dep, arr, E("f0().nm"), rwy, E("f0().ofp"))
     go("mission")
-    assert p.locator(".hint").count() == 1
+    assert p.locator(".coach").count() == 1
     assert p.locator('[onclick="missionAdvance()"]').is_disabled()
     p.locator(".review").first.click()
     click("chooseMode('exam')")

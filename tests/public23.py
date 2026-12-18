@@ -398,6 +398,19 @@ with sync_playwright() as pw:
                         p.wait_for_timeout(400)
                         assert "20 KT" in live.inner_text()
                         assert float(re.search(r"Δ ([0-9.]+)",live.inner_text())[1])<=3,live.inner_text()
+                        # Apply fine steering through the visible range. Neutral input
+                        # alone does not align the aircraft for the departure roll.
+                        for attempt in range(16):
+                            angle,side=re.search(r"Δ ([0-9.]+)° (LEFT|RIGHT|CENTER)",live.inner_text()).groups()
+                            if float(angle)<=.1:break
+                            direction=1 if side=="LEFT" else -1
+                            boxes=[x.bounding_box() for x in sliders]
+                            gesture("Start",[.08,.5])
+                            gesture("Move",[.08,.5+direction*.025])
+                            p.wait_for_timeout(min(450,int(float(angle)*600)))
+                            gesture("End",[])
+                            p.wait_for_timeout(180)
+                        assert float(angle)<=.1,live.inner_text()
                         print("Recentered",live.inner_text())
                 p.locator("#groundMap div").filter(has_text=re.compile(r"^[56]\d m TO LIMIT")).wait_for(timeout=40000)
                 clock.tap()
