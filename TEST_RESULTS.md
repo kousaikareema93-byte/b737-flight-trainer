@@ -113,3 +113,9 @@ Pages v32.11 1fa70c4 deployed.py all 21 assets identical, cache and offline resu
 - tests/office3212.py 320 × 740. All 14 destination previews from OSAP. Tap via OJAI and remove, pinch, pan, zoom, reject incomplete issue and missing reason, Extra kg selectively reopens LOAD/FUEL/OFP, reject overlapping schedule, accept later draft, issued record read-only, isolated offline pickup. Passed.
 - tests/upgrade_deck.py v32.11 synthetic FIELD302 and FIELD773 Taxi copies unchanged offline. tests/ops3211.py and tests/briefing.py passed, including six PDF downloads.
 - tests/geo29.py and tests/crossing29.py passed. White-box descent timing, feasible and impossible pairs and intervention regressions, not a live successive descent flight. No physical Android or iPhone, real crew, weather feed or airworthiness claims.
+
+### Pages fdadc2d
+- tests/deployed.py matched 22 public files, verified v32.12 offline cache and cockpit resume.
+- tests/office3212.py passed against GitHub Pages including 14 destinations, two-finger zoom, pan, add/remove, revision, archive and offline handoff.
+- tests/resources3212.py passed against Pages. Separate overlapping flight number, registration, team, gate and stand conflicts rejected, distinct concurrent resources accepted. Overload, duplicate and unknown VIA rejected. Reload restored both draft records without exposing either in Pilot Inbox.
+- tests/public23.py OFFICE=1 on Pages passed fresh VAW156 OSAP–HECA dispatch through all 16 stages and Closed in Pilot Inbox. Chromium mobile emulation, default direct training track, no state injection. Pushback not applicable in this scenario.
