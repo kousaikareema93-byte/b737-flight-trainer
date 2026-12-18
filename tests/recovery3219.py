@@ -16,7 +16,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.on('dialog',lambda d:d.accept())
- p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{server.server_port}/'))
+ p.goto(f'http://127.0.0.1:{server.server_port}/')
  def click(c):
     p.locator(f'[onclick="{c}"]:visible').first.tap()
     assert not errors,errors
