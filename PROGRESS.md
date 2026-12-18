@@ -40,3 +40,4 @@ v32.7 published 7a7db2f. Next repeat full turns and process restart on Pages.
 v32.8 tested local VAW602 full multi-turn with one go-around and fresh Approach and Tower acknowledgements. See docs/v32.8.
 Pages v32.8 6183e92 verified. Next run GA_TURNS on published URL.
 v32.9 verified local cold install and offline fallback, navigation, touch, migration and late waypoint regression. Published baseline v32.8 VAW170 GA passed.
+v32.9 f678d49 Pages confirmed. Next full browser restart and live constraint tracking.
