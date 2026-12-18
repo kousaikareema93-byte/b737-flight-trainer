@@ -124,3 +124,4 @@ Pages a21c4c2 matched all 22 files and cache. OFFICE ARP_CHECK passed against th
 
 v32.14 candidate. Recovered /tmp/flight14 showed VAW604 completed and closed offline via UI, OLBA sequenced at 1714 s, XTK 0.01 NM and LEAD 0.67 NM. First harness attempt timed out on DEP/ARR because test stayed on ND. Fixed explicit CDU return. Additional postflight persistence test added.
 Local Chromium VAW536 via OLBA, UI only. Sequenced once at 1713 s, XTK 0.01 NM LEAD 0.68 NM. NEXT OLBA then HECA matched LEGS PROG ND. Complete at 16 and Closed. Exact archived entry persisted after offline reload. FROM_V3213 FIELD773 TAXI773 and FIELD302 copies identical after migration. geo29 passed separately. No physical phone.
+Pages c96d6c0 matched all 22 live assets. v32.14 cache, cockpit resume and ARP preflight UI through offline LEGS PROG ND passed. Full flight local only.
