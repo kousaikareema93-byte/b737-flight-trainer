@@ -23,3 +23,4 @@ v32.1 ATC readback and history integrity, stopped reissue, VIA/TO heading placem
 Development-only regression extension checks both pitch and roll through active motion clock updates.
 v32.2 pilot-relative wind components, explicit true reference, independent touch captures, separate PERF and takeoff guidance.
 Touch regression: verify independent left/right brakes and steering neutral after cancellation.
+v32.3 import precision and guidance diagnostic changes. No change to dispatch weights or persistent schema.

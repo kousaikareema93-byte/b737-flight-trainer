@@ -48,3 +48,6 @@ Touch input verification is simulator interaction only, not a Boeing flight-cont
 |TAKEOFF REF|11.40.42–43 U10.1 options|Guidance depends on PERF completion and accepted EFB evidence.|Manual CLASSROOM inputs. No certified speeds or full variant equivalence.|
 |Touch|Simulator UI only|One captured pointer per range|Synthetic Chromium touch, not aircraft response validation.|
 v32.2 four-contact cancel verified with tests/axes322.py on Pages. This tests retained slider settings, not hydraulic braking forces.
+
+## v32.3 imported distance handling
+Simulator-specific validation, no Boeing minimum assumed. SimBrief-shaped JSON distances retained in NM to JS numeric precision, rounded only for display. A zero initial origin is allowed. Subsequent cumulative distances must increase. A reviewed short segment can be valid for LEGS yet outside the separate projected guidance envelope. pathPanel explains missing coordinates, revision, cumulative distance or geometry. The 1 NM projected step and 0.6 slope restrictions are legacy simulation constraints, not AIRAC rules. Existing rounded files cannot recover discarded precision without reimport.

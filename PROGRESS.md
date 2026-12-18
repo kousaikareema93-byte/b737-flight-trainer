@@ -23,3 +23,4 @@ v32.2 checkpoint. Backup stable-v32.1. Wind display, concurrent axes, trainer pa
 Local dynamic and procedural UI journeys passed. Publish and check Pages.
 v32.2 Pages verified. Four-contact cancellation and recapture exercised separately from dynamic taxi.
 Published VAW560 UI journey verified. Next candidate tackles rounded route distances.
+v32.3 imported route changes ready for Pages verification after migration and route recall checks.

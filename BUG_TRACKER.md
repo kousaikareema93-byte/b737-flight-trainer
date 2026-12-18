@@ -39,3 +39,4 @@ Open P1 sim.js status X FROM R+ -11.7 KT on VAW579 landing. Signed convention am
 v32.2. Ambiguous signed R+ label replaced with pilot-relative direction. Multiple native sliders could compete for focus. Independent captures added. Stage glossary no longer issues TAKEOFF REF instructions during PERF INIT.
 Correction to prior reports: v32 as a source was missing from the FIELD773 allowlist. That run tested generic persistence, not Taxi VAW773. Now fail on unsupported requested scenarios. VAW302 and VAW773 reconstructed and verified separately from v32.1.
 Audit finding, needs reproduction: routeSheetExec compares < vs projectedRoute <= for consecutive distances. Rounded short navlog legs can pass CDU and fail imported navigation. Keep existing rejection of invalid coordinates.
+v32.3 reproduced 220 + 0.1 NM becoming 220/220. Store original numeric sums, reject equal consecutive distances on EXEC and recall, explain unsupported geometry. Do not rewrite legacy records.

@@ -4,3 +4,4 @@ Published v32.2 9f0fa8f verified. No need to deploy tests or documentation. Bump
 Next reproduce short rounded legs and equal cumulative distances in routeSheetExec vs projectedRoute. Verify upstream and downstream route edits, ND and PROG. Recheck P0 active turns and wind-aware planning. Preserve all prior master items.
 COMPANY_CHECK=1 python tests/positions32.py checks compatible fresh flight and incompatible departure. Route signature and RTE heading checks in tests/route321.js and docs/v32.1. Treat historical test fixtures separately from clean user flights.
 v32.2 deployed. Keep stable-v32.1 rollback. Use MULTI_TAXI=1 WIND_CHECK=1 with UI-only public23 flags. New migration flags FROM_V321=1 FIELD302=1 or FROM_V321=1 FIELD773=1 TAXI773=1.
+v32.3 candidate. SHORT_LEG=1 ORIGIN=OKKK SECOND_ROUTE=OJAI python tests/public23.py and FROM_V322=1 migrations. Retain stable-v32.2.

@@ -300,7 +300,7 @@ function importedRoute(f,json){
   if(typeof p.ident!=='string'||!/^[A-Z0-9_-]{1,16}$/i.test(p.ident))throw Error('FIX');
   total+=number(p.distance,0,20000);
   const opt=(v,max)=>v==null||v===''?'—':number(v,0,max);
-  return [p.ident,String(p.via_airway||'').slice(0,16),Math.round(total),opt(p.track_true,360),opt(p.track_mag,360),opt(p.time_total,864000),opt(p.fuel_plan_onboard,1000000)];
+  return [p.ident,String(p.via_airway||'').slice(0,16),total,opt(p.track_true,360),opt(p.track_mag,360),opt(p.time_total,864000),opt(p.fuel_plan_onboard,1000000)];
  }),units:String(json.params?.units||'?').slice(0,8)};
 }
 async function readNavlog(el){
@@ -320,7 +320,7 @@ function refPlanView(f){
  <input id="navlogFile" type="file" accept=".json" onchange="readNavlog(this)">
  ${r&&r.rev===f.packet.rev?`<div dir="ltr" style="overflow:auto"><p>REV ${r.rev} · AIRAC ${escCdu(r.cycle)} · ${escCdu(r.route)}</p>
  ${compareBrief(f,r)}${routeSketch(r)}<table><tr><th>FIX</th><th>VIA</th><th>Σ NM</th><th>°T</th><th>°M</th><th>ETE s</th><th>Fuel ${escCdu(r.units)}</th></tr>
- ${r.rows.map(row=>'<tr>'+row.map(v=>'<td>'+escCdu(v)+'</td>').join('')+'</tr>').join('')}</table></div>`:''}</details>`;
+ ${r.rows.map(row=>'<tr>'+row.map((v,i)=>'<td>'+escCdu(i===2&&Number.isFinite(v)?+v.toFixed(3):v)+'</td>').join('')+'</tr>').join('')}</table></div>`:''}</details>`;
 }
 
 
@@ -338,7 +338,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.2</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.3</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -755,8 +755,11 @@ function routeBook(){
   return Array.isArray(items)?items.filter(x=>x&&/^[A-Z0-9]{1,10}$/.test(x.id)&&typeof x.sig==='string'):[];
  }catch{return []}
 }
+function validRouteDistances(rows){
+ return rows.every((r,j)=>Number.isFinite(r[2])&&(j?r[2]>rows[j-1][2]:r[2]>=0));
+}
 function validSegments(f,segments){
- return !!segments&&routeRows(f).every((r,j)=>segments[j]?.to===r[0].toUpperCase()&&segments[j]?.via===String(r[1]||'DCT').toUpperCase());
+ return !!segments&&validRouteDistances(routeRows(f))&&routeRows(f).every((r,j)=>segments[j]?.to===r[0].toUpperCase()&&segments[j]?.via===String(r[1]||'DCT').toUpperCase());
 }
 function storeCompany(){
  const f=f0(),m=fmc(f),list=routeBook(),id=document.getElementById('companyId').value.trim().toUpperCase();
@@ -794,7 +797,7 @@ function routeSheet(f,m,put,legs){
  for(let n=0;n<4;n++){
   const j=first+n,row=rows[j];if(!row)break;
   const distance=row[2]-(rows[j-1]?.[2]||0);
-  if(legs)put(n+2,row[0],distance>0?distance+' NM '+(row[3]==='—'?'—':row[3]+'T'):'CHECK GAP');
+  if(legs)put(n+2,row[0],distance>0?(distance<.01?'<0.01':+distance.toFixed(2))+' NM '+(row[3]==='—'?'—':row[3]+'T'):j===0&&row[0].toUpperCase()===f.dep&&distance===0?'ORIGIN':'CHECK GAP');
   else{
    const segment=m.refMod?.[j]??m.coMod?.segments?.[j]??m.refAct?.[j];
    put(n+2,segment?.via||'□□□□',segment?.to||'□□□□');
@@ -824,6 +827,7 @@ function routeSheetExec(f,m){
  if(f.motion?.useImport)return 'SIM ROUTE LOCKED';
  const rows=routeRows(f);
  if(!m.rte||!rows.length)return 'CHECK RTE / NAVLOG';
+ if(navRows(f).length&&!validRouteDistances(rows))return 'CHECK LEG DISTANCE';
  if(rows.some((r,j)=>m.refMod[j]?.to!==r[0].toUpperCase()||m.refMod[j]?.via!==String(r[1]||'DCT').toUpperCase()||r[2]<(rows[j-1]?.[2]||0)))return 'ROUTE DISCONTINUITY';
  delete m.companyId;m.refAct=m.refMod;delete m.refMod;return '';
 }
@@ -1153,11 +1157,17 @@ function useNavlog(geo=false){
 function pathPanel(f){
  if(!f.motion||!f.referencePlan)return '';
  const ready=projectedRoute(f)&&!f.fmc.refMod;
+ const rows=navRows(f);
+ const cause=!rows.length?'راجع إصدار OFP وأعد استيراد الخطة المطابقة.':
+  !validRouteDistances(rows)?'المسافة التراكمية لا تزيد بين نقطتين. راجع المسافات في الملف وأعد استيراده إذا حفظه إصدار قديم بالتقريب.':
+  f.fmc.refMod||!validSegments(f,f.fmc.refAct)?'راجع VIA وTO في RTE ثم نفّذ التعديل بواسطة EXEC.':
+  rows.some((_,j)=>!Array.isArray(f.referencePlan.points?.[j]))?'الإحداثيات ناقصة. يمكن مراجعة المسار دون تفعيل التوجيه.':
+  'الهندسة خارج حدود الإسقاط التعليمي. يتطلب كل مقطع تقدماً بميل بحري على المحور وميلًا جانبياً لا يتجاوز 0.6. هذه حدود المحاكي فقط.';
  return `<section class="card"><b>SIM · ${f.motion.geo29?'SPHERICAL NAV':f.motion.useImport?'NAVLOG SHAPE':'TRAINING AXIS'}</b>
  <p>خيار SPHERICAL يوجّه بين إحداثيات الملف على كرة ويستخدم موضع المحاكاة من الإقلاع. لا يضمن توافق محور الاقتراب مع المدرج. الخيار القديم يختلف عنه.</p>
  ${!f.motion.time&&!f.motion.useImport&&ready&&projectedRoute(f,true)?'<button class="btn" onclick="useNavlog(true)">SPHERICAL · SIM</button>':''}
  <p>هذا إسقاط محلي لشكل المسار على محور المحاكي. تبقى مسافات الخطة والوقود وTOC وTOD على المحور الأصلي. لا توجد حماية عوائق أو قيود إجراءات. راقب NEXT والانحراف على ND.</p>
- <p>${ready?'راجع الشكل قبل اختيار تمرين LNAV.':'أدخل VIA وTO من الملف في RTE REF ثم EXEC. نحتاج إحداثيات كاملة ومقاطع متصلة تتقدم على المحور ضمن حدود النموذج.'}</p>
+ <p>${ready?'راجع الشكل قبل اختيار تمرين LNAV.':cause}</p>
  <button class="btn" onclick="useNavlog()" ${f.motion.time||!ready&&!f.motion.useImport?'disabled':''}>${f.motion.useImport?'Return to training axis':'Use projected route · SIM'}</button></section>`;
 }
 function airControl(s,k){

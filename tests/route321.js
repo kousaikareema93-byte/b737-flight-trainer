@@ -5,7 +5,7 @@ const section=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 const {importedRoute,routeSignature,validSegments}=vm.runInNewContext([
  section('function importedRoute(', 'async function readNavlog('),
  section('function navRows(', 'function routeBook('),
- section('function validSegments(', 'function storeCompany('),
+ section('function validRouteDistances(', 'function storeCompany('),
  '({importedRoute,routeSignature,validSegments})'
 ].join('\n'),{DWPS:['TDX01','TDX02','TDX03','TDX04']});
 const f={dep:'TEST',arr:'DEMO',packet:{rev:2},nm:40,plan:{departure:'01',arrival:'02'}};

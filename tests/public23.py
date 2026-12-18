@@ -149,6 +149,32 @@ with sync_playwright() as pw:
         key('PAGE:RTE')
         entry(dep);entry(arr,'1R');entry(flight,'2R')
         lsk('6R');key('EXEC')
+        if os.getenv('SHORT_LEG'):
+            import json
+            for gap in [0,.1]:
+                go("efb");click("Bag.open('OFP')")
+                test=dict(origin=dict(icao_code=dep),destination=dict(icao_code=arr),
+                          navlog=dict(fix=[dict(ident=dep,distance=0,pos_lat=29.22,pos_long=47.97),dict(ident="SYN1",distance=220,pos_lat=30,pos_long=44),
+                                           dict(ident="SYN2",distance=gap,pos_lat=30.001,pos_long=43.998)]))
+                upload=p.locator("#navlogFile")
+                upload.set_input_files(dict(name="synthetic.json",mimeType="application/json",buffer=json.dumps(test).encode()))
+                p.locator('table').filter(has_text='SYN2').first.wait_for()
+                if gap:assert "220.1" in body()
+                go('cdu');key("PAGE:RTE");key('NEXT')
+                for i in [0,1,2]:
+                    entry("DCT",str(i+2)+"L");entry("SYN"+str(i) if i else dep,str(i+2)+"R")
+                key('EXEC')
+                if not gap:
+                    assert 'CHECK LEG DISTANCE' in body(),body()[:400]
+                    key('CLR');lsk('1L')
+                else:
+                    assert 'ACT' in p.inner_text('.cdu-title')
+                    key('PAGE:LEGS');key('NEXT')
+                    assert "ORIGIN" in p.inner_text(".cdu-display") and '0.1 NM' in p.inner_text('.cdu-display'),p.inner_text('.cdu-display')
+            go("flight");click("Sim.enable()")
+            assert "الهندسة خارج حدود" in body() and not errors,body()[:450]
+            print("UI-only synthetic duplicate rejected and short leg preserved")
+            raise SystemExit(0)
         if os.getenv('ROUTE_CHECK'):
             scratch=p.locator(".cdu-scratch")
             key('NEXT')
