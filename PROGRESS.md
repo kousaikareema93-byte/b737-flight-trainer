@@ -38,3 +38,4 @@ v32.7 first geographic multi-turn landing passed with revised guidance, final ND
 Final SIM FINAL display and control integration verified locally via VAW603.
 v32.7 published 7a7db2f. Next repeat full turns and process restart on Pages.
 v32.8 tested local VAW602 full multi-turn with one go-around and fresh Approach and Tower acknowledgements. See docs/v32.8.
+Pages v32.8 6183e92 verified. Next run GA_TURNS on published URL.
