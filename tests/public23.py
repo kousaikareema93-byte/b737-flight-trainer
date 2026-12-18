@@ -484,6 +484,27 @@ with sync_playwright() as pw:
                         print(telemetry.inner_text()[:190])
                     thrust.press("End")
                     run(2)
+                    if os.getenv("ROLL_RETRY"):
+                        # Deliberately omit rotation in this isolated simulator run.
+                        telemetry.filter(has_text="Ⅱ").wait_for(timeout=90000)
+                        print("Roll stop",telemetry.inner_text()[:300])
+                        assert "SIM RUNWAY LIMIT" in body(),body()[:800]
+                        assert "CLEARANCE CANCELLED" in p.inner_text(".clearance31")
+                        assert p.locator("#retryTaxi").count()
+                        thrust.press("Home")
+                        p.locator(".axisDeck button[onclick*=parkingBrake]").tap()
+                        click("retryTaxi()")
+                        assert "PARK SET" in p.inner_text(".axisDeck")
+                        assert "2/10" in p.inner_text("#radioBox")
+                        assert "185 m TO LIMIT" in p.inner_text("#groundMap")
+                        clock.tap()
+                        assert "Ⅱ" in telemetry.inner_text()
+                        exchange(2,"Taxi via Alpha hold short runway "+rwy)
+                        assert "PARK SET" in p.inner_text(".axisDeck")
+                        assert "Taxi via Alpha" in p.inner_text(".clearance31")
+                        assert not errors,errors
+                        print("Runway limit, cancelled Tower, protected restart and Ground renewal passed")
+                        raise SystemExit(0)
                     pitch=p.get_by_label("PITCH",exact=True)
                     pitch.scroll_into_view_if_needed()
                     box=pitch.bounding_box()

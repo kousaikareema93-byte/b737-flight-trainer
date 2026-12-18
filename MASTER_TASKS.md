@@ -34,3 +34,4 @@ v32.4 P0 steering, braking, ground map feedback, P1 geographic overshoot. Furthe
 P2 next: separate trajectory errors from stop-state display, test narrow landscape readability, preserve P0 touch. Continue P1 spherical guidance, route constraints and AFDS.
 v32.5 P0 ALPHA reset, clearance lifecycle and touch recovery. Remaining P0 failed roll recovery in full UI, P1 VNAV constraints, P2 device checks.
 P1 geographic VNAV conflict branch tested on cloned TEST1/TEST2, synthetic constraints only. Multi-turn full UI validation remains open.
+v32.6 P0 stale Tower after movement and reset. P1 verify multi-turn geometry through UI. P2 test landscape guidance with old clearance history.

@@ -16,7 +16,7 @@ const Sim=(()=>{
   [14,'Ground','Parking approved at','موافقة الوقوف في المطار',f=>f.arr]
  ];
  function instruction(f,r){
-  const v=String(r[4](f)),a=assignment(f);
+  const v=String(r[4](f)),a=r[0]===5?assignment(f):null;
   if(r[0]===5)return 'Cleared to '+v+(a?.code?', squawk '+a.code:'');
   if(r[0]===6)return 'Start approved';
   if(r[0]===7)return 'Taxi via Alpha, hold short runway '+v;
@@ -39,7 +39,7 @@ const Sim=(()=>{
   const d=f.motion;
   if(i===7&&(gpuBlocked(f.sys)||f.sys.cart||!tugClear(f)))return false;
   if(i===6)return crewStartWindow(f)&&!d.air&&f.sys.eng1!=='run'&&f.sys.eng2!=='run';
-  if(i===8)return !!d.atHold&&!d.air;
+  if(i===8)return !!d.atHold&&!d.air&&!d.gs&&!requiresGroundReset(f);
   if(i>=9&&i<=13)return d.air;
   if(i===14)return !d.air&&d.touch&&d.gs<1;
   return !d.air&&(i!==7||f.sys.eng1==='run'&&f.sys.eng2==='run');
@@ -51,7 +51,7 @@ const Sim=(()=>{
   f.missionStep=12;delete f.checks.confirmed_12;delete f.checks.review_12_0;delete f.checks.review_12_1;d.radio=7;d.requested=false;d.issue='';
   Motion.record(d,'GO AROUND • outbound / inbound');saveF(f);render();
  }
- function call(f){const r=radio[f.motion.radio];return r&&r[0]<=f.missionStep?r:null}
+ function call(f){if(requiresGroundReset(f))return null;const r=radio[f.motion.radio];return r&&r[0]<=f.missionStep?r:null}
  // Generated exercise channels only. No airport frequency database.
  function assignment(f){
   if(f.plan?.version!==3||!f.motion||!call(f))return null;
@@ -80,6 +80,7 @@ const Sim=(()=>{
  function readback(){
   const f=f0(),d=f.motion,r=call(f);
   if(!r)return;
+  if(requiresGroundReset(f))return note("SIM • RESET ALPHA");
   if(runwayIssue(f))return note(runwayIssue(f));
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run')){
    d.radio=2;d.requested=false;d.issue='';logCrew(f,'FLOW','START ALREADY PERFORMED • NO RETROACTIVE CLEARANCE');saveF(f);render();return;
@@ -133,7 +134,7 @@ const Sim=(()=>{
  }
  function renew(){
   const f=f0(),d=f.motion;
-  if(!runwayIssue(f)||![2,3].includes(d.radio-1)||!f.fmc.v.rwy||
+  if(requiresGroundReset(f)||!runwayIssue(f)||![2,3].includes(d.radio-1)||!f.fmc.v.rwy||
      (f.plan?.departure&&f.plan.departure!==f.fmc.v.rwy))return;
   if(running(f)||d.gs||!f.tq.parkingBrake)return note('STOP · PARK BRAKE SET');
   d.awaitingTower=d.radio===4;d.radio--;d.requested=false;d.issue='';
@@ -159,7 +160,7 @@ const Sim=(()=>{
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
   return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
-  ${runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
+  ${!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
   ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   <span class="warn">${escCdu(d.issue)}</span>
@@ -281,7 +282,7 @@ const Sim=(()=>{
   if(!d.air&&gpuBlocked(f.sys))return note('GPU CABLE • Ground crew');
   if(runwayIssue(f))return note(runwayIssue(f));
   if(call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
-  if(d.taxiViolation)return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
+  if(requiresGroundReset(f))return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){
    const blocked=groundReasons(f);if(blocked.length)return note(blocked.join(' • '));
 
@@ -320,7 +321,7 @@ const Sim=(()=>{
   const d=f.motion;
   if(!d)return `<div class="card">${(f.missionStep||0)<=7?'<button class="btn pri" onclick="Sim.enable()">تفعيل المحاكاة الديناميكية لهذه الرحلة</button>':'احتُفظ بالرحلة الإجرائية الجارية. اختر رحلة جديدة لتجربة الحركة.'}
   <p>تدريب تقريبي غير معتمد. يبدأ الزمن قبل التاكسي بعد التحضير. يستمر اختيار النمط الديناميكي في هذه الرحلة ويضيف شروط الحركة والاتصال.</p></div>`;
-  return `${(d.taxiViolation||f.missionStep===8&&!d.air&&!d.atHold)?'<button class="btn" id="retryTaxi" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
+  return `${requiresGroundReset(f)?'<button class="btn" id="retryTaxi" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
   <button class="btn pri" id="clock" onclick="Sim.start()" ${f.completed?'disabled':''}>${(f.missionStep||0)<7?clockLabel(f):running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
   <select id="rate" aria-label="Simulation rate" onchange="Sim.control('rate',this.value)">${Motion.rates.map(v=>`<option value="${v}" ${d.rate===v?'selected':''}>×${v}</option>`).join('')}</select>
   <button class="btn" onclick="go('mission')">قائمة المرحلة</button>

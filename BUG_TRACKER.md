@@ -45,3 +45,4 @@ v32.4 P0 partial brake masked acceleration overspeed; inconsistent warning 30 vs
 v32.4 P0 forced stop stale air data addressed. Taxi heading tolerance does not guarantee continued runway tracking. User must steer. Synthetic runway display scales by available TORA.
 v32.4 legacy flight.py expected removed generic hint. Now checks the context coach and retains PM selection across mode changes.
 v32.5 Fixed stale active Ground message and conflicting brake release guidance after corridor exit. Reset invalidates prior acknowledgements and pending calls while preserving history.
+v32.6 P0 — atHold survives the roll as evidence of completed taxi. Reissue previously ignored distance rolled, so a stopped aircraft with a stale Tower clearance could request another on the runway. Guard the handler and display with the same recovery policy. Regression caught recursion in instruction generation, fixed by only resolving the squawk channel at Delivery.

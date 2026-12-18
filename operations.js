@@ -215,9 +215,16 @@ function departureIssues(f,pm=true){
  if(pm)need(crewReady(f,8),'PM • Before takeoff');
  return out;
 }
+function requiresGroundReset(f){
+ const d=f.motion;
+ if(!d||d.air||![7,8].includes(f.missionStep))return false;
+ // atHold records the completed taxi exercise even after roll has started.
+ return !!d.taxiViolation||f.missionStep===8&&(!d.atHold||
+  d.runwayMetres>0&&(d.radio<4||!!Sim.runwayIssue(f)));
+}
 function taxiRecovery(f){
  const d=f.motion,q=f.tq;
- if(!d||d.air||![7,8].includes(f.missionStep)||(!d.taxiViolation&&!(f.missionStep===8&&!d.atHold)))return null;
+ if(!requiresGroundReset(f))return null;
  const task=(selector,label,why)=>({screen:'sim',selector,label,why});
  if(Sim.running(f))return task('#clock','PAUSE','أوقف زمن الحركة قبل إعادة التمرين.');
  if(q.thrust1||q.thrust2)return task('[data-axis=both]','BOTH THRUST → 0%','اخفض ذراعي الدفع للصفر حتى لا تتحرك الطائرة فور إعادة التمرين.');
@@ -226,7 +233,7 @@ function taxiRecovery(f){
 }
 function retryTaxi(){
  const f=f0(),d=f.motion;
- if(!d||(!d.taxiViolation&&!(f.missionStep===8&&!d.atHold))||d.air||![7,8].includes(f.missionStep)||Sim.running(f)||f.tq.thrust1||f.tq.thrust2||!f.tq.parkingBrake)return note('SIM • أوقف الزمن وصفّر الدفع وثبّت فرامل الوقوف');
+ if(!requiresGroundReset(f)||Sim.running(f)||f.tq.thrust1||f.tq.thrust2||!f.tq.parkingBrake)return note('SIM • أوقف الزمن وصفّر الدفع وثبّت فرامل الوقوف');
  for(const key of ['draft','pendingCall','awaitingTower','speedEvent','wheelTrack'])delete d[key];
  d.issue='';d.rudder=d.tiller=0;
  if(!d.atHold&&d.taxiAlong===undefined){d.along=d.cross=0}
@@ -934,7 +941,7 @@ function readinessView(f){
    if(i<6)return 'NOT STARTED';
   }
   if(name==='Taxi'){
-   if(d?.taxiViolation)return 'BLOCKED';
+   if(requiresGroundReset(f))return 'BLOCKED';
    if(d?.atHold||!d&&i>7)return 'COMPLETED';
    if(i<7)return 'NOT STARTED';
    if(ready&&d?.gs>0)return 'IN PROGRESS';

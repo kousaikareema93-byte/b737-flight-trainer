@@ -61,3 +61,4 @@ The ground lock is an educational freeze. Displayed IAS recomputed from simulate
 v32.4 educational ALPHA guide and limits in docs/v32.4. No Boeing airframe fidelity claim.
 v32.5 | ALPHA restart | simulator exercise only, no Boeing procedure | require idle and parking brake, renewed Ground clearance | ground22 and public23 RETRY_CHECK passed | synthetic geometry.
 VNAV | educational rate bounds only | geo29.py close successive fixes and non-closing leg passed | no certified performance validation.
+v32.6 | runway limit and Tower reissue | simulator protection only | ground22 stale clearance after 80 synthetic metres vs at hold | no real ATC or rejected takeoff procedure simulated.

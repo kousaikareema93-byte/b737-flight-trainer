@@ -30,3 +30,4 @@ Recompute speed indications on protected stop and replace taxi strip during roll
 Added Arabic ALPHA exercise guide and published-device regression evidence.
 v32.5 Protect ALPHA restart, show clearance cancellation and coordinate coach, readiness and post-reset motion.
 Added regression for closely spaced synthetic constraints and Arabic ALPHA recovery guide on ground31.
+v32.6 Prevent runway reissue after leaving the hold with invalid Tower clearance. Retain at-hold reissue and old radio history.
