@@ -87,3 +87,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
  assert len(copies)==1 and copies[0]['sys']['units']['L']['fault']
  assert flights[old['id']]==f and not errors
  print('Collision isolated and original retained')
+ go('cockpit')
+ click("FlightDeck.open('all')")
+ def buses(left,right):
+    row=p.locator('[data-buses]').first.inner_text()
+    assert left+' → BUS 1' in row and right+' → BUS 2' in row,row
+    for k in 'LR':
+        assert 'NAV AVAILABLE' in p.locator('[data-irs='+k+']').first.inner_text()
+ def switch(k):
+    p.locator(f"""[onclick^="ovAction('{k}'"]:visible""").first.tap()
+    assert not errors,errors
+ buses('IDG 1','IDG 2')
+ switch('gen1');buses('APU','IDG 2')
+ switch('gen2');buses('APU','APU')
+ switch('gen1');switch('apuGen');buses('IDG 1','IDG 1')
+ switch('gen2');buses('IDG 1','IDG 2')
+ switch('apuGen');buses('IDG 1','IDG 2')
+ restored=dump()
+ assert restored['fmc']==f['fmc'] and restored['motion']['fuel']==f['motion']['fuel']
+ assert all(restored['sys'][key]==f['sys'][key] for key in ('apuGen','gen1','gen2','eng1','eng2'))
+ print('IDG pair, split APU, dual APU, single IDG tie, restored pair passed')

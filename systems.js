@@ -15,11 +15,30 @@ function grid(s){
   batteryBus:tr[2]||switched,btb:local.map((x,i)=>!!(tie&&ac[i]&&(!x||ac[i]===ac[1-i]))),
   any:!!(ac[0]||ac[1])};
 }
+// Source selection is a training abstraction. Compare effective buses, not switches.
+function busTransition(f,key,change,apply){
+ const before=grid(f.sys),after=grid({...f.sys,...change});
+ const lost=before.ac.flatMap((src,i)=>src&&!after.ac[i]?[i+1]:[]);
+ const irs=['L','R'].filter((k,i)=>inertial(f.sys,k).power&&!after.ac[i]&&!after.switched);
+ if(lost.length||irs.length){
+  const warning=[lost.length?'AC BUS OFF '+lost.join('/')+' · تحقق من المضخات والإضاءة والأجهزة.':'',
+   irs.length?'IRS '+irs.join('/')+' · ستفقد المحاذاة لانقطاع المصدرين.':'',
+   'متابعة الانقطاع التدريبي؟'].filter(Boolean).join(' ');
+  if(!confirm(warning))return false;
+ }
+ apply();
+ const describe=g=>g.ac.map(v=>v||'OFF').join('/')+' · BAT '+(g.switched?'ON':'OFF');
+ logCrew(f,'POWER',key+' · '+describe(before)+' → '+describe(grid(f.sys)));
+ return true;
+}
 function scenario(k){
  const f=f0(),s=f.sys;
  if(!['external','tie','batteryAvailable'].includes(k))return;
- s[k]=s[k]===false;
- if(!grid(s).available)s.gpu=false;
+ const change={[k]:s[k]===false};
+ if(!busTransition(f,k,change,()=>{
+  Object.assign(s,change);
+  if(!grid(s).available)s.gpu=false;
+ }))return;
  settle(s);saveF(f);render();
 }
 function tile(label,value){

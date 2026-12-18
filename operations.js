@@ -90,7 +90,12 @@ function isolationSelect(value){
 }
 function sourcePanel(f){
  const s=f.sys,g=grid(s),a=airPath(s);
- return `<div class="systemsLine" dir="ltr">${g.ac.map((src,i)=>`<b>${src||'OFF'} → BUS ${i+1}</b>`).join('')}${apuRead(s)}
+ const preview=grid({...s,gpu:false}).ac.map(v=>v||'OFF').join(' / ');
+ const aux=!s.apuRun?'OFF':!s.apuGen?'AVAILABLE':g.ac.includes('APU')?'SUPPLY':'SELECTED · NO LOAD';
+ return `<div class="systemsLine" dir="ltr" data-buses><b>GPU ${!g.available?'UNAVAILABLE':g.ac.includes('EXT')?'SUPPLY':'AVAILABLE'} · APU GEN ${aux}</b>
+ ${s.tie===false&&!exam(f)&&UI.screen==='mission'?`<button class="btn" onclick="scenario('tie')">SIM BUS TIE OFF · RESTORE</button>`:''}
+ ${s.gpu?`<b>AFTER GRD OFF · BUS 1 / 2 → ${preview}</b>`:''}
+ ${g.ac.map((src,i)=>`<b>${src||'OFF'} → BUS ${i+1}</b>`).join('')}${apuRead(s)}
  <b>AIR L ${a.L?'SUPPLY':'LOW'} · ISO ${a.open?'OPEN':'CLOSED'} · R ${a.R?'SUPPLY':'LOW'}</b></div>`;
 }
 function rateClock(v){

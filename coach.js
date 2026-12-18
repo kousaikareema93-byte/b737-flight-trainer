@@ -56,9 +56,10 @@ function nextTask(f){
   return dispatch('RELEASE',"dispAct('accept')",f.loadsheet.ok?'اعتمد مستندات الرحلة بعد مراجعة حدود الوزن.':'توجد مخالفة في ورقة الوزن. لا تعتمد الرحلة قبل حلها.');
  }
  if(i>=1&&i<=8&&!busPower(s)){
+  if(s.tie===false)return task('mission',button("scenario('tie')"),'BUS TIE · SIM OFF','المصدر المشترك معزول. راجع مخطط الكهرباء وأعد ربط الحافلات في التمرين ثم تحقق من مصدر كل BUS.');
   if(s.apuRun)return ov('apuGen','وصّل مولد APU وتحقق من مصدر AC للحافلتين.');
   for(const n of [1,2])if(s['eng'+n]==='run'&&!s.loss?.['idg'+n])return ov('gen'+n,'تحقق من تغذية AC من مولد المحرك.');
-  return grid(s).available?ov('gpu','وصّل مصدر الطاقة الأرضي المتاح.'):ov('apu','المصدر الأرضي غير متاح. راجع BAT وبدء APU لتغذية AC.');
+  return grid(s).available?ov('gpu','وصّل مصدر الطاقة الأرضي المتاح.'):ov('apuSelector','المصدر الأرضي غير متاح. راجع BAT وبدء APU لتغذية AC.');
  }
  if(i>=2&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos))){
   for(const k of ['L','R']){

@@ -750,7 +750,9 @@ function overheadSelect(k,v){
   }
   s[k]=v;s.irsMode=s.irsL==='NAV'&&s.irsR==='NAV'?'NAV':'OFF';s.irsAligned=false;
  }else if(k==='apuSelector'){
-  if(!apuSelect(f,v))return reject('APU • CHECK POWER / FUEL / SELECTOR');
+  if(v==='OFF'&&s.apuRun){
+   if(!busTransition(f,'APU OFF',{apuRun:false},()=>apuSelect(f,v)))return;
+  }else if(!apuSelect(f,v))return reject('APU • CHECK POWER / FUEL / SELECTOR');
  }else if(k==='pressMode'){if(!['AUTO','ALTN','MAN'].includes(v))return;s.pressMode=v;
  }else if(k==='fltAlt'||k==='landAlt'){const n=Number(v);if(!String(v).trim()||!Number.isInteger(n)||n< (k==='landAlt'?-1000:0)||n>(k==='landAlt'?14000:42000))return reject('INVALID ALTITUDE');s[k]=n;
  }else if(Object.hasOwn(s.fuelSwitches,k)){
@@ -765,15 +767,20 @@ function cockpitAct(k){
   if(k==='isolation'){s.isoMode=({CLOSE:'OPEN',OPEN:'AUTO',AUTO:'CLOSE'})[s.isoMode||(s.isolation?'OPEN':'CLOSE')];s.isolation=s.isoMode==='OPEN'}
   else if(k==='packL'||k==='packR'){s[k+'High']=false;s[k]=!s[k]}
   else if(["apuBleed" ,"bleed1","bleed2","hydEngA","hydEngB","hydElecA","hydElecB","packL","packR"].includes(k))s[k]=!s[k];
-  else if(k==="bat") s.bat=!s.bat;
-  else if(k==="gpu"&&need(grid(s).available,"GPU غير متصل · AC "+grid(s).ac.map(x=>x||'OFF').join(' / '))) {
-    if(s.gpu&&grid({...s,gpu:false}).ac.some(x=>!x)&&!confirm('AC BUS OFF؟ وصّل APU GEN أو IDG أولاً لحماية المضخات والإضاءة والأجهزة. تحقق من IRS وBAT. متابعة الانقطاع التدريبي؟'))return;
-    s.gpu=!s.gpu;s.cable=true;if(s.gpu)s.gpuPending=false;}
+  else if(['bat','gpu','apuGen','gen1','gen2'].includes(k)){
+    const g=grid(s),n=k.slice(-1);
+    const allowed=s[k]||(
+      k==='gpu'?need(g.available,'GPU غير متصل · AC '+g.ac.map(x=>x||'OFF').join(' / ')):
+      k==='apuGen'?need(s.apuRun,'APU must run'):
+      k==='bat'||need(s['eng'+n]==='run'&&!s.loss?.['idg'+n],'GEN '+n+' · CHECK ENGINE / IDG'));
+    if(allowed&&!busTransition(f,k,{[k]:!s[k]},()=>{
+      s[k]=!s[k];
+      if(k==='gpu'&&s.gpu){s.cable=true;s.gpuPending=false}
+    }))return;
+  }
   else if(k==="apu"){apuSelect(f,s.apuRun?"OFF":"START")}
-  else if(k==="apuGen"){if(s.apuGen)s.apuGen=false;else if(need(s.apuRun,"APU must run"))s.apuGen=true;}
   else if(k==="irsAligned"){if(s.irsMode==='NAV'||s.irsAligned){s.irsMode='OFF';s.irsAligned=false;}else if(need(busPower(s),"IRS يحتاج AC power")){s.irsMode='NAV';s.irsAligned=false;}}
-  else if(k==="gen1"){ if(s.gen1) s.gen1=false; else if(need(s.eng1==="run","GEN 1 يحتاج ENG 1 يعمل")) s.gen1=true; }
-  else if(k==="gen2"){ if(s.gen2) s.gen2=false; else if(need(s.eng2==="run","GEN 2 يحتاج ENG 2 يعمل")) s.gen2=true; }
+
   else if(k==="pumpL"){ if(s.pumpL) s.pumpL=false; else if(need(busPower(s),"FUEL PUMP L يحتاج طاقة كهربائية")) s.pumpL=true; }
   else if(k==="pumpR"){ if(s.pumpR) s.pumpR=false; else if(need(busPower(s),"FUEL PUMP R يحتاج طاقة كهربائية")) s.pumpR=true; }
   else if(k==="xfeed") s.xfeed=!s.xfeed;

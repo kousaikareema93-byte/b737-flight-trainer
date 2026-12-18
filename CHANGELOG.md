@@ -49,3 +49,4 @@ v32.16 · Dispatch snapshots for new issues. Three-way comparison, explicit deci
 v32.17 · 35 added, ARP EFB map and navlog, office gate/stand, GW/ZFW, CI and reserves, heading and reference-only inputs, position switch, withdrawal and UTC audit. New assignments only for PERF workflow.
 v32.18 · EFB map updates its aircraft marker and ground speed / simulation time without rebuilding the SVG or resetting zoom. No position synthesized for SIM AXIS. Extended FIELD702 regression beyond Before Start.
 v32.19 · Restore training review JSON, separate manual IRS and hydraulic fault recovery from normal controls, explain readiness, warn before GPU loss, synchronize idle telemetry, separate ATC notice from phrase.
+v32.20 · Guard planned AC and IRS supply loss, preview both buses after GRD OFF, log manual source changes, expose BUS TIE recovery.
