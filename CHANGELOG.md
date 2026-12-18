@@ -29,3 +29,4 @@ v32.4 unify simulated Taxi speed limits, permit actual braking recovery, dedupli
 Recompute speed indications on protected stop and replace taxi strip during roll. Show distance remaining vs scenario TORA.
 Added Arabic ALPHA exercise guide and published-device regression evidence.
 v32.5 Protect ALPHA restart, show clearance cancellation and coordinate coach, readiness and post-reset motion.
+Added regression for closely spaced synthetic constraints and Arabic ALPHA recovery guide on ground31.

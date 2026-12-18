@@ -60,3 +60,4 @@ Imported route test covers zero origin, 0.1 NM fractional leg and zero duplicate
 The ground lock is an educational freeze. Displayed IAS recomputed from simulated wind at zero ground speed. No certified stop-distance or real airport geometry.
 v32.4 educational ALPHA guide and limits in docs/v32.4. No Boeing airframe fidelity claim.
 v32.5 | ALPHA restart | simulator exercise only, no Boeing procedure | require idle and parking brake, renewed Ground clearance | ground22 and public23 RETRY_CHECK passed | synthetic geometry.
+VNAV | educational rate bounds only | geo29.py close successive fixes and non-closing leg passed | no certified performance validation.

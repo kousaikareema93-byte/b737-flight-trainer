@@ -97,6 +97,17 @@ with sync_playwright() as pw:
       mcpState(f).altitude=35000;
       const t=Motion.target(f);
       if(t.alt!==18000||t.path.speed!==240||turnLead(f,c)!==0)throw Error(JSON.stringify(t));
+      // Compress only the synthetic TEST1 -> TEST2 leg to about 5 NM.
+      const close=structuredClone(f),pts=close.referencePlan.points;
+      const span=geoDistances(c)[2]-c.dist;
+      pts[1]=pts[0].map((v,i)=>v+(pts[1][i]-v)*5/span);
+      close.fmc.geoLimits[2]='240/FL300';
+      const conflict=Motion.profile(close);
+      if(conflict.issue!=='TEST1/TEST2 RATE CONFLICT')throw Error(JSON.stringify(conflict));
+      close.fmc.geoLimits[2]='240/FL185';
+      if(Motion.profile(close).alt!==18000)throw Error('feasible pair rejected');
+      close.motion.trackT=(routeCue(close).geo.bearing+180)%360;
+      if(Motion.profile(close).issue!=='TEST1 NOT CLOSING')throw Error('diverging leg');
       delete f.fmc.geoLimits;
       if(!(turnLead(f,c)>0&&geoDistances(c)[2]>c.dist))throw Error('turn');
       Object.assign(d,{vert:'VNAV',vnavLevel:9000});

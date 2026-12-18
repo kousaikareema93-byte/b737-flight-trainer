@@ -30,3 +30,4 @@ v32.4 VAW671 reached Secure via public controls. Isolated runway excursion test 
 v32.4 Pages asset verification passed. See docs/v32.4 for Arabic ALPHA guide.
 VAW433 completed via Pages, next recovery tests tracked in NEXT_ACTION.
 v32.5 local Chromium VAW246 OKKK–OJAI recovered and finished. Release verification pending.
+Published v32.5 53e0c6b and verified. See docs/v32.5 for recovery. Remaining priorities in NEXT_ACTION.
