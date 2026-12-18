@@ -35,3 +35,4 @@ Development tests only — public23 OFFLINE_ROLL and TURN_ROUTE. Published v32.6
 v32.7 — Separate course tangent from direct-to bearing. Tie final synthetic LNAV guidance and ND XTK to the landing exercise frame. Add persistent Chromium restart and FLY_TURNS coverage.
 v32.8 — Keep spherical position through simulated go-around. Label ND directions and axis, reset both approach and landing reviews and pending ATC drafts, retain history.
 v32.9 — Show offline readiness in Arabic, automatically retry failed asset download once, allow manual retry and serve cached navigation on 5xx.
+v32.10 Log geographic constrained fix crossings in the training report, including altitude and speed deviations, lateral distance and Arabic explanation.

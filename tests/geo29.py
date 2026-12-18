@@ -111,6 +111,17 @@ with sync_playwright() as pw:
       f.plan.wind=20;f.plan.direction=(d.heading+90)%360;
       Motion.tick(f,.1);
       if(!d.bank||!d.dr||routeCue(f).dist>=c.dist)throw Error('wind');
+      // Clone the same crossing for distinct signed residuals, never alter the public flight.
+      for(const [limit,result] of [['180/070A','LOW 1000 / MAX 180 KT OVER'],['/050B','HIGH 1000'],['/055A065B','IN ALT'],['/060','IN ALT']]){
+        const sample=structuredClone(f),sd=sample.motion,leg=routeCue(sample);
+        sample.fmc.v.crzFL='350';sample.fmc.geoLimits={1:limit};
+        sd.dr=leg.b.pos;sd.course=sd.heading=leg.geo.bearing;
+        Motion.tick(sample,.01);
+        const reports=sd.events.filter(x=>x.includes('SIM CROSS TEST1'));
+        if(reports.length!==1||!reports[0].includes(result))throw Error(limit+JSON.stringify(reports));
+        Motion.tick(sample,.01);
+        if(sd.events.filter(x=>x.includes('SIM CROSS TEST1')).length!==1)throw Error('duplicate report');
+      }
       for(const i of [1,2]){
         const cue=routeCue(f);d.dr=cue.b.pos;d.course=d.heading=cue.geo.bearing;
         Motion.tick(f,.1);

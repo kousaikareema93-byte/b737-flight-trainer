@@ -269,6 +269,16 @@ const Motion=(()=>{
    resetIntervention(d);d.vert=k;
   }else return 'INVALID MODE';
  }
+ // Residuals use displayed resolution, not a certified crossing tolerance.
+ function crossingReport(d,name,limit,xtk){
+  const ft=Math.round(d.alt),kt=Math.round(d.speed);
+  const lower=limit.type==='B'?-Infinity:limit.feet;
+  const upper=limit.type==='A'?Infinity:limit.upper??limit.feet;
+  const diff=ft-clip(ft,lower,upper);
+  const speed=limit.speed?' / MAX '+limit.speed+' KT'+(kt>limit.speed?' OVER '+(kt-limit.speed):''):'';
+  const band=limit.type==='AB'?lower+'–'+upper:limit.type==='A'?'≥'+lower:limit.type==='B'?'≤'+upper:'='+lower;
+  return 'SIM CROSS '+name+' · '+ft+' FT '+kt+' KT · '+(diff<0?'LOW '+(-diff):diff>0?'HIGH '+diff:'IN ALT')+speed+' · '+band+' FT · XTK '+Math.abs(xtk).toFixed(2)+' NM';
+ }
  function record(d,message){
   d.events.push(Math.floor(d.time)+' s • '+message);
   if(d.events.length>32)d.events.shift();
@@ -501,6 +511,9 @@ const Motion=(()=>{
   else {delete d.headwind;delete d.crosswind;d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);}
   const leg=routeCue(f);
   if(leg&&d.air&&leg.next<leg.list.length-1&&(leg.geo?leg.geo.remaining<=turnLead(f,leg)&&Math.abs(leg.error)<=3:d.along>=leg.b.x&&Math.abs(d.cross-leg.b.y)<=3)){
+   const constraint=leg.geo&&f.fmc.geoLimits?.[leg.next];
+   const limit=constraint&&legLimit(constraint,f.fmc.v.crzFL);
+   if(limit)record(d,crossingReport(d,leg.b.name,limit,leg.error));
    d.fixIndex=leg.next;record(d,(leg.geo?.remaining>0?'SIM FLY BY ':'SIM FIX ')+leg.b.name);
   }
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;

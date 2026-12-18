@@ -451,6 +451,7 @@ const Sim=(()=>{
   if(!d||exam(f)&&!f.completed)return '';
   return `<details class="reviewSim" ${f.completed?'open':''}><summary>سجل التدريب · ${d.errors} أخطاء · ${d.radio}/10 اتصالات</summary>
   <p>أقصى ارتفاع ${Math.round(d.peak)} قدم · الوقود المستهلك ${d.burn.toFixed(1)} كغ · معدل التلامس ${d.touch?Math.round(d.impact)+' قدم/دقيقة':'—'}</p>
+  ${d.events.some(e=>e.includes('SIM CROSS '))?'<p>عند عبور خط النقطة المقيّدة، قارن الارتفاع والسرعة مع قيد LEGS. يوضح LOW أو HIGH فرق الارتفاع بالقدم، وOVER مقدار تجاوز السرعة بالعقد. راجع XTK لمعرفة البعد الجانبي عن المسار. المقارنة تدريبية بعد التقريب ولا تغيّر التقييم.</p>':''}
   ${Assessment.report(f)}<ol dir="ltr">${d.events.map(e=>`<li>${escCdu(e)}</li>`).join('')}</ol></details>`;
  }
  function view(f){

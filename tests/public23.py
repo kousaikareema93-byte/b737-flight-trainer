@@ -77,7 +77,11 @@ with sync_playwright() as pw:
             if os.getenv('ORIGIN'):p.select_option('#origin',os.environ['ORIGIN'])
             p.locator('#scenario summary').tap()
             p.locator('#destination').select_option(os.getenv('SECOND_ROUTE') if len(os.getenv('SECOND_ROUTE'))==4 else 'OTHH')
-            if os.getenv("WEST"):
+            if os.getenv("CROSSWIND"):
+                for selector,value in [('#windDir','225'),('#windKt','18')]:
+                    p.fill(selector,value)
+                    p.locator(selector).blur()
+            elif os.getenv("WEST"):
                 for selector,value in [('#windDir','300'),('#windKt','14')]:
                     p.fill(selector,value)
                     p.locator(selector).blur()
@@ -395,7 +399,7 @@ with sync_playwright() as pw:
                 field("pedSet","xpdr","ALT ON")
                 click("tqSet('parkingBrake')")
                 go("sim")
-                p.locator(".axisDeck select").select_option("5")
+                p.locator(".axisDeck select").select_option(str(flap))
                 if os.getenv("WIND_CHECK"):
                     assert wx[0] in p.inner_text("#telemetry"),p.inner_text("#telemetry")
                 thrust=p.locator("[data-axis=both]")
@@ -526,8 +530,12 @@ with sync_playwright() as pw:
                     telemetry=p.locator("#telemetry")
                     def run(rate):
                         p.select_option("#rate",str(rate))
+                        before=re.search(r"Ⅱ (\d+:\d+:\d+)",telemetry.inner_text())[1]
                         clock.tap()
-                        telemetry.filter(has_text="▶").wait_for(timeout=5000)
+                        # A short accelerated segment may auto-pause before Playwright polls.
+                        # Accept only visible motion or a changed simulation time.
+                        started=re.compile(r"▶|Ⅱ (?!"+re.escape(before)+r")\d+:\d+:\d+")
+                        telemetry.filter(has_text=started).wait_for(timeout=5000)
                     def stopped():
                         telemetry.filter(has_text="Ⅱ").wait_for(timeout=45000)
                         if os.getenv("UI_SHOTS"):
@@ -646,12 +654,29 @@ with sync_playwright() as pw:
                                 assert name+" "+distance+" NM" in nd and "GEO SIM" in nd
                                 go("sim")
                                 return name
-                            compare_nav()
-                        advance(256 if os.getenv("GA_TURNS") else 1024)
+                            first=compare_nav()
+                            if os.getenv("CROSS_CHECK"):
+                                go("cdu");key("PAGE:LEGS")
+                                assert first=="SYN1"
+                                restriction="250/FL"+str(int(fl)-10)+"A"
+                                entry(restriction,"2R")
+                                assert "MOD" in p.inner_text(".cdu-title")
+                                key("EXEC")
+                                assert restriction in p.inner_text(".cdu-display")
+                                go("sim")
+                        advance(256 if os.getenv("GA_TURNS") or os.getenv("CROSS_CHECK") else 1024)
                         if os.getenv("FLY_TURNS"):
                             passed=re.findall(r"SIM (?:FLY BY|FIX) (SYN[0-9])",p.locator("#app").text_content())
                             print("Sequenced",passed)
                             assert passed==["SYN1","SYN2","SYN3"],passed
+                            if os.getenv("CROSS_CHECK"):
+                                report=p.locator("#app li").filter(has_text="SIM CROSS SYN2")
+                                assert report.count()==1
+                                line=report.text_content()
+                                print(line)
+                                assert 'XTK' in line and 'قيد LEGS' in p.locator('.reviewSim').first.text_content()
+                                height,speed=map(int,re.search(r"(\d+) FT (\d+) KT",line).groups())
+                                assert height>=(int(fl)-10)*100 and speed<=250,line
                             assert compare_nav()==arr
                         go("mission")
                         fuel=p.locator("#app input[type=number]")
