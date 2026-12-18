@@ -55,12 +55,23 @@ function nextTask(f){
   })[tab]);
   return dispatch('RELEASE',"dispAct('accept')",f.loadsheet.ok?'اعتمد مستندات الرحلة بعد مراجعة حدود الوزن.':'توجد مخالفة في ورقة الوزن. لا تعتمد الرحلة قبل حلها.');
  }
- if([1,2,3,4,5,6,7,8].includes(i)&&!busPower(s))return ov('gpu','تحقق من توفر المصدر الأرضي في السيناريو لتغذية الشاشات.');
- if(i>=2&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos))){
-  for(const k of ['irsL','irsR'])if(s[k]!=='NAV')return ov(k,'اختر NAV لمحاذاة المرجع وفق تمرين البداية.');
-  if(pendingSystems(f))return task('mission','[onclick="pulse(1)"]','IRS · ALIGN','راقب تقدّم المحاذاة على الأرض دون حركة حتى ظهور NAV للجانبين. شغّل ساعة التدريب. 11.20.6–8');
-  return cdu('POS INIT','المطار اختياري 2L. انسخ موقع GPS التدريبي من NEXT ثم 4L وعد عبر PREV إلى 4R. تحقق من ALIGN ثم NAV. 11.40.9–12');
+ if(i>=1&&i<=8&&!busPower(s)){
+  if(s.apuRun)return ov('apuGen','وصّل مولد APU وتحقق من مصدر AC للحافلتين.');
+  for(const n of [1,2])if(s['eng'+n]==='run'&&!s.loss?.['idg'+n])return ov('gen'+n,'تحقق من تغذية AC من مولد المحرك.');
+  return grid(s).available?ov('gpu','وصّل مصدر الطاقة الأرضي المتاح.'):ov('apu','المصدر الأرضي غير متاح. راجع BAT وبدء APU لتغذية AC.');
  }
+ if(i>=2&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos))){
+  for(const k of ['L','R']){
+   if(s.units?.[k]?.fault)return task('mission',button("unitFault('"+k+"')"),'IRS '+k+' · SIM FAULT','عطل تدريبي يمنع قبول الموقع. أزله يدوياً من Training indications ثم تحقق من الجانبين. تبديل NAV لا يلغي العطل.');
+   if(s.loss?.['irs'+k])return task('mission','[data-irs]','IRS '+k+' · LOSS','راجع عطل السيناريو في FAILURES قبل المحاذاة.');
+  }
+  for(const k of ['irsL','irsR'])if(s[k]!=='NAV')return ov(k,'اختر NAV لمحاذاة المرجع وفق تمرين البداية.');
+  if(['L','R'].every(k=>s.units?.[k]?.position))return task('mission','[onclick="pulse(1)"]','IRS · ALIGN',(f.pauseSys?'الساعة متوقفة. ':'')+'ثبّت الطائرة وتقدم بساعة الأنظمة حتى NAV للجانبين. الزمن تدريبي.');
+  const ref=UI.cduPage==='POS REF',copy=validIRS(f,UI.sp);
+  const cmd=UI.cduError||UI.sp&&!copy?"cduKey('CLR')":ref?copy?"cduKey('PREV')":"cduLsk('4L')":copy?"cduLsk('4R')":"cduKey('NEXT')";
+  return task('cdu',button(cmd),'IRS · '+cmd.split("'")[1],'NO NAV · وجود الإحداثيات في CDU لا يثبت قبولها. NEXT ثم GPS L 4L، PREV ثم SET IRS POS 4R دون EXEC. راقب POS ACCEPTED وNAV. 11.40.9–12 · مصدر تدريبي',ref?'POS REF':'POS INIT');
+ }
+ if(i>=6&&i<=8)for(const k of ['A','B'])if(s.hyd?.[k]?.hot)return task('mission',button("hydScenario('"+k+"','hot')"),'HYD '+k+' OVERHEAT','عطل تدريبي يعطل المضخة الكهربائية ولا يزول بالانتظار. أزل العطل ثم افحص الضغط. لا يوجد نموذج حرارة أو تبريد.');
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return ov(!fuelFeed(s,'1')?'LF':'RF','انقطعت التغذية في النموذج. تحقق من المصدر ومؤشر FEED في اللوحة الوسطى.');
  if(i===14&&!q.parkingBrake&&f.motion?.touch&&f.motion.gs<1)return brake();
  if(s.cart&&i>=6&&s.eng1==='run'&&s.eng2==='run')return task('mission','[onclick="groundAirCart()"]','GROUND AIR','افتح AIR وافصل العربة الأرضية قبل تحريك الطائرة. راقب تغير مصدر الهواء.');
@@ -217,6 +228,7 @@ function locateTask(){
  else go(t.screen);
  const el=document.querySelector('#app '+t.selector);
  if(!el)return;
+ for(let parent=el.parentElement;parent;parent=parent.parentElement)if(parent.tagName==="DETAILS")parent.open=true;
  if(el.closest('[data-page=cdu]'))FlightDeck.zoom(0);
  else if(el.closest('#stationPort')){
   const size=el.getBoundingClientRect();

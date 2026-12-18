@@ -67,15 +67,25 @@ function alignUnits(f,ticks=0,pos){
  if(f.fmc)f.fmc.pos=s.irsAligned;
 }
 function irsPanel(s,allowFault=true){
- return ['L','R'].map(k=>{
-  const r=inertial(s,k);
-  return `<div dir="ltr">IRS ${k} · ${r.power||'OFF'} ${r.fault?'FAULT':r.nav?'NAV':r.att?'ATT':r.power?(s.units?.[k]?.fast?'FAST ':'')+'ALIGN '+r.progress*25+'% · '+(!s.units?.[k]?.position?'SET POS':(4-r.progress)+' SIM TICKS LEFT'):''} ${r.power==='DC'?'ON DC':''}
-  ${allowFault?`<button class="btn" onclick="unitFault('${k}')">SIM FAULT ${k}</button>`:''}</div>`;
+ const g=grid(s);
+ return ['L','R'].map((k,i)=>{
+  const r=inertial(s,k),u=s.units?.[k],src=g.ac[i]||(g.switched?'BAT DC':'NONE');
+  const state=r.fault?'SIM FAULT':!r.power?'OFF':r.nav?'NAV':r.att?'ATT':!u?.position?'SET POS':r.progress===4?'ALIGNED':'ALIGN';
+  const action=u?.fault?'CLEAR':'INJECT';
+  const control=`<button class="btn" onclick="unitFault('${k}')">${action} IRS ${k} SIM FAULT</button>`;
+  return `<div dir="ltr" data-irs="${k}">IRS ${k} · SEL ${r.mode} · SUPPLY ${src} · ${state} · POS ${u?.position?'ACCEPTED':'NOT ACCEPTED'} · NAV ${r.nav?'AVAILABLE':'UNAVAILABLE'}
+  ${state==='ALIGN'?r.progress*25+'% · '+(4-r.progress)+' SIM TICKS LEFT':''}
+  ${s.loss?.['irs'+k]?'SCENARIO LOSS · RESET IN FAILURES':''}
+  ${allowFault?(u?.fault?control:'<details><summary>Training faults</summary>'+control+'</details>'):''}</div>`;
  }).join('');
 }
 function unitFault(k){
- const f=f0();alignUnits(f);
- const u=f.sys.units[k];u.fault=!u.fault;saveF(f);render();
+ const f=f0();if(!['L','R'].includes(k)||exam(f))return;
+ const inject=!f.sys.units?.[k]?.fault;
+ if(!confirm('SIM IRS '+k+(inject?' — حقن عطل وفقد المحاذاة؟':' — إزالة العطل فقط؟ أعد إدخال الموقع والمحاذاة.')))return;
+ alignUnits(f);f.sys.units[k].fault=inject;
+ logCrew(f,'SCENARIO','IRS '+k+(inject?' INJECT':' CLEAR'));
+ alignUnits(f);saveF(f);render();
 }
 function pendingSystems(f){
  return !!f.sys.apuTicks||Object.values(f.sys.units||{}).some(u=>u.position&&u.progress<4)||Object.values(f.sys.starts||{}).some(u=>u.starter&&!u.error);
@@ -211,7 +221,10 @@ function loads(s){
 }
 function hydScenario(k,key){
  const f=f0(),s=f.sys;s.hyd??={};
- const o=s.hyd[k]??={};o[key]=!o[key];saveF(f);render();
+ const on=!s.hyd[k]?.[key];
+ if(key!=='request'&&!confirm('HYD '+k+' SIM '+key+' — '+(on?'INJECT?':'CLEAR?')))return;
+ const o=s.hyd[k]??={};o[key]=on;
+ logCrew(f,'SCENARIO','HYD '+k+' '+key+(on?' ON':' OFF'));saveF(f);render();
 }
 function hydMap(s){
  const l=loads(s);
@@ -219,7 +232,7 @@ function hydMap(s){
  ${['A','B','STBY'].map(k=>{
  const h=hydraulic(s,k);
  return `<div class="rail" dir="ltr"><b>${k}</b> ${k==='STBY'?'':tile('ENG '+(k==='A'?1:2),h.engine)} ${tile('ELEC '+(k==='A'?2:k==='B'?1:''),h.electric)} → ${tile(h.press?'PRESS':'LOW PRESSURE',h.press)} QTY ${h.quantity} ${h.hot?'OVERHEAT':''}
- ${(k==='STBY'?['request']:[]).concat('hot','low','empty').map(v=>`<button class="btn" aria-pressed="${!!s.hyd?.[k]?.[v]}" onclick="hydScenario('${k}','${v}')">SIM ${v}</button>`).join('')}</div>`;
+ ${(k==='STBY'?['request']:[]).concat('hot','low','empty').map(v=>`<button class="btn" aria-pressed="${!!s.hyd?.[k]?.[v]}" onclick="hydScenario('${k}','${v}')">${v==='request'?'SIM':s.hyd?.[k]?.[v]?'CLEAR SIM':'INJECT SIM'} ${v}</button>`).join('')}</div>`;
  }).join('')}
  <div dir="ltr" class="rail">${Object.entries(l).map(([k,v])=>tile(k.toUpperCase(),v)).join('')}</div></section>`;
 }

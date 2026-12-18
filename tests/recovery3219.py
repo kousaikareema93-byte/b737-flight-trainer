@@ -1,0 +1,89 @@
+"""User review kept outside the public tree. No writes to the original."""
+import hashlib,json,os
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright
+src=Path(os.getenv('REVIEW702','../private702/review.json'))
+raw=src.read_bytes()
+assert hashlib.sha256(raw).hexdigest()=='045c6f2c437e24c8ddeaebf99b4be2323892dcd273265f1c22354a56462f63a7'
+old=json.loads(raw)['flight']
+with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,sync_playwright() as pw:
+ Thread(target=server.serve_forever,daemon=True).start()
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+ p=b.new_page(is_mobile=True,has_touch=True,viewport=dict(width=360,height=780))
+ p.set_default_timeout(4500)
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.on('dialog',lambda d:d.accept())
+ p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{server.server_port}/'))
+ def click(c):
+    p.locator(f'[onclick="{c}"]:visible').first.tap()
+    assert not errors,errors
+ def go(k):click(f"go('{k}')")
+ def dump():
+    go('io')
+    with p.expect_download() as d:click('exportAll()')
+    data=json.loads(d.value.path().read_text())
+    return data['flights'][old['id']]
+ go('io')
+ p.locator('[onchange="importFile(this)"]').set_input_files(src)
+ p.wait_for_timeout(450)
+ print(p.inner_text('body')[-280:],errors)
+ start=dump()
+ for k in ['missionStep','fmc','checks','crewLog','packet','disp','efb','sysTime','sys','motion']:
+    if start[k]!=old[k]:print('delta',k,[j for j in start[k] if start[k][j]!=old[k].get(j)])
+    if k=="motion":
+        assert {j for j in start[k] if start[k][j]!=old[k].get(j)}=={"n1","n2","ff1","ff2"}
+        continue
+    assert start[k]==old[k],k
+ print('review imported')
+ p.context.set_offline(True);p.reload()
+ p.locator('[onclick^="activate("]').first.tap()
+ go('mission')
+ matrix=p.locator('[data-recovery]').first.text_content()
+ for item in ['SIM HOT','CONNECTED','35000','2020','5000','168','LATER']:assert item in matrix,item
+ go('cdu')
+ def key(k):click(f"cduKey('{k}')")
+ def lsk(k):click(f"cduLsk('{k}')")
+ key('PAGE:INDEX');lsk('2L')
+ for letter in 'OSDI':key(letter)
+ lsk('2L')
+ assert 'REF AIRPORT MISMATCH' in p.inner_text('.cdu-scratch')
+ for _ in range(5):key('CLR')
+ for letter in old['dep']:key(letter)
+ lsk('2L')
+ key('NEXT');lsk('4L');key('PREV');lsk('4R')
+ assert 'IRS L/R SIM FAULT' in p.inner_text('.cdu-scratch')
+ key('CLR');key('DEL');key('CLR')
+ go('mission')
+ for side in 'LR':
+    assert 'SIM FAULT'  in p.locator('[data-irs='+side+']').first.inner_text()
+    click("unitFault('"+side+"')")
+ click('locateTask()')
+ assert p.locator('[data-spot]').first.get_attribute('onclick')=="cduKey('NEXT')"
+ go('cdu')
+ for c in ['cduKey(\'PAGE:INDEX\')',"cduLsk('2L')","cduKey('NEXT')","cduLsk('4L')","cduKey('PREV')","cduLsk('4R')","pulse(4)"]:click(c)
+ go('mission')
+ for side in 'LR':assert 'NAV AVAILABLE' in p.locator('[data-irs='+side+']').first.inner_text()
+ click("hydScenario('A','hot')")
+ p.locator('summary').filter(has_text='AIR ·').first.tap()
+ click('groundAirCart()')
+ f=dump()
+ assert f['sys']['irsAligned'] and f['fmc']==dict(old['fmc'],pos=True)
+ assert not f['sys']['hyd']['A']['hot'] and not f['sys']['cart']
+ assert f['motion']['clearanceHistory']==old['motion']['clearanceHistory']
+ assert f['missionStep']==6 and f['disp']==old['disp'] and f['checks']==old['checks']
+ for i in '12':
+    assert f['motion']['n'+i]==20 and f['motion']['ff'+i]>0
+ assert not errors and src.read_bytes()==raw
+ print('Offline recovery passed',f['sysTime'],f['motion']['fuel'])
+ # A second import must preserve the recovered record, not revert it to the failed state.
+ p.locator('[onchange="importFile(this)"]').set_input_files(src)
+ p.wait_for_timeout(500)
+ with p.expect_download() as d:click('exportAll()')
+ flights=json.loads(d.value.path().read_text())['flights']
+ copies=[v for v in flights.values() if v.get('reviewOrigin')==old['id']]
+ assert len(copies)==1 and copies[0]['sys']['units']['L']['fault']
+ assert flights[old['id']]==f and not errors
+ print('Collision isolated and original retained')

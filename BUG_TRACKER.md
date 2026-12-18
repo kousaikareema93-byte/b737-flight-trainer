@@ -65,3 +65,4 @@ v32.15 · Source for revisions is the original issued schedule, not pilot-side a
 v32.16 · Dispatcher previously could reissue over divergent EFB planning inputs without reviewing differences. New gate checks current EFB revision and values against the reviewed proposal. Cross-tab concurrency remains open.
 v32.17 · Fixed missing office gate, hardcoded CI, ambiguous TOW vs GW, false NO PERF LINK and PDF degree/arrow replacement. Still open actual stand positioning, EFB continuous aircraft updates, real device layout, licensed routes and performance.
 v32.18 · OFP snapshot stale while motion runs. Refresh only telemetry and marker every 500 ms until map removed. Airborne verification remains open.
+v32.19 · See RECOVERY_3219.md for IRS power versus injected fault, HYD scenario, engine telemetry, stale locator and review import. Old logs cannot identify trigger or which RTE field failed. Physical thermal recovery unimplemented.

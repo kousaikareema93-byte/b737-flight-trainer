@@ -164,10 +164,10 @@ const Sim=(()=>{
  function atc(f){
   const d=f.motion,r=call(f);
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
-  return `<section id="radioBox"><b>ATC • سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
+  return `<section id="radioBox"><b>ATC • SIM ONLY · سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
   ${!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
-  ${r?`${d.requested?`<div dir="ltr">SIM ONLY · ${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
+  ${r?`${d.requested?`<div dir="ltr">${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   <span class="warn">${escCdu(d.issue)}</span>
   <div dir="ltr">${d.requested?'READBACK REQUIRED':r?available(f,r[0])?'REQUEST · '+r[1]:'PENDING · CHECK AIRCRAFT / GROUND CREW':'NO PENDING READBACK'}</div>

@@ -511,7 +511,7 @@ function markReview(i,j,on){
  if(!f||i!==(f.missionStep||0)||!reviewItems[i]?.[j])return;
  if(i===8&&f.motion?.air)return;
  f.checks??={};
- if(on&&i&&(i===8?departureIssues(f,false).length:!missionSteps(f)[i][2]())){logCrew(f,'CHECK','STATE NOT READY');saveF(f);return note(phaseBlock(f,i))}
+ if(on&&i&&(i===8?departureIssues(f,false).length:!missionSteps(f)[i][2]())){logCrew(f,'CHECK','BLOCKED · '+phaseBlock(f,i));saveF(f);return note(phaseBlock(f,i))}
  f.checks['review_'+i+'_'+j]=on;
  saveF(f);render();
 }
@@ -554,7 +554,7 @@ function ioView(){
   <p class="muted">الحفظ التلقائي يعمل بعد كل إجراء. الحالة محفوظة في متصفحك.</p>
   <div class="row"><button class="btn" onclick="save(false)">حفظ يدوي</button>
   <button class="btn" onclick="exportAll()">تصدير كل الرحلات JSON</button>${f?'<button class="btn pri" onclick="downloadOFP()">Download OFP PDF</button>':''}
-  <label class="btn">استيراد ملف<input type="file" accept=".json" style="display:none" onchange="importFile(this)"></label></div>
+  <label class="btn">استيراد رحلة أو تقرير JSON<input type="file" accept=".json" style="display:none" onchange="importFile(this)"></label></div>
   <p class="muted">آخر حفظ: ${S.updated?new Date(S.updated).toLocaleString('ar'):'—'}</p></div>`;
 }
 function download(name,obj){
@@ -614,6 +614,15 @@ function validDerived(x){
 }
 function mergeImport(d){
   if(!d||typeof d!=='object') throw Error('بيانات الملف غير صالحة');
+  if(d.type==='b737-training-review'){
+    const x=d.flight;
+    if(!x||!x.sys||!x.fmc?.v||!x.checks||!x.ofp||!x.loadsheet||!validId(x.id))throw Error('INCOMPLETE REVIEW');
+    if(validateFlight(x)||!validDerived(x))throw Error(validateFlight(x)||'REVIEW / OFP MISMATCH');
+    if(Object.hasOwn(S.flights,x.id)){
+      if(!confirm('المعرّف موجود. استيراد نسخة مستقلة مع إبقاء الأصل؟'))throw Error('CANCELLED');
+      d={...x,id:'F'+Date.now()+'-copy',reviewOrigin:x.id};
+    }else d=x;
+  }
   const full=Object.hasOwn(d,'flights');
   if(full && (d.v!==VERSION||!d.flights||typeof d.flights!=='object'||Array.isArray(d.flights))) throw Error('إصدار الملف غير متوافق أو بنية الملف غير صالحة');
   if(!full && Object.hasOwn(d,'v') && d.v!==VERSION) throw Error('إصدار الملف غير متوافق أو بنية الملف غير صالحة');
@@ -757,7 +766,9 @@ function cockpitAct(k){
   else if(k==='packL'||k==='packR'){s[k+'High']=false;s[k]=!s[k]}
   else if(["apuBleed" ,"bleed1","bleed2","hydEngA","hydEngB","hydElecA","hydElecB","packL","packR"].includes(k))s[k]=!s[k];
   else if(k==="bat") s.bat=!s.bat;
-  else if(k==="gpu"&&need(grid(s).available,"EXT UNAVAILABLE")) {s.gpu=!s.gpu;s.cable=true;if(s.gpu)s.gpuPending=false;}
+  else if(k==="gpu"&&need(grid(s).available,"GPU غير متصل · AC "+grid(s).ac.map(x=>x||'OFF').join(' / '))) {
+    if(s.gpu&&grid({...s,gpu:false}).ac.some(x=>!x)&&!confirm('AC BUS OFF؟ وصّل APU GEN أو IDG أولاً لحماية المضخات والإضاءة والأجهزة. تحقق من IRS وBAT. متابعة الانقطاع التدريبي؟'))return;
+    s.gpu=!s.gpu;s.cable=true;if(s.gpu)s.gpuPending=false;}
   else if(k==="apu"){apuSelect(f,s.apuRun?"OFF":"START")}
   else if(k==="apuGen"){if(s.apuGen)s.apuGen=false;else if(need(s.apuRun,"APU must run"))s.apuGen=true;}
   else if(k==="irsAligned"){if(s.irsMode==='NAV'||s.irsAligned){s.irsMode='OFF';s.irsAligned=false;}else if(need(busPower(s),"IRS يحتاج AC power")){s.irsMode='NAV';s.irsAligned=false;}}
@@ -1019,7 +1030,7 @@ function cduLsk(id){
    else if(!UI.sp)UI.sp=m.v.posRef||'';
    else if(!Object.hasOwn(AP,UI.sp))UI.cduError='UNKNOWN REF AIRPORT';
    else if(UI.sp!==f.dep)UI.cduError='REF AIRPORT MISMATCH';
-   else {delete m.v.gate;m.v.posRef=UI.sp;delete m.p.posRef;UI.sp=''}
+   else {if(m.v.posRef!==UI.sp)delete m.v.gate;m.v.posRef=UI.sp;delete m.p.posRef;UI.sp=''}
   }else if(pg==='POS REF'&&/^[45][LR]$/.test(id)){
    if(f.motion?.air)UI.cduError='IN FLIGHT';
    else if(id[1]==='R')UI.cduError='GPS POS USE '+id[0]+'L';
@@ -1041,6 +1052,7 @@ function cduLsk(id){
    else if(f.motion?.air)UI.cduError='IN FLIGHT';
    else if(f.sys.irsAligned)UI.cduError='IRS ALREADY ALIGNED';
    else if(!['L','R'].some(k=>['ALIGN','NAV'].includes(f.sys['irs'+k])))UI.cduError='CHECK IRS MODE';
+   else if(['L','R'].every(k=>inertial(f.sys,k).fault))UI.cduError='IRS L/R SIM FAULT';
    else if(!validIRS(f,UI.sp))UI.cduError='ENTER IRS POS';
    else {m.v.irsPos=trainingPos(f);delete m.p.irsPos;alignUnits(f,0,m.v.irsPos);UI.sp=''}
   }else if(pg==='TAKEOFF REF 2'){

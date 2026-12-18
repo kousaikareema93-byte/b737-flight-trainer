@@ -186,6 +186,11 @@ const Motion=(()=>{
   if(!d)return;
   Assessment.init(d);
   if(!d.time){
+   for(const i of [1,2]){
+    const e=engineData(f,i);
+    d['n'+i]=e.n1; // legacy n1/n2 keys hold N1 of engines 1/2
+    d['ff'+i]=e.ff;
+   }
    d.burn=d.burn||f.groundBurn||0;d.fuel=Math.max(0,f.ofp.block-d.burn);d.course=d.heading=Air.end(f,f.plan?.version!==3).heading;d.alt=Air.end(f,false).elev;
    const a=Air.atmosphere(d.alt);
 

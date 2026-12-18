@@ -64,3 +64,4 @@ Local flight VAW812 passed after final PERF changes. 35.10 verified, 8/15 tests 
 v32.17 released main 2d14299 (code fd622b8), Pages verified. Keep 35 axes active. Resume via NEXT_ACTION.md.
 v32.18 · Live EFB telemetry without reset. Partial 35.6, no new full criteria. Old saves and storage schema untouched.
 Pages verified 151e738. Continue VAW702 from Center in next UI run.
+v32.19 local · review restored offline 7–16, independent clean run 1–16, migration passed. 35 expanded by 21 subcriteria, 5 new verified. No flight JSON in repository.

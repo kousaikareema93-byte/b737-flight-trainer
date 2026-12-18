@@ -57,6 +57,7 @@ if os.getenv("FROM_V321"): revision,cache="5124f04","v32.1"
 if os.getenv("FROM_V322"): revision,cache="9f0fa8f","v32.2"
 if os.getenv("FROM_V323"): revision,cache="190725c","v32.3"
 if os.getenv("FROM_V324"): revision,cache="9a84719","v32.4"
+if os.getenv("FROM_V3218"): revision,cache="151e738","v32.18"
 if os.getenv("FROM_V3216"): revision,cache="ddbd7a5","v32.16"
 if os.getenv("FROM_V3215"): revision,cache="79afba2","v32.15"
 if os.getenv("FROM_V3214"): revision,cache="c96d6c0","v32.14"
@@ -90,7 +91,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p.goto(f"http://127.0.0.1:{server.server_port}/index.html")
     p.wait_for_function("!!navigator.serviceWorker.controller")
     assert p.evaluate(f"caches.has('b737-trainer-{cache}')")
-    field=os.getenv("FIELD773") and cache in ("v22","v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1","v32.2","v32.3","v32.4","v32.5","v32.6","v32.7","v32.8","v32.9","v32.10","v32.11","v32.12","v32.13","v32.14","v32.15","v32.16")
+    field=os.getenv("FIELD773") and cache in ("v22","v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1","v32.2","v32.3","v32.4","v32.5","v32.6","v32.7","v32.8","v32.9","v32.10","v32.11","v32.12","v32.13","v32.14","v32.15","v32.16","v32.18")
     assert not os.getenv("FIELD773") or field
     field302=os.getenv("FIELD302")
     if field302:
@@ -139,7 +140,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         "tqSet('parkingBrake')",
     ]:
         click(name)
-    taxi=field and cache in ("v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1","v32.2","v32.3","v32.4","v32.5","v32.6","v32.7","v32.8","v32.9","v32.10","v32.11","v32.12","v32.13","v32.14","v32.15","v32.16") and os.getenv("TAXI773")
+    taxi=field and cache in ("v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1","v32.2","v32.3","v32.4","v32.5","v32.6","v32.7","v32.8","v32.9","v32.10","v32.11","v32.12","v32.13","v32.14","v32.15","v32.16","v32.18") and os.getenv("TAXI773")
     if taxi:
         # Legacy persistence fixture only. No stages advanced in the acceptance flight.
         p.evaluate("""()=>{
@@ -172,7 +173,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v32.18');
+        const cache=await caches.open('b737-trainer-v32.19');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -181,7 +182,16 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("activate('" + saved["id"] + "')")
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
-    assert p.evaluate("f0()") == saved and not errors, errors
+    restored=p.evaluate("f0()")
+    if taxi and not saved['motion']['time']:
+        # Compare all persisted inputs exactly. At t=0, v32.19 derives four idle indicators.
+        for side in '12':
+            assert restored['motion']['n'+side]==20
+            assert restored['motion']['ff'+side]>0
+            for key in ['n'+side,'ff'+side]:
+                restored['motion'][key]=saved['motion'][key]
+        print('Verified idle N1 and positive flow separately for both engines')
+    assert restored==saved and not errors,errors
     if field302:
         assert saved["no"]=="VAW302" and saved["packet"]["received"] and saved["missionStep"]==3
         assert saved["fmc"]["p"]["rteD"]=="OJAI" and saved["fmc"]["v"]["posRef"]=="OKKK"
@@ -196,7 +206,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if field:
         assert saved['loadsheet']['zfw']==54625 and saved['no']=='VAW773'
         print("Recreated",cache,saved["plan"],saved["ofp"]["block"],saved["loadsheet"]["tow"])
-        if cache in ("v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1","v32.2","v32.3","v32.4","v32.5","v32.6","v32.7","v32.8","v32.9","v32.10","v32.11","v32.12","v32.13","v32.14","v32.15","v32.16"):
+        if cache in ("v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1","v32.2","v32.3","v32.4","v32.5","v32.6","v32.7","v32.8","v32.9","v32.10","v32.11","v32.12","v32.13","v32.14","v32.15","v32.16","v32.18"):
             assert saved['ofp']['block']==12292 and saved['loadsheet']['tow']==66617
             assert p.evaluate('arrivalFuel(f0())===f0().ofp.fuel.land&&!massCheck(f0(),12023)&&massCheck(f0(),66617)')
         else:
@@ -205,6 +215,6 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v32.18 offline upgrade passed. Saved flight identical.")
+    print(revision,"-> v32.19 offline upgrade passed. Persisted inputs preserved.")
     browser.close()
     server.shutdown()

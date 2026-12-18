@@ -111,13 +111,42 @@ function pulse(n=1){
  if(!changing){refreshMeters(f);return}
  if(['cockpit','mission','cdu','sim'].includes(UI.screen)&&!document.activeElement.matches('input,select,textarea'))render();
 }
+function recoveryBrief(f){
+ const s=f.sys,i=f.missionStep;
+ if(exam(f)||i<2||i>8||!f.plan||!f.ofp)return '';
+ const ac=grid(s).ac,r=f.efb?.external,rows=[];
+ function row(phase,device,actual,target,source,ok,due){
+  const flag=ok?'OK':i>=due?'CHECK':'LATER';
+  rows.push(`<p class="${ok?'ok':'warn'}">${phase} · ${flag} · ${device}<br>${escCdu(String(actual))} → ${escCdu(String(target))} · ${source}</p>`);
+ }
+ row('PREP','BUS 1 / 2',ac.map(v=>v||'OFF').join(' / '),'AC / AC','Electrical',ac.every(Boolean),2);
+ row('PREP','IRS',s.irsAligned?'NAV':'NO NAV','NAV L + R','AFT / POS INIT',s.irsAligned,2);
+ row('AFTER START','ASU',s.cart?'CONNECTED':'CLEAR','CLEAR','Ground Crew',!s.cart,6);
+ for(const k of ['A','B']){
+  const h=hydraulic(s,k);
+  row('BEFORE TAXI','HYD '+k,(h.hot?'SIM HOT ':'')+(h.press?'PRESS':'LOW'),'PRESS','Overhead',h.press&&!h.hot,7);
+ }
+ row('TAXI','XPDR',f.ped?.xpdr||'STBY','ALT ON / TA ONLY / TA/RA','Pedestal',['ALT ON','TA ONLY','TA/RA'].includes(f.ped?.xpdr),7);
+ row('BEFORE T/O','FLT ALT',s.fltAlt||0,f.ofp.fl*100,'OFP ft',s.fltAlt===f.ofp.fl*100,8);
+ const elev=Air.end(f).elev;
+ row('BEFORE T/O','LAND ALT',s.landAlt||0,elev,'SIM airport ft',Math.abs(s.landAlt-elev)<=25,8);
+ row('BEFORE T/O','MCP ALT',f.mcp?.altitude||0,f.ofp.intercept,'OFP SIM ft · advisory',f.mcp?.altitude===f.ofp.intercept,8);
+ if(r&&efbAccepted(f)){
+  row('BEFORE T/O','IAS',f.mcp?.ias||0,r.v2,'V2 kt · EFB',f.mcp?.ias===r.v2,8);
+  row('BEFORE T/O','FLAPS ACT',f.motion?.flapActual??f.tq?.flaps,f.efb.inputs.flaps,'EFB',+(f.motion?.flapActual??f.tq?.flaps)===+f.efb.inputs.flaps,8);
+ }
+ return `<details data-recovery><summary>مراجعة الاستعادة والتهيئة حسب المرحلة · SIM</summary>
+ <p>الحالي ← المطلوب. CHECK للمراجعة، وLATER يخص مرحلة لاحقة. راجع موانع المرحلة قبل التأكيد. GPU كهرباء، ASU هواء بدء، PCA هواء مكيّف. المضخة تغذّي مسار الوقود والذراع يسمح بدخوله للمحرك.</p>
+ <div dir="ltr">${rows.join('')}</div></details>`;
+}
 function clockView(f){
  const s=f.sys;
  return `<div class="card chronos"><div class="bad" data-alerts dir="ltr">${Crew.alertState(f).join(" · ")}</div>ساعة الأنظمة · نبضات تدريبية <span id="ticks">${f.sysTime||0}</span>
  <button class="btn" onclick="runClock()">${f.pauseSys?'استئناف':'إيقاف مؤقت'}</button>
  ${[1,4].map(x=>`<button class="btn" aria-pressed="${!f.pauseSys&&(f.rateSys||1)===x}" onclick="rateClock(${x})">×${x}</button>`).join('')}
  <button class="btn" onclick="pulse(1)">+1</button><button class="btn" onclick="pulse(4)">+4</button>
- ${rampView(f)}${sourcePanel(f)}${exam(f)?'':airDiagram(s)}${irsPanel(s,!exam(f))}
+ ${UI.screen==="mission"?recoveryBrief(f):""}${rampView(f)}${sourcePanel(f)}${exam(f)?'':airDiagram(s)}${irsPanel(s,!exam(f))}
+ ${exam(f)?'':['A','B'].filter(k=>s.hyd?.[k]?.hot).map(k=>`<button class="btn" onclick="hydScenario('${k}','hot')">CLEAR SIM HYD ${k} OVERHEAT</button>`).join('')}
  ${[1,2].some(i=>startUnit(s,i).starter||startUnit(s,i).error)?motorPanel(f):''}</div>`;
 }
 let clockId,clockOwner;
@@ -1096,6 +1125,7 @@ function compareOptions(button){
 function groundAirCart(){
  const f=f0(),s=f.sys;
  if(!s.cart&&(f.missionStep>6||f.motion?.air||f.motion?.gs||!f.tq?.parkingBrake||!tugClear(f)))return note('SIM AIR · PARK AT STAND');
+ if(!confirm(s.cart?"GROUND CREW · تأكيد فصل عربة هواء البدء ASU وإبعادها؟":"GROUND CREW · توصيل ASU لهواء البدء؟ GPU للكهرباء وPCA لتكييف المقصورة. لا تلزم العربة إذا توفر هواء مناسب."))return;
  s.cart=!s.cart;
  advanceStarts(f,0);
  logCrew(f,'GROUND',s.cart?'AIR CART CONNECTED':'AIR CART REMOVED');

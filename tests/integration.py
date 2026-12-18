@@ -47,9 +47,27 @@ with sync_playwright() as pw:
     assert E("f0().sys.units.L.progress===1 && !f0().fmc.pos")
     resume()
     assert E("f0().sys.units.R.progress===1")
+    def reenter():
+        for command in ["go('cdu')","cduKey('PAGE:INDEX')","cduLsk('2L')","cduKey('NEXT')","cduLsk('4L')","cduKey('PREV')","cduLsk('4R')","pulse(1)","go('cockpit')","FlightDeck.open('all')"]:
+            tap(command)
+    def outage(aligned):
+        ov("gpu")
+        assert E("inertial(f0().sys,'R').power==='DC'")
+        assert E("f0().sys.irsAligned")==aligned
+        ov("bat")
+        assert E("!f0().sys.irsAligned && ['L','R'].every(k=>!f0().sys.units[k].position&&!f0().sys.units[k].fault)")
+        ov("bat");ov("gpu")
+        assert E("!f0().fmc.pos && !!f0().fmc.v.irsPos")
+        reenter()
+        assert E("f0().sys.units.R.progress===1")
+    outage(False)
+    tap("pulse(4)")
+    outage(True)
+    print("AC loss with battery, total outage during and after alignment and manual re-entry passed")
     tap("runClock()")
     p.wait_for_function("f0().sys.irsAligned&&!clockId")
     assert E("f0().motion.time===0")
+    p.locator("[data-irs=R] summary").first.tap()
     tap("unitFault('R')")
     assert E("inertial(f0().sys,'L').nav&&!inertial(f0().sys,'R').nav")
     p.locator("#jumpPanel").select_option("officer")
