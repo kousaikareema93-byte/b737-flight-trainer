@@ -78,6 +78,24 @@ with sync_playwright() as pw:
       return !routeCue(f).corridor;
     }""")
     print("Tangent continuity, fix protection and final corridor passed")
+    # Synthetic late fix, still ahead even though the aircraft is inside 20 NM.
+    assert E("""()=>{
+      const f=structuredClone(f0()),d=f.motion,pts=f.referencePlan.points;
+      const dest=Fields[f.arr].coords;
+      pts[1]=dest.map((v,i)=>v+(pts[0][i]-v)*.015);
+      f.missionStep=12;
+      Object.assign(d,{fixIndex:1,air:true,ap:true,lat:'LNAV',gs:175,alt:5400});
+      d.dr=pts[1].map((v,i)=>v+(pts[0][i]-v)*.00001);
+      const frame=geoFrame(f,d.dr);
+      Object.assign(d,{along:frame.x,cross:frame.y,course:frame.bearing});
+      const c=routeCue(f);
+      if(!c||c.corridor||f.nm-d.along>=20||!(c.geo.remaining>0))throw Error('late geometry');
+      f.fmc.geoLimits={2:'160/5400'};
+      if(turnLead(f,c)!==0||motionND(f).includes('SIM FINAL'))throw Error('premature final');
+      d.fixIndex=2;
+      return routeCue(f).corridor&&motionND(f).includes('SIM FINAL');
+    }""")
+    print("Late constrained fix inside terminal corridor passed")
     assert E("""()=>{
       const f=structuredClone(f0()),d=f.motion,c=routeCue(f);
       if(!d.geo29||!c.geo||!motionND(f).includes('GEO SIM'))return false;

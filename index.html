@@ -260,11 +260,23 @@ function render(){
 }
 function noFlight(){return `<div class="card">لا توجد رحلة نشطة. اختر «تكليف جديد» أو استأنف رحلة محفوظة.</div>`;}
 
+let shellState='loading';
+const shellText={loading:'جارٍ تجهيز ملفات المحاكي. ابقَ متصلاً حتى اكتمال التنزيل.',ready:'ملفات المحاكي جاهزة للعمل دون اتصال.',failed:'تعذّر تأكيد اكتمال ملفات المحاكي. اتصل بالشبكة وأعد المحاولة.',unsupported:'التشغيل دون اتصال غير متاح في هذه البيئة.'};
+function shellStatus(state){
+ shellState=state;
+ const status=document.getElementById('shellStatus');
+ if(status){
+  status.textContent=shellText[state];
+  document.getElementById('shellRetry').hidden=state!=='failed';
+ }
+}
 function menu(){
   const list=Object.values(S.flights);
   const saved=list.map(f=>`<tr><td>${f.no}</td><td>${f.dep}→${f.arr}</td><td>${f.completed?'مكتملة':'جارية'}</td><td><button class="btn" onclick="activate('${f.id}')">استئناف</button> <button class="btn" style="color:#ff9292;margin-top:4px" onclick="deleteFlight('${f.id}')">حذف</button></td></tr>`).join("");
   return `
   <div class="card"><b>${AIRLINE.name}</b><div class="muted">${AIRLINE.ref} — تدريب شخصي فقط، غير معتمد.</div></div>
+  <div class="card"><span id="shellStatus" role="status">${shellText[shellState]}</span>
+  <button class="btn" id="shellRetry" ${shellState==='failed'?'':'hidden'} onclick="installShell()">إعادة المحاولة</button></div>
   <div class="row"><div class="card"><b>New Flight</b><p class="muted">استلام تكليف جاهز من قسم العمليات.</p><button class="btn pri" onclick="go('assign')">استلام تكليف</button></div>
   <div class="card"><b>Resume Flight</b><p class="muted">متابعة الرحلة النشطة من نفس النقطة.</p><button class="btn" onclick="go('flight')">متابعة</button></div></div>
   <div class="card"><b>Saved Flights</b>${list.length?`<table><tr><th>الرحلة</th><th>المسار</th><th>الحالة</th><th></th></tr>${saved}</table>`:'<p class="muted">لا توجد رحلات محفوظة.</p>'}</div>
@@ -1430,6 +1442,43 @@ Object.values(S.flights).forEach(migrateSystems);
 Object.values(S.flights).forEach(f=>{if(!f.missionGateVersion){f.missionGateVersion=1;}}); UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));
 render();
 </script>
-<script>if ("serviceWorker" in navigator && location.protocol !== "file:") { navigator.serviceWorker.register("./sw.js").catch(console.error); }</script>
+<script>
+const worker=navigator.serviceWorker;
+let shellTimer,checkNumber=0;
+function verifyShell(){
+ const controller=worker?.controller;
+ if(!controller)return;
+ const channel=new MessageChannel(),check=++checkNumber;
+ clearTimeout(shellTimer);
+ shellTimer=setTimeout(()=>shellStatus('failed'),8000);
+ channel.port1.onmessage=e=>{
+  channel.port1.close();
+  if(check!==checkNumber||controller!==worker.controller)return;
+  clearTimeout(shellTimer);
+  shellStatus(e.data===true?'ready':'failed');
+ };
+ controller.postMessage('check-shell',[channel.port2]);
+}
+async function installShell(){
+ if(!worker||location.protocol==='file:')return shellStatus('unsupported');
+ shellStatus('loading');
+ clearTimeout(shellTimer);
+ shellTimer=setTimeout(()=>shellStatus('failed'),45000);
+ try{
+  const reg=await worker.register('./sw.js');
+  if(worker.controller)return verifyShell();
+  const pending=reg.installing;
+  pending?.addEventListener('statechange',()=>{
+   if(pending.state==='redundant'&&!worker.controller)shellStatus('failed');
+  });
+ }catch{
+  if(worker.controller)verifyShell();
+  else shellStatus('failed');
+ }
+}
+worker?.addEventListener('controllerchange',verifyShell);
+window.addEventListener('online',()=>{if(shellState==='failed')installShell()});
+installShell();
+</script>
 </body>
 </html>
