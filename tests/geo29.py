@@ -144,7 +144,7 @@ with sync_playwright() as pw:
       return !routeCue(f)&&d.lat==='ROLL';
     }""")
     print('Spherical geometry, wind, sequencing, invalidation passed')
-    E("""()=>{const f=f0();Object.assign(f.motion,{time:5,air:true,alt:5000,gs:200,dr:Fields[f.dep].coords,trackT:275});
+    E("""()=>{const f=f0();Object.assign(f.motion,{time:5,air:true,alt:5000,gs:200,tas:200,dr:Fields[f.dep].coords,trackT:275});
     UI.cduPage='LEGS';go('cdu')}""")
     E("f0().fmc.v.crzFL='350'")
     enter('240/FL180','1R');tap("cduKey('EXEC')")
@@ -163,6 +163,18 @@ with sync_playwright() as pw:
       if(conflict.issue!=='TEST1/TEST2 RATE CONFLICT')throw Error(JSON.stringify(conflict));
       close.fmc.geoLimits[2]='240/FL185';
       if(Motion.profile(close).alt!==18000)throw Error('feasible pair rejected');
+      // Consecutive descent with a following AT OR BELOW gate.
+      close.motion.alt=20000;
+      close.motion.tas=240;
+      mcpState(close).altitude=6000;
+      close.fmc.geoLimits[2]='220/FL175B';
+      const descent=Motion.profile(close);
+      if(!(descent.vs<0&&descent.gates[1].min>descent.min&&descent.gates[1].hi===17500))
+        throw Error(JSON.stringify(descent));
+      close.motion.tas=320;
+      if(!(Motion.profile(close).gates[1].min<descent.gates[1].min))throw Error('future time');
+      close.fmc.geoLimits[2]='220/FL100B';
+      if(!Motion.profile(close).issue.includes('RATE CONFLICT'))throw Error('impossible descent');
       close.motion.trackT=(routeCue(close).geo.bearing+180)%360;
       if(Motion.profile(close).issue!=='TEST1 NOT CLOSING')throw Error('diverging leg');
       delete f.fmc.geoLimits;

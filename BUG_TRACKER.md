@@ -52,3 +52,9 @@ v32.8 GA previously switched geographic flights to integrated axis and left stal
 v32.9 Cold install failure was invisible after addAll rejection. Retry atomic download once and report verified cache availability. Navigation now falls back on 5xx as well as offline. Earlier field failure not conclusively attributed.
 v32.10 Crossing outcomes previously absent from review. Now includes observed values and rounded deviations. Isolated fixture originally lacked CRZ FL. VAW838 stage 12 missed transient play symbol so the browser test now also accepts visible elapsed time changing.
 v32.11 no dedicated dispatch desk or change summary. Added desk, discrepancy links and durable revision mail. Replaced brittle PDF six-page test with per-page labels and combined vs individual totals. Source of repeated notification remains unknown.
+
+## v32.12
+- صححنا ترتيب مدارج الوصول في نموذج المكتب بعد أن كشف أول اختبار اختيار مدرج القاهرة برياح حلب. النسخة المعدلة تعرض مركبات المحطة نفسها في القائمة والوثائق.
+- حُفظ نطاق المطارات القديم للبديل التلقائي في الخطط السابقة حتى لا يغير إدخال HECA حساب الرحلة عند تحميلها.
+- كشف اختبار geo29 تهيئة GS جوية مع TAS متبقٍ من الأرض. أضيف TAS صريح لسيناريو الاختبار المعزول مع الحفاظ على اختبارات تضارب القيود.
+- مفتوح ربط VIA الجغرافي بالملاحة وتعديل الحزم المرسلة ومقارنة دليل التشغيل واختبار Android فعلي.

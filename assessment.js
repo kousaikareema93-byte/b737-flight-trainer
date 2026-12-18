@@ -75,7 +75,7 @@ const Assessment=(()=>{
   if(skipped.length)skills.add('مراجعة القوائم');
   const u=d.stats;
   const share=k=>u.air?Math.round(100*u[k]/u.air)+'%':'—';
-  return `<p>نسب زمن الطيران المسجّل · CMD ${share('cmd')} · A/T ${share('at')} · LNAV ${share('lnav')} · VNAV ${share('vnav')}</p>
+  return `${f.office?`<p dir="ltr">Operations · ${escCdu(f.no)} · REV ${escCdu(f.office.rev)} · ${escCdu(f.office.date)} · ${escCdu(f.office.crew)} · SIM stand ${escCdu(f.office.stand)}</p>`:""}<p>نسب زمن الطيران المسجّل · CMD ${share('cmd')} · A/T ${share('at')} · LNAV ${share('lnav')} · VNAV ${share('vnav')}</p>
   <p>تعديلات MCP ${u.mcp} · الدفع والتهيئة ${u.throttle} · Pedestal ${u.pedestal} · أخطاء الأوضاع ${u.modes} · أخطاء الاتصال ${u.radio}</p>
   <p>مراجعات غير مؤشرة (لا تثبت إغفال الإجراء) · ${skipped.join('، ')||'—'}</p>
   <p>إعادة التدريب · ${[...skills].join('، ')||'—'}</p>

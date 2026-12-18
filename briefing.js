@@ -70,7 +70,7 @@ const Bag=(()=>{
   const o=f.ofp,l=f.loadsheet,F=o.fuel,w=f.plan;
   const mass=n=>n+' KG',pair=f.dep+' / '+f.arr;
   const route=[f.dep,...w.via,f.arr];
-  const start=60*(6+parseInt(f.no.replace(/\D/g,''),10)%12)+30;
+  const start=f.office?.minutes??60*(6+parseInt(f.no.replace(/\D/g,''),10)%12)+30;
   const utc=n=>pad2(Math.floor(n/60)%24)+':'+pad2(n%60)+'Z';
   const {a:zoneA,b:zoneB,front:forward,zCG,ldCG,cg,trim}=classroomLoad(l,!!w.wxModel,f.centerOrder||0);
   const markers=DWPS.map((id,i)=>{
@@ -78,7 +78,7 @@ const Bag=(()=>{
    return [id,nm+' NM / ~'+Math.round(o.ete*nm/f.nm)+' min / '+Air.phase(f,nm)+' / '+mass(fuelAt(f,nm))];
   });
   const data={
-   ASSIGN:[[['CREW ASSIGNMENT',''],['Flight',f.no],['Registration',f.reg],['Equipment','B737-800 NG / CFM56-7B (SIM)'],['Ground Ops / stand',standLabel(f)],['Maintenance / tech log / MEL-CDL','Not supplied'],['Origin / Destination',pair],['Scenario STD / ETA',utc(start)+' / '+utc(start+o.ete)],['Source','Virtual Dispatch']]],
+   ASSIGN:[[['CREW ASSIGNMENT',''],['Flight',f.no],['Registration',f.reg],['Equipment','B737-800 NG / CFM56-7B (SIM)'],['Ground Ops / stand',standLabel(f)],['Maintenance / tech log / MEL-CDL','Not supplied'],['Origin / Destination',pair],['Scenario STD / ETA',utc(start)+' / '+utc(start+o.ete)],['Source','Virtual Dispatch'],...(f.office?[[ 'SIM date / crew',f.office.date+' / '+f.office.crew],['SIM gate / stand',f.office.gate+' / '+f.office.stand],['Dispatch revision',String(f.office.rev)]]:[])]],
    OFP:[[['FLIGHT PLAN',''],['Ground Ops / stand',standLabel(f)],['Departure',f.dep+' RWY '+w.departure+' / '+Air.runwayLength(f)+' m'],['Arrival',f.arr+' RWY '+w.arrival+' / '+Air.end(f).length+' m'],['Alternate',o.alt+' / '+o.altNm+' NM'],['Cruise','FL'+o.fl],['Training cost index',30],['LAND ALT (SIM FT)',Air.end(f).elev],['Procedural exercise only · initial / descent FT','5000 / 3000'],['Distance',f.nm+' NM'],['Basis',w.source==='entered'?'Manual exercise':w.via.length?'Estimated airport legs':'Great-circle estimate'],['ETE',o.ete+' MIN'],['Block',mass(F.block)],...[[f.dep,w.departure],[f.arr,w.arrival]].map(([code,rwy])=>[code+' '+rwy+' WIND °T',Air.windText(Air.wind({plan:stationWind(f,code)},Fields[code].ends[rwy].heading))]),['Profile',o.short?'Procedural only':'Training projection']],
     [['ROUTE SUMMARY',''],...route.slice(1).map((c,i)=>[route[i]+' - '+c,altDistance(route[i],c,true)+' NM direct']),['TOC / TOD',o.toc.toFixed(1)+' / '+o.tod.toFixed(1)+' NM'],['SID / STAR / AIRAC','Unavailable'],['Track','Local training axis only'],['SYNTHETIC MARKERS / EST. FUEL',''],...markers,[f.arr,f.nm+' NM / '+mass(F.land)]]],
    FUEL:[[['FUEL ORDER / SIM',''],['Additional','Not specified'],...Object.entries({Taxi:F.taxi,Trip:F.trip,Contingency:F.cont,Alternate:F.alt,'Final reserve':F.fr,Extra:F.extra,'BLOCK':F.block,Takeoff:F.tof,'Est. landing':F.land,Capacity:FUEL_CAP}).map(([k,v])=>[k,mass(v)])]],
@@ -475,6 +475,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

@@ -68,3 +68,10 @@ v32.8 | GA, ND, ATC | training-only outbound/inbound, geography from same spheri
 v32.9 | PWA | browser Service Worker controller and Cache Storage, no aircraft applicability | cold329 controlled HTTP failures. SIM FINAL | synthetic 20 NM boundary | geo29 late fix guard, no procedure data.
 v32.10 | SIM CROSS | classroom geographic intermediate fix transition | displayed IAS and altitude vs executed LEGS constraints, absolute XTK | geo29 isolated AT, A, B, window, overspeed and duplicate checks plus public23 UI. No certified tolerance or navigation source claim.
 v32.11 | virtual operations workflow, no Boeing conformity claim | packet issue time, owner, mismatch routing and crew acceptance | ops3211 and briefing passed | per-document signatures and timing remain open.
+
+## v32.12
+|المجال|المرجع والنطاق|التطبيق والاختبار|القيد|
+|---|---|---|---|
+|HECA وOSAP|https://ourairports.com/data/ airports.csv وrunways.csv، لقطة 2026-12-18 حسب ساعة البيئة، معرفا 3183 و5302|قورنت كل حقول OSAP المستخرجة بالإصدار السابق وتطابقت وأضيفت ست نهايات مدارج HECA. رحلة public23|بيانات عامة للتدريب وليست AIP أو AIRAC أو إثباتاً لفتح المطار أو إتاحة المدرج|
+|الجدولة|متطلبات المستخدم 34، لا مرجع Boeing|office3212، UTC وETE وتعارض الفترة المحددة ومراجعة الوثائق|لا زمن دوران أو موقع بوابة حقيقي، NOTAM غير متاح|
+|VNAV|نموذج رياضي تعليمي للمسارات الجغرافية|geo29، إسقاط الرياح على اتجاه كل مقطع لاحق باستخدام TAS الحالي|لا توقعات رياح مستقبلية أو منحنيات أداء ملزمة، لا تحقق مرجعي من جهاز فعلي|

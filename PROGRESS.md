@@ -45,3 +45,5 @@ v32.10 added SIM CROSS and crosswind UI test. See docs/v32.10. No save schema ch
 Published e707839 verified. Next repeat CROSS_CHECK on Pages and exercise successive descent constraints.
 v32.11 previous refs e707839 main and ed927f8 ground31. Added Operations Center to EFB, packet review and revision differences. See AXIS_COVERAGE.md.
 Verified main 1fa70c4. Report only changes after this checkpoint. Preserve hourly scheduling and compare AXIS_COVERAGE.md with prior revision.
+
+v32.12 from 8e2e0ef. Local operations desk independent from active pilot state, dispatch revisions, mobile planning, HECA, geographic VNAV timing. Axis 34 now 12/27 defined checks, expanded from 6/15. Other ratios unchanged pending broader evidence. No real phone or personal save data accessed.

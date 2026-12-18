@@ -1,0 +1,92 @@
+"""Mobile schedule, revision, handoff and offline persistence using UI controls."""
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright
+import os
+with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,sync_playwright() as pw:
+    Thread(target=server.serve_forever,daemon=True).start()
+    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    p=browser.new_page(is_mobile=True,has_touch=True,viewport={'width':320,'height':740})
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(5000)
+    def click(cmd):
+        p.locator(f'[onclick="{cmd}"]:visible').first.tap()
+        assert not errors,errors
+    p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{server.server_port}/'))
+    click('Ops.open()')
+    click("Ops.open('pilot')")
+    assert not p.locator('#opsForm').count() and not p.locator('[onclick^="Ops.pickup"]').count()
+    click("Ops.open('full')")
+    click('Ops.edit()')
+    assert 'HW ' in p.locator('[name=arrival] option:checked').inner_text()
+    assert 'HECA' in p.inner_text('#preview')
+    for code in 'OMDB OTHH OMAA OBBI OEJN OKKK OSDI OLBA OJAI OMSJ OERK OEDF OEMA HECA'.split():
+        p.select_option('[name=arr]',code)
+        assert code in p.inner_text('#preview') and 'BLOCK' in p.inner_text('#preview')
+    total=p.inner_text('#preview h3')
+    clickmap=p.locator('[data-code="OJAI"] circle')
+    clickmap.tap()
+    assert p.input_value('[name=via]')=='OJAI' and p.inner_text('#preview h3')!=total
+    p.locator('#opsMap button').first.tap()
+    assert 'scale(1.4)' in p.locator('#opsMap svg > g').get_attribute('transform')
+    p.locator('#opsMap button').last.tap()
+    svg=p.locator('#opsMap svg')
+    svg.scroll_into_view_if_needed()
+    rect=svg.bounding_box()
+    cdp=p.context.new_cdp_session(p)
+    def gesture(kind,offsets):
+        pts=[dict(id=i+1,x=rect['x']+rect['width']/2+dx,y=rect['y']+rect['height']/2)
+             for i,dx in enumerate(offsets)]
+        cdp.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=pts))
+        p.wait_for_timeout(70)
+    gesture('touchStart',[-25,25])
+    gesture('touchMove',[-50,50])
+    gesture('touchEnd',[])
+    assert 'scale(2)' in p.locator('#opsMap svg > g').first.get_attribute('transform')
+    p.locator('#opsMap button').last.tap()
+    gesture('touchStart',[0])
+    gesture('touchMove',[45])
+    gesture('touchEnd',[])
+    assert 'translate(0 0)' not in p.locator('#opsMap svg > g').first.get_attribute('transform')
+    p.locator('#opsMap button').last.tap()
+    clickmap.tap()
+    assert p.inner_text('#preview h3')==total
+    click('Ops.schedule()')
+    send=p.locator('[onclick="Ops.issue()"]')
+    assert send.is_disabled()
+    def approve(k):
+        p.locator('summary').filter(has_text=k+' · Pending').first.tap()
+        click(f"Ops.approve('{k}')")
+    for k in ['ASSIGN','LOAD','FUEL','OFP','WX','NOTAM']:approve(k)
+    assert send.is_enabled()
+    click('Ops.edit(0)')
+    p.fill('[name=extra]','200')
+    click('Ops.schedule()')
+    assert 'سبب' in p.inner_text('#officeError')
+    p.fill('#whyRev','EXTRA')
+    click('Ops.schedule()')
+    assert send.is_disabled()
+    for k in ['ASSIGN','WX','NOTAM']: assert k+' · Reviewed REV 1' in p.inner_text('#app'),p.inner_text('#app')
+    for k in ['LOAD','FUEL','OFP']:approve(k)
+    click('Ops.issue()')
+    click('Ops.select(0)')
+    assert not send.count() and 'EXTRA' in p.inner_text('#app')
+    click("Ops.open('full')")
+    click('Ops.edit()')
+    click('Ops.schedule()')
+    assert 'تعارض' in p.inner_text('#officeError')
+    p.fill('[name=time]','16:00')
+    click('Ops.schedule()')
+    assert 'REV 1' in p.inner_text('#app')
+    p.context.set_offline(True)
+    p.reload()
+    click("Ops.open('pilot')")
+    assert p.locator('[onclick^="Ops.pickup"]').count()==1
+    p.locator('[onclick^="Ops.pickup"]').tap()
+    click("Bag.receive()")
+    click("Bag.open('HOME')")
+    click("Bag.open('ASSIGN')")
+    assert 'TEAM1' in p.inner_text('#app')
+    assert not errors,errors
+    print('Office mobile route, zoom, REV, conflict, offline handoff OK')

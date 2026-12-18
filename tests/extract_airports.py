@@ -4,7 +4,7 @@ import csv
 import sys
 import json
 
-codes = "OMDB OTHH OMAA OBBI OEJN OKKK OSDI OLBA OJAI OSAP OMSJ OERK OEDF OEMA".split()
+codes = "OMDB OTHH OMAA OBBI OEJN OKKK OSDI OLBA OJAI OSAP OMSJ OERK OEDF OEMA HECA".split()
 with open(sys.argv[1], encoding="utf-8-sig") as source:
     airports = {a["ident"]: a for a in csv.DictReader(source) if a["ident"] in codes}
 data = {}

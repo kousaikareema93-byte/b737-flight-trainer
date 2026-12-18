@@ -48,18 +48,28 @@ const Motion=(()=>{
  // Rates are the simulator's nominal guide commands, not aircraft limits.
  function profile(f){
   const d=f.motion,limits=d.geo29?f.fmc?.geoLimits:f.fmc?.limits;
-  if(!limits||d.ga||d.useImport&&!d.geo29||!d.air||!(d.gs>0))return null;
+  if(!limits||!Object.keys(limits).length||d.ga||d.useImport&&!d.geo29||!d.air||!(d.gs>0))return null;
   const gates=[];
   const c=d.geo29?routeCue(f):null;
   if(d.geo29&&!c)return {issue:'CHECK ROUTE'};
-  const nm=c&&geoDistances(c);
+  // Forecast subsequent legs at current TAS in the current wind field.
+  // First leg retains measured closure, including cross-track recovery.
+  let elapsed=0;
   for(let i=c?c.next:d.leg;i<(c?c.list.length-1:4);i++){
+   if(c&&i>c.next){
+    const a=c.list[i-1].pos,b=c.list[i].pos;
+    const leg=sphereLeg(a,b,a),w=Air.flightWind(f,leg.bearing);
+    const speed=d.tas>0?d.tas:d.gs;
+    const gs=Math.sqrt(Math.max(0,speed**2-w.cross**2))+w.along;
+    if(Math.abs(w.cross)>=speed||gs<=.01)return {issue:c.list[i].name+' WIND / NO CLOSURE'};
+    elapsed+=leg.length/gs*60;
+   }
    if(!limits[i])continue;
    const l=legLimit(limits[i],f.fmc.v.crzFL),name=c?c.list[i].name:DWPS[i];
    const bearing=c?c.geo.bearing:d.course;
    const closure=d.gs*Math.cos(delta(d.trackT??bearing,bearing)*rad);
    if(closure<=0.01)return {issue:name+' NOT CLOSING'};
-   const min=c?(c.dist/closure+(nm[i]-c.dist)/d.gs)*60:(f.nm*(i+1)/5-d.along)*60/closure;
+   const min=c?(c.dist/closure+elapsed/60)*60:(f.nm*(i+1)/5-d.along)*60/closure;
    if(!l||min<=0)return {issue:name+' CHECK LEG'};
    gates.push({name,min,lo:l.type==='B'?-Infinity:l.feet,hi:l.type==='A'?Infinity:l.upper??l.feet,speed:l.speed});
   }
@@ -77,7 +87,7 @@ const Motion=(()=>{
   if(required>2000.01||required< -1800.01)return {issue:g.name+' RATE '+Math.round(required)+' FPM'};
   // A one-sided restriction need not reach the MCP altitude at the fix.
   const alt=clip(clip(m,d.alt-1800*g.min,d.alt+2000*g.min),lo,hi),vs=(alt-d.alt)/g.min;
-  return {alt,vs,min:g.min,name:g.name,speed:g.speed};
+  return {alt,vs,min:g.min,name:g.name,speed:g.speed,gates};
  }
  function resetIntervention(d){
   delete d.speedInt;delete d.vnavLevel;delete d.spdDescent;

@@ -70,8 +70,8 @@ const AP = {
   OKBK:{name:"Kuwait Intl", rwy:4000, elev:55},
   OSDI:{name:"Damascus Intl (training data)", rwy:3900, elev:2000}
 };
-Object.assign(AP,{OLBA:{name:"Beirut (training)",rwy:3800,elev:87},OJAI:{name:"Amman (training)",rwy:3660,elev:2395},OSAP:{name:"Aleppo (training)",rwy:2910,elev:1276},OMSJ:{name:"Sharjah (training)",rwy:4060,elev:111},OERK:{name:"Riyadh (training)",rwy:4205,elev:2049},OEDF:{name:"Dammam (training)",rwy:4000,elev:72},OEMA:{name:"Medina (training)",rwy:4335,elev:2151}});
-const COORD={OMDB:[25.253,55.365],OTHH:[25.273,51.608],OMAA:[24.433,54.651],OBBI:[26.271,50.634],OEJN:[21.68,39.156],OKBK:[29.226,47.968],OSDI:[33.411,36.516],OLBA:[33.821,35.488],OJAI:[31.722,35.993],OSAP:[36.181,37.224],OMSJ:[25.329,55.517],OERK:[24.958,46.699],OEDF:[26.471,49.798],OEMA:[24.553,39.705]};
+Object.assign(AP,{HECA:{name:"Cairo (training)",rwy:4000,elev:322},OLBA:{name:"Beirut (training)",rwy:3800,elev:87},OJAI:{name:"Amman (training)",rwy:3660,elev:2395},OSAP:{name:"Aleppo (training)",rwy:2910,elev:1276},OMSJ:{name:"Sharjah (training)",rwy:4060,elev:111},OERK:{name:"Riyadh (training)",rwy:4205,elev:2049},OEDF:{name:"Dammam (training)",rwy:4000,elev:72},OEMA:{name:"Medina (training)",rwy:4335,elev:2151}});
+const COORD={HECA:[30.111534,31.396694],OMDB:[25.253,55.365],OTHH:[25.273,51.608],OMAA:[24.433,54.651],OBBI:[26.271,50.634],OEJN:[21.68,39.156],OKBK:[29.226,47.968],OSDI:[33.411,36.516],OLBA:[33.821,35.488],OJAI:[31.722,35.993],OSAP:[36.181,37.224],OMSJ:[25.329,55.517],OERK:[24.958,46.699],OEDF:[26.471,49.798],OEMA:[24.553,39.705]};
 const AC = {OEW:41100, MZFW:61688, MLW:66361, MTOW:79015, FUEL_KG_PER_NM:2.6, TAXI:300, RES:1800, PAX_KG:90, MAX_PAX:162};
 
 /* ===================== STATE ===================== */
@@ -165,7 +165,7 @@ function altChoices(f){
  if(f.plan?.version===3)return Object.keys(Fields).filter(c=>c!==f.dep&&c!==f.arr)
   .map(c=>candidate(f,c)).sort((a,b)=>Number(a.head<0)-Number(b.head<0)||b.comparable-a.comparable||a.distance-b.distance).map(a=>a.code);
  return Object.keys(f.plan?Fields:AP).filter(a=>f.plan||a!=='OKKK').filter(a=>a!==f.arr&&a!==f.dep).sort((a,b)=>altDistance(f.arr,a,f.plan)-altDistance(f.arr,b,f.plan));}
-function altFor(f){const c=altChoices(f);return c.includes(f.alternate)?f.alternate:c[0];}
+function altFor(f){const c=altChoices(f);return c.includes(f.alternate)?f.alternate:c.find(a=>a!=='HECA'||f.plan?.fields15);}
 function altFuel(f){
  if(f.plan?.version===3){
   const r=candidate(f,altFor(f));
@@ -209,6 +209,7 @@ function render(){
   if(recoveryNotice) h+=`<div class="card warn">${recoveryNotice} <button class="btn" onclick="exportRecovery()">تصدير نسخة الاسترداد</button></div>`;
   if(UI.msg) h+=`<div class="card warn">${UI.msg}</div>`;
   const s=UI.screen;
+  if(s==='office'){document.getElementById('app').innerHTML=h+Ops.view();Ops.bind();return}
   if(f?.motion)Motion.sync(f);
   if(f?.sys&&['cockpit','cdu','mission'].includes(s))h+=clockView(f);
   if(f&&((f.motion&&!['assign','io'].includes(s))||(!f.motion&&s==='flight'))) h+=Sim.panel(f);
@@ -277,6 +278,7 @@ function menu(){
   <div class="card"><b>${AIRLINE.name}</b><div class="muted">${AIRLINE.ref} — تدريب شخصي فقط، غير معتمد.</div></div>
   <div class="card"><span id="shellStatus" role="status">${shellText[shellState]}</span>
   <button class="btn" id="shellRetry" ${shellState==='failed'?'':'hidden'} onclick="installShell()">إعادة المحاولة</button></div>
+  <div class="card"><b>Airline Operations</b> <button class="btn pri" onclick="Ops.open()">Operations Center</button> <button class="btn" onclick="Ops.open('pilot')">Pilot Inbox</button></div>
   <div class="row"><div class="card"><b>New Flight</b><p class="muted">استلام تكليف جاهز من قسم العمليات.</p><button class="btn pri" onclick="go('assign')">استلام تكليف</button></div>
   <div class="card"><b>Resume Flight</b><p class="muted">متابعة الرحلة النشطة من نفس النقطة.</p><button class="btn" onclick="go('flight')">متابعة</button></div></div>
   <div class="card"><b>Saved Flights</b>${list.length?`<table><tr><th>الرحلة</th><th>المسار</th><th>الحالة</th><th></th></tr>${saved}</table>`:'<p class="muted">لا توجد رحلات محفوظة.</p>'}</div>
@@ -345,7 +347,7 @@ function assignCustom(){try{
  if(el?.busy||el?.files.length&&!groundStand)throw Error('تحقق من ملف الموقف ومطار الرحلة أو أزل الملف.');
  newFlight({plan,dep,arr,groundStand,nm:plan.source==='entered'?Number(document.getElementById('distance').value):Air.routeNm(dep,arr,plan.via)});}catch(e){document.getElementById("assignmentError").textContent=e.message;}}
 function newFlight(route){Sim.stop();
-  if(route.plan?.version===3)route.plan.wxModel=1;
+  if(route.plan?.version===3)Object.assign(route.plan,{wxModel:1,fields15:true});
   const f=genFlight(route);
   if(route.groundStand)f.groundStand=route.groundStand;
   if(route.replay){
@@ -1430,6 +1432,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./sim.js"></script>
 <script src="./stations.js"></script>
 <script src="./briefing.js"></script>
+<script src="./dispatch.js"></script>
 <script src="./coach.js"></script>
 <script>
 /* ===================== INIT ===================== */

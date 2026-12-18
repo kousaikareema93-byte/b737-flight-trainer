@@ -72,8 +72,22 @@ with sync_playwright() as pw:
         lsk(k)
     def body():return p.locator('#app').inner_text()
     try:
-        go('assign')
-        if os.getenv('SECOND_ROUTE'):
+        if os.getenv('OFFICE'):
+            click('Ops.open()')
+            click('Ops.edit()')
+            click('Ops.schedule()')
+            assert "NOTAM · Pending" in body()
+            for doc in ['ASSIGN','OFP','FUEL','LOAD','WX','NOTAM']:
+                p.locator('summary').filter(has_text=doc+' · Pending').first.tap()
+                click(f"Ops.approve('{doc}')")
+            click('Ops.issue()')
+            click("Ops.open('pilot')")
+            p.locator('[onclick^="Ops.pickup"]').first.tap()
+        else:
+            go('assign')
+        if os.getenv('OFFICE'):
+            assert 'OSAP' in body()
+        elif os.getenv('SECOND_ROUTE'):
             if os.getenv('ORIGIN'):p.select_option('#origin',os.environ['ORIGIN'])
             p.locator('#scenario summary').tap()
             p.locator('#destination').select_option(os.getenv('SECOND_ROUTE') if len(os.getenv('SECOND_ROUTE'))==4 else 'OTHH')
@@ -740,6 +754,10 @@ with sync_playwright() as pw:
                         click("pulse(4)")
                         stage(16)
                         assert "16 / 16 · Complete" in body() and not errors
+                        if os.getenv('OFFICE'):
+                            go('menu')
+                            click("Ops.open('pilot')")
+                            assert "Closed" in body(),body()
                         print("Fresh UI-only dynamic flight complete")
             raise SystemExit(0)
         go('cockpit')

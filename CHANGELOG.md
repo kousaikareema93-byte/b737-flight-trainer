@@ -37,3 +37,8 @@ v32.8 — Keep spherical position through simulated go-around. Label ND directio
 v32.9 — Show offline readiness in Arabic, automatically retry failed asset download once, allow manual retry and serve cached navigation on 5xx.
 v32.10 Log geographic constrained fix crossings in the training report, including altitude and speed deviations, lateral distance and Arabic explanation.
 v32.11 EFB Operations Center with live document owners, conflict navigation, release state and revision delta history. Hourly prompt now requires new evidence and comparative reporting.
+
+## v32.12
+- فتح Operations Center من الرئيسية دون تكليف سابق. أنشئ جدولاً وحدد الموارد والمسار عبر المطارات وراجع المستندات ثم أرسل إلى Pilot Inbox. يظل استلام الحزمة وإدخال FMC يدويين.
+- HECA ورحلة OSAP → HECA. سجل مراجعة مستقل للمكتب وإظهار معلومات التكليف في تقرير التقييم. تظل أرقام REV داخل EFB بعد التسليم مستقلة.
+- توقيت مقاطع VNAV الجغرافية بالرياح واتجاه كل مقطع لاحق. تحديث ذاكرة العامل وإضافة dispatch.js للعمل دون اتصال.

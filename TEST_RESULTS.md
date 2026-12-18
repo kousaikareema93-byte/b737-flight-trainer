@@ -107,3 +107,9 @@ Final local VAW757 09010KT left crosswind UI full flight and SYN2 35000 ft 250 k
 v32.10 Pages e707839 transient 503 while polling sw.js. Subsequent 21 asset hashes, offline cache, cockpit resume and axes322 320x780, 844x390, 390x844, 412x875 passed. Full crossing flights local only.
 v32.11 Local Chromium ops3211 stale Load Control message → REV 2 correction → crew acceptance → changed passenger count → REV 3 HOLD → offline history. Buttons within 320/740/390 widths. briefing passed 7 marked pages and 6 downloads after old fixed count failed. FROM_V3210 synthetic FIELD773 TAXI773 and FIELD302 passed unchanged. cold329 and navigation passed. No hardware test.
 Pages v32.11 1fa70c4 deployed.py all 21 assets identical, cache and offline resume passed. ops3211.py passed live including mismatch, correction, approval invalidation and offline revision history.
+
+## v32.12 · Chromium local
+- tests/public23.py OFFICE mode. Fresh 360 × 780 UI, no state injection. OSAP to HECA VAW469 reached Secure. Repeated after arrival wind correction with VAW528 through Closed in Pilot Inbox, with POS, route edit, 36 comparisons, start, three-touch taxi, ATC, dynamic flight and shutdown. Final archive UI change tested separately.
+- tests/office3212.py 320 × 740. All 14 destination previews from OSAP. Tap via OJAI and remove, pinch, pan, zoom, reject incomplete issue and missing reason, Extra kg selectively reopens LOAD/FUEL/OFP, reject overlapping schedule, accept later draft, issued record read-only, isolated offline pickup. Passed.
+- tests/upgrade_deck.py v32.11 synthetic FIELD302 and FIELD773 Taxi copies unchanged offline. tests/ops3211.py and tests/briefing.py passed, including six PDF downloads.
+- tests/geo29.py and tests/crossing29.py passed. White-box descent timing, feasible and impossible pairs and intervention regressions, not a live successive descent flight. No physical Android or iPhone, real crew, weather feed or airworthiness claims.
