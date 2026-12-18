@@ -271,9 +271,12 @@ function shellStatus(state){
   document.getElementById('shellRetry').hidden=state!=='failed';
  }
 }
+function savedFlightLabel(f){
+ return f.no+(Number.isInteger(f.office?.rev)?' · Dispatch REV '+f.office.rev:'');
+}
 function menu(){
   const list=Object.values(S.flights);
-  const saved=list.map(f=>`<tr><td>${f.no}</td><td>${f.dep}→${f.arr}</td><td>${f.completed?'مكتملة':'جارية'}</td><td><button class="btn" onclick="activate('${f.id}')">استئناف</button> <button class="btn" style="color:#ff9292;margin-top:4px" onclick="deleteFlight('${f.id}')">حذف</button></td></tr>`).join("");
+  const saved=list.map(f=>`<tr><td>${savedFlightLabel(f)}</td><td>${f.dep}→${f.arr}</td><td>${f.completed?'مكتملة':'جارية'}</td><td><button class="btn" onclick="activate('${f.id}')">استئناف</button> <button class="btn" style="color:#ff9292;margin-top:4px" onclick="deleteFlight('${f.id}')">حذف</button></td></tr>`).join("");
   return `
   <div class="card"><b>${AIRLINE.name}</b><div class="muted">${AIRLINE.ref} — تدريب شخصي فقط، غير معتمد.</div></div>
   <div class="card"><span id="shellStatus" role="status">${shellText[shellState]}</span>
@@ -288,7 +291,7 @@ function menu(){
 function deleteFlight(id){
   if(!validId(id)||!Object.hasOwn(S.flights,id))return false;
   if(storageIssue){note('الحذف غير متاح بسبب مشكلة الحفظ. صدّر الرحلات أولاً.');return false;}
-  if(!window.confirm('حذف الرحلة '+S.flights[id].no+' نهائياً؟ لا يمكن التراجع عن الحذف.'))return false;
+  if(!window.confirm('حذف الرحلة '+savedFlightLabel(S.flights[id])+' نهائياً؟ لا يمكن التراجع عن الحذف.'))return false;
   const previous=S;
   const flights={...S.flights}; delete flights[id];
   const wasActive=S.active===id;

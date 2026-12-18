@@ -44,3 +44,4 @@ v32.11 EFB Operations Center with live document owners, conflict navigation, rel
 - توقيت مقاطع VNAV الجغرافية بالرياح واتجاه كل مقطع لاحق. تحديث ذاكرة العامل وإضافة dispatch.js للعمل دون اتصال.
 v32.13 · Optional Dispatch ARP reference from OFP before manual route entry, with explicit source and no automatic activation. Cache v32.13.
 v32.14 candidate · 34.22 geographical sequencing and independent replay of the last 400 waypoint transitions after flight closure.
+v32.15 · EFB requests, dispatcher decline or selective revision, new independent package, visible revision on saves and deletion confirmation.

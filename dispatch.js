@@ -6,8 +6,51 @@ const Ops=(()=>{
  function open(role='dispatch'){
   Sim.stop();mode=role;editing=-1;draft=null;msg='';go('office');
  }
+ function past(r){
+  return (r.previousRequests||[]).map(q=>`<p>${stamp(q.at)} · ${esc(q.reason)} · Declined · ${esc(q.reply)}</p>`).join('');
+ }
+ function requestView(f){
+  const r=rows().find(row=>row.issued===f.id);
+  if(!r||!f.packet.received)return '';
+  const q=r.request;
+  return `<div style="overflow-wrap:anywhere">Dispatch REV ${r.history.length} · EFB REV ${f.packet.rev}
+   ${past(r)}${q?`<p>${stamp(q.at)} · ${esc(q.reason)} · ${esc(q.state)} ${esc(q.reply)}</p>`:''}
+   ${(!q||q.state==='Declined')&&!f.completed?`<p>يُرسل الطلب إلى المكتب. إعادة الإصدار تنشئ تكليفاً مستقلاً من البداية وتحفظ تقدم الرحلة الأصلية.</p>
+   <input id="pilotReason" maxlength="200" placeholder="سبب طلب التعديل">
+   <button class="primary" onclick="Ops.request()">Request Dispatch REV</button><span id="requestError" role="alert"></span>`:''}</div>`;
+ }
+ function request(){
+  const f=f0(),r=rows().find(row=>row.issued===f.id);
+  if(!r||(r.request&&r.request.state!=='Declined')||!f.packet.received||f.completed)return;
+  const reason=document.querySelector('#pilotReason').value.trim();
+  if(!reason){document.querySelector('#requestError').textContent='أدخل سبب الطلب';return}
+  const prior=r.request;
+  if(prior)(r.previousRequests??=[]).push(prior);
+  r.request={at:Date.now(),reason,state:'Requested',efbRev:f.packet.rev};
+  if(!save(true)){if(prior)r.request=r.previousRequests.pop();else delete r.request}
+  render();
+ }
+ function respond(reject){
+  const r=rows()[editing],q=r?.request;
+  if(mode==='pilot'||q?.state!=='Requested')return;
+  if(reject){
+   const reply=document.querySelector('#replyReason').value.trim();
+   if(!reply){document.querySelector('#officeError').textContent='أدخل سبب الرفض';return}
+   Object.assign(q,{reply,state:'Declined',answered:Date.now()});
+   persist();return;
+  }
+  edit(editing);
+ }
+ function ticket(r){
+  const q=r.request;
+  if(!q)return '';
+  return `${past(r)}<p style="overflow-wrap:anywhere">Pilot · EFB REV ${q.efbRev} · ${stamp(q.at)} · ${esc(q.reason)} · ${esc(q.state)} ${esc(q.reply)}</p>
+  ${q.state==='Requested'?`<button class="btn" onclick="Ops.respond(false)">Prepare revision</button>
+  <input id="replyReason" maxlength="200" placeholder="سبب الرفض">
+  <button class="btn" onclick="Ops.respond(true)">Decline</button>`:''}`;
+ }
  function edit(i=-1){
-  if(mode==='pilot'||rows()[i]?.issued)return;
+  if(mode==='pilot'||(rows()[i]?.issued&&rows()[i].request?.state!=='Requested'))return;
   editing=i;msg='';
   draft=i<0?{no:VAW_no(),reg:'A6-VAW52',date:new Date().toISOString().slice(0,10),time:'08:30',crew:'TEAM1',gate:'G1',stand:'S1',dep:'OSAP',arr:'HECA',via:'',alt:'',pax:135,cargo:800,extra:0,direction:90,wind:10}:structuredClone(rows()[i].input);
   render();
@@ -47,7 +90,10 @@ const Ops=(()=>{
   const start=Date.parse(x.date+'T'+x.time+'Z'),end=start+f.ofp.ete*60000;
   if(!Number.isFinite(start))throw Error('UTC');
   for(const [i,r] of rows().entries()){
-   if(i===editing||end<=r.start||start>=r.end)continue;
+   const base=rows()[editing];
+   const parent=base?.issued||base?.parent;
+   if(parent&&['no','dep','arr','date'].some(k=>x[k]!==base.input[k]))throw Error('حافظ على رقم الرحلة والتاريخ والمطارين');
+   if(i===editing||r.request?.state==='Reissued'||(parent&&r.issued===parent)||end<=r.start||start>=r.end)continue;
    const key=['no','reg','crew',...(x.dep===r.input.dep?['gate','stand']:[])].find(k=>r.input[k]===x[k]);
    if(key)throw Error('تعارض زمني · '+labels[key]+' / '+r.input.no);
   }
@@ -66,7 +112,7 @@ const Ops=(()=>{
  function schedule(){
   attempt(()=>{
    const {input,f,start,end,signatures}=build(),old=rows()[editing];
-   if(old?.issued)throw Error('تم التسليم');
+   if(old?.issued&&old.request?.state!=='Requested')throw Error('تم التسليم');
    const reason=document.querySelector('#whyRev').value.trim();
    if(old&&!reason)throw Error('أدخل سبب المراجعة');
    if(old&&JSON.stringify(input)===JSON.stringify(old.input))throw Error('لا يوجد تغيير');
@@ -77,7 +123,14 @@ const Ops=(()=>{
     previous:old&&Object.fromEntries(changed.map(k=>[k,{snapshot:old.signatures[k],approval:old.approvals[k]}]))}];
    const r={input,start,end,signatures,history,approvals,f};
    S.officeSchedule??=[];
-   if(old)S.officeSchedule[editing]=r;else editing=S.officeSchedule.push(r)-1;
+   if(old?.issued){
+    r.parent=old.issued;
+    old.request.state='In review';
+    editing=S.officeSchedule.push(r)-1;
+   }else if(old){
+    if(old.parent)r.parent=old.parent;
+    S.officeSchedule[editing]=r;
+   }else editing=S.officeSchedule.push(r)-1;
    draft=null;persist();
   });
  }
@@ -96,6 +149,12 @@ const Ops=(()=>{
    Object.assign(f.office,{rev:r.history.length,approvals:r.approvals,history:r.history.map(({previous,...h})=>h)});
    Bag.issue(f);
    if(validateFlight(f)||!validDerived(f))throw Error('تحتاج الخطة إلى مراجعة');
+   if(r.parent){
+    const source=rows().find(row=>row.issued===r.parent);
+    if(source?.request?.state!=='In review')throw Error('راجع طلب التعديل');
+    Object.assign(source.request,{state:'Reissued',reply:'Dispatch REV '+r.history.length,answered:Date.now(),replacement:f.id});
+    f.office.parent=r.parent;
+   }
    S.flights[f.id]=f;r.issued=f.id;delete r.f;editing=-1;
    msg='أُرسلت إلى Pilot Inbox';persist();
   })
@@ -105,11 +164,12 @@ const Ops=(()=>{
  }
  const stamp=t=>new Date(t).toISOString().slice(0,16)+'Z';
  function status(r){
+  if(r.request)return r.request.state;
   const f=S.flights[r.issued];
   return !f?'Archived':f.completed?'Closed':f.packet?.received?'Received':'Sent';
  }
  function review(r){
-  return `<h3>${esc(r.input.no)} · REV ${r.history.length}</h3>${r.history.map(h=>`<p>${stamp(h.at)} · ${esc(h.reason)} · ${h.changed.join(' / ')}</p>`).join('')}
+  return `${ticket(r)}<h3>${esc(r.input.no)} · REV ${r.history.length}</h3>${r.history.map(h=>`<p>${stamp(h.at)} · ${esc(h.reason)} · ${h.changed.join(' / ')}</p>`).join('')}
    ${Object.entries(r.signatures).map(([k,s])=>`<details><summary style="padding:12px">${k} · ${r.approvals[k]?'Reviewed REV '+r.approvals[k].rev:'Pending'}</summary>
    <div dir="ltr">${r.approvals[k]?stamp(r.approvals[k].at):""}${JSON.parse(s).at(-1).flat().map(([a,b])=>`<p>${esc(a)} · ${esc(b)}</p>`).join('')}</div>
    ${r.approvals[k]?'':`<button class="btn" onclick="Ops.approve('${k}')">Reviewed · ${k}</button>`}</details>`).join('')}
@@ -117,7 +177,7 @@ const Ops=(()=>{
    <button class="btn pri" onclick="Ops.issue()" ${Object.keys(r.signatures).every(k=>r.approvals[k])?'':'disabled'}>Send to Pilot EFB</button>`}`
  }
  function view(){
-  const inbox=Object.values(S.flights).filter(f=>f.office).map(f=>`<button class="btn" onclick="Ops.pickup('${f.id}')">${esc(f.no)} · ${f.dep} → ${f.arr} · ${f.completed?'Closed':f.packet?.received?'Resume':'Receive'}</button>`).join('');
+  const inbox=Object.values(S.flights).filter(f=>f.office).map(f=>`<button class="btn" onclick="Ops.pickup('${f.id}')">${esc(f.no)} · REV ${esc(f.office.rev)} · ${f.dep} → ${f.arr} · ${f.completed?'Closed':f.packet?.received?'Resume':'Receive'}</button>`).join('');
   return `<section class="card"><h2>Flight Dispatch Center</h2>
   ${[['dispatch','Dispatcher'],['pilot','Pilot'],['full','Full Operation']].map(([id,name])=>`<button class="btn ${mode===id?'pri':''}" onclick="Ops.open('${id}')">${name}</button>`).join('')}
   <p>تدريب محلي على هذا الجهاز · البوابات والمواقف رموز تمرين دون إحداثيات.</p>
@@ -186,5 +246,5 @@ const Ops=(()=>{
   svg.onpointerup=e=>{points.delete(e.pointerId);if(hit&&hit!==f.dep&&hit!==f.arr)add(hit);hit=null};
   svg.onpointercancel=e=>{points.delete(e.pointerId);hit=null};
  }
- return {open,view,edit,select,schedule,approve,issue,pickup,bind};
+ return {requestView,request,respond,open,view,edit,select,schedule,approve,issue,pickup,bind};
 })();

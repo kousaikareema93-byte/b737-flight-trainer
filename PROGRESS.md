@@ -55,3 +55,4 @@ Published a21c4c2, next checkpoint tracked on ground31.
 v32.14 candidate recovered on ground31 after scheduled interruption. Prior local VAW604 completed OSAP via OLBA to HECA. New independent postflight navigation archive pending final UI verification.
 v32.14 local release check passed. 34.22 still partial. No count changes as licensed navigation and revision handling remain open.
 v32.14 published c96d6c0. Next pilot-to-dispatch revision request and successive descent gates. All 34 axes retained.
+v32.15 candidate from 69d0297. 34.24 partial. Tests and guide recorded. Axis coverage counts unchanged.

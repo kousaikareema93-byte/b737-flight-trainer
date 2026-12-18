@@ -32,6 +32,7 @@ const Bag=(()=>{
   const state=!b.received?'AWAITING RECEIPT':accepted?'ACCEPTED':locked(f)?'LOCKED':ready(f)?'READY FOR CREW':'HOLD';
   const revisions=b.mail.filter(m=>['Revision changes','Discrepancy report','OFP Revision','Operational Message'].includes(m.title));
   return `<section id="opsDesk"><strong dir="ltr">REV ${b.rev} · ${state} · ${verified}/5</strong>
+   ${Ops.requestView(f)}
    <p>ملف تدريب افتراضي · وقت إصدار الحزمة <bdi>${stamp(b.release?.issued)}</bdi></p>
    ${!b.received?'<button class="primary" onclick="Bag.receive()">استلام ملف العمليات</button>':`
    <p dir="ltr">ALTN ${esc(f.ofp.alt)} · ${f.pax} PAX · BLOCK ${f.ofp.block} KG · TOW ${f.loadsheet.tow} KG</p>
