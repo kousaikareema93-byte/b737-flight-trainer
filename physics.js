@@ -23,6 +23,13 @@ const Air=(()=>{
  }
  // Classroom wind field. Interpolate vector components, not compass angles.
  // Preserve the original planning estimate and legacy uniform-flight records.
+ // Velocity is positive to the right. Pilot-facing components name the source.
+ function windSide(cross){return +Math.abs(cross).toFixed(1)?(cross<0?"FROM RIGHT":"FROM LEFT"):""}
+ function windText(w){
+  if(!Number.isFinite(w?.along)||!Number.isFinite(w?.cross))return 'WIND N/A';
+  const x=Math.abs(w.cross).toFixed(1),h=Math.abs(w.along).toFixed(1);
+  return (+h&&w.along>0?'TW ':'HW ')+h+' / X '+x+(+x?' '+windSide(w.cross):'')+' KT';
+ }
  function flightWind(f,course){
   const a=wind(f,course),d=f.motion;
   if(!d||!f.plan?.wxModel||!f.arr||!(f.nm>0))return a;
@@ -118,7 +125,7 @@ const Air=(()=>{
   }).sort((a,b)=>Math.round(b.head)-Math.round(a.head)||b.net-a.net);
  }
  function options(code,plan={direction:90,wind:10}){
-  return ranked(code,plan).map(r=>`<option value="${r.name}">${r.name} · ${r.length} m · ${r.heading}°T · HW ${r.head.toFixed(1)} / X ${r.cross.toFixed(1)} kt</option>`).join('');
+  return ranked(code,plan).map(r=>`<option value="${r.name}">${r.name} · ${r.length} m · ${r.heading}°T · ${windText(wind({plan},r.heading))}</option>`).join('');
  }
  const get=id=>document.getElementById(id).value;
  function routeNm(dep,arr,via){
@@ -164,5 +171,5 @@ const Air=(()=>{
   if(f.plan&&nm>f.ofp.tod)return 'DES';
   return 'FL'+cruiseFL(f);
  }
- return {spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
+ return {spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,windSide,windText,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
 })();

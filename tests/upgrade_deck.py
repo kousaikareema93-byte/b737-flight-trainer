@@ -53,6 +53,7 @@ if os.getenv("FROM_V311"): revision,cache="dea8a00","v31.1"
 if os.getenv("FROM_V312"): revision,cache="532bd0d","v31.2"
 if os.getenv("FROM_V313"): revision,cache="99f619e","v31.3"
 if os.getenv("FROM_V32"): revision,cache="c5a6a4c","v32"
+if os.getenv("FROM_V321"): revision,cache="5124f04","v32.1"
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     assets = (".js", ".css", ".webmanifest", ".html", ".png")
     files = [path for path in Path(".").iterdir() if path.suffix in assets]
@@ -74,7 +75,18 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p.goto(f"http://127.0.0.1:{server.server_port}/index.html")
     p.wait_for_function("!!navigator.serviceWorker.controller")
     assert p.evaluate(f"caches.has('b737-trainer-{cache}')")
-    field=os.getenv("FIELD773") and cache in ("v22","v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3")
+    field=os.getenv("FIELD773") and cache in ("v22","v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1")
+    assert not os.getenv("FIELD773") or field
+    field302=os.getenv("FIELD302")
+    if field302:
+        assert not field
+        click("go('assign')")
+        p.select_option('#origin','OKKK')
+        p.locator('#scenario summary').click()
+        p.select_option('#destination','OJAI')
+        click("assignCustom()")
+        # Isolated persistence fixture. No claims about original device contents.
+        p.evaluate("""()=>{const f=f0();f.no='VAW302';computeOFP(f);saveF(f)}""")
     if field:
         # Reconstruct the reported test case on the original v22 runtime.
         p.evaluate("""()=>{
@@ -83,7 +95,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
           const f=f0();Object.assign(f,{no:'VAW773',pax:140,cargo:925,alternate:'OERK'});
           computeOFP(f);f.fmc.p.towGW='12023';saveF(f);
         }""")
-    for name in ([] if field else [
+    for name in ([] if field or field302 else [
         "go('assign')",
         "replay314()" if cache=="v22" else "assignCustom()",
     ])+[
@@ -95,7 +107,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         "tqSet('parkingBrake')",
     ]:
         click(name)
-    taxi=field and cache in ("v30.1","v31","v31.1","v31.2","v31.3") and os.getenv("TAXI773")
+    taxi=field and cache in ("v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1") and os.getenv("TAXI773")
     if taxi:
         # Legacy persistence fixture only. No stages advanced in the acceptance flight.
         p.evaluate("""()=>{
@@ -110,6 +122,12 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
           Object.assign(f.fmc.v,{rwy:'12L',toCG:'24.95',v1:'153',vr:'154',v2:'168',n1to:'98.4'});
           migrateSystems(f);saveF(f)
         }""")
+    assert not os.getenv("TAXI773") or taxi
+    if field302:
+        click("go('efb')")
+        click("Bag.open('HOME')")
+        click("Bag.receive()")
+        p.evaluate("""()=>{const f=f0();f.missionStep=3;f.fmc.v.posRef=f.dep;f.fmc.p.rteD=f.arr;saveF(f)}""")
     saved = p.evaluate("f0()")
     for path in files:
         (Path(folder) / path.name).write_bytes(path.read_bytes())
@@ -121,7 +139,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }""")
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v32.1');
+        const cache=await caches.open('b737-trainer-v32.2');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -131,6 +149,10 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     click("go('cockpit')")
     assert p.locator(".hotspot").count() == 10
     assert p.evaluate("f0()") == saved and not errors, errors
+    if field302:
+        assert saved["no"]=="VAW302" and saved["packet"]["received"] and saved["missionStep"]==3
+        assert saved["fmc"]["p"]["rteD"]=="OJAI" and saved["fmc"]["v"]["posRef"]=="OKKK"
+        print("Synthetic VAW302 packet, pending and active FMC, stage restored")
     if taxi:
         click("go('sim')")
         assert "Taxi via Alpha, hold short runway 12L" in p.inner_text("#radioBox")
@@ -141,7 +163,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if field:
         assert saved['loadsheet']['zfw']==54625 and saved['no']=='VAW773'
         print("Recreated",cache,saved["plan"],saved["ofp"]["block"],saved["loadsheet"]["tow"])
-        if cache in ("v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3"):
+        if cache in ("v27","v28","v29","v30","v30.1","v31","v31.1","v31.2","v31.3","v32","v32.1"):
             assert saved['ofp']['block']==12292 and saved['loadsheet']['tow']==66617
             assert p.evaluate('arrivalFuel(f0())===f0().ofp.fuel.land&&!massCheck(f0(),12023)&&massCheck(f0(),66617)')
         else:
@@ -150,6 +172,6 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v32.1 offline upgrade passed. Saved flight identical.")
+    print(revision,"-> v32.2 offline upgrade passed. Saved flight identical.")
     browser.close()
     server.shutdown()

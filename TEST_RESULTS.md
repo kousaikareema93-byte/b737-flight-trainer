@@ -72,3 +72,7 @@ Chromium VAW490 OKKK–OJAI full dynamic UI-only through Secure, POS_CHECK and R
 
 Pages 5124f04 v32.1 verified 21 matching runtime files, Service Worker cache, cockpit and offline resume. Chromium yoke31.py passed locally and on Pages (320×780, 844×390, 390×844, 412×875 including two touches). Published navigation.py passed 30 panel checks and three quick menu / save checks. Isolated local stations.py checks sustained diagonal roll and stick, reversal and return to neutral under the movement clock. No hardware test.
 Published VAW579 OKKK–OJAI Chromium dynamic UI-only completed all 16 through Secure, including POS_CHECK and ROUTE_CHECK. Landing status exposed ambiguous signed crosswind label.
+
+## v32.2
+wind32.js 3640 projections plus cardinal, rotated, calm and missing checks. readiness22 and ground22 isolated Chromium passed wind quadrants, evidence invalidation, stale clearance and hold guards.
+FROM_V321=1 FIELD302=1 and FROM_V321=1 FIELD773=1 TAXI773=1 upgrade_deck.py separately verified full saved flight equality offline after upgrading from 5124f04. Reconstructed VAW302 packet, pending destination, reference airport and route stage. VAW773 Taxi ACK and brake. Neither is an actual device export. Previous FROM_V32 FIELD773 test did not enter intended fixture and cannot count for Taxi.

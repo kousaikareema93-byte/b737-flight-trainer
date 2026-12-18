@@ -5,3 +5,4 @@ Next check simultaneous tiller, thrust and toe brakes under motion, SimBrief geo
 COMPANY_CHECK=1 python tests/positions32.py checks compatible fresh flight and incompatible departure. Route signature and RTE heading checks in tests/route321.js and docs/v32.1. Treat historical test fixtures separately from clean user flights.
 v32.1 published. Keep stable-v32 rollback. Run node tests/route321.js and FROM_V32=1 FIELD773=1 TAXI773=1 python tests/upgrade_deck.py.
 After P0 combined touch, fix sim.js X FROM R+ signed label, test both sides and zero against station vectors. VAW579 Pages UI-only completed. Keep scope open.
+v32.2 candidate. Check tests and Pages before release. Use MULTI_TAXI=1 WIND_CHECK=1 with UI-only public23 flags. New migration flags FROM_V321=1 FIELD302=1 or FROM_V321=1 FIELD773=1 TAXI773=1.

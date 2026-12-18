@@ -271,7 +271,7 @@ function perfView(f){
  const e=f.efb||{},i=efbInputs(f),r=efbCalc(f,i),x=e.external;
  if(!e.result||e.resSig!==efbSig(f,i))return '';
  return `<div class="letter" dir="ltr">RWY ${escCdu(i.rwyDes)} · ${Air.end(f,false).heading}°T · ${i.rwyLen} m physical · THR ${Air.end(f,false).elev} ft
- <p>${+r.headwind<0?'Tailwind':'Headwind'} ${Math.abs(+r.headwind)} KT · Crosswind ${Math.abs(+r.cross)} KT ${+r.cross>0?'FROM RIGHT':+r.cross<0?'FROM LEFT':'NONE'}</p>
+ <p>${+r.headwind<0?'Tailwind':'Headwind'} ${Math.abs(+r.headwind)} KT · Crosswind ${Math.abs(+r.cross)} KT ${Air.windSide(-r.cross)||'NONE'}</p>
  ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>N1 ${x.n1??'—'}% · ${balanceOK(f,x)?'CG '+x.cg+' %MAC / TRIM '+x.trim:'CG / TRIM MISSING'}<br>${x.model?'SIM STRIP · '+x.intersection+' · ':''}Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">اطلب بطاقة CLASSROOM أو استورد تقريراً مطابقاً. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
 }
 function efbCalc(f,i){
@@ -338,7 +338,7 @@ function trainingReport(f){
 }
 function dashboard(list){
  const f=f0();
- return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.1</strong>
+ return `<section class="logHead"><strong dir="ltr">737 NG · TRAINING / v32.2</strong>
  ${ambience.settings()}${progressLedger(list)}
  <p>الرحلات ${list.length} · مكتملة ${list.filter(x=>x.completed).length} · ساعات المحاكاة الحركية ${(list.reduce((a,x)=>a+(x.motion?.time||0),0)/3600).toFixed(2)}</p>
  ${f?`<bdi>${f.no} · ${f.dep} → ${f.arr} · ${f.missionStep||0}/16</bdi><progress value="${f.missionStep||0}" max="16"></progress>
@@ -699,6 +699,11 @@ function massCheck(f,tow,zfw=f.loadsheet.zfw){
 function fieldAdvice(f,m,pg){
  if(exam(f))return '';
  const w=fmcVal(m,'towGW'),l=f.loadsheet,F=f.ofp.fuel;
+ if(pg==='TAKEOFF REF'){
+  if(!m.perf)return '<p>أكمل PERF INIT أولاً من LOAD وFUEL وOFP. لا تنقل سرعات الإقلاع الآن.</p>';
+  if(!efbAccepted(f))return '<p>لا توجد بطاقة أداء مقبولة. راجع تهيئة EFB. تأكيد الرفارف للتدريب الأرضي لا يسمح بالإقلاع.</p>';
+  return '<p>طابق FLAPS وV1 وVR وV2 مع بطاقة EFB المقبولة. راجع CG من LOAD وضبط الموازن الفعلي في التمرين.</p>';
+ }
  if(pg==='PERF INIT'&&F)return `<div class="letter" dir="ltr">LOAD · ZFW ${l.zfw} + T/O FUEL ${F.tof} = TOW ${l.tow} KG<br>RAMP ${l.ramp} − TAXI ${F.taxi} · GW NOW ${Math.round(l.zfw+fuelNow(f))} KG
  ${w!==undefined&&!massCheck(f,+w)?`<p class="bad">CHECK TOW · ${escCdu(w)} → ${l.tow} KG ${+w===F.tof?' · FUEL ONLY':''}</p>`:''}
  <p dir="rtl">التمرين يطلب وزن الإقلاع المخطط من LOAD. الوزن الحالي يتغير مع الاستهلاك. خانة FINAL هنا احتياطي الخطة النهائي فقط ولا تحاكي سياسة FMC RESERVES للمشغّل.</p></div>`;

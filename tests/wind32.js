@@ -18,3 +18,12 @@ for(const dep in Fields)for(const arr in Fields)if(dep!==arr){
  }
 }
 assert(count>0);console.log(count,'wind checks passed');
+for(const [direction,expected] of [[0,'HW 10.0 / X 0.0 KT'],[90,'HW 0.0 / X 10.0 FROM RIGHT KT'],[180,'TW 10.0 / X 0.0 KT'],[270,'HW 0.0 / X 10.0 FROM LEFT KT']]){
+ for(const heading of [0,121,357]){
+  const w=Air.wind({plan:{direction:(heading+direction)%360,wind:10}},heading);
+  assert.equal(Air.windText(w),expected);
+ }
+}
+assert.equal(Air.windText({along:0.001,cross:-0.001}),'HW 0.0 / X 0.0 KT');
+assert.equal(Air.windText({}),'WIND N/A');
+console.log('Pilot-relative wind side, reciprocal, zero and missing passed');

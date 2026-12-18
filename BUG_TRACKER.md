@@ -35,3 +35,6 @@ P2 visual review v32: RTE page 2 has TO caption offset from values and inner pag
 - P2 Align right-hand TO heading and suppress no-op subpage captions when all rows fit.
 P0 remaining: verify end-to-end steering and differential braking in the same active gesture as thrust. Current diagonal and second-contact tests are narrower.
 Open P1 sim.js status X FROM R+ -11.7 KT on VAW579 landing. Signed convention ambiguous. Use explicit side and magnitude with tests against EFB and independent directions.
+
+v32.2. Ambiguous signed R+ label replaced with pilot-relative direction. Multiple native sliders could compete for focus. Independent captures added. Stage glossary no longer issues TAKEOFF REF instructions during PERF INIT.
+Correction to prior reports: v32 as a source was missing from the FIELD773 allowlist. That run tested generic persistence, not Taxi VAW773. Now fail on unsupported requested scenarios. VAW302 and VAW773 reconstructed and verified separately from v32.1.

@@ -371,7 +371,33 @@ const Sim=(()=>{
   el.previousElementSibling.value=el.value;
   if(commit)saveF(f);
  }
+ // Each touch owns its range. Ignore browser focus changes from another finger.
+ const axisPointers=new Map();
+ function dragAxis(e){
+  const el=axisPointers.get(e.pointerId);
+  if(!el)return;
+  const r=el.getBoundingClientRect(),lo=Number(el.min),hi=Number(el.max);
+  const u=Math.max(0,Math.min(1,(e.clientX-r.left-8)/Math.max(1,r.width-16)));
+  el.value=Math.round(lo+u*(hi-lo));
+  axis(el);
+ }
+ document.addEventListener('pointerdown',e=>{
+  const el=e.target;
+  if(e.pointerType!=='touch'||!el.matches?.('.axisDeck input[data-axis]'))return;
+  e.preventDefault();
+  if(UI.inspect||Array.from(axisPointers.values()).includes(el))return;
+  el.setPointerCapture(e.pointerId);
+  axisPointers.set(e.pointerId,el);
+  dragAxis(e);
+ },true);
+ document.addEventListener('pointermove',dragAxis,true);
  function center(e){
+  const held=axisPointers.get(e.pointerId);
+  if(held){
+   axisPointers.delete(e.pointerId);
+   if(!['tiller','rudder'].includes(held.dataset.axis)){axis(held,true);return}
+  }
+  if(Array.from(axisPointers.values()).includes(e.target))return;
   const el=e.target;
   if(!el.matches?.('[data-axis=tiller],[data-axis=rudder],#controls input[aria-label=PITCH],#controls input[aria-label=ROLL]'))return;
   if(!f0()?.motion)return;
@@ -395,7 +421,7 @@ const Sim=(()=>{
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
-  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} ${d.air?"":`· HW ${d.headwind?.toFixed(1)??"—"} / X FROM R+ ${(-d.crosswind).toFixed(1)??"—"} KT`} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}° · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM TO GO · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?d.ga===1?'GA OUTBOUND':'GA INBOUND':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
+  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM TO GO · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?d.ga===1?'GA OUTBOUND':'GA INBOUND':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <div class="warn" dir="ltr">${alerts.join(' • ')}</div>
   ${exam(f)?'':`<small>${d.errors} ملاحظات تدريبية · ${d.air?(d.vs>150?'صعود • يزداد الارتفاع مع الميل الموجب':d.vs< -150?'نزول • قارن معدل الهبوط بالمسافة':'الارتفاع مستقر تقريبًا'):'على الأرض • راقب الدفع والفرامل'} · ${d.at?'الدفع يتبع هدف السرعة':'الدفع يدوي'} · ${d.ap?'التوجيه يتبع FMA':'تحكم يدوي'}</small>`}`;
  }

@@ -19,3 +19,4 @@ v32.1 candidate based on c5a6a4c with stable-v32 backup. History guards, new reg
 Local UI verification passed. Deploy via main then verify cache and live response.
 v32.1 live assets, offline cache, mobile touch and navigation verified. Original phone storage not used.
 v32.1 VAW579 complete through Secure on Pages. Continue from ground31, runtime equals main.
+v32.2 checkpoint. Backup stable-v32.1. Wind display, concurrent axes, trainer pages and migration regression coverage.

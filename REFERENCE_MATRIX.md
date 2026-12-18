@@ -39,3 +39,11 @@ v32 local library validation via COMPANY_CHECK=1 python tests/positions32.py on 
 |RTE layout|D6-27370-TBC 11.40.14–16 subset|VIA left and TO right, hide unavailable list navigation|Synthetic rows only for local axis. No exact FMC variant claim.|
 |Import|Training catalog policy|Detect source cycle, runway, revision or position differences|route321.js synthetic SimBrief-shaped data. No AIRAC authenticity verification.|
 Touch input verification is simulator interaction only, not a Boeing flight-control response test. Active movement diagonal check and independent two-contact yoke checks passed.
+
+## v32.2 | 737 NG classroom, U10-style subset
+|Scope|Reference and applicability|Current change|Limits and check|
+|---|---|---|---|
+|Heading and wind|D6-27370-TBC 11.20.5, page dated 15 Oct 2001 in supplied chapter 11. Real IRS uses position-dependent magnetic variation.|Motion and selected PFD headings identified °T. Station projections use true runway headings, motion uses aircraft heading. Negative lateral air velocity means wind FROM RIGHT.|No magnetic solution without a validated model and epoch. wind32 and readiness22 cover signs. Interpolation is educational.|
+|PERF INIT|11.40.27–28, U10.1 options|Guidance identifies LOAD, FUEL and OFP for initial weights and altitude.|Exercise TOW and final reserve differ from real FMC policies.|
+|TAKEOFF REF|11.40.42–43 U10.1 options|Guidance depends on PERF completion and accepted EFB evidence.|Manual CLASSROOM inputs. No certified speeds or full variant equivalence.|
+|Touch|Simulator UI only|One captured pointer per range|Synthetic Chromium touch, not aircraft response validation.|

@@ -96,6 +96,12 @@ with sync_playwright() as pw:
         arr=read('OFP',r'Arrival\s+(\w+) RWY')
         wind=read('WX',r'(\d{5})KT')
         print(flight,dep,arr,rwy,length,wind)
+        if os.getenv("WIND_CHECK"):
+            comp=r"(?:HW|TW) [0-9.]+ / X [0-9.]+(?: FROM (?:LEFT|RIGHT))? KT"
+            wx=re.findall(comp,docs["WX"])
+            assert len(wx)==2 and wx==re.findall(comp,docs["OFP"]),(wx,docs["OFP"])
+            print("WX = OFP",wx)
+
         tow=read('LOAD',r'TOW\s+(\d+)')
         zfw=read('LOAD',r'ZFW\s+(\d+)')
         reserve=read('FUEL',r'Final reserve\s+(\d+)')
@@ -183,6 +189,10 @@ with sync_playwright() as pw:
         for k,v in dict(rwyDes=rwy,rwyLen=length,cond='DRY',tow=tow,wdir=int(wind[:3]),wspd=int(wind[3:]),oat=20,qnh=1013,flaps=flap,packs='ON',aice='OFF',thrust='TO').items():
             field('efbSet',k,v)
         click('efbCalculate()')
+        if os.getenv("WIND_CHECK"):
+            side=re.search("FROM (LEFT|RIGHT)",wx[0])
+            assert "Crosswind" in body() and (not side or side[0] in body().split('Crosswind')[1][:30])
+            print("EFB matches WX side")
         ground_only=os.getenv('GROUND_ONLY')
         if ground_only:
             click('reviewSetup()')
@@ -210,6 +220,8 @@ with sync_playwright() as pw:
             click('efbAcceptPerf()')
         go('cdu')
         key('PAGE:INDEX');lsk('6L')
+        if os.getenv("WIND_CHECK"):
+            assert 'GW NOW' in body()
         for j,v in enumerate([tow,fl,zfw,reserve,30],1):entry(v,'1R' if j==2 else str(j)+'L')
         key('EXEC');lsk('6R')
         if not ground_only:
@@ -307,6 +319,8 @@ with sync_playwright() as pw:
                 click("tqSet('parkingBrake')")
                 go("sim")
                 p.locator(".axisDeck select").select_option("5")
+                if os.getenv("WIND_CHECK"):
+                    assert wx[0] in p.inner_text("#telemetry"),p.inner_text("#telemetry")
                 thrust=p.locator("[data-axis=both]")
                 thrust.press("Home")
                 for _ in range(8):thrust.press("ArrowUp")
@@ -314,6 +328,27 @@ with sync_playwright() as pw:
                 p.select_option("#rate","2")
                 clock=p.locator("#clock")
                 clock.tap()
+                if os.getenv("MULTI_TAXI"):
+                    cdp=p.context.new_cdp_session(p)
+                    p.locator(".axisDeck").scroll_into_view_if_needed()
+                    sliders=[p.locator("[data-axis="+k+"]") for k in ("both","tiller","toeL")]
+                    boxes=[x.bounding_box() for x in sliders]
+                    def gesture(kind,values):
+                        points=[dict(id=i+1,x=b["x"]+8+(b["width"]-16)*v,y=b["y"]+b["height"]/2)
+                                for i,(b,v) in enumerate(zip(boxes,values))]
+                        cdp.send("Input.dispatchTouchEvent",dict(type="touch"+kind,touchPoints=points))
+                    for n in range(1,4):gesture("Start",[.08,.5,0][:n])
+                    gesture("Move",[.09,.54,.20])
+                    p.wait_for_timeout(240)
+                    inputs=[int(x.input_value()) for x in sliders]
+                    print("Three touches",inputs)
+                    assert 7<=inputs[0]<=11 and 4<=inputs[1]<=12 and 18<=inputs[2]<=22
+                    gesture("Move",[.08,.5,0])
+                    gesture("End",[])
+                    assert sliders[1].input_value()=="0" and sliders[2].input_value()=="0"
+                    thrust.press("Home")
+                    for _ in range(8):thrust.press("ArrowUp")
+
                 p.locator("#groundMap div").filter(has_text=re.compile(r"^[56]\d m TO LIMIT")).wait_for(timeout=40000)
                 clock.tap()
                 thrust.press("Home")
