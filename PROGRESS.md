@@ -53,3 +53,4 @@ v32.13 · 34.22 partially implemented. ARP integration test does not close the l
 Published a21c4c2, next checkpoint tracked on ground31.
 
 v32.14 candidate recovered on ground31 after scheduled interruption. Prior local VAW604 completed OSAP via OLBA to HECA. New independent postflight navigation archive pending final UI verification.
+v32.14 local release check passed. 34.22 still partial. No count changes as licensed navigation and revision handling remain open.
