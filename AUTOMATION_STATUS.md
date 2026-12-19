@@ -38,3 +38,4 @@ v32.17 · Confirmed active hourly Automation_9104d84b5c708191ab5229cd1e7ef576 af
 v32.18 · Verified hourly active via peek. Same shared checkout and lock. Backup stable-v32.17.
 v32.19 · Scheduled trigger received, peek confirmed active hourly. Shared lock held. No private field JSON in public Git.
 v32.20 · Hourly active confirmed via peek, shared lock, backup stable-v32.19.
+v32.21 · Enabled hourly schedule verified by peek. Shared lock held, backup stable-v32.20.

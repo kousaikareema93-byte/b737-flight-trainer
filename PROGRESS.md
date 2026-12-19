@@ -68,3 +68,4 @@ v32.19 local · review restored offline 7–16, independent clean run 1–16, mi
 v32.19 · main 62a466b verified on Pages. Rollback stable-v32.18. Status 13/36 on expanded axis 35. Work remaining in MASTER_TASKS.md.
 v32.20 · Local transfer and migration checks passed, 35.18 partial. No storage schema changes.
 Pages f7791c6 verified. No additional full axis accepted. Private recovery restricted to local execution.
+v32.21 local · Isolated bus IDG diagnosis and UI tests pass. No added complete criterion. No private report in Git.

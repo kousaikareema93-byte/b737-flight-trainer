@@ -88,6 +88,17 @@ function isolationSelect(value){
  const f=f0(),s=f.sys;
  s.isoMode=value;s.isolation=value==='OPEN';saveF(f);render();
 }
+function busImpact(s,g){
+ return ['L','R'].map((side,i)=>{
+  const n=i+1,ch=i?'B':'A',r=inertial(s,side);
+  const pump=i?'A':'B';
+  return `<span data-bus-impact="${n}" class="${g.ac[i]?'ok':'warn'}">
+   IDG ${n} ${g.idg[i]?'AVAILABLE':'UNAVAILABLE'} · GEN SEL ${s['gen'+n]?'ON':'OFF'} · GCB ${g.local[i]?'CLOSED':'OPEN'}
+   · DC ${n} ${g.dc[i]?'ON':'OFF'} · IRS ${side} ${r.power||'OFF'}
+   · FCC ${ch} ${fcc(s,ch)?'READY':'NOT READY'} · HYD ELEC ${pump} ${hydraulic(s,pump).electric?'RUN':'OFF'}
+   </span>`;
+ }).join('');
+}
 function sourcePanel(f){
  const s=f.sys,g=grid(s),a=airPath(s);
  const preview=grid({...s,gpu:false}).ac.map(v=>v||'OFF').join(' / ');
@@ -96,6 +107,7 @@ function sourcePanel(f){
  ${s.tie===false&&!exam(f)&&UI.screen==='mission'?`<button class="btn" onclick="scenario('tie')">SIM BUS TIE OFF · RESTORE</button>`:''}
  ${s.gpu?`<b>AFTER GRD OFF · BUS 1 / 2 → ${preview}</b>`:''}
  ${g.ac.map((src,i)=>`<b>${src||'OFF'} → BUS ${i+1}</b>`).join('')}${apuRead(s)}
+ ${s.tie===false||s.loss?.idg1||s.loss?.idg2?busImpact(s,g):''}
  <b>AIR L ${a.L?'SUPPLY':'LOW'} · ISO ${a.open?'OPEN':'CLOSED'} · R ${a.R?'SUPPLY':'LOW'}</b></div>`;
 }
 function rateClock(v){

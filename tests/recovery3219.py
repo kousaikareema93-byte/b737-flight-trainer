@@ -107,3 +107,42 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
  assert restored['fmc']==f['fmc'] and restored['motion']['fuel']==f['motion']['fuel']
  assert all(restored['sys'][key]==f['sys'][key] for key in ('apuGen','gen1','gen2','eng1','eng2'))
  print('IDG pair, split APU, dual APU, single IDG tie, restored pair passed')
+ # Existing recovered copy only, using the visible diagnostic controls.
+ go('mission')
+ p.select_option('#crewLevel','4')
+ go('cockpit')
+ click("FlightDeck.open('all')")
+ for k in ['hydEngA','hydEngB','hydElecA','hydElecB']:switch(k)
+ lab=p.locator('#trainingLabs summary')
+ if lab.count():lab.first.tap()
+ click("scenario('tie')")
+ go('mission')
+ def verify(n,healthy):
+    ch='AB'[n-1]
+    side='LR'[n-1]
+    pump='BA'[n-1]
+    row=p.locator(f'[data-bus-impact="{n}"]').first.inner_text()
+    for value in [f'IDG {n} '+('AVAILABLE' if healthy else 'UNAVAILABLE'),'GEN SEL ON',
+                  'GCB '+('CLOSED' if healthy else 'OPEN'),f'DC {n} '+('ON' if healthy else 'OFF'),
+                  f'IRS {side} '+('AC' if healthy else 'DC'),f'FCC {ch} '+('READY' if healthy else 'NOT READY'),
+                  f'HYD ELEC {pump} '+('RUN' if healthy else 'OFF')]:
+        assert value in row,(value,row)
+ for n in (1,2):
+    verify(n,True)
+    click(f"FaultLab.set('idg{n}')")
+    verify(n,False)
+    verify(3-n,True)
+    # Check the remaining side before adding the next failure.
+    buses('OFF' if n==1 else 'IDG 1','OFF' if n==2 else 'IDG 2')
+    if n==1:click("FaultLab.set('idg1')")
+ click("FaultLab.set('idg1')")
+ verify(1,False);verify(2,False);buses('OFF','OFF')
+ click("scenario('tie')")
+ buses('APU','APU')
+ click("FaultLab.set('idg1')")
+ click("FaultLab.set('idg2')")
+ buses('IDG 1','IDG 2')
+ final=dump()
+ assert final['fmc']==f['fmc'] and final['motion']['fuel']==f['motion']['fuel']
+ assert any('IDG 1 LOSS IDG 1/IDG 2 → OFF/IDG 2' in e['message'] for e in final['crewLog'])
+ print('Isolated IDG failures, FCC, electric pump, DC, NAV, APU fallback and reset passed')

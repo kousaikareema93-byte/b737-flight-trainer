@@ -2,7 +2,8 @@
 function grid(s){
  const available=s.external!==false&&s.cable!==false, ground=available&&s.gpu, aux=s.apuRun&&s.apuGen;
  const common=ground?'EXT':aux?'APU':null;
- const local=[1,2].map(i=>s['eng'+i]==='run'&&s['gen'+i]&&!s.loss?.['idg'+i]?'IDG '+i:null);
+ const idg=[1,2].map(i=>s['eng'+i]==='run'&&!s.loss?.['idg'+i]);
+ const local=idg.map((available,i)=>available&&s['gen'+(i+1)]?'IDG '+(i+1):null);
  const tie=s.tie!==false;
  const ac=local.map((x,i)=>x||(tie&&(common||local[1-i]))||null);
  const tr=[!!ac[0],!!ac[1],!!ac[1]];
@@ -11,7 +12,7 @@ function grid(s){
  const hot=battery,switched=hot&&s.bat;
  const inverter=!ac[0]&&switched;
  const standby=[!!ac[0]||inverter,dc[0]||switched];
- return {available,local,common,ac,tr,dc,hot,switched,inverter,standby,
+ return {available,idg,local,common,ac,tr,dc,hot,switched,inverter,standby,
   batteryBus:tr[2]||switched,btb:local.map((x,i)=>!!(tie&&ac[i]&&(!x||ac[i]===ac[1-i]))),
   any:!!(ac[0]||ac[1])};
 }
@@ -49,7 +50,7 @@ function powerMap(s){
  return `<section class="card"><b>شبكة تدريبية مبسطة · 6.20</b><div dir="ltr" class="rail">
  ${tile('EXT AVAIL',g.available)}${tile('APU AVAIL',s.apuRun)}${tile('COMMON',g.ac.includes(g.common)&&g.common)}
  ${['external','tie','batteryAvailable'].map((k,i)=>`<button class="btn" onclick="scenario('${k}')">SIM · ${['EXT','BUS TIE','BAT AVAILABLE'][i]} ${s[k]===false?'OFF':'ON'}</button>`).join('')}</div>
- ${[0,1].map(i=>`<div class="rail" dir="ltr">${tile('IDG '+(i+1),s['eng'+(i+1)]==='run')}${tile('GCB',!!g.local[i])}${tile('BTB',g.btb[i])} → ${tile('TRANSFER '+(i+1),g.ac[i])} → ${tile('MAIN '+(i+1),g.ac[i])} → ${tile('TR'+(i+1),g.tr[i])} → ${tile('DC '+(i+1),g.dc[i]&&('TR'+(i+1)+' / '+g.ac[i]))}</div>`).join('')}
+ ${[0,1].map(i=>`<div class="rail" dir="ltr">${tile('IDG '+(i+1)+' AVAIL',g.idg[i])}${tile('GCB',!!g.local[i])}${tile('BTB',g.btb[i])} → ${tile('TRANSFER '+(i+1),g.ac[i])} → ${tile('MAIN '+(i+1),g.ac[i])} → ${tile('TR'+(i+1),g.tr[i])} → ${tile('DC '+(i+1),g.dc[i]&&('TR'+(i+1)+' / '+g.ac[i]))}</div>`).join('')}
  <div dir="ltr" class="rail">${[['TR3',g.ac[1]],['BAT BUS',g.tr[2]?'TR3 / '+g.ac[1]:g.switched&&'BAT'],['HOT BAT',g.hot&&'BAT'],['SW HOT BAT',g.switched&&'BAT'],['STATIC INV',g.inverter&&'BAT'],['AC STBY',g.ac[0]||g.inverter&&'INVERTER'],['DC STBY',g.dc[0]?'TR1 / '+g.ac[0]:g.switched&&'BAT']].map(x=>tile(...x)).join('')}</div></section>`;
 }
 

@@ -305,7 +305,10 @@ const FaultLab=(()=>{
  function set(k){
   const f=f0(),s=f.sys;
   if(!s||!Object.hasOwn(cases,k)||Crew.level(f)!==4&&!s.loss?.[k])return;
+  const buses=()=>grid(s).ac.map(x=>x||'OFF').join('/');
+  const before=buses();
   s.loss??={};s.loss[k]=!s.loss[k];
+  if(k==='idg1'||k==='idg2')logCrew(f,'POWER',cases[k][0]+(s.loss[k]?' LOSS ':' RESET ')+before+' → '+buses());
   if(s.loss[k]&&k==='irsR')alignUnits(f);
   logCrew(f,'SCENARIO',cases[k][0]+(s.loss[k]?' LOST':' RESET'));
   settle(s);saveF(f);render();
@@ -353,7 +356,7 @@ const FaultLab=(()=>{
   if(Crew.level(f)!==4&&!present.length)return '';
   return `<section class="card"><b>SIM · أعطال الأنظمة</b>
    ${!present.length?`<button class="btn" onclick="FaultLab.challenge()">تشخيص مع تلميح</button><button class="btn" onclick="FaultLab.challenge(true)">عطل مفاجئ دون تلميح</button>`:''}
-   <p>التفعيل يسحب المورد من النموذج ولا يحرّك مفتاح الطيار. إعادة المورد لا تعيد المحاذاة أو الوصلات تلقائياً. هذا تمرين تشخيص دون إجراءات طوارئ.</p>
+   <p>التفعيل يسحب المورد من النموذج ولا يحرّك مفتاح الطيار. إعادة المورد لا تعيد المحاذاة المفقودة. في نموذج الكهرباء يعود المولد المتاح للتغذية إذا بقي GEN محدداً. هذا تمرين تشخيص دون إجراءات طوارئ.</p>
    <div class="faultGrid" dir="ltr">${Object.entries(cases).filter(([k])=>Crew.level(f)===4||s.loss?.[k]).map(([k,[label]])=>`<button class="btn" aria-pressed="${!!s.loss?.[k]}" onclick="FaultLab.set('${k}')">${label} · ${s.loss?.[k]?'RESET':'FAIL'}</button>`).join('')}</div>
    ${present.map(k=>`<p>${cases[k][0]} · ${exam(f)?'SIM':cases[k][1]}</p>`).join('')}</section>`;
  }
