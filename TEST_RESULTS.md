@@ -171,3 +171,8 @@ Chromium user interactions only for flights. No operational waypoints. Early VAW
 Reproduce via DESC_PAIR=1 FLY_TURNS=1 ORIGIN=OKKK UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OJAI python -u tests/public23.py. Second scenario additionally CROSSWIND=1 GA_TURNS=1.
 Final v32.24 mobile Chromium VAW172 09010 SYN2 20458 ft 250 kt, SYN3 12437 ft 230 kt. VAW435 22518 SYN2 18199 ft 250 kt, SYN3 10105 ft 230 kt, GA and landing reclearance. Both 16/16 through Secure and both reports restored offline. XTK rounded 0.00 NM. geo29, crossing29, REVIEW_UPGRADE recovery passed. No physical device.
 v32.24 fab6758 Pages 22/22 matched, cache and cockpit offline resume passed.
+
+### v32.25 · 35.26 / 35.33
+MAP_DESCENT=1 MAP_GA=1 CROSSWIND=1 GA_TURNS=1 DESC_PAIR=1 FLY_TURNS=1 ORIGIN=OKKK UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OJAI python -u tests/public23.py
+Chromium mobile UI VAW506: drag canceled Follow, Recenter then Follow centered nose within 2 CSS px over SYN2/SYN3/OJAI. Remaining 110.3/54.7/29.4 NM. Crossings 18201 ft 250 kt, 10105 ft 230 kt. GA outbound 5.8 NM, inbound 23.4 NM, final 19 NM with distinct positions and 140% zoom. New clearance, LAST AIR POS after touchdown, Secure, both crossings recovered offline. VAW237 without MAP_DESCENT and CROSSWIND passed GA and ground check. Earlier VAW712 GA only before ground update. Artificial route, no hardware. No live runway edit.
+FROM_V3224=1 FIELD702=1 upgrade_deck and REVIEW_UPGRADE=1 recovery3219 passed locally.

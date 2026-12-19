@@ -381,11 +381,11 @@ const Ops=(()=>{
    function refresh(){
     const active=f0();
     if(!svg.isConnected||active?.id!==f.id)return;
-    const m=active.motion,dr=m?.geo29&&m.useImport&&m.dr;
+    const m=active.motion,last=m?.geo29&&m.useImport&&m.dr,dr=m?.air&&last;
     position=dr?project(dr):null;
     follow.disabled=center.disabled=!position;
     plane.setAttribute('visibility',dr?'visible':'hidden');
-    let pos='NO GEO POSITION';
+    let pos=last&&!m.air?'LAST AIR POS · '+last.map(v=>v.toFixed(4)).join(' / ')+' · GROUND MAP للتوجيه الأرضي':'NO GEO POSITION';
     if(dr){
      plane.setAttribute('transform','translate('+position+')');
      nose.setAttribute('transform','rotate('+m.heading+')');
@@ -393,7 +393,11 @@ const Ops=(()=>{
      pos='NORTH UP · AC SIM '+dr.map(v=>v.toFixed(4)).join(' / ')+
       ' · HDG '+degrees(m.heading)+' · TRK '+degrees(m.trackT);
      const c=routeCue(active);
-     if(c?.geo){
+     if(m.ga){
+      const frame=geoFrame(active,dr);
+      pos+=' · SIM GA '+(m.ga===1?'OUTBOUND':'INBOUND')+
+       ' · DEST ARP '+frame.dist.toFixed(1)+' NM · AXIS XTK '+Math.abs(frame.y).toFixed(2)+' NM';
+     }else if(c?.geo){
       let remaining=c.dist;
       for(let i=c.next+1;i<c.list.length;i++){
        const a=c.list[i-1].pos,b=c.list[i].pos;
@@ -401,7 +405,7 @@ const Ops=(()=>{
       }
       pos+=' · NEXT '+c.b.name+' '+c.dist.toFixed(1)+' NM · XTK '+Math.abs(c.error).toFixed(2)+' NM'+
        (c.corridor?' SIM FINAL':'')+' · ROUTE LEFT '+remaining.toFixed(1)+' NM';
-     }else pos+=m.ga?' · GO-AROUND':' · NO ACTIVE LEG';
+     }else pos+=' · NO ACTIVE LEG';
     }else if(following)setFollow(false);
     status.textContent=pos+(m?' · GS '+m.gs.toFixed(1)+' KT · SIM '+Math.floor(m.time)+' s':'');
     setTimeout(refresh,500);

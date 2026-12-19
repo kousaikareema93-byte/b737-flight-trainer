@@ -55,3 +55,4 @@ v32.22 · Live EFB heading, track, cross-track and remaining route with follow, 
 - v32.22 Correct inverse zoom steps and display map scale for dispatcher and pilot.
 v32.23 · Preview stricter near descent speeds, explain MCP/rate conflicts and retain crossing errors in postflight. Offline recovery and rollback tests.
 v32.24 · Show two upcoming LEGS constraints and vertical request, bound coupled descent by drag, compensate changing target TAS and retain postflight explanations.
+v32.25 · Live EFB GA phases, ARP distance and axis deviation. Hide frozen airborne symbol after touchdown.

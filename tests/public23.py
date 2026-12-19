@@ -881,7 +881,34 @@ with sync_playwright() as pw:
                             gates=p.locator("[data-gates]").inner_text()
                             print("Preview",gates)
                             assert "SYN2" in gates and "SYN3" in gates
-                        advance(256)
+                        if os.getenv("MAP_DESCENT"):
+                            run(64)
+                            go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                            live=p.locator('[data-flight-status]')
+                            follow=p.locator('[data-follow]')
+                            follow.tap()
+                            svg=p.locator('#flightMap svg')
+                            svg.scroll_into_view_if_needed()
+                            rect=svg.bounding_box()
+                            cdp=p.context.new_cdp_session(p)
+                            for kind,dx in [('Start',0),('Move',32),('Move',50),('End',0)]:
+                                touches=[] if kind=='End' else [dict(id=1,x=rect['x']+rect['width']/2+dx,y=rect['y']+rect['height']/2)]
+                                cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=touches))
+                            assert follow.get_attribute('aria-pressed')=='false'
+                            p.locator('[data-center]').tap()
+                            follow.tap()
+                            for fix in ('SYN2','SYN3',arr):
+                                live.filter(has_text='NEXT '+fix+' ').wait_for(timeout=22000)
+                                print("Descent map",live.inner_text())
+                                offset=p.locator('[data-nose]').evaluate("""e=>{
+                                    const m=e.getScreenCTM(),r=e.ownerSVGElement.getBoundingClientRect();
+                                    return Math.hypot(m.e-r.x-r.width/2,m.f-r.y-r.height/2);
+                                }""")
+                                assert offset<2,offset
+                                print('Centered px',offset)
+                            go("sim");stopped()
+                        else:
+                            advance(256)
                         if os.getenv("DESC_PAIR"):
                             reports=p.locator("#app li").filter(has_text="SIM CROSS").all_text_contents()
                             print("Crossings",reports)
@@ -914,7 +941,25 @@ with sync_playwright() as pw:
                             assert "SIM GA" in p.locator('[data-watch="nd"]').text_content()
                             assert "cleared to land" not in p.inner_text(".clearance31").lower()
                             exchange(7,"Expect approach at "+arr)
-                            advance(256)
+                            if os.getenv("MAP_GA"):
+                                run(64)
+                                go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                                live=p.locator('[data-flight-status]')
+                                p.locator('#flightMap button').first.tap()
+                                p.locator('[data-follow]').tap()
+                                positions=[]
+                                for state in ["SIM GA OUTBOUND","SIM GA INBOUND","SIM FINAL"]:
+                                    live.filter(has_text=state).wait_for(timeout=35000)
+                                    row=live.inner_text()
+                                    print("GA map",row)
+                                    assert "XTK" in row and "NaN" not in row
+                                    if "GA " in state:assert "DEST ARP" in row and "NEXT" not in row
+                                    positions.append(p.locator("[data-aircraft]").get_attribute("transform"))
+                                    assert "scale(1.4)" in p.locator('#flightMap svg > g').get_attribute('transform')
+                                assert len(set(positions))==3
+                                go("sim");stopped()
+                            else:
+                                advance(256)
                             assert "SIM FINAL" in p.locator('[data-watch="nd"]').text_content()
                             stage(13)
                             exchange(8,"Cleared to land runway "+landing)
@@ -930,6 +975,14 @@ with sync_playwright() as pw:
                         go("sim")
                         p.locator("[data-axis=toes]").press("End")
                         advance(8)
+                        if os.getenv("MAP_GA"):
+                            go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                            row=p.locator('[data-flight-status]').inner_text()
+                            print("Stopped map",row)
+                            assert 'LAST AIR POS' in row and 'NEXT' not in row and 'TRK' not in row
+                            assert p.locator('[data-aircraft]').get_attribute('visibility')=='hidden'
+                            assert p.locator('[data-follow]').is_disabled()
+                            go("sim")
                         stage(14)
                         exchange(9,"Parking approved at "+arr)
                         go("cockpit")

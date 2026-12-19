@@ -95,3 +95,4 @@ v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No opera
 |35.6 / 35.26 · EFB teaching overlay|North-up heading and track, spherical active leg|Shared simulated position and routeCue, airport reference points only. No AIRAC or Boeing map equivalence.|
 |35.27 speed preview|Simulator A/T feedback, no Boeing claim|Three nominal time constants from gain 0.065/s during descent. No energy guarantee. No new manual consulted.|
 |20 / 35.27 live descent|Training model only, ENGINEERING.md v32.24|Two synthetic LEGS restrictions. No published procedure, AIRAC or Boeing performance data.|
+|35.26 / 35.33 EFB GA|Training only, assessment.js and operations.js geoFrame|Phase from motion.ga, spherical distance to ARP and absolute cross-track from exercise axis. No missed-approach procedure or ground coordinates inferred.|

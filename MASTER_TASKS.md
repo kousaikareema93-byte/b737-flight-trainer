@@ -113,14 +113,14 @@ v32.18 · 35.6 partial. Validate an airborne imported route through turns and pa
 - [ ] 35.23 I تشخيص متكيف لكل مرحلة ومستوى بما فيها الاختبار المستقل.
 - [ ] 35.24 J استقلال النص الراديوي والتحقق من تغيير التردد والتصريح والرمز.
 - [ ] 35.25 K تغطية الصفوف الإلزامية والإرشادية لكل مراحل الجاهزية السبع.
-- [ ] 35.26 L التتبع الجغرافي والانعطاف والتوسيط واتجاه الرمز والانحراف حتى Go-Around.
+- [x] 35.26 L التتبع الجغرافي والانعطاف والتوسيط واتجاه الرمز والانحراف حتى Go-Around.
 - [ ] 35.27 M قيود VNAV المتتالية وتغيير المسار والمدرج والتصريح عبر الرحلة.
 - [ ] 35.28 N جميع اختبارات الهاتف العمودية والأفقية وAndroid الفعلي.
 - [ ] 35.29 O استيراد النسخ المكررة والملفات الناقصة وفشل التخزين والتحقق من عزل الرحلات.
 - [x] 35.30 P1 متابعة نسخة التقرير من مرحلة 7 حتى التأمين عبر الواجهة.
 - [x] 35.31 P2 رحلة نظيفة من مكتب العمليات حتى إغلاق الحزمة في Chromium.
 - [ ] 35.32 P3 جميع الاختبارات السلبية بما فيها فقد الوقود والهواء أثناء البدء.
-- [ ] 35.33 P4 تكامل الخرائط والتحكم وقيود النزول مع الرحلة الكاملة.
+- [x] 35.33 P4 تكامل الخرائط والتحكم وقيود النزول مع الرحلة الكاملة.
 - [ ] 35.34 P5 اختبار النشر والترقية والتراجع الفعلي وهاتف حقيقي.
 - [ ] 35.35 Q مراجعة المراجع الفنية الأخرى والإجراءات والفروق الهندسية.
 - [ ] 35.36 R/S استدامة التحقق وسجل الفروق والإصدارات حتى إغلاق جميع المتطلبات.
@@ -129,3 +129,4 @@ v32.21 · 35.18 partial. Ground IDG 1, IDG 2 and dual loss tested with tie isola
 v32.22 · 35.6 and 35.26 partial. North-up live flight map through OLBA. Still verify full descent, touchdown, missed approach and manual pan after Follow. 34 pilot package map enhanced without changing approval policy.
 v32.23 · 90/188 unchanged. 35.27 partial. Next fly two descent gates using UI only, verify speed residuals and route changes. 35.34 local rollback passed, hardware remains. Axis 22/23 final phase after systems stability: seated first-person cockpit, free look forward/overhead/pedestal/sides, zoom, mobile camera and direct controls sharing existing systems. No rebuild yet.
 v32.24 · Axis 20 consecutive live descent verified in two scenarios. 91/188. 35.27 remains partial pending route/runway/reclearance changes. 35.33 EFB tracking during GA still open. Axis 34 unchanged.
+v32.25 · 35.26 and 35.33 verified in the synthetic exercise (v32.22 rotation + v32.25 touch and live GA). 35.27 route and runway edits still open. 34 unchanged.
