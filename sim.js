@@ -441,11 +441,19 @@ const Sim=(()=>{
    <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
   </section>`;
  }
+ function gatePreview(f){
+  const d=f.motion;
+  if(exam(f)||!d.air||!d.geo29||!d.ap||d.vert!=='VNAV'||d.lat!=='LNAV')return '';
+  const t=Motion.target(f),path=t.path;
+  if(!path||path.issue)return '';
+  const rows=path.gates.slice(0,2).map(g=>escCdu(g.name)+' · '+Math.ceil(g.min*60)+' s · '+escCdu(g.raw));
+  return `<div data-gates dir="ltr">SIM LEGS · ${rows.join(' → ')}<br>PATH ${Math.round(path.alt)} FT · ${Math.round(path.vs)} FPM · IAS TGT ${Math.round(t.ias)} KT · ${d.speedInt?'MCP': 'VNAV'}</div><small>الوقت تقديري حتى كل نقطة. قارن السرعة والارتفاع الفعليين بقيود LEGS. يشير A إلى حد أدنى وB إلى حد أعلى.</small>`;
+ }
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM TO GO · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?d.ga===1?'GA OUTBOUND':'GA INBOUND':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
-  <div class="warn" dir="ltr">${alerts.join(' • ')}</div>
+  ${gatePreview(f)}<div class="warn" dir="ltr">${alerts.join(' • ')}</div>
   ${exam(f)?'':`<small>${d.errors} ملاحظات تدريبية · ${d.air?(d.vs>150?'صعود • يزداد الارتفاع مع الميل الموجب':d.vs< -150?'نزول • قارن معدل الهبوط بالمسافة':'الارتفاع مستقر تقريبًا'):'على الأرض • راقب الدفع والفرامل'} · ${d.at?'الدفع يتبع هدف السرعة':'الدفع يدوي'} · ${d.ap?'التوجيه يتبع FMA':'تحكم يدوي'}</small>`}`;
  }
  function review(f){
@@ -457,7 +465,7 @@ const Sim=(()=>{
   <p>أقصى ارتفاع ${Math.round(d.peak)} قدم · الوقود المستهلك ${d.burn.toFixed(1)} كغ · معدل التلامس ${d.touch?Math.round(d.impact)+' قدم/دقيقة':'—'}</p>
   ${history.length?`<h4>سجل نقاط المسار · SIM</h4><ol class="navHistory" dir="ltr">${history.map(e=>`<li>${escCdu(e)}</li>`).join('')}</ol>`:''}
   ${history.length||d.events.some(e=>e.includes(' NM · LEAD ')||e.includes(' NM · PAST '))?'<p>عند انتقال التوجيه للنقطة التالية يعرض XTK مقدار الانحراف الجانبي عن المقطع السابق. LEAD مسافة التقديم قبل خط النقطة للانعطاف، وPAST المسافة بعده. الانتقال وحده لا يثبت المرور فوق النقطة.</p>':''}
-  ${d.events.some(e=>e.includes('SIM CROSS '))?'<p>عند عبور خط النقطة المقيّدة، قارن الارتفاع والسرعة مع قيد LEGS. يوضح LOW أو HIGH فرق الارتفاع بالقدم، وOVER مقدار تجاوز السرعة بالعقد. راجع XTK لمعرفة البعد الجانبي عن المسار. المقارنة تدريبية بعد التقريب ولا تغيّر التقييم.</p>':''}
+  ${[...history,...recent].some(e=>e.includes('SIM CROSS '))?'<p>عند عبور خط النقطة المقيّدة، قارن الارتفاع والسرعة مع قيد LEGS. يوضح LOW أو HIGH فرق الارتفاع بالقدم، وOVER مقدار تجاوز السرعة بالعقد. راجع XTK لمعرفة البعد الجانبي عن المسار. المقارنة تدريبية بعد التقريب ولا تغيّر التقييم.</p>':''}
   ${Assessment.report(f)}<ol dir="ltr">${recent.map(e=>`<li>${escCdu(e)}</li>`).join('')}</ol></details>`;
  }
  function view(f){

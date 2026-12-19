@@ -74,7 +74,7 @@ const Motion=(()=>{
    if(closure<=0.01)return {issue:name+' NOT CLOSING'};
    const min=c?(c.dist/closure+elapsed/60)*60:(f.nm*(i+1)/5-d.along)*60/closure;
    if(!l||min<=0)return {issue:name+' CHECK LEG'};
-   gates.push({name,min,lo:l.type==='B'?-Infinity:l.feet,hi:l.type==='A'?Infinity:l.upper??l.feet,speed:l.speed});
+   gates.push({name,min,raw:limits[i],lo:l.type==='B'?-Infinity:l.feet,hi:l.type==='A'?Infinity:l.upper??l.feet,speed:l.speed});
   }
   if(!gates.length)return null;
   for(let i=gates.length-2;i>=0;i--){
@@ -354,6 +354,10 @@ const Motion=(()=>{
   else d.pitch=approach(d.pitch,0,5*h);
   d.longitudinal={cg,neutral,trim,elevator,moment,rate};
  }
+ function flightPolar(f,mass,a){
+  const d=f.motion,s=f.sys,q=f.tq;
+  return Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0,f.gearExercise?Crew.gear(f):0);
+ }
  function guide(f,h,t,v,w){
   const d=f.motion,m=mcpState(f);
   let bank=d.roll,pitch=d.stick;
@@ -375,6 +379,15 @@ const Motion=(()=>{
     let cmd=t.path?.vs??(d.vert==='V/S'?m.vs:err>0?2000:-1800);
     // Energy feedback in training mode. Bias pitch to trade excess IAS for height.
     if(t.mode==='VNAV SPD')cmd=clip((err>0?2000:-1800)+(d.speed-t.ias)*60,-3200,3200);
+    // Solve the zero-thrust acceleration balance for vertical speed.
+    // IAS targeting requires a TAS gradient with height, even at constant IAS.
+    if(cmd<0&&d.at&&!d.speedInt&&t.path?.speed&&t.ias===t.path.speed){
+     const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
+     const tas=Air.tas(t.ias,a),slope=(tas-Air.tas(t.ias,Air.atmosphere(d.alt-1)))*knot/ft;
+     const gradient=g/Math.max(30,d.tas*knot)+slope;
+     const idle=(-flightPolar(f,mass,a).drag/mass+(d.tas-tas)*knot*speedGain)/gradient;
+     cmd=Math.min(0,Math.max(cmd,idle*60/ft));
+    }
     if(d.vert==='LVL CHG')cmd=clip((err>0?1800:-1400)+(d.speed-t.ias)*80,-3500,3500);
     // Classroom acceleration segment. When climb energy is available, spend
     // it on acceleration before requesting more climb. A real lift deficit
@@ -444,14 +457,17 @@ const Motion=(()=>{
   Crew.tick(f,h);
   if(!Number.isFinite(d.flapActual))d.flapActual=q.flaps;
   if(hydraulic(s,'B').press)d.flapActual+=clip(q.flaps-d.flapActual,-3*h,3*h);
-  const polar=Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0,f.gearExercise?Crew.gear(f):0);
+  const polar=flightPolar(f,mass,a);
   d.margin=polar.limit;
   const gravity=g*vertical/Math.max(30,d.tas*knot);
   const max=Air.maxThrust(a.rho);
   // In SPD the pitch loop manages IAS. Feed forward a nominal climb/descent
   // energy rate for the training thrust command, without a certified thrust map.
   const nominalVS=clip((t.alt-d.alt)*6,-1800,2000)*ft/60;
-  const demand=t.mode==='VNAV SPD'?clip((polar.drag+mass*g*nominalVS/Math.max(30,d.tas*knot))/max,0,1):d.vert==='LVL CHG'?(t.alt>d.alt?1:0):clip((polar.drag+mass*(gravity+(Air.tas(t.ias,a)-d.tas)*knot*speedGain))/max,0,1);
+  // Track the TAS change needed for constant indicated speed in denser air.
+  const drift=d.air&&d.vs<0&&t.path?.speed&&!d.speedInt&&t.ias===t.path.speed?
+   Air.tas(t.ias,Air.atmosphere(d.alt+d.vs/60))-Air.tas(t.ias,a):0;
+  const demand=t.mode==='VNAV SPD'?clip((polar.drag+mass*g*nominalVS/Math.max(30,d.tas*knot))/max,0,1):d.vert==='LVL CHG'?(t.alt>d.alt?1:0):clip((polar.drag+mass*(gravity+drift*knot+(Air.tas(t.ias,a)-d.tas)*knot*speedGain))/max,0,1);
   let thrust=0;
   for(const i of [1,2]){
    const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));

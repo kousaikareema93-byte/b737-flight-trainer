@@ -94,3 +94,4 @@ v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No opera
 |35.18 · training model only|IDG loss with isolated buses|Chromium UI verified independent and dual faults. Chapters 6, 13 and configuration-specific transfer logic remain unverified.|
 |35.6 / 35.26 · EFB teaching overlay|North-up heading and track, spherical active leg|Shared simulated position and routeCue, airport reference points only. No AIRAC or Boeing map equivalence.|
 |35.27 speed preview|Simulator A/T feedback, no Boeing claim|Three nominal time constants from gain 0.065/s during descent. No energy guarantee. No new manual consulted.|
+|20 / 35.27 live descent|Training model only, ENGINEERING.md v32.24|Two synthetic LEGS restrictions. No published procedure, AIRAC or Boeing performance data.|

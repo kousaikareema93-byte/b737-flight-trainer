@@ -74,3 +74,4 @@ v32.22 · Live map through OLBA, EFB versus active FMC/ND distance, flight packa
 - Pages v32.22 5772115 verified via tests/deployed.py, 22 identical assets and offline Chromium cockpit resume. No physical Android or private save replay this pass.
 v32.23 · Private review offline replay to Secure. Descent anticipation and postflight history. Open 35.27/33/34.
 v32.23 cddf74e Pages and original offline review upgrade verified. No change to 90/188 criteria.
+v32.24 · VAW172 and VAW435 crossed both live altitude floors and speed caps, offline reports verified. 91/188.

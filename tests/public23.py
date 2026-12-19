@@ -277,7 +277,7 @@ with sync_playwright() as pw:
             assert (dep,arr)==("OKKK","OJAI")
             # Synthetic geometry for the importer only. No operational fixes.
             fixes=[dict(ident="SYN"+str(j),distance=160,pos_lat=a,pos_long=b)
-                   for j,(a,b) in enumerate([(30,45),(30,42),(31.5,39)],1)]
+                   for j,(a,b) in enumerate([(30,45),(31.55,37.1),(31.65,36.6)] if os.getenv("DESC_PAIR") else [(30,45),(30,42),(31.5,39)],1)]
             plan=dict(origin=dict(icao_code=dep),destination=dict(icao_code=arr),navlog=dict(fix=fixes))
             go("efb");click("Bag.open('OFP')")
             p.locator("#navlogFile").set_input_files(dict(name="synthetic.json",mimeType="application/json",buffer=json.dumps(plan).encode()))
@@ -843,7 +843,7 @@ with sync_playwright() as pw:
                         if arp_flight or os.getenv("FLY_TURNS"):
                             passed=re.findall(r"SIM (?:FLY BY|FIX) (SYN[0-9]|OLBA)",p.locator("#app").text_content())
                             print("Sequenced",passed)
-                            assert passed==(["OLBA"] if arp_flight else ["SYN1","SYN2","SYN3"]),passed
+                            assert passed==(["OLBA"] if arp_flight else ["SYN1"] if os.getenv("DESC_PAIR") else ["SYN1","SYN2","SYN3"]),passed
                             if arp_flight:
                                 line=p.locator("#app li").filter(has_text="OLBA · XTK").text_content()
                                 print(line)
@@ -857,16 +857,37 @@ with sync_playwright() as pw:
                                 assert 'XTK' in line and 'قيد LEGS' in p.locator('.reviewSim').first.text_content()
                                 height,speed=map(int,re.search(r"(\d+) FT (\d+) KT",line).groups())
                                 assert height>=(int(fl)-10)*100 and speed<=250,line
-                            assert compare_nav()==arr
+                            assert compare_nav()==("SYN2" if os.getenv("DESC_PAIR") else arr)
                         go("mission")
                         fuel=p.locator("#app input[type=number]")
                         fuel.fill(read("FUEL",r"Est\. landing\s+(\d+)"))
                         fuel.blur()
                         stage(11)
                         descent=exchange(6,None)
+                        if os.getenv("DESC_PAIR"):
+                            go("cdu");key("PAGE:LEGS")
+                            print("DESC LEGS",p.inner_text(".cdu-display"))
+                            entry("250/FL150A","1R")
+                            entry("230/FL100A","2R")
+                            key("EXEC")
+                            assert all(x in p.inner_text(".cdu-display") for x in ["250/FL150A","230/FL100A"])
+                            print("Limits",p.inner_text(".cdu-display"))
+                            go("sim")
+                        if os.getenv("PAIR_DRAG"):
+                            go("cockpit");field("tqSet","speedBrake","FLIGHT DETENT")
                         mcp("altitude",descent)
                         click("Sim.control('VNAV')")
+                        if os.getenv("DESC_PAIR"):
+                            gates=p.locator("[data-gates]").inner_text()
+                            print("Preview",gates)
+                            assert "SYN2" in gates and "SYN3" in gates
                         advance(256)
+                        if os.getenv("DESC_PAIR"):
+                            reports=p.locator("#app li").filter(has_text="SIM CROSS").all_text_contents()
+                            print("Crossings",reports)
+                            assert len(reports)==2
+                            for line,fix,cap in zip(reports,["SYN2","SYN3"],[250,230]):
+                                assert fix in line and "IN ALT" in line and f"MAX {cap} KT" in line and "OVER" not in line,line
                         stage(12)
                         exchange(7,"Expect approach at "+arr)
                         mcp("ias",150)
@@ -920,6 +941,12 @@ with sync_playwright() as pw:
                         click("pulse(4)")
                         stage(16)
                         assert "16 / 16 · Complete" in body() and not errors
+                        if os.getenv("DESC_PAIR"):
+                            p.context.set_offline(True);p.reload()
+                            p.locator("tr").filter(has_text=flight).locator('[onclick^="activate("]').first.tap()
+                            go('mission')
+                            assert p.locator('.navHistory li').filter(has_text="SIM CROSS").all_text_contents()==reports
+                            print('Postflight pair restored')
                         if arp_flight:
                             assert p.locator('.navHistory li').all_text_contents()==[line]
                             p.reload()
