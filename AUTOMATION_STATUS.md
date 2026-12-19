@@ -41,3 +41,4 @@ v32.20 · Hourly active confirmed via peek, shared lock, backup stable-v32.19.
 v32.21 · Enabled hourly schedule verified by peek. Shared lock held, backup stable-v32.20.
 v32.22 · Hourly schedule active per peek. Shared lock, rollback stable-v32.21.
 - v32.22 5772115 published. Hourly active verified. Next test consecutive descent constraints.
+v32.23 active hourly verified. Exclusive shared lock held during update. Recovery via published shell requires network disabled before selecting any private report.

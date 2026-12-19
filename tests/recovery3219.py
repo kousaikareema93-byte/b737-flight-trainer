@@ -8,7 +8,16 @@ src=Path(os.getenv('REVIEW702','../private702/review.json'))
 raw=src.read_bytes()
 assert hashlib.sha256(raw).hexdigest()=='045c6f2c437e24c8ddeaebf99b4be2323892dcd273265f1c22354a56462f63a7'
 old=json.loads(raw)['flight']
-with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,sync_playwright() as pw:
+from tempfile import TemporaryDirectory
+from functools import partial
+from subprocess import check_output
+upgrade=os.getenv('REVIEW_UPGRADE')
+assert not (upgrade and os.getenv('PUBLISHED_OFFLINE'))
+with TemporaryDirectory() as folder, ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=folder if upgrade else '.')) as server,sync_playwright() as pw:
+ if upgrade:
+    assets=[path for path in Path('.').iterdir() if path.suffix in {'.js','.css','.html','.webmanifest','.png'}]
+    for path in assets:
+        (Path(folder)/path.name).write_bytes(check_output(['git','show','5772115:'+path.name]))
  Thread(target=server.serve_forever,daemon=True).start()
  b=pw.chromium.launch(executable_path='/usr/bin/chromium')
  p=b.new_page(is_mobile=True,has_touch=True,viewport=dict(width=360,height=780))
@@ -47,8 +56,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
         continue
     assert start[k]==old[k],k
  print('review imported')
+ if upgrade:
+    p.wait_for_function('!!navigator.serviceWorker.controller')
+    for path in assets:
+        (Path(folder)/path.name).write_bytes(path.read_bytes())
+    p.evaluate('''async()=>{
+      const sw=navigator.serviceWorker,reg=await sw.ready;
+      const changed=new Promise(resolve=>sw.addEventListener('controllerchange',()=>resolve(),{once:true}));
+      await reg.update();
+      await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
+    }''')
+    assert p.evaluate("caches.has('b737-trainer-v32.23')")
+    print('Updated worker with original review saved')
  p.context.set_offline(True);p.reload()
  p.locator('[onclick^="activate("]').first.tap()
+ if upgrade:
+    restored=dump()
+    for k in ['missionStep','fmc','checks','crewLog','packet','disp','efb','sysTime','sys','motion']:
+        assert restored[k]==start[k],k
+    print('Offline upgrade preserved original stage, faults, engines and approvals')
  go('mission')
  matrix=p.locator('[data-recovery]').first.text_content()
  for item in ['SIM HOT','CONNECTED','35000','2020','5000','168','LATER']:assert item in matrix,item
