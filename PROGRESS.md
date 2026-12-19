@@ -71,3 +71,4 @@ Pages f7791c6 verified. No additional full axis accepted. Private recovery restr
 v32.21 local · Isolated bus IDG diagnosis and UI tests pass. No added complete criterion. No private report in Git.
 v32.21 main fe0a602 verified on Pages. Next test airborne map.
 v32.22 · Live map through OLBA, EFB versus active FMC/ND distance, flight package closure verified. 35.6/26 partial. No change to saved schema.
+- Pages v32.22 5772115 verified via tests/deployed.py, 22 identical assets and offline Chromium cockpit resume. No physical Android or private save replay this pass.

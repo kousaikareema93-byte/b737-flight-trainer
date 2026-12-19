@@ -158,3 +158,4 @@ v32.21 Pages fe0a602 · 22/22 assets, offline cockpit resume, synthetic transfer
 - Reproduce with OFFICE=1 OFFICE_CI=41 ARP_CHECK=1 WIND_CHECK=1 POS_CHECK=1 MULTI_TAXI=1 UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 MAP_TURN=1 python -u tests/public23.py. Capture stdout for metrics. Training airport coordinates, no real airway, no real Android.
 - Separate FIELD702 mobile OFP pinch / Fit / PDF and Before Start regression passed. FROM_V3221=1 FIELD702=1 tests/upgrade_deck.py offline upgrade preserved inputs. No private data used.
 - VAW332 also closed with offline OLBA history. Local FIELD702 Chromium confirmed 350% pinch, Fit 100%, + + − 140% and PDF, through Before Start on a new flight.
+- Pages v32.22 5772115 verified via tests/deployed.py, 22 identical assets and offline Chromium cockpit resume. No physical Android or private save replay this pass.
