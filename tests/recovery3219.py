@@ -16,7 +16,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.on('dialog',lambda d:d.accept())
- p.goto(f'http://127.0.0.1:{server.server_port}/')
+ if os.getenv('PUBLISHED_OFFLINE'):
+    response=p.goto('https://kousaikareema93-byte.github.io/b737-flight-trainer/')
+    assert response.ok and response.body()==Path('index.html').read_bytes()
+    p.wait_for_function('!!navigator.serviceWorker.controller',timeout=30000)
+    p.locator('#shellStatus').filter(has_text='جاهزة').wait_for(timeout=30000)
+    p.context.set_offline(True)
+    p.reload()
+    assert not p.evaluate('navigator.onLine')
+ else:
+    p.goto(f'http://127.0.0.1:{server.server_port}/')
  def click(c):
     p.locator(f'[onclick="{c}"]:visible').first.tap()
     assert not errors,errors

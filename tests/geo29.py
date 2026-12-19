@@ -118,6 +118,7 @@ with sync_playwright() as pw:
         sd.dr=leg.b.pos;sd.course=sd.heading=leg.geo.bearing;
         Motion.tick(sample,.01);
         const reports=sd.events.filter(x=>x.includes('SIM CROSS TEST1'));
+        if(sd.navHistory.at(-2)!==reports[0])throw Error("missing crossing history");
         if(reports.length!==1||!reports[0].includes(result))throw Error(limit+JSON.stringify(reports));
         Motion.tick(sample,.01);
         if(sd.events.filter(x=>x.includes('SIM CROSS TEST1')).length!==1)throw Error('duplicate report');
@@ -171,6 +172,17 @@ with sync_playwright() as pw:
       const descent=Motion.profile(close);
       if(!(descent.vs<0&&descent.gates[1].min>descent.min&&descent.gates[1].hi===17500))
         throw Error(JSON.stringify(descent));
+      const near=structuredClone(close);
+      near.motion.alt=18100;
+      near.motion.gs=300;near.motion.tas=300;
+      near.motion.dr=near.referencePlan.points[0].map((v,i)=>v-(pts[1][i]-v)/5);
+      near.motion.trackT=routeCue(near).geo.bearing;
+      if(Motion.profile(near).speed!==240)throw Error("premature speed reduction");
+      near.referencePlan.points[1]=pts[0].map((v,i)=>(v+pts[1][i])/2);
+      const preview=Motion.profile(near);
+      if(preview.speed!==220||preview.speedFix!=='TEST2'||preview.alt!==18000)throw Error(JSON.stringify(preview));
+      near.motion.speedInt=true;mcpState(near).ias=235;
+      if(Motion.target(near).ias!==235)throw Error('intervention');
       close.motion.tas=320;
       if(!(Motion.profile(close).gates[1].min<descent.gates[1].min))throw Error('future time');
       close.fmc.geoLimits[2]='220/FL100B';

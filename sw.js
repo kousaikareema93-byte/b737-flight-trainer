@@ -1,4 +1,4 @@
-const CACHE='b737-trainer-v32.22'; const FILES=['./dispatch.js','./crew.js','./operations.js','./systems.js','./briefing.js','./briefing.css','./stations.js','./stations.css','./airports.js','./physics.js','./assessment.js','./motion.js','./instruments.js','./sim.js','./coach.js','./deck.css','./deck.js','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='b737-trainer-v32.23'; const FILES=['./dispatch.js','./crew.js','./operations.js','./systems.js','./briefing.js','./briefing.css','./stations.js','./stations.css','./airports.js','./physics.js','./assessment.js','./motion.js','./instruments.js','./sim.js','./coach.js','./deck.css','./deck.js','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 async function populate(){
  const cache=await caches.open(CACHE);
  // Keep addAll atomic. A transient HTTP error must not leave an incomplete release active.

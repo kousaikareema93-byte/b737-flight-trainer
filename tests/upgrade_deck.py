@@ -58,6 +58,7 @@ if os.getenv("FROM_V322"): revision,cache="9f0fa8f","v32.2"
 if os.getenv("FROM_V323"): revision,cache="190725c","v32.3"
 if os.getenv("FROM_V324"): revision,cache="9a84719","v32.4"
 if os.getenv("FROM_V3221"): revision,cache="fe0a602","v32.21"
+if os.getenv("FROM_V3222"): revision,cache="5772115","v32.22"
 if os.getenv("FROM_V3220"): revision,cache="f7791c6","v32.20"
 if os.getenv("FROM_V3219"): revision,cache="62a466b","v32.19"
 if os.getenv("FROM_V3218"): revision,cache="151e738","v32.18"
@@ -168,15 +169,17 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if field702:assert saved['no']=='VAW702' and saved['packet']['received'] and saved['loadsheet']['tow']==66679
     for path in files:
         (Path(folder) / path.name).write_bytes(path.read_bytes())
-    p.evaluate("""async()=>{
-        const sw=navigator.serviceWorker;
-        const reg=await sw.ready;
-        const changed=new Promise(resolve=>sw.addEventListener('controllerchange',()=>resolve(),{once:true}));
-        await reg.update();
-        await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
-    }""")
+    def update_worker():
+        p.evaluate("""async()=>{
+            const sw=navigator.serviceWorker;
+            const reg=await sw.ready;
+            const changed=new Promise(resolve=>sw.addEventListener('controllerchange',()=>resolve(),{once:true}));
+            await reg.update();
+            await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
+        }""")
+    update_worker()
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v32.22');
+        const cache=await caches.open('b737-trainer-v32.23');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -218,6 +221,22 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v32.22 offline upgrade passed. Persisted inputs preserved.")
+    print(revision,"-> v32.23 offline upgrade passed. Persisted inputs preserved.")
+    if os.getenv('ROLLBACK_3222'):
+        assert revision=='5772115' and field702
+        before=p.evaluate('f0()')
+        p.context.set_offline(False)
+        for path in files:
+            (Path(folder)/path.name).write_bytes(check_output(['git','show',revision+':'+path.name]))
+        update_worker()
+        p.context.set_offline(True)
+        p.reload()
+        click("activate('" + saved["id"] + "')")
+        assert p.evaluate("caches.has('b737-trainer-v32.22')")
+        after=p.evaluate('f0()')
+        for k in ['id','fmc','missionStep','packet','disp','checks','loadsheet','ofp','sys']:
+            assert after.get(k)==before.get(k),k
+        assert not errors,errors
+        print('Offline rollback to v32.22 passed')
     browser.close()
     server.shutdown()

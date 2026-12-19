@@ -69,3 +69,4 @@ v32.19 · See RECOVERY_3219.md for IRS power versus injected fault, HYD scenario
 35.18 · Previously only GPU warned before switching off. systems.js now compares buses and IRS power before commanded changes. Automatic failure injection is distinct. Source priority remains simplified.
 35.18 · powerMap had used engine running alone to label IDG availability. Shared grid now separates availability, selection and breaker. Fault reset in the SIM reconnects selected available generation. No claim of actual breaker reset behavior.
 35.26 · Replaced static orientation marker with heading symbol and added route context, Follow and Recenter. Auto-pause no longer rebuilds an open EFB map. Regional projection not conformal.
+35.27 · Subsequent speed caps waited for sequencing. Added bounded lookahead. A/T saturation and real flight sequential verification remain open.

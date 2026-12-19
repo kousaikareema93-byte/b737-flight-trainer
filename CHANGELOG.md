@@ -53,3 +53,4 @@ v32.20 · Guard planned AC and IRS supply loss, preview both buses after GRD OFF
 v32.21 · Separate simulated IDG availability from engine RUN and GEN selection. Log bus transitions on IDG fault and reset. Add per-bus diagnostic views for DC, IRS, FCC and electric hydraulic pumps.
 v32.22 · Live EFB heading, track, cross-track and remaining route with follow, manual pan and recenter. Added OLBA UI regression and displacement check.
 - v32.22 Correct inverse zoom steps and display map scale for dispatcher and pilot.
+v32.23 · Preview stricter near descent speeds, explain MCP/rate conflicts and retain crossing errors in postflight. Offline recovery and rollback tests.

@@ -88,7 +88,9 @@ function nextTask(f){
   const t=Motion.target(f);
   live.why+=' '+t.mode+' · '+(t.mode==='VNAV ALT'?'توقف التوجيه عند ارتفاع MCP. راجع التصريح، ثم اضبط الارتفاع الجديد واستخدم ALT INTV لاستئناف التوجيه. تغيير القرص وحده لا يحرر التثبيت.':t.mode==='VNAV SPD'?'يتغير الميل لضبط السرعة. راقب IAS ومعدل الحركة الرأسية.':'يرشد الميل المسار الرأسي ويتولى A/T السرعة إذا كان متصلاً.');
   live.why+=f.motion.speedInt?' مصدر السرعة الآن MCP. اضغط SPD INTV مجدداً لإعادة السرعة إلى FMC.':' راجع هدف السرعة قبل استخدام SPD INTV. 11.31.20–22';
-  if(t.path?.issue)live.why+=' راجع قيود LEGS والتصريح، تعذّر تحقيق المسار التدريبي.';
+  if(t.path?.issue)live.why+=' '+t.path.issue+' · '+(t.path.issue.includes('MCP LIMIT')?'قارن ارتفاع MCP بقيد LEGS والتصريح قبل تعديل الارتفاع.':t.path.issue.includes('RATE')?'المعدل المطلوب خارج نموذج التمرين. راجع المسافة والارتفاع بين القيود في LEGS.':'تحقق من اتجاه الحركة نحو النقطة واستمرارية LEGS.');
+  else if(t.path?.speed&&t.path.speedFix!==t.path.name&&!f.motion.speedInt)
+   live.why+=' قيد LEGS التالي عند '+t.path.speedFix+' بحد '+t.path.speed+' kt. يسبق هدف السرعة عبور '+t.path.name+' لإتاحة التباطؤ. قارن IAS بالهدف '+Math.round(t.ias)+' kt وراقب A/T. هذا تقدير تدريبي.';
  }
  if(i===7&&gpuBlocked(s))return task('cockpit',s.gpu?ov('gpu','').selector:button("rampAct('"+(s.gpuPending?'clear':'remove')+"')"),'GPU CABLE','تحقق من تغذية الحافلتين ثم افصل GRD POWER واطلب سحب الكابل وتأكيد الإخلاء قبل الحركة.');
  if([5,6].includes(i)&&!s.bat)return ov('bat','راجع تغذية البطارية قبل البدء.');

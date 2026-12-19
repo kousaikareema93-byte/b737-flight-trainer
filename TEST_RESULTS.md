@@ -159,3 +159,8 @@ v32.21 Pages fe0a602 · 22/22 assets, offline cockpit resume, synthetic transfer
 - Separate FIELD702 mobile OFP pinch / Fit / PDF and Before Start regression passed. FROM_V3221=1 FIELD702=1 tests/upgrade_deck.py offline upgrade preserved inputs. No private data used.
 - VAW332 also closed with offline OLBA history. Local FIELD702 Chromium confirmed 350% pinch, Fit 100%, + + − 140% and PDF, through Before Start on a new flight.
 - Pages v32.22 5772115 verified via tests/deployed.py, 22 identical assets and offline Chromium cockpit resume. No physical Android or private save replay this pass.
+
+### v32.23
+- Verified v32.22 Pages hashes before PUBLISHED_OFFLINE=1 python tests/recovery3219.py. Disconnect before import, SHA-pinned private transcription. Dual fault, rejected/accepted POS, NEXT locator, hydraulic flag, cart, IDG loss and transfers, duplicate isolation passed. Local offline UI replay of same report from 7 to Secure passed with UI_TAXI=1 UI_CLIMB=1 UI_COMPLETE=1 CHECK_REASON=1. No device access. Local candidate recovery passed.
+- tests/geo29.py mobile UI plus isolated clones. Initially expected preview at 71 s outside 46 s horizon. Added negative case and closer pair. Verified 240 to 220 kt while first target remains 18000 ft, intervention 235, conflict, signed history and mode regressions. Not two live crossings.
+- FROM_V3222=1 FIELD702=1 ROLLBACK_3222=1 python tests/upgrade_deck.py passed offline round trip for recreated dispatch, not phone storage.

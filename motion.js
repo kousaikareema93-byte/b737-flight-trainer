@@ -48,6 +48,7 @@ const Motion=(()=>{
  }
  // Reachability intervals propagated backwards from each crossing.
  // Rates are the simulator's nominal guide commands, not aircraft limits.
+ const speedGain=.065; // simulated A/T speed feedback (1/s)
  function profile(f){
   const d=f.motion,limits=d.geo29?f.fmc?.geoLimits:f.fmc?.limits;
   if(!limits||!Object.keys(limits).length||d.ga||d.useImport&&!d.geo29||!d.air||!(d.gs>0))return null;
@@ -89,7 +90,14 @@ const Motion=(()=>{
   if(required>2000.01||required< -1800.01)return {issue:g.name+' RATE '+Math.round(required)+' FPM'};
   // A one-sided restriction need not reach the MCP altitude at the fix.
   const alt=clip(clip(m,d.alt-1800*g.min,d.alt+2000*g.min),lo,hi),vs=(alt-d.alt)/g.min;
-  return {alt,vs,min:g.min,name:g.name,speed:g.speed,gates};
+  // Descent look-ahead: three nominal controller time constants.
+  // This is a target preview, not proof of deceleration capability.
+  let speed=g.speed,speedFix=g.name;
+  if(m<d.alt)for(const gate of gates.slice(1)){
+   if(gate.min*60>3/speedGain)break;
+   if(gate.speed&&(!speed||gate.speed<speed)){speed=gate.speed;speedFix=gate.name}
+  }
+  return {alt,vs,min:g.min,name:g.name,speed,speedFix,gates};
  }
  function resetIntervention(d){
   delete d.speedInt;delete d.vnavLevel;delete d.spdDescent;
@@ -443,7 +451,7 @@ const Motion=(()=>{
   // In SPD the pitch loop manages IAS. Feed forward a nominal climb/descent
   // energy rate for the training thrust command, without a certified thrust map.
   const nominalVS=clip((t.alt-d.alt)*6,-1800,2000)*ft/60;
-  const demand=t.mode==='VNAV SPD'?clip((polar.drag+mass*g*nominalVS/Math.max(30,d.tas*knot))/max,0,1):d.vert==='LVL CHG'?(t.alt>d.alt?1:0):clip((polar.drag+mass*(gravity+(Air.tas(t.ias,a)-d.tas)*knot*.065))/max,0,1);
+  const demand=t.mode==='VNAV SPD'?clip((polar.drag+mass*g*nominalVS/Math.max(30,d.tas*knot))/max,0,1):d.vert==='LVL CHG'?(t.alt>d.alt?1:0):clip((polar.drag+mass*(gravity+(Air.tas(t.ias,a)-d.tas)*knot*speedGain))/max,0,1);
   let thrust=0;
   for(const i of [1,2]){
    const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));
@@ -538,8 +546,9 @@ const Motion=(()=>{
    // Preserve geographic sequencing after the general event ring rolls over.
    if(leg.geo){
     d.navHistory??=[];
+    if(limit)d.navHistory.push(d.events.at(-2));
     d.navHistory.push(d.events.at(-1));
-    if(d.navHistory.length>400)d.navHistory.shift();
+    if(d.navHistory.length>400)d.navHistory.splice(0,d.navHistory.length-400);
    }
   }
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
