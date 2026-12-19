@@ -69,3 +69,4 @@ v32.19 · main 62a466b verified on Pages. Rollback stable-v32.18. Status 13/36 o
 v32.20 · Local transfer and migration checks passed, 35.18 partial. No storage schema changes.
 Pages f7791c6 verified. No additional full axis accepted. Private recovery restricted to local execution.
 v32.21 local · Isolated bus IDG diagnosis and UI tests pass. No added complete criterion. No private report in Git.
+v32.21 main fe0a602 verified on Pages. Next test airborne map.
