@@ -348,14 +348,19 @@ const Ops=(()=>{
   root.innerHTML=`<svg viewBox="0 0 550 410" style="width:100%;touch-action:none;background:#071827">
    <g><polyline points="${curve.join(' ')}" fill="none" stroke="#48ebbc" stroke-width="3"/>
    ${codes.map(c=>`<g data-code="${c}" transform="translate(${xy(c)})" fill="${route.includes(c)?'#48ebbc':c===alt?'#ffbf60':'#daeafa'}"><circle r="7"/><text y="${c==='OMDB'||c==='OBBI'?21:-10}" text-anchor="middle" font-size="14">${c}</text></g>`).join('')}${extra}</g></svg>
-   <button class="btn">+</button><button class="btn">−</button>${add?'':'<button class="btn" data-follow aria-pressed="false" disabled>Follow</button><button class="btn" data-center disabled>Recenter</button>'}<button class="btn" data-fit>Fit</button>
+   <button class="btn" aria-label="تكبير الخريطة">+</button><button class="btn" aria-label="تصغير الخريطة">−</button><output dir="ltr" data-map-zoom>100%</output>${add?'':'<button class="btn" data-follow aria-pressed="false" disabled>Follow</button><button class="btn" data-center disabled>Recenter</button>'}<button class="btn" data-fit>Fit</button>
    ${add?'':`<div dir="ltr">OFP · ${f.plan.source==='geometry'?'ARP SIM':'DIRECT REFERENCE ONLY'} · ALTN ${esc(alt)}
    <p>FMC · ${f.fmc.refMod?'MOD':matches?'ACT VIA MATCH':refs.length?'VIA NOT ACTIVE':'NO GEO NAVLOG'}</p><p data-flight-status></p>
    ${log.map(l=>`<p>${l.from} → ${l.to} · ${l.nm.toFixed(1)} NM · ${l.track.toFixed(1)}°T · Σ ${l.total.toFixed(1)} NM</p>`).join('')}</div>
    <p>الأخضر مقاطع مراكز المطارات. البنفسجي نقاط السجل إن توفرت. TOC وTOD تقدير من الخطة. التطابق يخص إدخال المقاطع فقط. يتحدث الموقع تلقائياً عند توفر الملاحة الجغرافية.</p>`}`;
   const svg=root.querySelector('svg'),group=svg.firstElementChild,points=new Map();
   let zoom=1,x=0,y=0,hit=null,start,following=false,position=null;
-  const paint=()=>group.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
+  const readout=root.querySelector('[data-map-zoom]');
+  const paint=()=>{
+   group.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
+   const label=Math.round(zoom*100)+'%';
+   if(readout.textContent!==label)readout.textContent=label;
+  };
   const follow=root.querySelector('[data-follow]'),center=root.querySelector('[data-center]');
   function setFollow(on){
    following=on;
@@ -409,10 +414,10 @@ const Ops=(()=>{
   }
   const [plus,minus]=root.querySelectorAll('button');
   plus.onclick=()=>scale(1.4);
-  minus.onclick=()=>scale(.7);
+  minus.onclick=()=>scale(1/1.4);
   root.querySelector('[data-fit]').onclick=()=>{setFollow(false);x=y=0;zoom=1;paint()};
   const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-  svg.onwheel=e=>{e.preventDefault();const p=point(e);scale(e.deltaY>0?.85:1.18,p.x,p.y)};
+  svg.onwheel=e=>{e.preventDefault();const p=point(e);scale(e.deltaY>0?1/1.18:1.18,p.x,p.y)};
   const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
   svg.onpointerdown=e=>{
    hit=points.size?null:e.target.closest('[data-code]')?.dataset.code;

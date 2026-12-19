@@ -138,9 +138,16 @@ with sync_playwright() as pw:
                     cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=touches))
                 transform=p.locator('#flightMap svg > g').get_attribute('transform')
                 assert float(re.search(r'scale\(([0-9.]+)',transform)[1])>2,transform
+                assert p.locator("#flightMap [data-map-zoom]").inner_text()=="350%"
                 p.wait_for_timeout(320)  # wait for pinch gesture to settle before tapping Fit
                 p.locator('#flightMap button').last.tap()
                 assert 'scale(1)' in p.locator('#flightMap svg > g').get_attribute('transform')
+                zoom=p.locator('#flightMap [data-map-zoom]')
+                assert zoom.inner_text()=='100%'
+                for i in (0,0,1):
+                    p.locator('#flightMap button').nth(i).tap()
+                assert zoom.inner_text()=='140%',zoom.inner_text()
+                p.locator('#flightMap button').last.tap()
                 print('Pinch zoom and Fit passed',transform)
                 from subprocess import check_output
                 with p.expect_download() as pdf:click('Bag.downloadDoc()')
