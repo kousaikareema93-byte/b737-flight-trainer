@@ -176,3 +176,4 @@ v32.24 fab6758 Pages 22/22 matched, cache and cockpit offline resume passed.
 MAP_DESCENT=1 MAP_GA=1 CROSSWIND=1 GA_TURNS=1 DESC_PAIR=1 FLY_TURNS=1 ORIGIN=OKKK UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OJAI python -u tests/public23.py
 Chromium mobile UI VAW506: drag canceled Follow, Recenter then Follow centered nose within 2 CSS px over SYN2/SYN3/OJAI. Remaining 110.3/54.7/29.4 NM. Crossings 18201 ft 250 kt, 10105 ft 230 kt. GA outbound 5.8 NM, inbound 23.4 NM, final 19 NM with distinct positions and 140% zoom. New clearance, LAST AIR POS after touchdown, Secure, both crossings recovered offline. VAW237 without MAP_DESCENT and CROSSWIND passed GA and ground check. Earlier VAW712 GA only before ground update. Artificial route, no hardware. No live runway edit.
 FROM_V3224=1 FIELD702=1 upgrade_deck and REVIEW_UPGRADE=1 recovery3219 passed locally.
+v32.25 Pages fccf467 22 assets identical, cache and cockpit offline resume passed.
