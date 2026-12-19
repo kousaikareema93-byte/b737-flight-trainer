@@ -126,3 +126,4 @@ v32.18 · 35.6 partial. Validate an airborne imported route through turns and pa
 - [ ] 35.36 R/S استدامة التحقق وسجل الفروق والإصدارات حتى إغلاق جميع المتطلبات.
 v32.20 · 35.18 partial. Repeated ground transfers, intentional outage, isolation and cancellation tested. Still test injected IDG failures with tie isolated, automatic trips and restoration during flight.
 v32.21 · 35.18 partial. Ground IDG 1, IDG 2 and dual loss tested with tie isolated, battery on and APU selected. Still open airborne failure transitions, battery unavailable and alternative source combinations.
+v32.22 · 35.6 and 35.26 partial. North-up live flight map through OLBA. Still verify full descent, touchdown, missed approach and manual pan after Follow. 34 pilot package map enhanced without changing approval policy.

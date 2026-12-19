@@ -267,6 +267,8 @@ const Sim=(()=>{
   stop();
   if(f)f.pauseSys=true;
   save(true);
+  // Keep the live OFP viewport on automatic pause. Its timer reads the stopped model.
+  if(document.querySelector('#flightMap [data-aircraft]'))return;
   // A held pointer defers render until release. Publish the last frame now.
   if(f?.motion&&FlightDeck.defer()){
    update(f);

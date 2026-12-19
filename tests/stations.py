@@ -45,7 +45,7 @@ with sync_playwright() as pw:
 
         p.goto(url)
         p.wait_for_function("!!navigator.serviceWorker.controller")
-        assert E("caches.has('b737-trainer-v32.21')")
+        assert E("caches.has('b737-trainer-v32.22')")
         for cmd in ["go('assign')", "assignCustom()", "Sim.enable()", "go('cockpit')"]:
             click(cmd)
         assert p.locator(".hotspot").count() == 10

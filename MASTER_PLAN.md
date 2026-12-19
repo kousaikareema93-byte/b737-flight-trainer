@@ -13,3 +13,4 @@ v32.19 candidate · Post v32.18 A–S added as 35.16–36. Primary P0 field reco
 v32.19 verified. Next restore scenario after generator/bus loss, monitor airborne geography and consecutive VNAV descent. Private report restricted to localhost.
 v32.20 · 35.18 ground source transfer verified in selected scenarios. Next test failure injection and airborne map with consecutive VNAV conditions. Preserve 35 axes.
 v32.21 · Ground isolated IDG cases added to 35.18. Next validate airborne geographic tracking through OLBA, sequential descent and airborne electrical reversion.
+v32.22 · Next verify sequential VNAV descent constraints and map during approach / go-around. Preserve remaining P0 recovery checks.

@@ -344,37 +344,73 @@ const Ops=(()=>{
   const matches=refs.length&&validSegments(f,f.fmc.refAct);
   const extra=add?'':marker('TOC',f.ofp.toc)+marker('TOD',f.ofp.tod)+
    (imported?`<polyline points="${[Fields[f.dep].coords,...pts,Fields[f.arr].coords].map(project).join(' ')}" stroke="#ff94ff" stroke-dasharray="7 5" stroke-width="2" fill="none"/>`+pts.map((p,i)=>pin(refs[i][0],p,'#ff94ff')).join(''):'')+
-   `<g data-aircraft fill="white" visibility="hidden"><circle r="5"/><text y="-10" text-anchor="middle">AC SIM</text></g>`;
+   `<g data-aircraft fill="white" visibility="hidden"><path data-nose d="M0 -10 L7 7 L0 4 L-7 7 Z" stroke="#071827"/><text y="-12" text-anchor="middle">AC SIM</text></g>`;
   root.innerHTML=`<svg viewBox="0 0 550 410" style="width:100%;touch-action:none;background:#071827">
    <g><polyline points="${curve.join(' ')}" fill="none" stroke="#48ebbc" stroke-width="3"/>
    ${codes.map(c=>`<g data-code="${c}" transform="translate(${xy(c)})" fill="${route.includes(c)?'#48ebbc':c===alt?'#ffbf60':'#daeafa'}"><circle r="7"/><text y="${c==='OMDB'||c==='OBBI'?21:-10}" text-anchor="middle" font-size="14">${c}</text></g>`).join('')}${extra}</g></svg>
-   <button class="btn">+</button><button class="btn">−</button><button class="btn">Fit</button>
+   <button class="btn">+</button><button class="btn">−</button>${add?'':'<button class="btn" data-follow aria-pressed="false" disabled>Follow</button><button class="btn" data-center disabled>Recenter</button>'}<button class="btn" data-fit>Fit</button>
    ${add?'':`<div dir="ltr">OFP · ${f.plan.source==='geometry'?'ARP SIM':'DIRECT REFERENCE ONLY'} · ALTN ${esc(alt)}
    <p>FMC · ${f.fmc.refMod?'MOD':matches?'ACT VIA MATCH':refs.length?'VIA NOT ACTIVE':'NO GEO NAVLOG'}</p><p data-flight-status></p>
    ${log.map(l=>`<p>${l.from} → ${l.to} · ${l.nm.toFixed(1)} NM · ${l.track.toFixed(1)}°T · Σ ${l.total.toFixed(1)} NM</p>`).join('')}</div>
    <p>الأخضر مقاطع مراكز المطارات. البنفسجي نقاط السجل إن توفرت. TOC وTOD تقدير من الخطة. التطابق يخص إدخال المقاطع فقط. يتحدث الموقع تلقائياً عند توفر الملاحة الجغرافية.</p>`}`;
   const svg=root.querySelector('svg'),group=svg.firstElementChild,points=new Map();
+  let zoom=1,x=0,y=0,hit=null,start,following=false,position=null;
+  const paint=()=>group.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
+  const follow=root.querySelector('[data-follow]'),center=root.querySelector('[data-center]');
+  function setFollow(on){
+   following=on;
+   if(follow){
+    follow.setAttribute('aria-pressed',String(on));
+    follow.textContent=on?'Follow ON':'Follow';
+   }
+  }
+  function recenter(){
+   if(!position)return;
+   x=275-position[0]*zoom;y=205-position[1]*zoom;paint();
+  }
   if(!add){
-   const plane=svg.querySelector('[data-aircraft]'),status=root.querySelector('[data-flight-status]');
+   const plane=svg.querySelector('[data-aircraft]'),nose=plane.querySelector('[data-nose]'),status=root.querySelector('[data-flight-status]');
+   follow.onclick=()=>{setFollow(!following);if(following)recenter()};
+   center.onclick=recenter;
+   const degrees=n=>Number.isFinite(n)?(Math.round(n)%360)+'°T':'—';
    function refresh(){
     const active=f0();
     if(!svg.isConnected||active?.id!==f.id)return;
     const m=active.motion,dr=m?.geo29&&m.useImport&&m.dr;
+    position=dr?project(dr):null;
+    follow.disabled=center.disabled=!position;
     plane.setAttribute('visibility',dr?'visible':'hidden');
-    if(dr)plane.setAttribute('transform','translate('+project(dr)+')');
-    const pos=dr?'AC SIM '+dr.map(v=>v.toFixed(4)).join(' / '):'NO GEO POSITION';
+    let pos='NO GEO POSITION';
+    if(dr){
+     plane.setAttribute('transform','translate('+position+')');
+     nose.setAttribute('transform','rotate('+m.heading+')');
+     if(following)recenter();
+     pos='NORTH UP · AC SIM '+dr.map(v=>v.toFixed(4)).join(' / ')+
+      ' · HDG '+degrees(m.heading)+' · TRK '+degrees(m.trackT);
+     const c=routeCue(active);
+     if(c?.geo){
+      let remaining=c.dist;
+      for(let i=c.next+1;i<c.list.length;i++){
+       const a=c.list[i-1].pos,b=c.list[i].pos;
+       remaining+=sphereLeg(a,b,a).dist;
+      }
+      pos+=' · NEXT '+c.b.name+' '+c.dist.toFixed(1)+' NM · XTK '+Math.abs(c.error).toFixed(2)+' NM'+
+       (c.corridor?' SIM FINAL':'')+' · ROUTE LEFT '+remaining.toFixed(1)+' NM';
+     }else pos+=m.ga?' · GO-AROUND':' · NO ACTIVE LEG';
+    }else if(following)setFollow(false);
     status.textContent=pos+(m?' · GS '+m.gs.toFixed(1)+' KT · SIM '+Math.floor(m.time)+' s':'');
     setTimeout(refresh,500);
    }
    refresh();
   }
-  let zoom=1,x=0,y=0,hit=null,start;
-  const paint=()=>group.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
   function scale(k,a=275,b=205){
    const z=Math.min(12,Math.max(1,zoom*k));
-   x=a-(a-x)*z/zoom;y=b-(b-y)*z/zoom;zoom=z;paint();
+   x=a-(a-x)*z/zoom;y=b-(b-y)*z/zoom;zoom=z;if(following)recenter();else paint();
   }
-  root.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i===2){x=y=0;zoom=1;paint()}else scale(i?0.7:1.4)});
+  const [plus,minus]=root.querySelectorAll('button');
+  plus.onclick=()=>scale(1.4);
+  minus.onclick=()=>scale(.7);
+  root.querySelector('[data-fit]').onclick=()=>{setFollow(false);x=y=0;zoom=1;paint()};
   const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
   svg.onwheel=e=>{e.preventDefault();const p=point(e);scale(e.deltaY>0?.85:1.18,p.x,p.y)};
   const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
@@ -386,7 +422,7 @@ const Ops=(()=>{
    const prev=points.get(e.pointerId);if(!prev)return;
    const p=point(e);points.set(e.pointerId,p);
    if(dist(start,p)>6)hit=null;
-   if(points.size===1){x+=p.x-prev.x;y+=p.y-prev.y;paint()}
+   if(points.size===1){setFollow(false);x+=p.x-prev.x;y+=p.y-prev.y;paint()}
    else{const q=[...points.values()].find(v=>v!==p);scale(dist(p,q)/Math.max(1,dist(prev,q)),q.x,q.y)}
   };
   svg.onpointerup=e=>{points.delete(e.pointerId);if(add&&hit&&hit!==f.dep&&hit!==f.arr)add(hit);hit=null};

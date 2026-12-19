@@ -792,6 +792,7 @@ with sync_playwright() as pw:
                                 go("sim")
                                 return name
                             first=compare_nav()
+                            if arp_flight:distance_before=re.search(r"OLBA ([0-9.]+) NM",p.locator('[data-watch="nd"]').text_content())[1]
                             if os.getenv("CROSS_CHECK"):
                                 go("cdu");key("PAGE:LEGS")
                                 assert first=="SYN1"
@@ -801,7 +802,37 @@ with sync_playwright() as pw:
                                 key("EXEC")
                                 assert restriction in p.inner_text(".cdu-display")
                                 go("sim")
-                        advance(256 if os.getenv("GA_TURNS") or os.getenv("CROSS_CHECK") else 1024)
+                        if arp_flight and os.getenv("MAP_TURN"):
+                            go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                            live=p.locator('[data-flight-status]')
+                            assert 'NEXT OLBA '+distance_before+' NM' in live.inner_text(),live.inner_text()
+                            go("sim")
+                            run(64)
+                            go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                            plane=p.locator('[data-aircraft]')
+                            group=p.locator('#flightMap svg > g')
+                            nose=p.locator('[data-nose]')
+                            p.locator('#flightMap button').first.tap()
+                            p.locator('[data-follow]').tap()
+                            start_pos=plane.get_attribute('transform')
+                            start_heading=nose.get_attribute('transform')
+                            start_view=group.get_attribute('transform')
+                            print('Map before',live.inner_text(),start_pos,start_heading)
+                            assert 'NEXT OLBA' in live.inner_text()
+                            live.filter(has_text='NEXT HECA').wait_for(timeout=45000)
+                            p.wait_for_timeout(1700)
+                            print('Map after',live.inner_text(),plane.get_attribute('transform'),nose.get_attribute('transform'))
+                            assert start_pos!=plane.get_attribute('transform')
+                            assert start_heading!=nose.get_attribute('transform')
+                            view=group.get_attribute('transform')
+                            assert start_view!=view and 'scale(1.4)' in view
+                            assert 'XTK' in live.inner_text() and 'ROUTE LEFT' in live.inner_text()
+                            p.locator('[data-follow]').tap()
+                            p.locator('[data-center]').tap()
+                            assert not errors,errors
+                            go('sim');stopped()
+                        else:
+                            advance(256 if os.getenv("GA_TURNS") or os.getenv("CROSS_CHECK") else 1024)
                         if arp_flight or os.getenv("FLY_TURNS"):
                             passed=re.findall(r"SIM (?:FLY BY|FIX) (SYN[0-9]|OLBA)",p.locator("#app").text_content())
                             print("Sequenced",passed)
