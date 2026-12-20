@@ -181,3 +181,4 @@ v32.25 Pages fccf467 22 assets identical, cache and cockpit offline resume passe
 ### v32.26 · 35.27
 DIRECT_CHECK=1 DESC_PAIR=1 FLY_TURNS=1 ORIGIN=OKKK UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OJAI python -u tests/public23.py
 VAW800 09010 and VAW172 with CROSSWIND=1 MAP_DESCENT=1 GA_TURNS=1 MAP_GA=1 22518 passed mobile Chromium UI. Synthetic LEGS SYN2 MOD kept NEXT SYN1, ERASE cleared dashed overlay, EXEC activated solid direct and switched ND/PROG/LEGS to SYN2 at 457.4/463.3 NM respectively. No SYN1 crossing. SYN2/SYN3 altitude and speed 20456/250 and 12412/230, then 18200/250 and 10105/230 for VAW172. Both finished Secure and restored crossing history offline. VAW172 secured a new landing clearance after GA. No direct-to ATC authorization or runway change tested. FROM_V3225 FIELD702 upgrade, REVIEW_UPGRADE private recovery and geo29 regression passed locally.
+v32.26 · Pages 246ff59 matched 22 files and offline resume passed.

@@ -44,3 +44,4 @@ v32.22 · Hourly schedule active per peek. Shared lock, rollback stable-v32.21.
 v32.23 active hourly verified. Exclusive shared lock held during update. Recovery via published shell requires network disabled before selecting any private report.
 v32.24 verified fab6758 Pages. Active hourly schedule confirmed.
 v32.25 hourly active verified, single writer held through checkpoint.
+v32.26 checkpoint · previous run reported active hourly. Following interruption peek for original ID inaccessible and context listed zero tasks. No schedule change or duplicate created. Verify in original context.
