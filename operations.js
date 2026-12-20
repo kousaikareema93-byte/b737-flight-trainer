@@ -781,6 +781,12 @@ function requestClassroom(){
 function arrivalFuel(f){
  const d=f.motion,pre=!d?.air&&!d?.touch&&(f.missionStep||0)<8;
  const allowance=pre?Math.max(0,f.ofp.taxi-(f.ofp.block-fuelNow(f))):0;
+ // Estimate extra track at current flow and GS. No turn or wind forecast.
+ if(d?.air&&(d.ga||d.attempts&&f.missionStep===12)&&d.gs>0){
+  const gate=Math.min(9.6,Math.max(0,f.nm-d.along));
+  const extra=Math.max(0,Assessment.missed(f).path-gate);
+  return Math.round(fuelNow(f)-extra*(d.ff1+d.ff2)/d.gs-Air.remaining(f,f.nm-gate));
+ }
  return Math.round(fuelNow(f)-allowance-Air.remaining(f,d?.along||0));
 }
 function massCheck(f,tow,zfw=f.loadsheet.zfw){

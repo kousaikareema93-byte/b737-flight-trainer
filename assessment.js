@@ -19,10 +19,19 @@ const Assessment=(()=>{
  function flag(d,label){
   if(!d.findings.includes(label)){d.findings.push(label);d.errors++;Motion.record(d,label)}
  }
+ // Local training corridor. Distances are straight segments, excluding turn arcs.
+ function missed(f){
+  const d=f.motion,axis=f.nm-d.along,out=d.ga===1,turn=23;
+  const left=out?Math.max(0,turn-axis):0;
+  const path=left+Math.hypot(axis+left,d.cross);
+  const label=out?'GA OUTBOUND · '+left.toFixed(2)+' NM TO TURN AT '+turn+' NM':
+   'GA INBOUND · XTK '+Math.abs(d.cross).toFixed(3)+' NM';
+  return {axis,left,path,turn,label};
+ }
  function approach(f,track){
   const d=f.motion,r=Air.end(f),agl=d.alt-r.elev,q=tqState(f);
-  if(d.ga===1&&f.nm-d.along>23)d.ga=2;
-  if(d.ga===2&&Math.abs(track)<3&&Math.abs(d.cross)<.05){d.ga=0;Motion.record(d,'INBOUND')}
+  if(d.ga===1&&missed(f).left===0){d.ga=2;Motion.record(d,'GA INBOUND • INTERCEPT')}
+  if(d.ga===2&&Math.abs(track)<3&&Math.abs(d.cross)<.05){d.ga=0;Motion.record(d,'GA FINAL • AXIS CAPTURED')}
   if(d.ga||f.missionStep<12||agl>1000||agl<50)return;
   d.checked=true;
   if(d.speed<130||d.speed>175)flag(d,'APP SPEED');
@@ -83,5 +92,5 @@ const Assessment=(()=>{
   ${d.offset==null?'':`<p>موضع اللمس من العتبة ${Math.round(d.offset)} م · انحراف ${Math.round(d.lateral)} م · سرعة أرضية ${Math.round(d.contactGS)} عقدة · مسافة التوقف الطولية ${d.stop==null?'—':Math.round(d.stop)+' م'} · وقود فعلي في النموذج ${Math.round(d.fuel)} / مخطط ${f.ofp.block-f.ofp.trip-f.ofp.taxi} كغ</p>`}
   <details><summary>سجل القياسات والأجهزة</summary><pre dir="ltr" style="overflow:auto;max-height:18em">s IAS GS ft kg phase CMD AIR\n${d.trace.map(r=>r.join(' ')).join('\n')}</pre></details>`;
  }
- return {init,valid,approach,touchdown,sample,report};
+ return {missed,init,valid,approach,touchdown,sample,report};
 })();

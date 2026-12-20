@@ -200,6 +200,17 @@ const Sim=(()=>{
   15:'افصل المصادر وفق قائمة التأمين.'
  };
  function gate(f,i){return !f.motion||(!runwayIssue(f)&&!call(f)&&physical(f,i))}
+ function gaHint(f){
+  const d=f.motion;
+  if(!d.ap)return 'CMD غير نشط. راجع شروط الطيار الآلي قبل الاعتماد على التوجيه.';
+  if(d.lat!=='LNAV')return 'تحقق من LNAV على FMA. لا يوجّه HDG SEL الطائرة تلقائياً إلى محور العودة.';
+  if(!d.at)return 'الدفع يدوي. راقب السرعة وافحص A/T في MCP.';
+  const action=d.ga===1?'الابتعاد مقصود حتى نقطة الدوران.':'انتظر انخفاض XTK دون 0.05 ميل وخطأ المسار دون 3 درجات.';
+  return action+' '+(!running(f)?'استأنف الزمن من ▶. ':'')+
+   'تابع LNAV دون تعديل LEGS أو ضغط APP. '+(f.sys.ilsExercise?'APP متاح فقط بعد العودة ضمن 10 أميال.':'تمرين ILS غير مفعّل.')+
+   (d.vert==='VNAV'&&!d.speedInt?' هدف السرعة من VNAV التدريبي.':' راجع IAS على MCP.')+
+   ' بعد التقاط المحور تحقق من GEAR DOWN وسرعة لا تتجاوز 175 عقدة عند 9.6 ميل.';
+ }
  function task(f){
   const i=f.missionStep||0;
   if(!f.motion||i>=16)return null;
@@ -207,6 +218,7 @@ const Sim=(()=>{
   if(f.motion.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return {screen:'sim',selector:'#radioBox',label:'ATC',why:'بدأ المحرك مسبقاً. سجّل فوات تصريح التشغيل دون إصدار تصريح رجعي.'};
   if(runwayIssue(f))return {screen:"sim",selector:"#radioBox",label:"ATC • RWY",why:runwayIssue(f)};
   if(call(f))return tuneTask(f)||{screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
+  if(f.motion.ga&&!exam(f))return {screen:"sim",selector:"#telemetry",label:Assessment.missed(f).label,why:gaHint(f)};
   if(i===7&&f.tq.parkingBrake&&!f.motion.atHold)return {screen:'cockpit',selector:"[onclick*=parkingBrake]",label:'PARKING BRAKE · SET',why:'راجع تصريح التحرك ومسار ALPHA وخلو المعدات الأرضية. حرر فرامل الوقوف من Throttle Quadrant فقط عندما تكون مستعداً.'};
   if(i===9&&f.motion.air){
    const d=f.motion,q=tqState(f);
@@ -460,9 +472,10 @@ const Sim=(()=>{
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
-  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM TO GO · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?d.ga===1?'GA OUTBOUND':'GA INBOUND':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
+  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM ${d.ga?"DIRECT":"TO GO"} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <small dir="ltr" data-energy>SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${d.air&&!running(f)&&alerts.includes('SIM GLIDE • NO THRUST')?'<p>الزمن متوقف والدفع مفقود. استأنف الساعة لمراقبة الانزلاق وفقد الارتفاع. افحص الوقود وتغذية المحركين.</p>':''}
+  ${d.ga&&!exam(f)?"<p data-ga>"+gaHint(f)+"</p>":""}
   ${d.armNav&&!exam(f)?'<p>LNAV مسلّح. راقب XTK في ND واضبط HDG SEL لاعتراض المقطع قبل النقطة التالية. تأكد من ظهور LNAV نشطاً على FMA.</p>':''}
   ${gatePreview(f)}<div class="warn" dir="ltr">${alerts.join(' • ')}</div>
   ${exam(f)?'':`<small>${d.errors} ملاحظات تدريبية · ${d.air?(d.vs>150?'صعود • يزداد الارتفاع مع الميل الموجب':d.vs< -150?'نزول • قارن معدل الهبوط بالمسافة':'الارتفاع مستقر تقريبًا'):'على الأرض • راقب الدفع والفرامل'} · ${d.at?'الدفع يتبع هدف السرعة':'الدفع يدوي'} · ${d.ap?'التوجيه يتبع FMA':'تحكم يدوي'}</small>`}`;

@@ -268,7 +268,13 @@ const Motion=(()=>{
   }
   if(k==='APP'){
    if(d.app){cancelApp(d);return}
-   if(!d.ap||!Crew.deviations(f))return 'SIM APP • CMD + SIM LOC / GS + FINAL AXIS';
+   if(d.ga)return 'APP • '+Assessment.missed(f).label+' · انتظر التقاط المحور عبر LNAV';
+   if(!f.sys.ilsExercise)return 'APP • SIM ILS OFF · استخدم مسار التدريب LNAV / VNAV';
+   if(!d.ap)return 'APP • CMD OFF';
+   if(!d.air)return 'APP • ON GROUND';
+   if(!f.sys.irsAligned)return 'APP • IRS NO NAV';
+   if(!grid(f.sys).any)return 'APP • AC OFF';
+   if(!Crew.deviations(f))return 'APP • FINAL AXIS 0–10 NM · NOW '+(f.nm-d.along).toFixed(1)+' NM';
    d.armNav=false;d.app=true;return;
   }
   if(k==='LOC'||k==='G/S')return 'CAPTURE ONLY';

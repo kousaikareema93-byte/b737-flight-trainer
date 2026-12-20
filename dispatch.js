@@ -417,6 +417,7 @@ const Ops=(()=>{
        (c.corridor?' SIM FINAL':'')+' · ROUTE LEFT '+remaining.toFixed(1)+' NM';
      }else pos+=' · NO ACTIVE LEG';
     }else if(following)setFollow(false);
+    if(m?.ga)pos+=" · SIM AXIS · "+Assessment.missed(active).label;
     status.textContent=pos+(m?' · GS '+m.gs.toFixed(1)+' KT · SIM '+Math.floor(m.time)+' s':'');
     setTimeout(refresh,500);
    }

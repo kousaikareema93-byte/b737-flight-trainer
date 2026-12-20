@@ -249,6 +249,10 @@ with sync_playwright() as pw:
       return d.ga===1&&d.radio===7&&!d.requested&&!d.draft&&!d.pendingCall&&
         f.checks.confirmed_11&&!f.checks.confirmed_12&&!f.checks.confirmed_13&&
         !f.checks.review_12_0&&!f.checks.review_13_1}""")
+    assert 'NM TO TURN' in p.inner_text('#telemetry')
+    tap("Sim.control('APP')")
+    assert 'APP • GA OUTBOUND' in p.inner_text('body')
+    assert E("!f0().motion.app && f0().motion.ga===1")
     for width,height in [(320,780),(780,360),(844,390)]:
         p.set_viewport_size(dict(width=width,height=height))
         nd=p.locator('[data-watch="nd"]')

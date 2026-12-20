@@ -52,10 +52,11 @@ function motionND(f,side){
  if(d.ga)return `<svg class="dynamic" viewBox="0 0 300 270" aria-label="ND">
  <text x="150" y="28" fill="#ff94ff">SIM GA · ${d.ga===1?'OUTBOUND':'INBOUND'}</text>
  <g transform="rotate(${d.course-90} 150 138)">
+ <path d="M150 138 ${d.ga===1?'H'+x(f.nm-Assessment.missed(f).turn):''} L${x(f.nm)} ${y}" fill="none" stroke="#65ebff" stroke-width="2"/>
  <path d="M44 ${y}H256" stroke="#ff65ea" stroke-width="2" stroke-dasharray="6 4"/>
  </g><circle cx="150" cy="138" r="106" fill="none" stroke="#6b8796"/>
  <path transform="translate(150 138) rotate(${d.heading})" d="M0 -14L10 5 0 1 -10 5Z" fill="white"/>
- <text x="150" y="229" fill="#87d7e8">AXIS · ${(f.nm-d.along).toFixed(1)} NM</text>
+ <text x="150" y="229" fill="#87d7e8">${d.ga===1?"TURN IN "+Assessment.missed(f).left.toFixed(1):"AXIS "+(f.nm-d.along).toFixed(1)} NM</text>
  <text x="150" y="262" fill="#91d7f0">XTK ${d.cross.toFixed(2)} NM</text></svg>`;
  const leg=routeCue(f);
  const route=f.fmc.rte&&(!d.useImport||d.ga||leg),nav=route&&(side?inertial(f.sys,side).nav:MotionNav(f)),labels=leg?leg.list.map(p=>p.name):[f.dep,...DWPS,f.arr];

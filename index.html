@@ -989,7 +989,12 @@ function cduView(f){
   put(2,'SLOPE '+(m.slope29||'---'),'HDG '+(f.plan?.version===3?Air.end(f,false).heading+'T':'---'));
   put(5,'REF ONLY','NO RECALC');put(6,'<INDEX',efbAccepted(f)?'EFB LINKED':'EFB PENDING');
  }
- else if(pg==='LEGS'){const cue=routeCue(f);if(f.motion?.ga){put(1,'GO AROUND / SIM');put(2,'NO LEG EDIT')}else if(cue){
+ else if(pg==='LEGS'){const cue=routeCue(f);if(f.motion?.ga){const g=Assessment.missed(f);
+   put(1,'SIM GA',f.motion.ga===1?'OUTBOUND':'INBOUND');
+   put(2,'NO LEG EDIT','MONITOR LNAV');
+   if(f.motion.ga===1)put(3,'TURN IN',g.left.toFixed(2)+' NM');
+   put(4,'XTK NM',Math.abs(f.motion.cross).toFixed(3));
+   put(5,'CAPTURE','<.05 NM / <3°');put(6,'SIM AXIS','SEE FLIGHT')}else if(cue){
    cue.list.slice(cue.next,cue.next+5).forEach((pt,i)=>{
     const prev=cue.list[cue.next+i-1];
     put(i+1,(i?'':'▶ ')+pt.name,(cue.geo&&(m.geoMod?.data||m.geoLimits)?.[cue.next+i])||(cue.geo?(i?sphereLeg(prev.pos,pt.pos,prev.pos).length:cue.dist):Math.hypot(pt.x-prev.x,pt.y-prev.y)).toFixed(1)+' NM');
@@ -997,7 +1002,7 @@ function cduView(f){
    if(m.directMod)put(1,'DIRECT '+m.directMod.name,'MOD');const path=cue.geo&&Motion.profile(f);
    put(6,cduPending(f)?'<ERASE':'SIM IMPORT',path?.issue||(path?Math.round(path.vs)+' FPM':cue.geo?'GEO NM':'LOCAL NM'));
   }else if(f.motion?.useImport&&!f.motion.ga)put(1,'ROUTE DISCONTINUITY');
-  else if(m.rte){DWPS.forEach((w,i)=>put(i+1,w+' '+(f.nm/5).toFixed(1)+'NM',(m.legMod||m.limits||{})[i]||'---/-----'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');const path=f.motion&&Motion.profile(f);
+  else if(m.rte){DWPS.forEach((w,i)=>put(i+1,(i===f.motion?.leg?'▶ ':'')+w+' '+(f.nm/5).toFixed(1)+'NM',(m.legMod||m.limits||{})[i]||'---/-----'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');const path=f.motion&&Motion.profile(f);
    put(6,m.legMod?'<ERASE':path?.issue?'UNABLE':path?.name||'SIM AXIS',path?.issue||(path?Math.round(path.vs)+' FPM':f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK'));}else put(1,'NO ACTIVE ROUTE');}
  else if(worksheets[pg]){
    worksheets[pg].forEach(([label,k],i)=>put(i+1,label,String(v(k))));
@@ -1012,9 +1017,11 @@ function cduView(f){
  }
  else if(pg==='PROG'){
   const d=f.motion;
-  put(1,'RTE '+(m.rte?'ACT':'---'),'TO '+(m.to?'ACT':'---'));
+  const next=d?.ga?(d.ga===1?'GA TURN':'GA AXIS'):routeCue(f)?.b.name||
+   (m.rte&&!d?.useImport?(DWPS[d?.leg??0]||f.arr):'---');
+  put(1,'RTE '+(m.rte?'ACT':'---'),'TO '+next);
   put(2,'FUEL KG '+Math.round(fuelNow(f)),'DEST '+f.arr);
-  if(routeCue(f)){const c=routeCue(f);put(3,'NEXT '+c.b.name,c.dist.toFixed(1)+' SIM NM')}else put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
+  if(d?.ga)put(3,'SIM PATH NM','≈'+Assessment.missed(f).path.toFixed(1));else if(routeCue(f)){const c=routeCue(f);put(3,'NEXT '+c.b.name,c.dist.toFixed(1)+' SIM NM')}else put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
   const geo=d?.geo29&&routeCue(f);
   if(geo)put(4,'DEST NM',geoDistances(geo)[geo.list.length-1].toFixed(1));
   else put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'LAND KG '+arrivalFuel(f),d?.geo29?'GEO SIM':'PLAN '+f.nm);put(6,'<INDEX');
