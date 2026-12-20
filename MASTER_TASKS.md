@@ -130,3 +130,4 @@ v32.22 · 35.6 and 35.26 partial. North-up live flight map through OLBA. Still v
 v32.23 · 90/188 unchanged. 35.27 partial. Next fly two descent gates using UI only, verify speed residuals and route changes. 35.34 local rollback passed, hardware remains. Axis 22/23 final phase after systems stability: seated first-person cockpit, free look forward/overhead/pedestal/sides, zoom, mobile camera and direct controls sharing existing systems. No rebuild yet.
 v32.24 · Axis 20 consecutive live descent verified in two scenarios. 91/188. 35.27 remains partial pending route/runway/reclearance changes. 35.33 EFB tracking during GA still open. Axis 34 unchanged.
 v32.25 · 35.26 and 35.33 verified in the synthetic exercise (v32.22 rotation + v32.25 touch and live GA). 35.27 route and runway edits still open. 34 unchanged.
+v32.26 · 35.27 partial, Direct To MOD/ERASE/EXEC during cruise and descent verified. ATC amendments and runway changes remain open. 93/188.

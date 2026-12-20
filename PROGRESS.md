@@ -76,3 +76,4 @@ v32.23 · Private review offline replay to Secure. Descent anticipation and post
 v32.23 cddf74e Pages and original offline review upgrade verified. No change to 90/188 criteria.
 v32.24 · VAW172 and VAW435 crossed both live altitude floors and speed caps, offline reports verified. 91/188.
 v32.25 · GA map and descent integration 93/188. 35.27 next.
+v32.26 · Direct overlay verified with two flights. No criteria closed, 93/188.

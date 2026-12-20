@@ -344,7 +344,7 @@ const Ops=(()=>{
   const matches=refs.length&&validSegments(f,f.fmc.refAct);
   const extra=add?'':marker('TOC',f.ofp.toc)+marker('TOD',f.ofp.tod)+
    (imported?`<polyline points="${[Fields[f.dep].coords,...pts,Fields[f.arr].coords].map(project).join(' ')}" stroke="#ff94ff" stroke-dasharray="7 5" stroke-width="2" fill="none"/>`+pts.map((p,i)=>pin(refs[i][0],p,'#ff94ff')).join(''):'')+
-   `<g data-aircraft fill="white" visibility="hidden"><path data-nose d="M0 -10 L7 7 L0 4 L-7 7 Z" stroke="#071827"/><text y="-12" text-anchor="middle">AC SIM</text></g>`;
+   `<polyline data-direct fill="none" stroke="#ffbe51" stroke-width="3" pointer-events="none"/><g data-aircraft fill="white" visibility="hidden"><path data-nose d="M0 -10 L7 7 L0 4 L-7 7 Z" stroke="#071827"/><text y="-12" text-anchor="middle">AC SIM</text></g>`;
   root.innerHTML=`<svg viewBox="0 0 550 410" style="width:100%;touch-action:none;background:#071827">
    <g><polyline points="${curve.join(' ')}" fill="none" stroke="#48ebbc" stroke-width="3"/>
    ${codes.map(c=>`<g data-code="${c}" transform="translate(${xy(c)})" fill="${route.includes(c)?'#48ebbc':c===alt?'#ffbf60':'#daeafa'}"><circle r="7"/><text y="${c==='OMDB'||c==='OBBI'?21:-10}" text-anchor="middle" font-size="14">${c}</text></g>`).join('')}${extra}</g></svg>
@@ -386,6 +386,8 @@ const Ops=(()=>{
     follow.disabled=center.disabled=!position;
     plane.setAttribute('visibility',dr?'visible':'hidden');
     let pos=last&&!m.air?'LAST AIR POS · '+last.map(v=>v.toFixed(4)).join(' / ')+' · GROUND MAP للتوجيه الأرضي':'NO GEO POSITION';
+    const direct=svg.querySelector('[data-direct]');
+    direct.removeAttribute('points');
     if(dr){
      plane.setAttribute('transform','translate('+position+')');
      nose.setAttribute('transform','rotate('+m.heading+')');
@@ -398,6 +400,14 @@ const Ops=(()=>{
       pos+=' · SIM GA '+(m.ga===1?'OUTBOUND':'INBOUND')+
        ' · DEST ARP '+frame.dist.toFixed(1)+' NM · AXIS XTK '+Math.abs(frame.y).toFixed(2)+' NM';
      }else if(c?.geo){
+      const mod=active.fmc.directMod;
+      const pending=mod&&mod.index>=c.next&&c.list[mod.index]?.name===mod.name;
+      if(pending||m.direct29?.index===c.next){
+       const target=pending?c.list[mod.index]:c.b;
+       direct.setAttribute('points',[pending?dr:m.direct29.pos,target.pos].map(project).join(' '));
+       direct.setAttribute('stroke-dasharray',pending?'5 5':'none');
+       pos+=pending?' · MOD DIRECT '+target.name+' · NOT ACTIVE':' · ACT DIRECT '+target.name;
+      }else if(mod)pos+=' · RECHECK ACTIVE LEG';
       let remaining=c.dist;
       for(let i=c.next+1;i<c.list.length;i++){
        const a=c.list[i-1].pos,b=c.list[i].pos;

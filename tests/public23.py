@@ -799,6 +799,26 @@ with sync_playwright() as pw:
                                 go("sim")
                                 return name
                             first=compare_nav()
+                            if os.getenv("DIRECT_CHECK"):
+                                assert first=="SYN1"
+                                for action in ("ERASE","EXEC"):
+                                    go("cdu");key("PAGE:LEGS");lsk("2L");lsk("1L")
+                                    go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                                    status=p.locator("[data-flight-status]")
+                                    line=p.locator("[data-direct]")
+                                    print("Before",action,status.inner_text())
+                                    assert "MOD DIRECT SYN2" in status.inner_text() and "NEXT SYN1" in status.inner_text()
+                                    assert line.get_attribute("points") and line.get_attribute("stroke-dasharray")=="5 5"
+                                    go("cdu");key("PAGE:LEGS")
+                                    if action=="ERASE":lsk("6L")
+                                    else:key("EXEC")
+                                    go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
+                                    print("After",action,status.inner_text())
+                                    assert "MOD DIRECT" not in status.inner_text()
+                                    if action=="ERASE":assert not line.get_attribute("points")
+                                    else:assert "ACT DIRECT SYN2" in status.inner_text() and line.get_attribute("stroke-dasharray")=="none"
+                                    go("sim")
+                                    assert compare_nav()==("SYN1" if action=="ERASE" else "SYN2")
                             if arp_flight:distance_before=re.search(r"OLBA ([0-9.]+) NM",p.locator('[data-watch="nd"]').text_content())[1]
                             if os.getenv("CROSS_CHECK"):
                                 go("cdu");key("PAGE:LEGS")
@@ -843,7 +863,7 @@ with sync_playwright() as pw:
                         if arp_flight or os.getenv("FLY_TURNS"):
                             passed=re.findall(r"SIM (?:FLY BY|FIX) (SYN[0-9]|OLBA)",p.locator("#app").text_content())
                             print("Sequenced",passed)
-                            assert passed==(["OLBA"] if arp_flight else ["SYN1"] if os.getenv("DESC_PAIR") else ["SYN1","SYN2","SYN3"]),passed
+                            assert passed==(["OLBA"] if arp_flight else [] if os.getenv("DIRECT_CHECK") else ["SYN1"] if os.getenv("DESC_PAIR") else ["SYN1","SYN2","SYN3"]),passed
                             if arp_flight:
                                 line=p.locator("#app li").filter(has_text="OLBA · XTK").text_content()
                                 print(line)
