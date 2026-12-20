@@ -45,3 +45,4 @@ v32.23 active hourly verified. Exclusive shared lock held during update. Recover
 v32.24 verified fab6758 Pages. Active hourly schedule confirmed.
 v32.25 hourly active verified, single writer held through checkpoint.
 v32.26 checkpoint · previous run reported active hourly. Following interruption peek for original ID inaccessible and context listed zero tasks. No schedule change or duplicate created. Verify in original context.
+v32.27 · automation ID unavailable to peek, current context shows zero tasks. No duplicate created or schedule modified. Original status unknown.
