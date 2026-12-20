@@ -178,7 +178,7 @@ const Sim=(()=>{
   switch(i){
    case 7:return !d.air&&d.atHold&&d.gs===0&&d.taxi>=.06&&d.taxi<=.1&&Math.abs(d.taxiOffset||0)<=.005;
    case 8:return d.rollVerified&&d.air&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
-   case 9:return (!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
+   case 9:return q.flaps===0&&d.flapActual===0&&(!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
    case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
    case 11:return (d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
@@ -191,7 +191,7 @@ const Sim=(()=>{
  const hints={
   7:'حرّك الطائرة بالدفع بعد تحرير الفرامل. راقب السرعة الأرضية والمسافة. راجع مسار ALPHA وتوقّف داخل منطقة الانتظار. خفّض الدفع واستخدم الفرامل.',
   8:'طابق الرفارف مع EFB وارفع الدفع. حرّك أمر الميل للأعلى عند سرعة الإقلاع التدريبية. يلزم تجاوز 50 قدمًا أثناء الصعود.',
-  9:'بعد تحقق الصعود في التمرين اختر GEAR UP من Center وتحقق من اكتمال الانتقال. اضبط ارتفاع MCP حسب مستوى OFP. راقب التقاط الارتفاع، وأعد الرفارف إلى الصفر. يمكن تفعيل CMD بعد الإقلاع.',
+  9:'اضبط ارتفاع MCP حسب مستوى OFP. راقب التقاط الارتفاع، وأعد الرفارف إلى الصفر. يمكن تفعيل CMD بعد الإقلاع.',
   10:'ثبّت الارتفاع 20 ثانية وتابع التقدم حتى نافذة النزول. قارن وقود الخطة بالمتبقي في النموذج.',
   11:'اختر ارتفاع الاعتراض المعروض ومعدل نزول سالب أو VNAV. راقب تناقص الارتفاع الفعلي حتى التقاط المستوى.',
   12:'راجع GEAR DOWN من Center وتحقق من DOWN & LOCKED. راقب المسافة إلى الوجهة والسرعة. يلزم دخول نطاق 9.6 ميلًا بسرعة لا تتجاوز 175 عقدة مع إعدادات الاقتراب.',
@@ -208,6 +208,14 @@ const Sim=(()=>{
   if(runwayIssue(f))return {screen:"sim",selector:"#radioBox",label:"ATC • RWY",why:runwayIssue(f)};
   if(call(f))return tuneTask(f)||{screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
   if(i===7&&f.tq.parkingBrake&&!f.motion.atHold)return {screen:'cockpit',selector:"[onclick*=parkingBrake]",label:'PARKING BRAKE · SET',why:'راجع تصريح التحرك ومسار ALPHA وخلو المعدات الأرضية. حرر فرامل الوقوف من Throttle Quadrant فقط عندما تكون مستعداً.'};
+  if(i===9&&f.motion.air){
+   const d=f.motion,q=tqState(f);
+   if(f.gearExercise&&Crew.gear(f)>0){
+    const moving=d.gearSel==='UP';
+    return {screen:'sim',selector:'.gearUnit',label:'LANDING GEAR · '+Crew.gearText(f),why:!loads(f.sys).gear?'لا يتحرك جهاز الهبوط دون ضغط HYD A. افحص المضخات.':moving?'راقب انتهاء حركة العجلات مع تشغيل الساعة حتى يظهر UP.':d.vs>0?'معدل الصعود موجب على PFD. اختر UP من LANDING GEAR لتقليل السحب في التمرين.':'تحقق أولاً من صعود موجب على مؤشر السرعة الرأسية.'};
+   }
+   if(q.flaps||d.flapActual>0)return {screen:'sim',selector:'.axisDeck select',label:'FLAPS · SEL '+q.flaps+' / ACT '+(d.flapActual??q.flaps).toFixed(1),why:!hydraulic(f.sys,'B').press?'راجع ضغط HYD B لحركة الرفارف.':q.flaps?'راقب سرعة IAS واتجاه التسارع قبل السحب التدريجي من FLAPS SEL. وضع الصعود النظيف في التمرين 0. لا تتوفر سرعات سحب معتمدة.':'اترك الساعة تعمل وتحقق من وصول ACT إلى 0.'};
+  }
   if(!physical(f,i))return {screen:'sim',selector:'#controls',label:'PFD / ND • '+Math.round(f.motion.alt)+' ft',why:hints[i]};
   return null;
  }
@@ -453,6 +461,9 @@ const Sim=(()=>{
   const d=f.motion;
   const alerts=Motion.warnings(f);
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM TO GO · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?d.ga===1?'GA OUTBOUND':'GA INBOUND':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
+  <small dir="ltr" data-energy>SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
+  ${d.air&&!running(f)&&alerts.includes('SIM GLIDE • NO THRUST')?'<p>الزمن متوقف والدفع مفقود. استأنف الساعة لمراقبة الانزلاق وفقد الارتفاع. افحص الوقود وتغذية المحركين.</p>':''}
+  ${d.armNav&&!exam(f)?'<p>LNAV مسلّح. راقب XTK في ND واضبط HDG SEL لاعتراض المقطع قبل النقطة التالية. تأكد من ظهور LNAV نشطاً على FMA.</p>':''}
   ${gatePreview(f)}<div class="warn" dir="ltr">${alerts.join(' • ')}</div>
   ${exam(f)?'':`<small>${d.errors} ملاحظات تدريبية · ${d.air?(d.vs>150?'صعود • يزداد الارتفاع مع الميل الموجب':d.vs< -150?'نزول • قارن معدل الهبوط بالمسافة':'الارتفاع مستقر تقريبًا'):'على الأرض • راقب الدفع والفرامل'} · ${d.at?'الدفع يتبع هدف السرعة':'الدفع يدوي'} · ${d.ap?'التوجيه يتبع FMA':'تحكم يدوي'}</small>`}`;
  }

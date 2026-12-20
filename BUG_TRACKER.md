@@ -73,3 +73,4 @@ v32.19 · See RECOVERY_3219.md for IRS power versus injected fault, HYD scenario
 35.27 · v32.24 capped descent rate by energy balance after observed 251/244 kt. Retest high floors and low remaining approach distance. No certified energy model.
 35.26 EFB · Generic GA label lacked phase and geometry. Stale airborne position could be mistaken for ground tracking. Ground coordinates remain outside airborne EFB model.
 35.27 · EFB lacked pending/active Direct To distinction. Overlay follows CDU. ATC amendment remains independent.
+v32.27 · FL350 dry level flight and LVL CHG overspeed reproduced. Energy corrections tested. Auxiliary-powered low speed protection, projected fuel and CLB tables unresolved.

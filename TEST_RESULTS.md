@@ -182,3 +182,16 @@ v32.25 Pages fccf467 22 assets identical, cache and cockpit offline resume passe
 DIRECT_CHECK=1 DESC_PAIR=1 FLY_TURNS=1 ORIGIN=OKKK UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OJAI python -u tests/public23.py
 VAW800 09010 and VAW172 with CROSSWIND=1 MAP_DESCENT=1 GA_TURNS=1 MAP_GA=1 22518 passed mobile Chromium UI. Synthetic LEGS SYN2 MOD kept NEXT SYN1, ERASE cleared dashed overlay, EXEC activated solid direct and switched ND/PROG/LEGS to SYN2 at 457.4/463.3 NM respectively. No SYN1 crossing. SYN2/SYN3 altitude and speed 20456/250 and 12412/230, then 18200/250 and 10105/230 for VAW172. Both finished Secure and restored crossing history offline. VAW172 secured a new landing clearance after GA. No direct-to ATC authorization or runway change tested. FROM_V3225 FIELD702 upgrade, REVIEW_UPGRADE private recovery and geo29 regression passed locally.
 v32.26 · Pages 246ff59 matched 22 files and offline resume passed.
+
+### v32.27 · energy and VAW702
+Private pinned report, offline Chromium mobile, independent contexts. UI_TAXI=1 UI_CLIMB=1 UI_COMPLETE=1 CHECK_REASON=1 python ../private702/fly27.py or cut27.py (private runners outside git). No forced phase changes. Flight captures before final backup-source CMD refinement. Readings from paused UI in simulated time:
+|Time|ft|IAS|GS|N1 pair %|FF kg/h|fuel kg|
+|---|---:|---:|---:|---|---:|---:|
+|00:01:22|64|164.4|155.0|100/100|7743|10997.7|
+|00:22:50|34977|260.6|436.6|55.9/55.9|2958|8998.7|
+|02:26:14|35000|250|424.5|51.4/51.4|2563|3278.4|
+|02:43:26|5004|250.8|266.9|34.6/34.6|2491|3065.6|
+|02:45:04|5000|150.4|159.4|45.5/45.5|4407|2993.7|
+Shutdown audit 10145.1 s, 2832.7742 remaining + 8454.2258 burned = 11287 kg. Landing 2835.4 vs planned 3450. No claim of flow accuracy.
+Separate lever cut 2 then 1 via cockpit. One running 89.3/0 N1, FF 2791, CMD A. Both stopped 34994 ft FF 0, CMD OFF. Resume to 31716 ft at 274.2 IAS, −2956 FPM, TAS 440.9, N1 0/0. This is not natural fuel exhaustion.
+Isolated tests/energy3227.py Chromium 14 cases, no live flight changes. Baseline dry 250 IAS stayed FL350 after 120 s. Revised 29241 ft. Dry 138 IAS 31233 ft, 105 IAS 32043 ft. LVL CHG from 22000 peak 310.18 before, 250.69 after. Auxiliary bus + electric pumps case lost 883 ft at 120 s (missed initial 1000 ft test), 3404 ft after 300 s with CMD available, no speed protection. Further envelope work open. Trim and wind regression failures corrected by retaining hydraulic pitch authority and testing actual FCC availability. geo29, crossing29, systems20, original review upgrade and v32.26 offline upgrade passed during development. VAW249 DIRECT_CHECK, two descent crossings, GA and Secure passed on initial candidate. No actual Android test.

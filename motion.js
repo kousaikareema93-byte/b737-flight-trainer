@@ -189,6 +189,9 @@ const Motion=(()=>{
   d.speed=Air.ias(Math.max(0,forward),a);
   d.mach=d.tas/a.a;
  }
+ function powered(s,d,i){
+  return d.fuel>0&&s['eng'+i]==='run'&&fuelFeed(s,String(i));
+ }
  function sync(f){
   const d=f.motion,s=f.sys||sysDefault();
   if(!d)return;
@@ -208,6 +211,10 @@ const Motion=(()=>{
   // A paused integrator retains spool inertia, never stale fuel flow.
   for(const i of ['1','2']){
    if(s['eng'+i]!=='run'||!fuelFeed(s,i)||d.fuel<=0)d['ff'+i]=0;
+  }
+  if(d.air&&!powered(s,d,1)&&!powered(s,d,2)){
+   if(d.at)record(d,'SIM DUAL THRUST LOSS • A/T OFF');
+   d.at=false; // CMD availability still depends on the channel, buses and hydraulics.
   }
   if(!busPower(s)){disconnect(d);return}
   if((d.lat==='LOC'||d.vert==='G/S')&&!d.app)cancelApp(d);
@@ -318,6 +325,7 @@ const Motion=(()=>{
   if(!busPower(s))a.push('AC BUS OFF');
   const conflict=target(f).path?.issue;
   if(conflict)a.push('SIM VNAV '+conflict);
+  if(d.air&&!powered(s,d,1)&&!powered(s,d,2))a.push('SIM GLIDE • NO THRUST');
   if(d.fuel<=0)a.push('FUEL EMPTY');
   else if(d.fuel<f.ofp.reserve)a.push('BELOW OFP RESERVE');
   if(d.air&&!s.irsAligned)a.push('IRS LOST');
@@ -467,13 +475,28 @@ const Motion=(()=>{
   // Track the TAS change needed for constant indicated speed in denser air.
   const drift=d.air&&d.vs<0&&t.path?.speed&&!d.speedInt&&t.ias===t.path.speed?
    Air.tas(t.ias,Air.atmosphere(d.alt+d.vs/60))-Air.tas(t.ias,a):0;
-  const demand=t.mode==='VNAV SPD'?clip((polar.drag+mass*g*nominalVS/Math.max(30,d.tas*knot))/max,0,1):d.vert==='LVL CHG'?(t.alt>d.alt?1:0):clip((polar.drag+mass*(gravity+drift*knot+(Air.tas(t.ias,a)-d.tas)*knot*speedGain))/max,0,1);
+  let acceleration=gravity+drift*knot+(Air.tas(t.ias,a)-d.tas)*knot*speedGain;
+  if(t.mode==='VNAV SPD')acceleration=g*nominalVS/Math.max(30,d.tas*knot);
+  if(d.vert==='LVL CHG'){
+   // Match the pitch loop's nominal climb/descent, including the change
+   // in target TAS over one simulated second at constant indicated speed.
+   const rate=clip((t.alt-d.alt)*6,-1400,1800);
+   const target=Air.tas(t.ias,a);
+   const change=Air.tas(t.ias,Air.atmosphere(d.alt+rate/60))-target;
+   acceleration=g*rate*ft/60/Math.max(30,d.tas*knot)+knot*(change+(target-d.tas)*speedGain);
+  }
+  const demand=clip((polar.drag+mass*acceleration)/max,0,1);
+  // demand is a fraction of combined thrust. One available engine is
+  // limited to its own half of the combined model, even with A/T engaged.
+  const count=Number(powered(s,d,1))+Number(powered(s,d,2));
+  const command=count===1?Math.min(1,2*demand):demand;
   let thrust=0;
   for(const i of [1,2]){
-   const run=s['eng'+i]==='run'&&d.fuel>0&&fuelFeed(s,String(i));
-   const lever=d.at?demand:q['thrust'+i]/100,n='n'+i;
+   const run=powered(s,d,i);
+   const current=q['thrust'+i]/100;
+   const lever=d.at?approach(current,run?command:0,h*Air.spoolRate/80):current,n='n'+i;
    const thrustScale=roll&&f.efb?.external?.model==='LAB2'?ratingLever(f.efb.external.inputs):1;
-   if(d.at)q['thrust'+i]=Math.round(100*lever);
+   if(d.at)q['thrust'+i]=Math.round(10000*lever)/100;
    d[n]=approach(d[n],run?Air.spoolTarget(lever*thrustScale):0,h*Air.spoolRate);
    const force=run?Math.max(1,Air.netThrust(a.rho,d[n])/2):0;
    thrust+=force;d['ff'+i]=Air.flow(force,f);
@@ -532,8 +555,16 @@ const Motion=(()=>{
   }
   if(d.air){
    const floor=d.along>f.nm/2?Air.end(f).elev:Air.end(f,false).elev;
-   const desired=d.tas*knot*Math.sin(d.pitch*rad)*60/ft;
-   const sink=polar.limit<1?-6000*(1-polar.limit):6000;
+   let desired=d.tas*knot*Math.sin(d.pitch*rad)*60/ft;
+   // Zero thrust: drag must be paid for by a loss of altitude or speed.
+   // Limit the flight path, not the attitude or stored airspeed.
+   let sink=polar.limit<1?-6000*(1-polar.limit):6000;
+   if(!thrust){
+    const v=d.tas*knot;
+    const steady=-polar.drag*v/(mass*g)*60/ft;
+    // With hydraulic authority, pitch can still trade kinetic for potential energy.
+    desired=steady+(loads(s).controls?desired:0);
+   }
    d.vs=approach(d.vs,clip(desired,-6000,sink),h*900);
    d.alt=Math.min(45000,d.alt+d.vs*h/60);
    if(d.alt>=45000)d.vs=Math.min(d.vs,0);

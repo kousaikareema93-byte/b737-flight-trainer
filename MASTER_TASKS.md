@@ -131,3 +131,8 @@ v32.23 · 90/188 unchanged. 35.27 partial. Next fly two descent gates using UI o
 v32.24 · Axis 20 consecutive live descent verified in two scenarios. 91/188. 35.27 remains partial pending route/runway/reclearance changes. 35.33 EFB tracking during GA still open. Axis 34 unchanged.
 v32.25 · 35.26 and 35.33 verified in the synthetic exercise (v32.22 rotation + v32.25 touch and live GA). 35.27 route and runway edits still open. 34 unchanged.
 v32.26 · 35.27 partial, Direct To MOD/ERASE/EXEC during cruise and descent verified. ATC amendments and runway changes remain open. 93/188.
+
+### v32.27 · VAW702 field review mapped to existing 188 checks
+P0 axes 13/15/16/17/19/20/35.20/32 · exhaustion, single and dual engine failure, electrical and hydraulic coupling, kinetic and potential energy, stall, CMD and A/T limits. Repeat under different masses, backup power, mode transitions and real-time sampling. Do not infer physical fidelity from stage completion.
+P1 axes 9/10/12/15/17/19/20 · calibrate independent spool, thermal and fuel response. Obtain applicable data before CLB N1, derates and thrust reduction. Publish shared manual OFP/EFB/CDU speed schedule (IAS/Mach crossover, acceleration, restrictions, descent) and test MOD/EXEC. Reconcile landing estimates, ETE, TOC/TOD and accelerated time. Test converging/diverging LNAV intercepts with wind. Preserve Direct To and pending ATC/runway amendments under 35.27.
+P1/P2 axes 4/8/16/18/22–25/27/35.23/28 · verify actual gear/flap travel and retraction schedule, contextual single-step coach and rejection reasons, FMA armed vs active, legends, MCP/PFD/ND legibility, zoom preservation and Android hardware. No new denominator.

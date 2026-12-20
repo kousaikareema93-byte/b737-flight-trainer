@@ -97,3 +97,4 @@ v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No opera
 |20 / 35.27 live descent|Training model only, ENGINEERING.md v32.24|Two synthetic LEGS restrictions. No published procedure, AIRAC or Boeing performance data.|
 |35.26 / 35.33 EFB GA|Training only, assessment.js and operations.js geoFrame|Phase from motion.ga, spherical distance to ARP and absolute cross-track from exercise axis. No missed-approach procedure or ground coordinates inferred.|
 |35.27 Direct To|Training EFB only|Projected line joins current or execution position to selected point. No AIRAC or real clearance implied.|
+|15/17/19/20 · v32.27|Existing simulator polar and energy balance, ENGINEERING.md|No new Boeing manual or engine deck. Synthetic probes and offline field report kept separate.|
