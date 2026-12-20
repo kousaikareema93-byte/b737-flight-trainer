@@ -79,3 +79,4 @@ v32.25 · GA map and descent integration 93/188. 35.27 next.
 v32.26 · Direct overlay verified with two flights. No criteria closed, 93/188.
 v32.27 · P0 energy changes tested, full offline VAW702 and separate engine cuts. 93/188 unchanged. No hardware validation.
 v32.28 · Offline GA recovery and secure tested in Chromium. FIELD28.md tracks open work.
+v32.28 · Pages verified at 3346deb. FIELD28 03.2 partial. No new acceptance credits.
