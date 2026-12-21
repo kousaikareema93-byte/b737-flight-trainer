@@ -83,3 +83,4 @@ v32.28 · Pages verified at 3346deb. FIELD28 03.2 partial. No new acceptance cre
 v32.29 · Release delivery and runtime diagnostics. No extra coverage credit.
 v32.29 · Verified Pages and offline migration. Checkpoint retains previous backlog.
 v32.30 · R01–18 integrated in MASTER_TASKS.md. Classroom landing and recovery first iteration. Audit remains 93/190, no new full closures.
+v32.30 · Pages and offline retry verified. Additional P0 work R05–08 remains.
