@@ -1,4 +1,4 @@
-const BUILD='v32.31', hashes={
+const BUILD='v32.32', hashes={
  "airports.js": "b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE=",
  "assessment.js": "uNzabgLCVPLWgpkUCTpVR0ILHyl2JcBifeGdx4pL6cs=",
  "briefing.css": "4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=",
@@ -10,13 +10,13 @@ const BUILD='v32.31', hashes={
  "dispatch.js": "pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU=",
  "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
  "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
- "index.html": "3KOqs9OCKdg5JzBQrd10USXEDOxDnjl6dtgPrd+K9JI=",
+ "index.html": "yaF85lS3OrGe0qRMEFyIWxDumgazoYiI7moFzoNlwXw=",
  "instruments.js": "auClghnk0wAvf1QT5MjgnDaCyRbur43S/LHh46UbjqU=",
  "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
- "motion.js": "ZD8qDw91bjTl54VpvUqbhyD1g/g1yoM8rLxa2nl3lGs=",
+ "motion.js": "hdOnvITbOIlKO69T5s3vL/cSCREFoCqy1qOgb6XQs40=",
  "operations.js": "Fk+Bmg2gqZ4o94gBYhye1JXKrPAxyr5HpUFR+8Fi50M=",
  "physics.js": "oobaemB0TQuuhvBjDcPuwb+R4Apo5u4kQAon55EeW0E=",
- "sim.js": "OvKVMFVPq1CzWaW1li+RzPMPrJ1KpH+cmjA0aVWGRXw=",
+ "sim.js": "Ju/CBdPVhoPpljQ7cWjkMvhXS/uJcbBYT1qh5nmygpk=",
  "stations.css": "S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=",
  "stations.js": "WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84=",
  "systems.js": "UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="

@@ -28,7 +28,7 @@ const Motion=(()=>{
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
   if(d.dr!==undefined&&(!Array.isArray(d.dr)||d.dr.length!==2||!d.dr.every(Number.isFinite)||Math.abs(d.dr[0])>90||Math.abs(d.dr[1])>180||!Number.isFinite(d.trackT)))return false;
   if(d.geo29!==undefined&&(typeof d.geo29!=="boolean"||d.geo29&&(!d.useImport||!Fields[f.dep]||!Fields[f.arr])))return false;
-  if(['speedInt','spdDescent'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
+  if(['speedInt','spdDescent','autoStop','reverse','revDecay'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
   if('vnavLevel' in d&&(!Number.isFinite(d.vnavLevel)||d.vnavLevel<0||d.vnavLevel>42000))return false;
   if(d.useImport!==undefined&&typeof d.useImport!=='boolean')return false;
   if(d.navHistory!==undefined&&(!Array.isArray(d.navHistory)||d.navHistory.length>400||
@@ -496,6 +496,21 @@ const Motion=(()=>{
   Crew.tick(f,h);
   if(!Number.isFinite(d.flapActual))d.flapActual=q.flaps;
   if(hydraulic(s,'B').press)d.flapActual+=clip(q.flaps-d.flapActual,-3*h,3*h);
+  const landingRoll=f.missionStep===13&&!d.air&&d.touch&&d.gs>=1&&d.stop==null;
+  const idle=!q.thrust1&&!q.thrust2&&!d.at;
+  if(d.reverse)d.revDecay=true;
+  if(d.revDecay&&!d.reverse&&d.n1<=20&&d.n2<=20)delete d.revDecay;
+  const wheelPower=loads(s).brakes;
+  const manual=q.parkingBrake||d.brake||d.toeL||d.toeR||(typeof Sim!=='undefined'&&Sim.holdingBrake?.(d));
+  if(d.autoStop&&(!wheelPower||manual||(!d.air&&(!landingRoll||!idle)))){
+   delete d.autoStop;record(d,'SIM AUTOBRAKE OFF');
+  }
+  if(d.reverse&&(!landingRoll||!idle||!powered(s,d,1)||!powered(s,d,2))){
+   delete d.reverse;record(d,'SIM REVERSE OFF');
+  }
+  if(landingRoll&&idle&&q.speedBrake==='ARMED'&&loads(s).spoilers){
+   q.speedBrake='UP';record(d,'SIM GROUND SPOILERS UP');
+  }
   const polar=flightPolar(f,mass,a);
   d.margin=polar.limit;
   const gravity=g*vertical/Math.max(30,d.tas*knot);
@@ -528,17 +543,19 @@ const Motion=(()=>{
    const lever=d.at?approach(current,run?command:0,h*Air.spoolRate/80):current,n='n'+i;
    const thrustScale=roll&&f.efb?.external?.model==='LAB2'?ratingLever(f.efb.external.inputs):1;
    if(d.at)q['thrust'+i]=Math.round(10000*lever)/100;
-   d[n]=approach(d[n],run?Air.spoolTarget(lever*thrustScale):0,h*Air.spoolRate);
+   d[n]=approach(d[n],run?Air.spoolTarget(d.reverse ? .35 : d.revDecay ? 0 : lever*thrustScale):0,h*Air.spoolRate);
    const force=run?Math.max(1,Air.netThrust(a.rho,d[n])/2):0;
-   thrust+=force;d['ff'+i]=Air.flow(force,f);
+   thrust+=d.reverse?-force:d.revDecay?0:force;d['ff'+i]=Air.flow(force,f);
   }
   drawFuel(f,h,d.ff1,d.ff2);
   if(!d.fuel){
    s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=s.apuGen=false;s.apuSelector='OFF';d.ff1=d.ff2=0;
    if(s.starts)s.starts={};settle(s);if(s.units)alignUnits(f);sync(f);
   }
-  const braking=q.parkingBrake?1:!loads(s).brakes?0:d.brake||typeof Sim!=='undefined'&&Sim.holdingBrake?.(d)?1:((d.toeL||0)+(d.toeR||0))/200;
+  let braking=q.parkingBrake?1:!loads(s).brakes?0:d.brake||typeof Sim!=='undefined'&&Sim.holdingBrake?.(d)?1:((d.toeL||0)+(d.toeR||0))/200;
   const acc=(thrust-polar.drag)/mass-gravity;
+  // Classroom wheel demand uses the same 0.12 + 4.88 * pedal model.
+  if(landingRoll&&d.autoStop)braking=clip((acc+2.5-.12)/4.88,0,1);
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
   const previousGS=d.gs;
   let vx,vy;
@@ -634,6 +651,7 @@ const Motion=(()=>{
   }
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
+  if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
  }
  return {groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

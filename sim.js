@@ -47,7 +47,7 @@ const Sim=(()=>{
  function goAround(){
   const f=f0(),d=f.motion;
   if(!d.air||![12,13].includes(f.missionStep)||d.ga||!d.ap||!d.at||!MotionNav(f)||!f.fmc.perf)return note('GA • CMD + A/T + RTE + PERF');
-  stop();delete d.flareArm;delete d.flare;Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
+  stop();delete d.autoStop;delete d.reverse;delete d.flareArm;delete d.flare;Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
   Training.finish(f,'ga');f.missionStep=12;Training.begin(f);
   for(const i of [12,13]){
    delete f.checks['confirmed_'+i];
@@ -337,6 +337,22 @@ const Sim=(()=>{
    d[k]=+v;FlightDeck.syncYoke(d);
    if(drag)return;
    saveF(f);return;
+  }else if(k==='PEDALS OFF'){
+   releaseBrake();d.brake=false;d.toeL=d.toeR=0;
+  }else if(k==='AUTO STOP'||k==='REV PAIR'){
+   const q=tqState(f),auto=k==='AUTO STOP',key=auto?'autoStop':'reverse';
+   if(d[key])delete d[key];
+   else{
+    if(f.missionStep!==13||(!d.air&&(!d.touch||d.gs<1||d.stop!=null)))return note('SIM • LANDING ONLY');
+    if(!auto&&d.air)return note('SIM • TOUCHDOWN REQUIRED');
+    if(!d.air&&(q.thrust1||q.thrust2||d.at))return note('SIM • A/T OFF + IDLE BOTH');
+    if(auto&&!loads(f.sys).brakes)return note('SIM • HYD A/B PRESSURE REQUIRED');
+    if(auto&&q.parkingBrake)return note('SIM • PARKING BRAKE SET');
+    if(auto&&(d.brake||d.toeL||d.toeR||holdingBrake(d)))return note('SIM • RELEASE PEDALS • L '+(d.toeL||0)+'% R '+(d.toeR||0)+'% • تحقق من BRAKE LOCK');
+    if(!auto&&(!d.fuel||f.sys.eng1!=='run'||f.sys.eng2!=='run'))return note('SIM • BOTH ENGINES REQUIRED');
+    d[key]=true;
+   }
+   Motion.record(d,k+(d[key]?' ON':' OFF'));
   }else if(k==='brake'){releaseBrake();d.brake=!d.brake;d.toeL=d.toeR=0;}
   else{
    const error=Motion.select(f,k);
@@ -481,6 +497,10 @@ const Sim=(()=>{
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
    ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','SPD INTV','ALT INTV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
    ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','PITCH',15)+slider('roll','ROLL',30)}
+   ${f.missionStep===13&&(d.air||d.touch&&d.gs>=1)?`<button class="btn" data-stop-mode="autoStop" aria-pressed="${!!d.autoStop}" onclick="Sim.control('AUTO STOP')">SIM AUTOBRAKE</button>
+   <button class="btn" data-stop-mode="reverse" aria-pressed="${!!d.reverse}" onclick="Sim.control('REV PAIR')">SIM REVERSE</button>
+   <p dir="rtl">بعد الملامسة اخفض الذراعين إلى IDLE قبل تشغيل الزمن. ترفع الهيدروليك المتاحة Speed Brake من ARMED إلى UP. الكبح اليدوي يلغي الآلي. العكس للمحركين معاً على الأرض فقط. نموذج تدريبي.</p>`:''}
+   <button class="btn" onclick="Sim.control('PEDALS OFF')">RELEASE PEDALS + LOCK</button>
    <button class="btn" data-pedal style="touch-action:none;user-select:none;min-height:48px" aria-pressed="${holdingBrake(d)}">BRAKES · HOLD</button>
    <button class="btn" data-brake-lock aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKE LOCK · SIM</button>`}
   </section>`;
@@ -497,7 +517,7 @@ const Sim=(()=>{
   const d=f.motion;
   const alerts=Motion.warnings(f);
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM ${d.ga?"DIRECT":"TO GO"} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
-  <small dir="ltr" data-energy>SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
+  <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
   ${Assessment.landing(f)}
@@ -545,6 +565,7 @@ const Sim=(()=>{
   const surface=document.querySelector('#surface');if(surface)surface.innerHTML=ground(f);
   const info=document.getElementById('telemetry');
   if(info)info.innerHTML=status(f);
+  for(const button of document.querySelectorAll('[data-stop-mode]'))button.setAttribute('aria-pressed',!!f.motion[button.dataset.stopMode]);
   for(const [id,draw] of [['pfd',motionPFD],['nd',motionND],['eng',motionEng]]){
    const screen=document.querySelector('#'+id+' .glass');
    if(screen)screen.innerHTML=displayData(f,id,screen.closest('[data-page=officer]')?'R':'L',draw);
