@@ -81,3 +81,4 @@ v32.27 · P0 energy changes tested, full offline VAW702 and separate engine cuts
 v32.28 · Offline GA recovery and secure tested in Chromium. FIELD28.md tracks open work.
 v32.28 · Pages verified at 3346deb. FIELD28 03.2 partial. No new acceptance credits.
 v32.29 · Release delivery and runtime diagnostics. No extra coverage credit.
+v32.29 · Verified Pages and offline migration. Checkpoint retains previous backlog.
