@@ -28,7 +28,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     tap("Sim.enable()")
     p.wait_for_function("navigator.serviceWorker.getRegistration().then(r=>!r.installing && r.active.state==='activated')")
     initial=p.locator('[data-runtime]').inner_text()
-    assert initial=='TRAINER v32.30'
+    assert initial=='TRAINER v32.31'
     run(['python',str(Path('tests/build_shell.py').resolve()),'v99.1'],cwd=root,check=True)
     with (root/'sim.js').open('a') as f:
         f.write('// stale')
@@ -48,11 +48,11 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     }""")
     p.wait_for_function("navigator.serviceWorker.getRegistration().then(r=>!r.installing)")
     assert not p.evaluate("caches.has('b737-trainer-v99.1')")
-    assert p.evaluate("caches.has('b737-trainer-v32.30')")
+    assert p.evaluate("caches.has('b737-trainer-v32.31')")
     copy('sim.js',root)
     reconnect()
     p.wait_for_function("caches.has('b737-trainer-v99.1')")
-    p.wait_for_function("caches.has('b737-trainer-v32.30').then(v=>!v)")
+    p.wait_for_function("caches.has('b737-trainer-v32.31').then(v=>!v)")
     assert p.locator('[data-runtime]').inner_text()==initial
     tap("go('menu')")
     p.locator(".logHead strong").filter(has_text="v99.1").wait_for()

@@ -47,8 +47,8 @@ pre{white-space:pre-wrap;font-size:13px;background:#0b0f14;padding:10px;border-r
 #ovBoard>section{min-width:0}
 .review{display:flex;align-items:center;gap:10px;min-height:44px}.review[aria-pressed=true]{color:var(--g);border-color:var(--g)}
 #ovBoard input[type=number]{max-width:100%}
-</style><link rel="stylesheet" href="./deck.css?build=v32.30" integrity="sha256-yvLozP7qUeTGVlxqaNRAZENcbGrDsBL3t7reVYVn9Oo="><link rel="stylesheet" href="./stations.css?build=v32.30" integrity="sha256-S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=">
-<link rel="stylesheet" href="./briefing.css?build=v32.30" integrity="sha256-4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=">
+</style><link rel="stylesheet" href="./deck.css?build=v32.31" integrity="sha256-yvLozP7qUeTGVlxqaNRAZENcbGrDsBL3t7reVYVn9Oo="><link rel="stylesheet" href="./stations.css?build=v32.31" integrity="sha256-S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=">
+<link rel="stylesheet" href="./briefing.css?build=v32.31" integrity="sha256-4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=">
 </head>
 <body>
 <header>
@@ -79,7 +79,7 @@ const KEY = "b737_training_v"+VERSION;
 let storageIssue = "";
 let recoveryNotice = "";
 let S;
-const APP_BUILD="v32.30";
+const APP_BUILD="v32.31";
 const UI = {screen:"menu", cduPage:"IDENT", sp:"", msg:"", showHint:false, efb:{rwy:0,wind:0,oat:25,qnh:1013,pax:0}};
 
 function newState(){
@@ -219,6 +219,7 @@ function render(){
   if(f&&exam(f))h+='<div class="card">اختبار مستقل • المساعدة معطلة</div>';
   if(f&&!exam(f)&&!['menu','assign','io'].includes(s))h+=coachView(f);
   if(s==="menu") h+=menu();
+  else if(s==="progress")h+=Training.view();
   else if(s==="assign") h+=assign();
   else if(s==="flight") h+=f?flightDocs(f):noFlight();
   else if(s==="cdu") h+=f?('<small>'+(busPower(f.sys||sysDefault())?'AC BUS • ON':'CDU • تدريب مستقل دون تغذية AC')+'</small>')+cduView(f):noFlight();
@@ -283,6 +284,7 @@ function menu(){
   <div class="card"><b>${AIRLINE.name}</b><div class="muted">${AIRLINE.ref} — تدريب شخصي فقط، غير معتمد.</div></div>
   <div class="card"><b dir="ltr">${APP_BUILD}</b> · <span id="shellStatus" role="status">${shellText[shellState]}</span>
   <button class="btn" id="shellRetry" ${shellState==='failed'?'':'hidden'} onclick="installShell()">إعادة المحاولة</button></div>
+  <button class="btn" onclick="go('progress')">Training Progress · نتائج المراحل</button>
   <div class="card"><b>Airline Operations</b> <button class="btn pri" onclick="Ops.open()">Operations Center</button> <button class="btn" onclick="Ops.open('pilot')">Pilot Inbox</button></div>
   <div class="row"><div class="card"><b>New Flight</b><p class="muted">استلام تكليف جاهز من قسم العمليات.</p><button class="btn pri" onclick="go('assign')">استلام تكليف</button></div>
   <div class="card"><b>Resume Flight</b><p class="muted">متابعة الرحلة النشطة من نفس النقطة.</p><button class="btn" onclick="go('flight')">متابعة</button></div></div>
@@ -364,7 +366,7 @@ function newFlight(route){Sim.stop();
   }
   f.trainingVersion=18;f.gearExercise=true;
   if(f.plan?.version===3)Bag.issue(f);
-  S.flights[f.id]=f; S.active=f.id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f); save(true);
+  Training.begin(f);S.flights[f.id]=f; S.active=f.id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f); save(true);
   StageRetry.capture(f); UI.screen="flight"; note(`تم استلام التكليف ${f.no}. افتح جهاز الطيار لاستلام الملف ومراجعته.`);
 }
 function activate(id){if(id===S.active){go("flight");return}Sim.stop();S.active=id; UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(S.flights[id]);loadDesk(f0()); save(true); UI.screen="flight"; render();}
@@ -564,7 +566,15 @@ function download(name,obj){
   a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));
   a.download=name; a.click();
 }
-function exportAll(){download("b737-flights.json",S);}
+async function exportAll(){
+ try{
+  const bundle=await StageRetry.backup();
+  download('b737-flights.json',bundle);
+  note('تصدير الرحلات ونقاط الاستعادة · '+bundle.practice.points.length);
+ }catch{
+  if(confirm('تعذر جمع النقاط. هل تريد تصدير الرحلات فقط؟'))download('b737-flights-only.json',S);
+ }
+}
 async function shareInstructor(){
  const f=f0();if(!f)return;
  const data=JSON.stringify({type:"b737-training-review",exportedAt:new Date().toISOString(),flight:f,interface:{screen:UI.screen,cduPage:UI.cduPage,scratchpad:UI.sp,efb:UI.efb}},null,2);
@@ -579,6 +589,7 @@ async function shareInstructor(){
 function exportFlight(){const f=f0(); download(f.no+".json",f);}
 function validateFlight(x){
   if(!x||typeof x!=='object'||Array.isArray(x)) return 'بيانات الرحلة غير صالحة';
+  if(!Training.validate(x))return 'سجل تدريب غير صالح';
   if(x.groundStand&&!checkedStand(x.groundStand,x.dep))return 'INVALID STAND';
   if(Object.hasOwn(x,'plan')&&!Air.valid(x))return 'بيانات التخطيط غير صالحة';
   if(Object.hasOwn(x,'motion')&&!Motion.valid(x))return 'حالة حركة غير صالحة';
@@ -647,7 +658,7 @@ function mergeImport(d){
 function importFile(inp){
   if(!inp.files||!inp.files[0])return;
   const r=new FileReader();
-  r.onload=()=>{try{mergeImport(JSON.parse(r.result)); UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f0()); note('تم دمج الرحلات دون حذف الرحلات الحالية');}
+  r.onload=async()=>{try{const count=await StageRetry.restore(JSON.parse(r.result)); UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f0()); note('تم دمج الرحلات دون حذف الرحلات الحالية · نقاط الاستعادة '+count);}
   catch(e){note('استيراد مرفوض: '+escCdu(e instanceof SyntaxError?'JSON غير صالح':e.message)+'؛ لم تُستبدل الرحلات الحالية.');} finally{inp.value='';}};
   r.onerror=()=>note('تعذر قراءة الملف'); r.readAsText(inp.files[0]);
 }
@@ -1463,31 +1474,32 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
  return test()&&Sim.gate(f,i);
 }]);}
 function missionFuelSet(v){const f=f0();if(!f)return;f.missionFuel=v.trim()===''?null:Number(v);saveF(f);render();}
-function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(i===8&&!f.motion?.air&&departureIssues(f).length)return note(departureIssues(f).join(' • '));if(!steps[i][2]()||!crewReady(f,i)){examFault(f,'PHASE INCOMPLETE');note(phaseBlock(f,i));return;}Sim.stop();f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;saveF(f);StageRetry.capture(f);render();}
+function missionAdvance(){const f=f0();if(!f)return;const i=Number.isInteger(f.missionStep)?f.missionStep:0,steps=missionSteps(f);if(i<0||i>=steps.length)return;if(i===8&&!f.motion?.air&&departureIssues(f).length)return note(departureIssues(f).join(' • '));if(!steps[i][2]()||!crewReady(f,i)){examFault(f,'PHASE INCOMPLETE');note(phaseBlock(f,i));return;}Sim.stop();Training.finish(f);f.checks??={};f.checks['confirmed_'+i]=true;if(i===10)f.missionCruiseAlt=mcpState(f).altitude;f.missionStep=i+1;f.completed=f.missionStep===steps.length;Training.begin(f);saveF(f);StageRetry.capture(f);render();}
 function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.missionStep)?f.missionStep:0;return `<div class="card"><b>رحلة تدريبية — ${escCdu(f.no)}</b><p class="warn">${f.motion?'نموذج حركة تقريبي واتصالات افتراضية. يتطلب التقدم استجابة الطائرة والرد على المراقب.':'مراجعة إجرائية دون محرك حركة أو مراقبة حية.'}</p><details><summary>حدود تسلسل التدريب</summary>
-هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${StageRetry.panel(f)}${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)||!steps[i][2]()?'':`<div class="hint">تحققت حالة المرحلة. راجع استجابات الطاقم قبل الانتقال.</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button><p id="phaseReason" class="warn" role="status">${phaseReason(f,i,steps[i][2]())}</p>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
+هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${Training.last(f)}${StageRetry.panel(f)}${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)||!steps[i][2]()?'':`<div class="hint">تحققت حالة المرحلة. راجع استجابات الطاقم قبل الانتقال.</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button><p id="phaseReason" class="warn" role="status">${phaseReason(f,i,steps[i][2]())}</p>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
-<script src="./crew.js?build=v32.30" integrity="sha256-YRHgujAKhDHCisOQ86fHFNx+OKg8L0rjYbzwYDUJkzk="></script>
-<script src="./operations.js?build=v32.30" integrity="sha256-x6grMx6p5pvdUBJeaR6o95lgiZ9MvYglwn1ZVVkXamQ="></script>
-<script src="./systems.js?build=v32.30" integrity="sha256-UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="></script>
-<script src="./deck.js?build=v32.30" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
-<script src="./airports.js?build=v32.30" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
-<script src="./physics.js?build=v32.30" integrity="sha256-oobaemB0TQuuhvBjDcPuwb+R4Apo5u4kQAon55EeW0E="></script>
-<script src="./assessment.js?build=v32.30" integrity="sha256-q51No3c9AYRuE7rqEKpyV8pCUWdWcanU41mpEemez6g="></script>
-<script src="./motion.js?build=v32.30" integrity="sha256-GubJKMl6QHMiQI3949w0273457XMRHKMB1dekkc+QdI="></script>
-<script src="./instruments.js?build=v32.30" integrity="sha256-auClghnk0wAvf1QT5MjgnDaCyRbur43S/LHh46UbjqU="></script>
-<script src="./sim.js?build=v32.30" integrity="sha256-01j90dKTRhpcqWL94BXoQlw+0zbHq3sajj5Lw0EKwHY="></script>
-<script src="./stations.js?build=v32.30" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
-<script src="./briefing.js?build=v32.30" integrity="sha256-enJoheBtCIVljS0CQzvqbXK8S1AwSG3XUMuOIhOHfSc="></script>
-<script src="./dispatch.js?build=v32.30" integrity="sha256-OzRgHAu2L2gAYZO9AD2DMWpzWwfwAi3Jcqb0Q1PeVGs="></script>
-<script src="./coach.js?build=v32.30" integrity="sha256-SmOcRHRHRnFiPq1ZQzDN9WOFXKt1K3C6xU8t6I9K9xc="></script>
+<script src="./crew.js?build=v32.31" integrity="sha256-E6lHakBzXJunniNkgfemqLiCheEJFATZTydWG5kY/a8="></script>
+<script src="./operations.js?build=v32.31" integrity="sha256-Fk+Bmg2gqZ4o94gBYhye1JXKrPAxyr5HpUFR+8Fi50M="></script>
+<script src="./systems.js?build=v32.31" integrity="sha256-UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="></script>
+<script src="./deck.js?build=v32.31" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
+<script src="./airports.js?build=v32.31" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
+<script src="./physics.js?build=v32.31" integrity="sha256-oobaemB0TQuuhvBjDcPuwb+R4Apo5u4kQAon55EeW0E="></script>
+<script src="./assessment.js?build=v32.31" integrity="sha256-uNzabgLCVPLWgpkUCTpVR0ILHyl2JcBifeGdx4pL6cs="></script>
+<script src="./motion.js?build=v32.31" integrity="sha256-ZD8qDw91bjTl54VpvUqbhyD1g/g1yoM8rLxa2nl3lGs="></script>
+<script src="./instruments.js?build=v32.31" integrity="sha256-auClghnk0wAvf1QT5MjgnDaCyRbur43S/LHh46UbjqU="></script>
+<script src="./sim.js?build=v32.31" integrity="sha256-OvKVMFVPq1CzWaW1li+RzPMPrJ1KpH+cmjA0aVWGRXw="></script>
+<script src="./stations.js?build=v32.31" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
+<script src="./briefing.js?build=v32.31" integrity="sha256-BWX8TS1N5GmQy0KUognHc8ptDUjkR61TlYs6UiK00MM="></script>
+<script src="./dispatch.js?build=v32.31" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
+<script src="./coach.js?build=v32.31" integrity="sha256-SmOcRHRHRnFiPq1ZQzDN9WOFXKt1K3C6xU8t6I9K9xc="></script>
 <script>
 /* ===================== INIT ===================== */
 document.getElementById('app').addEventListener('click',deviceGuide,true);
 AP.OKKK={...AP.OKBK,elev:Fields.OKKK.elev};
 COORD.OKKK=Fields.OKKK.coords;
 S = load() || newState();loadDesk(f0());
+window.addEventListener("error",e=>{if(e.error&&f0()&&UI.screen!=="menu")Training.mark(f0(),"blocked")});
 Object.values(S.flights).forEach(x=>{ if(x.ofp) recalc(x); if(x.fmc?.v?.irsPos&&!validIRS(x,x.fmc.v.irsPos)){delete x.fmc.v.irsPos;x.fmc.pos=false;if(x.sys){x.sys.irsAligned=false;x.sys.irsMode='OFF';}} if(x.fmc?.p?.irsPos&&!validIRS(x,x.fmc.p.irsPos))delete x.fmc.p.irsPos; });
 Object.values(S.flights).forEach(migrateSystems);
 Object.values(S.flights).forEach(f=>{if(!f.missionGateVersion){f.missionGateVersion=1;}}); UI.efb=effOf(f0()); window.addEventListener("beforeunload",()=>save(true));

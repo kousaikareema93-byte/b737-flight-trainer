@@ -61,3 +61,4 @@ v32.27 · Dual loss glide, A/T slew and available thrust, LVL CHG, telemetry, cl
 v32.28 · GA countdown, capture coaching, ND sketch, EFB status, APP refusal reasons, LEGS and PROG targets and provisional GA fuel.
 v32.29 · Shared runtime build on dashboard and flight panel. Versioned resources, SRI, worker integrity checks, automatic refresh at idle home.
 v32.30 · Optional SIM FLARE and directional rollout, manual takeover prompt, momentary brake pedal, runway event location and critical landing assessment, actual flap gate, local stage snapshots and independent retry flights.
+v32.31 · Unified flight and checkpoint export/import, independent results and Training Progress. No retrospective score changes to archived stages.

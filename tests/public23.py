@@ -1031,6 +1031,43 @@ with sync_playwright() as pw:
                             go('menu')
                             click("Ops.open('pilot')")
                             assert "Closed" in body(),body()
+                        if os.getenv("TRANSFER_ALL"):
+                            import json
+                            from pathlib import Path
+                            with TemporaryDirectory() as tmp:
+                                package=Path(tmp)/'flights.json'
+                                go('io')
+                                with p.expect_download() as d:click('exportAll()')
+                                d.value.save_as(package)
+                                if os.getenv("KEEP_PACKAGE"): d.value.save_as(os.environ["KEEP_PACKAGE"])
+                                payload=json.loads(package.read_text())
+                                points=payload['practice']['points']
+                                assert {x['stage'] for x in points if x['kind']=='start'}==set(range(16))
+                                assert len(payload['flights'][payload['active']]['grades'])>=16
+                                print("Full export",len(points),package.stat().st_size)
+                                b.close()
+                                profile=TemporaryDirectory()
+                                b=pw.chromium.launch_persistent_context(profile.name,executable_path='/usr/bin/chromium')
+                                p=b.pages[0]
+                                p.on('pageerror',lambda e:errors.append(e))
+                                p.goto(url)
+                                p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
+                                p.locator("""[onclick="go('io')"]:visible""").first.click()
+                                p.locator('[onchange="importFile(this)"]').set_input_files(package)
+                                p.get_by_text('تم دمج الرحلات',exact=False).first.wait_for(timeout=6000)
+                                b.close()
+                                b,p=browser_session()
+                                p.set_default_timeout(15000)
+                                p.context.set_offline(True)
+                                p.goto(url)
+                                go('progress')
+                                assert p.locator('[data-grade]').count()>=16
+                                go('io')
+                                with p.expect_download() as d:click('exportAll()')
+                                check=json.loads(d.value.path().read_text())
+                                assert check['practice']==payload['practice']
+                                assert check['flights'][payload['active']]['grades']==payload['flights'][payload['active']]['grades']
+                                print("Desktop import, mobile restart offline, all points and grades identical")
                         if os.getenv("RETRY_ALL"):
                             go('mission')
                             for n in range(1,17):

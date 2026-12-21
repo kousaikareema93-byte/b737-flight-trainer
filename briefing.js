@@ -212,7 +212,7 @@ const Bag=(()=>{
   if(locked(f)||!ready(f))return note('راجع المستندات الخمسة وحدود الحمولة أولاً.');
   if(f.disp.status==='accepted')return;
   f.disp.status='accepted';f.disp.reason='';
-  if(!f.missionStep){f.missionStep=1;f.checks.confirmed_0=true}
+  if(!f.missionStep){Training.finish(f);f.missionStep=1;f.checks.confirmed_0=true;Training.begin(f)}
   send(f,'Operational Message',f.no+' / RELEASE ACCEPTED / '+f.ofp.block+' KG','RELEASE');
   saveF(f);if(f.missionStep===1)StageRetry.capture(f);open('RELEASE');
  }

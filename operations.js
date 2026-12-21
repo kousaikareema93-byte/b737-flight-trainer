@@ -281,13 +281,14 @@ function taxiRecovery(f){
 function retryTaxi(){
  const f=f0(),d=f.motion;
  if(!requiresGroundReset(f)||Sim.running(f)||f.tq.thrust1||f.tq.thrust2||!f.tq.parkingBrake)return note('SIM • أوقف الزمن وصفّر الدفع وثبّت فرامل الوقوف');
+ Training.mark(f,'TAXI');Training.finish(f,'reset');
  for(const key of ['draft','pendingCall','awaitingTower','speedEvent','wheelTrack'])delete d[key];
  d.issue='';d.rudder=d.tiller=0;
  if(!d.atHold&&d.taxiAlong===undefined){d.along=d.cross=0}
  Object.assign(d,{taxiViolation:false,taxi:0,taxiAlong:0,taxiOffset:0,runwayMetres:0,rollVerified:false,groundStop:'',rollStop:'',gs:0,atHold:false,heading:d.course,radio:2,requested:false});
  Motion.groundAir(f,d,Air.atmosphere(d.alt));
  f.checks??={};delete f.checks.confirmed_7;delete f.checks.confirmed_8;f.missionStep=7;for(const i of [7,8])for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
- logCrew(f,'RETRY','ALPHA');saveF(f);render();
+ Training.begin(f);logCrew(f,'RETRY','ALPHA');saveF(f);render();
 }
 function departureCard(f){
  const issues=departureIssues(f);
@@ -684,7 +685,7 @@ const Tug=(()=>{
   if(!d||f.missionStep!==6||(!t&&d.radio!==1)||d.air)return;
   const fail=()=>note('SIM TUG • راجع النداء وACTIVE والتغذية والفرامل ومرحلة السحب.');
   if(k==='pause'){runClock();return}
-  if(k==='move'&&(gpuBlocked(s)||rampIssues(f).length)){examFault(f,'TOW • GPU / CREW');saveF(f);return note('TOW • '+(gpuBlocked(s)?'GPU CABLE':rampIssues(f).join(' / ')))}
+  if(k==='move'&&(gpuBlocked(s)||rampIssues(f).length)){Training.mark(f,'TOW');examFault(f,'TOW • GPU / CREW');saveF(f);return note('TOW • '+(gpuBlocked(s)?'GPU CABLE':rampIssues(f).join(' / ')))}
   if(!t&&k==='request'&&q.parkingBrake&&busPower(s)&&f.ped?.com1===Sim.assignment(f)?.frequency&&!d.requested)d.tug={state:'approval',m:0};
   else if(k==='read'&&t?.state==='approval'&&busPower(s)&&f.ped?.com1===Sim.assignment(f)?.frequency){
    t.draft=document.querySelector('#pushReply').value;

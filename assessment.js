@@ -34,6 +34,9 @@ const Assessment=(()=>{
   if(d.ga===2&&Math.abs(track)<3&&Math.abs(d.cross)<.05){d.ga=0;Motion.record(d,'GA FINAL • AXIS CAPTURED')}
   if(d.ga||f.missionStep<12||agl>1000||agl<50)return;
   d.checked=true;
+  if(d.speed<130||d.speed>175)Training.mark(f,'SPEED');
+  if(Math.abs(track)>5||Math.abs(agl-318*(f.nm+.22-d.along))>150)Training.mark(f,'PATH');
+  if(![30,40].includes(d.flapActual??q.flaps)||q.speedBrake!=='ARMED')Training.mark(f,'CONFIG');
   if(d.speed<130||d.speed>175)flag(d,'APP SPEED');
   if(Math.abs(track)>5||Math.abs(d.cross)*1852>r.width/2&&r.width)flag(d,'APP ALIGNMENT');
   if(d.vs< -1100||d.vs> -300)flag(d,'APP RATE');
@@ -48,7 +51,7 @@ const Assessment=(()=>{
    d.offset>=0&&d.offset<=r.length-r.displaced&&Math.abs(d.lateral)<=r.width/2:
    Math.hypot(f.nm-d.along,d.cross)<=5);
   d.miss=!d.touch;
-  if(d.miss)flag(d,'RWY MISS');
+  if(d.miss){flag(d,'RWY MISS');Training.mark(f,'MISS');Training.finish(f)}
   if(d.impact>900)flag(d,'TOUCHDOWN RATE');
   Motion.record(d,'CONTACT '+Math.round(d.impact)+' FPM');
  }
@@ -138,7 +141,7 @@ const StageRetry=(()=>{
  function panel(f){
   const back=f.retryOf&&validId(f.retryOf)&&Object.hasOwn(S.flights,f.retryOf);
   return `<section class="card"><b>Stage Retry · تدريب مستقل</b>
-  <p>تُنسخ الحالة المسجّلة فقط. نقاط هذا المتصفح لا يشملها تصدير الرحلات حالياً. لا يمكن استرجاع مرحلة قديمة لم تُحفظ.</p>
+  <p>تُنسخ الحالة المسجّلة فقط. لنقل النقاط صدّر كل الرحلات JSON من الحفظ والاستكمال. لا يمكن استرجاع مرحلة قديمة لم تُحفظ.</p>
   ${failed?'تعذر حفظ بعض النقاط. راجع مساحة التخزين.':''}
   <button class="btn" onclick="StageRetry.list()">Select Stage</button>
   ${back?`<button class="btn" onclick="activate('${f.retryOf}')">Resume Original Flight</button>`:''}
@@ -174,11 +177,157 @@ const StageRetry=(()=>{
   const f=structuredClone(snap);
   f.id='R'+crypto.randomUUID();f.retryOf=source.retryOf||source.id;
   f.retryStage=stage;f.retryPoint=at;f.createdAt=Date.now();f.pauseSys=true;
+  delete f.grades;Training.begin(f);
   if(Object.hasOwn(S.flights,f.id))return;
   S.flights[f.id]=f;
   if(!save(true)){delete S.flights[f.id];return note('تعذر حفظ المحاولة المستقلة')}
   capture(f,'retry');
   activate(f.id);
  }
- return {capture,panel,list};
+ function request(req){
+  return new Promise((resolve,reject)=>{
+   req.onsuccess=()=>resolve(req.result);
+   req.onerror=()=>reject(req.error);
+  });
+ }
+ function checkPoint(p,flights){
+  const x=p?.snap;
+  if(!x||!validId(x.id)||!Object.hasOwn(flights,x.id)||x.completed||
+     !Number.isInteger(p.stage)||p.stage<0||p.stage>15||p.stage!==(x.missionStep??0)||
+     !['start','retry','mid','ga'].includes(p.kind)||!Number.isSafeInteger(p.at)||p.at<0||
+     x.reg!==flights[x.id].reg||x.no!==flights[x.id].no||x.dep!==flights[x.id].dep||x.arr!==flights[x.id].arr||
+     validateFlight(x)||!validDerived(x))throw Error('نقطة استعادة غير متوافقة مع الرحلة');
+  return [x.id,p.stage,p.kind];
+ }
+ async function backup(){
+  const copy=structuredClone(S);
+  const store=(await open()).transaction('points').objectStore('points');
+  const rows=await request(store.getAll());
+  const points=rows.filter(p=>Object.hasOwn(copy.flights,p.snap.id));
+  for(const p of points)checkPoint(p,copy.flights);
+  return {...copy,practice:{version:1,points}};
+ }
+ async function restore(data){
+  if(!Object.hasOwn(data,'practice')){mergeImport(data);return 0}
+  const pack=data.practice;
+  if(pack?.version!==1||!Array.isArray(pack.points)||!data.flights||data.type)throw Error('صيغة نقاط غير مدعومة');
+  const known=new Set();
+  const keys=pack.points.map(p=>{
+   const k=checkPoint(p,data.flights),id=JSON.stringify(k);
+   if(known.has(id))throw Error('نقطة مكررة');
+   known.add(id);return k;
+  });
+  if(!keys.length){mergeImport(data);return 0}
+  const connection=await open();
+  const tx=connection.transaction('points','readwrite'),store=tx.objectStore('points');
+  let reason;
+  const complete=new Promise((resolve,reject)=>{
+   tx.oncomplete=()=>resolve(keys.length);
+   tx.onabort=()=>reject(reason||Error('تعذر حفظ نقاط الاستعادة'));
+  });
+  // Check and insert in one transaction. Abort every insert on merge failure.
+  keys.forEach((k,i)=>{
+   const req=store.get(k);
+   req.onsuccess=()=>{
+    const p=pack.points[i];
+    if(req.result&&JSON.stringify(req.result)!==JSON.stringify(p)){
+     reason=Error('تعارض نقطة مع نسخة محلية');tx.abort();return;
+    }
+    if(!req.result)store.add(p,k);
+    if(i===keys.length-1)store.count().onsuccess=()=>{
+     try{mergeImport(data)}catch(e){reason=e;tx.abort()}
+    };
+   };
+  });
+  return complete;
+ }
+ return {capture,panel,list,backup,restore};
+})();
+
+// Rubric 1 evaluates observed actions only. A phase gate is a prerequisite.
+const Training=(()=>{
+ const rules={
+  GEAR:[10,'محاولة رفع العجلات على الأرض. راجع مؤشر الصعود قبل اختيار UP.'],
+  TOW:[15,'طلب سحب مع مانع أرضي. راجع الكابل وحالة الفريق قبل الطلب.'],
+  CONFIG:[10,'تهيئة الاقتراب غير مستقرة. تحقق من Flaps ACT وSpeed Brake.'],
+  SPEED:[10,'سرعة خارج نافذة الاقتراب التدريبية. راجع IAS قبل المتابعة.'],
+  PATH:[10,'انحراف عن مسار الاقتراب. راجع المحور ومعدل النزول وقيّم إعادة الاقتراب.'],
+  TAXI:[100,'تجاوز حدود الحركة الأرضية. راجع ALPHA ونقطة التوقف.'],
+  MISS:[100,'الملامسة خارج منطقة المدرج. راجع المحاذاة وقرار إعادة الاقتراب.'],
+  EXCURSION:[100,'خروج عن المدرج. راجع موضع اللمس والاتجاه والكبح.'],
+  RATE:[100,'معدل الملامسة تجاوز 900 قدم/دقيقة في النموذج. راجع التسوية.'],
+  GEAR_UP:[100,'ملامسة دون اكتمال نزول العجلات. تحقق من DOWN قبل المتابعة.']
+ };
+ const names=['Dispatch','Electrical','IRS','Route','Performance','Before Start','Engine Start','Taxi','Takeoff','Climb','Cruise','Descent','Approach','Landing','Shutdown','Secure'];
+ const critical=code=>rules[code][0]===100;
+ const valid=r=>r&&Number.isInteger(r.i)&&r.i>=0&&r.i<16&&Array.isArray(r.codes)&&
+  r.codes.every(k=>typeof k==='string'&&Object.hasOwn(rules,k))&&Number.isSafeInteger(r.at)&&
+  ['guided','exam','assisted'].includes(r.mode)&&[r.help,r.seconds,r.used].every(x=>x==null||Number.isFinite(x))&&
+  ['gate','reset','ga','blocked'].includes(r.end);
+ function validate(f){
+  return (f.grades==null||Array.isArray(f.grades)&&f.grades.every(valid))&&
+   (f.lesson==null||Number.isInteger(f.lesson.i)&&Array.isArray(f.lesson.codes)&&f.lesson.codes.every(k=>typeof k==='string'&&Object.hasOwn(rules,k))&&
+    [f.lesson.fuel,f.lesson.time,f.lesson.help].every(Number.isFinite));
+ }
+ function begin(f){
+  if(f.completed){delete f.lesson;return}
+  f.lesson={i:f.missionStep||0,help:f.helpCount||0,time:f.motion?.time||0,fuel:fuelNow(f),codes:[]};
+ }
+ function mark(f,code){
+  if(!f||f.completed)return;
+  if(f.lesson?.i!==(f.missionStep||0)){begin(f);f.lesson.partial=true}
+  if(code==='blocked')f.lesson.blocked=true;
+  else if(Object.hasOwn(rules,code)&&!f.lesson.codes.includes(code))f.lesson.codes.push(code);
+ }
+ function result(r){
+  const fail=r.codes.some(critical);
+  if(r.end==='blocked'||r.end==='ga'&&!fail)return {score:null,label:r.end==='blocked'?'خلل محاكي · بلا خصم':'إعادة اقتراب · غير مقيّم',fail};
+  const score=Math.max(0,100-r.codes.reduce((s,k)=>s+rules[k][0],0));
+  const label=fail||score<80?'فاشل':r.codes.length?'ناجح مع ملاحظات':'ناجح';
+  return {score,label,fail};
+ }
+ function finish(f,end='gate'){
+  const d=f.motion,i=f.missionStep||0;
+  if(i===13&&d){
+   if(d.miss)mark(f,'MISS');
+   if(d.findings?.includes('RWY EXCURSION'))mark(f,'EXCURSION');
+   if(d.impact>900)mark(f,'RATE');
+  }
+  const a=f.lesson?.i===i?f.lesson:null;
+  const r={i,at:Date.now(),mode:exam(f)?'exam':f.trainingMode==='assisted'?'assisted':'guided',
+   codes:a?.codes.slice()||[],end:a?.blocked?'blocked':end,
+   help:a?Math.max(0,(f.helpCount||0)-a.help):null,
+   seconds:a?Math.round((d?.time||0)-a.time):null,
+   used:a?Math.round((a.fuel-fuelNow(f))*100)/100:null,partial:!a||!!a.partial};
+  (f.grades??=[]).push(r);
+  delete f.lesson;
+ }
+ function line(r){
+  const {score,label,fail}=result(r);
+  const level=score===null?'':score>=95?'Excellent':score>=90?'Very Good':score>=80?'Passed':score>=60?'Needs Improvement':'Failed';
+  return `<p data-grade="${r.i+1}"><b>${r.i+1} · ${names[r.i]} · ${label} <bdi>${score===null?'—':score+'/100 '+level}</bdi></b>
+   ${fail?' · مخالفة حرجة':''} ${r.partial?' · سجل جزئي':''}
+   ${r.codes.map(k=>'<br>'+rules[k][1]+(score===null?'':' −'+rules[k][0])).join('')}
+   <br><small>${new Date(r.at).toLocaleString('ar')} · ${r.mode} · مساعدة ${r.help??'—'} · زمن حركة ${r.seconds??'—'} ث · وقود ${r.used??'—'} كغ</small></p>`;
+ }
+ function last(f){
+  const r=f.grades?.at(-1);
+  return r?'<section class="card">آخر تقييم تدريبي'+line(r)+'</section>':'';
+ }
+ function view(){
+  const rows=Object.values(S.flights).flatMap(f=>(f.grades||[]).map(r=>({r,f}))).sort((a,b)=>a.r.at-b.r.at);
+  const scored=rows.filter(x=>result(x.r).score!==null);
+  const passes=scored.filter(x=>result(x.r).score>=80&&!result(x.r).fail).length;
+  return `<section class="card"><h2>Training Progress · سجل التدريب</h2>
+   <p>نسبة النجاح للمحاولات المقيّمة ${scored.length?Math.round(100*passes/scored.length)+'%':'—'} · ${passes} / ${scored.length}</p>
+   <p>تقييم تعليمي محدود بالشروط المرصودة. يبدأ من 100 عند تحقق المرحلة. تخصم كل فئة مرة واحدة. النجاح من 80، والمخالفة الحرجة تُفشل المرحلة. لا خصم على ضغطات مكررة أو رفض عام أو أخطاء تشغيل البرنامج. لا تُستنتج نتائج المراحل التاريخية.</p>
+   ${names.map((name,i)=>{
+    const a=rows.filter(x=>x.r.i===i),scores=a.map(x=>result(x.r).score).filter(Number.isFinite);
+    const best=scores.length?Math.max(...scores):'—',diff=scores.length>1?scores.at(-1)-scores.at(-2):'—';
+    return `<details class="card"><summary>${i+1} · ${name} · ${a.length} محاولة · أفضل ${best} · آخر تقييم ${scores.at(-1)??'—'} · التغير ${diff}</summary>
+     ${a.map(({r,f},j)=>`<bdi>#${j+1} ${escCdu(f.no)} · ${escCdu(f.dep)} → ${escCdu(f.arr)}</bdi>${line(r)}
+     <button class="btn" onclick="activate('${f.id}');go('mission');StageRetry.list()">فتح الرحلة ونقاط الإعادة</button>`).reverse().join('')}</details>`
+   }).join('')}</section>`;
+ }
+ return {validate,begin,finish,mark,last,view,result};
 })();

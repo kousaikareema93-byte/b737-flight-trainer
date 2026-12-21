@@ -83,7 +83,7 @@ const Crew=(()=>{
  function selectGear(pos){
   const f=f0(),d=f.motion;
   if(!d||!['UP','OFF','DOWN'].includes(pos))return;
-  if(!d.air&&pos==='UP'){examFault(f,'GEAR · GROUND');saveF(f);return note('GEAR · GROUND LOCK')}
+  if(!d.air&&pos==='UP'){Training.mark(f,'GEAR');examFault(f,'GEAR · GROUND');saveF(f);return note('GEAR · GROUND LOCK')}
   d.gearSel=pos;saveF(f);render();
  }
  function tick(f,h){

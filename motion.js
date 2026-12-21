@@ -607,7 +607,7 @@ const Motion=(()=>{
     record(d,d.ap?'CONTACT • CMD OFF / A-T OFF • TAKE CONTROL':'CONTACT • MANUAL');
     d.alt=floor;d.air=false;d.impact=-d.vs;d.vs=0;disconnect(d);d.stick=d.roll=0;
     d.wheelTrack=wrap(d.course+Math.atan2(vy,vx)/rad);
-    if(Crew.gear(f)!==1){record(d,'SIM GEAR NOT DOWN');d.errors++}
+    if(Crew.gear(f)!==1){Training.mark(f,'GEAR_UP');record(d,'SIM GEAR NOT DOWN');d.errors++}
     Assessment.touchdown(f);
     if(assisted&&d.touch&&loads(s).rudder){d.rollout=true;record(d,'SIM ROLLOUT • STEERING ONLY')}
    }

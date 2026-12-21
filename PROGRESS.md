@@ -84,3 +84,4 @@ v32.29 · Release delivery and runtime diagnostics. No extra coverage credit.
 v32.29 · Verified Pages and offline migration. Checkpoint retains previous backlog.
 v32.30 · R01–18 integrated in MASTER_TASKS.md. Classroom landing and recovery first iteration. Audit remains 93/190, no new full closures.
 v32.30 · Pages and offline retry verified. Additional P0 work R05–08 remains.
+v32.31 · Portable snapshots and Training Progress tested. Grading remains limited to documented events. Next R04 stopping tests and R06 attribution.

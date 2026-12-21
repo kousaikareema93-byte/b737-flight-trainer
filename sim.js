@@ -48,7 +48,7 @@ const Sim=(()=>{
   const f=f0(),d=f.motion;
   if(!d.air||![12,13].includes(f.missionStep)||d.ga||!d.ap||!d.at||!MotionNav(f)||!f.fmc.perf)return note('GA • CMD + A/T + RTE + PERF');
   stop();delete d.flareArm;delete d.flare;Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
-  f.missionStep=12;
+  Training.finish(f,'ga');f.missionStep=12;Training.begin(f);
   for(const i of [12,13]){
    delete f.checks['confirmed_'+i];
    for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
