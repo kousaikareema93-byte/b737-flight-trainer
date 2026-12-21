@@ -1,40 +1,75 @@
-const CACHE='b737-trainer-v32.28'; const FILES=['./dispatch.js','./crew.js','./operations.js','./systems.js','./briefing.js','./briefing.css','./stations.js','./stations.css','./airports.js','./physics.js','./assessment.js','./motion.js','./instruments.js','./sim.js','./coach.js','./deck.css','./deck.js','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const BUILD='v32.29', hashes={
+ "airports.js": "b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE=",
+ "assessment.js": "bz92mZZmAx8IfCCvoDbKveTrjtZQuGjCP0d0HhNHzBE=",
+ "briefing.css": "4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=",
+ "briefing.js": "inScMf3I435rqQXbmn4GY1tWUqnAZINSHC7qS6lTFMU=",
+ "coach.js": "+D9YeOHgIEnXyIII/YA5sDF8K/3UaqAPzqxftFpUQhw=",
+ "crew.js": "YRHgujAKhDHCisOQ86fHFNx+OKg8L0rjYbzwYDUJkzk=",
+ "deck.css": "yvLozP7qUeTGVlxqaNRAZENcbGrDsBL3t7reVYVn9Oo=",
+ "deck.js": "UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c=",
+ "dispatch.js": "RwO7jPFAtwPfzKKV8LHhrKKVQWBzDOO3JCRlwsMQYn4=",
+ "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
+ "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
+ "index.html": "5FlvKmV07409BvlTiKOak8uZIRSRBpNrL+XEilgwUI8=",
+ "instruments.js": "auClghnk0wAvf1QT5MjgnDaCyRbur43S/LHh46UbjqU=",
+ "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
+ "motion.js": "YBNWKLl0u2vGHaZLGBFIGUWGoZsEbaCFvTGeI7GYoy0=",
+ "operations.js": "ctPDxr1kbw5hA/LpOSX+xzJk6v0+QcKzXl8VRKfvLQM=",
+ "physics.js": "oobaemB0TQuuhvBjDcPuwb+R4Apo5u4kQAon55EeW0E=",
+ "sim.js": "lgerG9ko+iMfiW0Yw/wmH6VFmtc4z0K3Dkroj89C0gs=",
+ "stations.css": "S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=",
+ "stations.js": "WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84=",
+ "systems.js": "UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="
+};
+// Shell runtime
+const CACHE='b737-trainer-'+BUILD;
+const files=Object.keys(hashes);
+const url=name=>new URL(name,self.registration.scope).href;
 async function populate(){
+ // Verify the whole release before writing anything or replacing a working worker.
+ const entries=await Promise.all(files.map(async name=>{
+  const response=await fetch(url(name)+'?build='+BUILD,{cache:'no-store'});
+  if(!response.ok)throw Error(name);
+  const bytes=await response.clone().arrayBuffer();
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  if(btoa(String.fromCharCode(...new Uint8Array(digest)))!==hashes[name])throw Error('Mixed release '+name);
+  return [url(name),response];
+ }));
  const cache=await caches.open(CACHE);
- // Keep addAll atomic. A transient HTTP error must not leave an incomplete release active.
- const fill=()=>cache.addAll(FILES.map(path=>new Request(path,{cache:'reload'})));
- try{await fill()}catch{
-  await new Promise(resolve=>setTimeout(resolve,1200));
-  await fill();
- }
+ await Promise.all(entries.map(([key,value])=>cache.put(key,value)));
 }
-self.addEventListener('install',event=>event.waitUntil(populate().then(()=>self.skipWaiting())));
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ try{await populate()}catch{
+  await new Promise(resolve=>setTimeout(resolve,1500));
+  await populate();
+ }
+ await self.skipWaiting();
+})()));
 self.addEventListener('message',event=>{
- if(event.data!=='check-shell'||!event.ports[0])return;
+ if(!['check-shell','shell-version'].includes(event.data)||!event.ports[0])return;
  event.waitUntil((async()=>{
   const keys=await (await caches.open(CACHE)).keys();
   const urls=new Set(keys.map(k=>k.url));
-  event.ports[0].postMessage(FILES.every(path=>urls.has(new URL(path,self.location.href).href)));
+  const ready=files.every(name=>urls.has(url(name)));
+  event.ports[0].postMessage(event.data==='check-shell'?ready:{ready,build:BUILD});
  })());
 });
-self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('b737-trainer-')&&k!==CACHE).map(k=>caches.delete(k))))])));
-self.addEventListener('fetch',event=>{
- const request=event.request;
- if(request.method!=='GET'||new URL(request.url).origin!==self.location.origin)return;
- event.respondWith((async()=>{
-  const cache=await caches.open(CACHE);
-  const asset=await cache.match(request);
-  if(asset)return asset;
-  try{
-   const response=await fetch(request);
-   if(request.mode==='navigate'&&response.status>=500){
-    return (await cache.match('./index.html'))||response;
-   }
-   return response;
-  }
-  catch(error){
-   if(request.mode==='navigate')return cache.match('./index.html');
-   throw error;
-  }
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ await self.clients.claim();
+ for(const key of await caches.keys()){
+  if(/^b737-trainer-v[0-9.]+$/.test(key)&&key!==CACHE)await caches.delete(key);
+ }
+})()));
+self.addEventListener('fetch',e=>{
+ const r=e.request,u=new URL(r.url);
+ if(r.method!=='GET'||!u.href.startsWith(self.registration.scope))return;
+ const path=u.href.split('?')[0];
+ const key=path===self.registration.scope?url('index.html'):path;
+ if(!files.some(name=>url(name)===key))return;
+ // A newer HTML shell may still be controlled by a previous release.
+ if(u.searchParams.has('build')&&u.searchParams.get('build')!==BUILD)return;
+ e.respondWith((async()=>{
+  const hit=await (await caches.open(CACHE)).match(key);
+  return hit||fetch(r);
  })());
 });

@@ -355,7 +355,7 @@ const Sim=(()=>{
   <button class="btn" onclick="go('mission')">قائمة المرحلة</button>
   <button class="btn" onclick="go('cockpit')">الأجهزة</button>
   <button class="btn" onclick="go('sim')">الطيران</button>
-  <div id="telemetry">${status(f)}</div></div>`;
+  <div dir="ltr" data-runtime>TRAINER ${APP_BUILD}</div><div id="telemetry">${status(f)}</div></div>`;
  }
  function monitor(f){
   const m=mcpState(f);

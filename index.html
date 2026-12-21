@@ -47,8 +47,8 @@ pre{white-space:pre-wrap;font-size:13px;background:#0b0f14;padding:10px;border-r
 #ovBoard>section{min-width:0}
 .review{display:flex;align-items:center;gap:10px;min-height:44px}.review[aria-pressed=true]{color:var(--g);border-color:var(--g)}
 #ovBoard input[type=number]{max-width:100%}
-</style><link rel="stylesheet" href="./deck.css"><link rel="stylesheet" href="./stations.css">
-<link rel="stylesheet" href="./briefing.css">
+</style><link rel="stylesheet" href="./deck.css?build=v32.29" integrity="sha256-yvLozP7qUeTGVlxqaNRAZENcbGrDsBL3t7reVYVn9Oo="><link rel="stylesheet" href="./stations.css?build=v32.29" integrity="sha256-S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=">
+<link rel="stylesheet" href="./briefing.css?build=v32.29" integrity="sha256-4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=">
 </head>
 <body>
 <header>
@@ -79,6 +79,7 @@ const KEY = "b737_training_v"+VERSION;
 let storageIssue = "";
 let recoveryNotice = "";
 let S;
+const APP_BUILD="v32.29";
 const UI = {screen:"menu", cduPage:"IDENT", sp:"", msg:"", showHint:false, efb:{rwy:0,wind:0,oat:25,qnh:1013,pax:0}};
 
 function newState(){
@@ -197,6 +198,7 @@ function go(s){
   if(['assign','io'].includes(s))Sim.stop();
   if(['menu','assign','io'].includes(s))save(true);
   UI.inspect=false;UI.screen=s;render();
+  if(s==='menu')verifyShell();
   if(s==='cockpit')document.querySelector('.flightdeck')?.scrollIntoView({block:'start'});
 }
 
@@ -279,7 +281,7 @@ function menu(){
   const saved=list.map(f=>`<tr><td>${savedFlightLabel(f)}</td><td>${f.dep}→${f.arr}</td><td>${f.completed?'مكتملة':'جارية'}</td><td><button class="btn" onclick="activate('${f.id}')">استئناف</button> <button class="btn" style="color:#ff9292;margin-top:4px" onclick="deleteFlight('${f.id}')">حذف</button></td></tr>`).join("");
   return `
   <div class="card"><b>${AIRLINE.name}</b><div class="muted">${AIRLINE.ref} — تدريب شخصي فقط، غير معتمد.</div></div>
-  <div class="card"><span id="shellStatus" role="status">${shellText[shellState]}</span>
+  <div class="card"><b dir="ltr">${APP_BUILD}</b> · <span id="shellStatus" role="status">${shellText[shellState]}</span>
   <button class="btn" id="shellRetry" ${shellState==='failed'?'':'hidden'} onclick="installShell()">إعادة المحاولة</button></div>
   <div class="card"><b>Airline Operations</b> <button class="btn pri" onclick="Ops.open()">Operations Center</button> <button class="btn" onclick="Ops.open('pilot')">Pilot Inbox</button></div>
   <div class="row"><div class="card"><b>New Flight</b><p class="muted">استلام تكليف جاهز من قسم العمليات.</p><button class="btn pri" onclick="go('assign')">استلام تكليف</button></div>
@@ -1466,20 +1468,20 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)||!steps[i][2]()?'':`<div class="hint">تحققت حالة المرحلة. راجع استجابات الطاقم قبل الانتقال.</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button><p id="phaseReason" class="warn" role="status">${phaseReason(f,i,steps[i][2]())}</p>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
-<script src="./crew.js"></script>
-<script src="./operations.js"></script>
-<script src="./systems.js"></script>
-<script src="./deck.js"></script>
-<script src="./airports.js"></script>
-<script src="./physics.js"></script>
-<script src="./assessment.js"></script>
-<script src="./motion.js"></script>
-<script src="./instruments.js"></script>
-<script src="./sim.js"></script>
-<script src="./stations.js"></script>
-<script src="./briefing.js"></script>
-<script src="./dispatch.js"></script>
-<script src="./coach.js"></script>
+<script src="./crew.js?build=v32.29" integrity="sha256-YRHgujAKhDHCisOQ86fHFNx+OKg8L0rjYbzwYDUJkzk="></script>
+<script src="./operations.js?build=v32.29" integrity="sha256-ctPDxr1kbw5hA/LpOSX+xzJk6v0+QcKzXl8VRKfvLQM="></script>
+<script src="./systems.js?build=v32.29" integrity="sha256-UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="></script>
+<script src="./deck.js?build=v32.29" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
+<script src="./airports.js?build=v32.29" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
+<script src="./physics.js?build=v32.29" integrity="sha256-oobaemB0TQuuhvBjDcPuwb+R4Apo5u4kQAon55EeW0E="></script>
+<script src="./assessment.js?build=v32.29" integrity="sha256-bz92mZZmAx8IfCCvoDbKveTrjtZQuGjCP0d0HhNHzBE="></script>
+<script src="./motion.js?build=v32.29" integrity="sha256-YBNWKLl0u2vGHaZLGBFIGUWGoZsEbaCFvTGeI7GYoy0="></script>
+<script src="./instruments.js?build=v32.29" integrity="sha256-auClghnk0wAvf1QT5MjgnDaCyRbur43S/LHh46UbjqU="></script>
+<script src="./sim.js?build=v32.29" integrity="sha256-lgerG9ko+iMfiW0Yw/wmH6VFmtc4z0K3Dkroj89C0gs="></script>
+<script src="./stations.js?build=v32.29" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
+<script src="./briefing.js?build=v32.29" integrity="sha256-inScMf3I435rqQXbmn4GY1tWUqnAZINSHC7qS6lTFMU="></script>
+<script src="./dispatch.js?build=v32.29" integrity="sha256-RwO7jPFAtwPfzKKV8LHhrKKVQWBzDOO3JCRlwsMQYn4="></script>
+<script src="./coach.js?build=v32.29" integrity="sha256-+D9YeOHgIEnXyIII/YA5sDF8K/3UaqAPzqxftFpUQhw="></script>
 <script>
 /* ===================== INIT ===================== */
 document.getElementById('app').addEventListener('click',deviceGuide,true);
@@ -1494,6 +1496,19 @@ render();
 <script>
 const worker=navigator.serviceWorker;
 let shellTimer,checkNumber=0;
+function applyUpdate(build){
+ if(!build||build===APP_BUILD)return;
+ const safe=UI.screen==='menu'&&!Sim.running(f0())&&!clockId&&!storageIssue;
+ if(safe&&save(true)){
+  const target=new URL(location.href);
+  target.searchParams.delete('build');
+  location.replace(target.href);
+ }else{
+  shellStatus('loading');
+  const msg=document.getElementById('shellStatus');
+  if(msg)msg.textContent='تحديث جاهز. أوقف الساعة ثم عد إلى الرئيسية.';
+ }
+}
 function verifyShell(){
  const controller=worker?.controller;
  if(!controller)return;
@@ -1504,9 +1519,13 @@ function verifyShell(){
   channel.port1.close();
   if(check!==checkNumber||controller!==worker.controller)return;
   clearTimeout(shellTimer);
-  shellStatus(e.data===true?'ready':'failed');
+  if(e.data?.ready&&e.data.build!==APP_BUILD){
+   applyUpdate(e.data.build);
+   return;
+  }
+  shellStatus(e.data?.ready?'ready':'failed');
  };
- controller.postMessage('check-shell',[channel.port2]);
+ controller.postMessage('shell-version',[channel.port2]);
 }
 async function installShell(){
  if(!worker||location.protocol==='file:')return shellStatus('unsupported');
@@ -1514,7 +1533,7 @@ async function installShell(){
  clearTimeout(shellTimer);
  shellTimer=setTimeout(()=>shellStatus('failed'),45000);
  try{
-  const reg=await worker.register('./sw.js');
+  const reg=await worker.register('./sw.js',{updateViaCache:'none'});
   if(worker.controller)return verifyShell();
   const pending=reg.installing;
   pending?.addEventListener('statechange',()=>{
@@ -1526,7 +1545,18 @@ async function installShell(){
  }
 }
 worker?.addEventListener('controllerchange',verifyShell);
-window.addEventListener('online',()=>{if(shellState==='failed')installShell()});
+async function refreshShell(){
+ if(!worker||!navigator.onLine)return;
+ try{
+  const reg=await worker.getRegistration();
+  if(!reg)return installShell();
+  await reg.update();
+  verifyShell();
+ }catch{verifyShell()}
+}
+window.addEventListener('online',refreshShell);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshShell()});
+setInterval(()=>{if(!document.hidden)refreshShell()},15*60*1000);
 installShell();
 </script>
 </body>

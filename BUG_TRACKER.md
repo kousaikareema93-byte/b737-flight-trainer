@@ -75,3 +75,4 @@ v32.19 · See RECOVERY_3219.md for IRS power versus injected fault, HYD scenario
 35.27 · EFB lacked pending/active Direct To distinction. Overlay follows CDU. ATC amendment remains independent.
 v32.27 · FL350 dry level flight and LVL CHG overspeed reproduced. Energy corrections tested. Auxiliary-powered low speed protection, projected fuel and CLB tables unresolved.
 v32.28 · FIELD28 02.1–6. Generic APP and direct-only display reproduced. GA fuel estimate remains optimistic.
+v32.29 · Fixed stale dashboard literal. Previous worker confirmed presence only. No evidence identifying which files ran on a remote device.

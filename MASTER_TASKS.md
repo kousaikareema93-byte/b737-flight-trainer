@@ -140,3 +140,4 @@ P1/P2 axes 4/8/16/18/22–25/27/35.23/28 · verify actual gear/flap travel and r
 v32.28 · FIELD28.md retains post-v32.27 findings under axes 1–35 including Office 34. Keep all 188 original criteria. Add two independent integration tests absent from axes 22 and 23 (panel dimensions and device checks do not test these workflows). No new credits. 93/190 = 48.95%.
 - [ ] 35.37 Monitor all FIELD28 08 readings while flying, pausing and changing panels, compare every value with its source, test touch and return.
 - [ ] 35.38 After system stabilization verify seated camera, free look, zoom, reach, state parity across panels and mobile frame timing.
+v32.29 · Run python tests/build_shell.py vNN.N after final asset changes, always with a new version. Retain all 35 axes. No data schema changes.
