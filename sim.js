@@ -47,7 +47,7 @@ const Sim=(()=>{
  function goAround(){
   const f=f0(),d=f.motion;
   if(!d.air||![12,13].includes(f.missionStep)||d.ga||!d.ap||!d.at||!MotionNav(f)||!f.fmc.perf)return note('GA • CMD + A/T + RTE + PERF');
-  stop();Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
+  stop();delete d.flareArm;delete d.flare;Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
   f.missionStep=12;
   for(const i of [12,13]){
    delete f.checks['confirmed_'+i];
@@ -55,7 +55,7 @@ const Sim=(()=>{
   }
   delete d.pendingCall;delete d.draft;
   d.radio=7;d.requested=false;d.issue='';
-  Motion.record(d,'GO AROUND • outbound / inbound');saveF(f);render();
+  Motion.record(d,'GO AROUND • outbound / inbound');saveF(f);StageRetry.capture(f,'ga');render();
  }
  function call(f){if(requiresGroundReset(f))return null;const r=radio[f.motion.radio];return r&&r[0]<=f.missionStep?r:null}
  // Generated exercise channels only. No airport frequency database.
@@ -281,7 +281,7 @@ const Sim=(()=>{
  }
  function clockLabel(f){return !f.pauseSys&&ticking(f)?'Ⅱ SYSTEMS':'▶ SYSTEMS'}
  function running(f){return !!owner&&owner===f?.id}
- function stop(){owner=null;carry=0}
+ function stop(){releaseBrake();owner=null;carry=0}
  function pause(){
   const f=f0();
   stop();
@@ -337,7 +337,7 @@ const Sim=(()=>{
    d[k]=+v;FlightDeck.syncYoke(d);
    if(drag)return;
    saveF(f);return;
-  }else if(k==='brake'){d.brake=!d.brake;d.toeL=d.toeR=0;}
+  }else if(k==='brake'){releaseBrake();d.brake=!d.brake;d.toeL=d.toeR=0;}
   else{
    const error=Motion.select(f,k);
    if(!error)Motion.record(d,k+" • "+d.lat+" / "+d.vert+" CMD "+(+d.ap)+" AT "+(+d.at));
@@ -416,6 +416,27 @@ const Sim=(()=>{
  }
  // Each touch owns its range. Ignore browser focus changes from another finger.
  const axisPointers=new Map();
+ // A held pedal is a live gesture, never part of the saved aircraft state.
+ let heldBrake=null;
+ function holdingBrake(d){return heldBrake?.motion===d}
+ function releaseBrake(e){
+  if(!heldBrake||e?.pointerId!=null&&e.pointerId!==heldBrake.id)return;
+  heldBrake=null;
+  document.querySelectorAll('[data-pedal]').forEach(b=>b.setAttribute('aria-pressed','false'));
+ }
+ document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest?.('[data-pedal]'),d=f0()?.motion;
+  if(!el||!d||UI.inspect||heldBrake||e.button!==0)return;
+  e.preventDefault();el.setPointerCapture(e.pointerId);
+  heldBrake={motion:d,id:e.pointerId};
+  d.brake=false;d.toeL=d.toeR=0;
+  document.querySelectorAll('[data-axis^=toe]').forEach(x=>{x.value=0;x.previousElementSibling.value=0});
+  document.querySelectorAll('[data-brake-lock]').forEach(b=>b.setAttribute('aria-pressed','false'));
+  document.querySelectorAll('[data-pedal]').forEach(b=>b.setAttribute('aria-pressed','true'));
+ },true);
+ for(const k of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(k,releaseBrake,true);
+ window.addEventListener('blur',()=>releaseBrake());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseBrake()});
  function dragAxis(e){
   const el=axisPointers.get(e.pointerId);
   if(!el)return;
@@ -438,6 +459,7 @@ const Sim=(()=>{
   const held=axisPointers.get(e.pointerId);
   if(held){
    axisPointers.delete(e.pointerId);
+   if(held.dataset.axis.startsWith('toe')){held.value=0;axis(held,true);return}
    if(!['tiller','rudder'].includes(held.dataset.axis)){axis(held,true);return}
   }
   if(Array.from(axisPointers.values()).includes(e.target))return;
@@ -455,10 +477,12 @@ const Sim=(()=>{
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
    ${area==='all'&&UI.screen==='sim'?monitor(f)+axes(f)+FlightDeck.column(d)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
+   ${f.missionStep===13&&d.air?'<button class="btn" aria-pressed="'+!!d.flareArm+'" onclick="Sim.control(\'SIM FLARE\')">SIM FLARE + ROLLOUT</button>':''}
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
    ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','SPD INTV','ALT INTV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
    ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','PITCH',15)+slider('roll','ROLL',30)}
-   <button class="btn" aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKES</button>`}
+   <button class="btn" data-pedal style="touch-action:none;user-select:none;min-height:48px" aria-pressed="${holdingBrake(d)}">BRAKES · HOLD</button>
+   <button class="btn" data-brake-lock aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKE LOCK · SIM</button>`}
   </section>`;
  }
  function gatePreview(f){
@@ -474,6 +498,9 @@ const Sim=(()=>{
   const alerts=Motion.warnings(f);
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM ${d.ga?"DIRECT":"TO GO"} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <small dir="ltr" data-energy>SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
+  ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
+  ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
+  ${Assessment.landing(f)}
   ${d.air&&!running(f)&&alerts.includes('SIM GLIDE • NO THRUST')?'<p>الزمن متوقف والدفع مفقود. استأنف الساعة لمراقبة الانزلاق وفقد الارتفاع. افحص الوقود وتغذية المحركين.</p>':''}
   ${d.ga&&!exam(f)?"<p data-ga>"+gaHint(f)+"</p>":""}
   ${d.armNav&&!exam(f)?'<p>LNAV مسلّح. راقب XTK في ND واضبط HDG SEL لاعتراض المقطع قبل النقطة التالية. تأكد من ظهور LNAV نشطاً على FMA.</p>':''}
@@ -541,7 +568,9 @@ const Sim=(()=>{
   while(carry>=.1){
    const warnings=Motion.warnings(f);
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
+   const slot=Math.floor(d.time/300);
    Motion.tick(f,.1);carry-=.1;
+   if(d.air&&Math.floor(d.time/300)>slot)StageRetry.capture(f,'mid');
    for(const a of Motion.warnings(f))if(!warnings.includes(a)){
     if(a==='TAXI SPEED')continue; // counted once in the taxi interlock
     Motion.record(d,a);
@@ -559,5 +588,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

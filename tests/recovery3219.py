@@ -66,7 +66,7 @@ with TemporaryDirectory() as folder, ThreadingHTTPServer(('127.0.0.1',0),partial
       await reg.update();
       await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('activation timeout')),15000))]);
     }''')
-    assert p.evaluate("caches.has('b737-trainer-v32.29')")
+    assert p.evaluate("caches.has('b737-trainer-v32.30')")
     print('Updated worker with original review saved')
  p.context.set_offline(True);p.reload()
  p.locator('[onclick^="activate("]').first.tap()

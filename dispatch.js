@@ -239,7 +239,7 @@ const Ops=(()=>{
    r.sentAt=Date.now();
    r.baseline=Bag.snapshot(f);
    S.flights[f.id]=f;r.issued=f.id;delete r.f;editing=-1;
-   msg='أُرسلت إلى Pilot Inbox';persist();
+   msg='أُرسلت إلى Pilot Inbox';persist();StageRetry.capture(f);
   })
  }
  function pickup(id){

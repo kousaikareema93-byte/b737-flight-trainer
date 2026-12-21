@@ -1031,6 +1031,17 @@ with sync_playwright() as pw:
                             go('menu')
                             click("Ops.open('pilot')")
                             assert "Closed" in body(),body()
+                        if os.getenv("RETRY_ALL"):
+                            go('mission')
+                            for n in range(1,17):
+                                click('StageRetry.list()')
+                                p.locator(f'[data-retry="{n}"]').filter(has_not_text=re.compile('Intermediate|Go Around')).first.tap()
+                                go('mission')
+                                assert p.locator('.progress19 bdi').first.inner_text().startswith(f'{n} / 16 · '),n
+                                p.get_by_text('Resume Original Flight',exact=True).tap()
+                                go('mission')
+                                assert '16 / 16 · Complete' in body() and not errors
+                                print('Restored independent stage',n)
                         print("Fresh UI-only dynamic flight complete")
             raise SystemExit(0)
         go('cockpit')

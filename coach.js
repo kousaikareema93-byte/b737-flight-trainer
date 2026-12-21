@@ -9,6 +9,12 @@ function nextTask(f){
   if(reasons[0]?.startsWith('STAB TRIM'))return {screen:'cockpit',selector:'#labTrim',label:'STAB TRIM · SIM',why:'راجع CG وTRIM في Loadsheet وطابقهما مع TAKEOFF REF. اضبط مؤشر التمرين على القيمة نفسها ثم راجع قائمة الجاهزية.'};
   if(reasons.length)return {screen:'mission',selector:'#departure',label:'BEFORE TAKEOFF • HOLD',why:reasons.join(' · ')};
  }
+ if(i===13&&f.motion?.touch&&f.motion.gs<1&&f.tq?.flaps===0&&f.motion.flapActual>0){
+  const supply=hydPressure(f.sys,'B');
+  return {screen:supply?'mission':'cockpit',selector:supply?'[onclick="pulse(4)"]':"[onclick^=\"ovAction('hydElecB'\"]",
+   label:'FLAPS ACT '+f.motion.flapActual.toFixed(1)+' → 0',
+   why:supply?'مقبض الرفارف عند الصفر لكن الأسطح ما زالت تتحرك. استخدم +4 في ساعة الأنظمة حتى يبلغ ACT صفراً قبل إيقاف المحركات.':'راجع ضغط HYD B ومصدر الكهرباء للمضخة الكهربائية قبل متابعة سحب الرفارف.'};
+ }
  const live=Sim.task(f);
  const s=f.sys||sysDefault(),m=fmc(f),q=f.tq||{parkingBrake:true,flaps:0},d=f.disp||{},inputs=efbInputs(f);
  const task=(screen,selector,label,why,page)=>({screen,selector,label,why,page});

@@ -82,3 +82,4 @@ v32.28 · Offline GA recovery and secure tested in Chromium. FIELD28.md tracks o
 v32.28 · Pages verified at 3346deb. FIELD28 03.2 partial. No new acceptance credits.
 v32.29 · Release delivery and runtime diagnostics. No extra coverage credit.
 v32.29 · Verified Pages and offline migration. Checkpoint retains previous backlog.
+v32.30 · R01–18 integrated in MASTER_TASKS.md. Classroom landing and recovery first iteration. Audit remains 93/190, no new full closures.

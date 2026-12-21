@@ -214,7 +214,7 @@ const Bag=(()=>{
   f.disp.status='accepted';f.disp.reason='';
   if(!f.missionStep){f.missionStep=1;f.checks.confirmed_0=true}
   send(f,'Operational Message',f.no+' / RELEASE ACCEPTED / '+f.ofp.block+' KG','RELEASE');
-  saveF(f);open('RELEASE');
+  saveF(f);if(f.missionStep===1)StageRetry.capture(f);open('RELEASE');
  }
  function revise(){
   const f=f0(),b=f.packet;

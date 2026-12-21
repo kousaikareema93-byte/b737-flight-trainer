@@ -65,8 +65,14 @@ const Assessment=(()=>{
    if(d.at)u.at+=h;
   }
   if(d.touch&&d.stop==null&&d.offset!=null){
-   if(f.plan&&((d.along-f.nm)*1852>r.length-r.displaced||Math.abs(d.cross)*1852>r.width/2))flag(d,'RWY EXCURSION');
-   if(d.gs<1)d.stop=(d.along-f.nm)*1852-d.offset;
+   const x=(d.along-f.nm)*1852,y=d.cross*1852;
+   const over=x>r.length-r.displaced,side=Math.abs(y)>r.width/2;
+   if(f.plan&&(over||side)&&!d.findings.includes('RWY EXCURSION')){
+    d.excursion={x,y,time:d.time,over,side};
+    flag(d,'RWY EXCURSION');
+    Motion.record(d,'RWY EXCURSION '+(over?'END ':'')+(side?'SIDE ':'')+Math.round(x)+'m XTK '+Math.round(y)+'m');
+   }
+   if(d.gs<1){delete d.rollout;d.stop=x-d.offset}
   }
   if(d.mach>=.94||d.speed>399)flag(d,'SPEED LIMIT');
   const last=d.trace.at(-1);
@@ -74,6 +80,19 @@ const Assessment=(()=>{
    d.trace.push([Math.floor(d.time),Math.round(d.speed),Math.round(d.gs),Math.round(d.alt),Math.round(d.fuel),f.missionStep||0,+d.ap,+d.air]);
    if(d.trace.length>1500)d.trace.shift();
   }
+ }
+ function landing(f){
+  const d=f.motion;
+  if(!d||(!d.touch&&!d.miss))return '';
+  const r=Air.end(f),e=d.excursion;
+  const failed=d.miss||d.findings?.some(x=>['RWY MISS','RWY EXCURSION','TOUCHDOWN RATE'].includes(x));
+  const cause=d.findings?.includes('RWY EXCURSION')?
+   'RWY EXCURSION · '+(e&&[e.x,e.y].every(Number.isFinite)?
+   (e.over?'RUNWAY END ':'')+(e.side?'SIDE ':'')+' · '+Math.round(e.x)+' m FROM THR · XTK '+Math.round(e.y)+' m':'موقع الخروج غير مسجل'):'';
+  return `<section data-landing class="card"><b>SIM LANDING · ${failed?'FAILED':d.stop==null?'ROLLING':'NOT FULLY EVALUATED'}</b>
+   <div dir="ltr">${cause} · TD ${Math.round(d.impact)} FPM · ${d.impact>900?'TOUCHDOWN RATE > 900 FPM · SIM':''}
+   ${f.plan?'RWY '+(r.length-r.displaced)+' × '+r.width+' m':''} · STOP ${d.stop==null?'—':Math.round(d.stop)+' m'}</div>
+   إتمام المراحل مستقل عن تقييم الهبوط. مسافة التوقف من موضع اللمس حتى انخفاض السرعة الأرضية دون عقدة.</section>`;
  }
  function report(f){
   const d=f.motion;
@@ -92,5 +111,74 @@ const Assessment=(()=>{
   ${d.offset==null?'':`<p>موضع اللمس من العتبة ${Math.round(d.offset)} م · انحراف ${Math.round(d.lateral)} م · سرعة أرضية ${Math.round(d.contactGS)} عقدة · مسافة التوقف الطولية ${d.stop==null?'—':Math.round(d.stop)+' م'} · وقود فعلي في النموذج ${Math.round(d.fuel)} / مخطط ${f.ofp.block-f.ofp.trip-f.ofp.taxi} كغ</p>`}
   <details><summary>سجل القياسات والأجهزة</summary><pre dir="ltr" style="overflow:auto;max-height:18em">s IAS GS ft kg phase CMD AIR\n${d.trace.map(r=>r.join(' ')).join('\n')}</pre></details>`;
  }
- return {missed,init,valid,approach,touchdown,sample,report};
+ return {landing,missed,init,valid,approach,touchdown,sample,report};
+})();
+
+// Local practice snapshots stay outside the normal save and cannot replace its source.
+const StageRetry=(()=>{
+ let db,failed=false;
+ function open(){
+  return db??=new Promise((resolve,reject)=>{
+   const req=indexedDB.open(KEY+'-practice',1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('points');
+   req.onsuccess=()=>resolve(req.result);
+   req.onerror=()=>reject(req.error);
+  });
+ }
+ async function capture(f,kind='start'){
+  if(!f||f.completed||!validId(f.id))return;
+  const stage=f.missionStep||0;
+  try{
+   const snap=structuredClone(f);
+   const store=(await open()).transaction('points','readwrite');
+   store.onabort=()=>{failed=true};
+   store.objectStore('points').put({snap,kind,stage,at:Date.now()},[snap.id,stage,kind]);
+  }catch{failed=true}
+ }
+ function panel(f){
+  const back=f.retryOf&&validId(f.retryOf)&&Object.hasOwn(S.flights,f.retryOf);
+  return `<section class="card"><b>Stage Retry · تدريب مستقل</b>
+  <p>تُنسخ الحالة المسجّلة فقط. نقاط هذا المتصفح لا يشملها تصدير الرحلات حالياً. لا يمكن استرجاع مرحلة قديمة لم تُحفظ.</p>
+  ${failed?'تعذر حفظ بعض النقاط. راجع مساحة التخزين.':''}
+  <button class="btn" onclick="StageRetry.list()">Select Stage</button>
+  ${back?`<button class="btn" onclick="activate('${f.retryOf}')">Resume Original Flight</button>`:''}
+  <div id="stagePoints"></div></section>`;
+ }
+ async function list(){
+  const f=f0(),el=document.getElementById('stagePoints');
+  if(!el)return;
+  try{
+   const tx=(await open()).transaction('points');
+   const req=tx.objectStore('points').getAll(IDBKeyRange.bound([f.id,0],[f.id,16]));
+   req.onsuccess=()=>{
+    if(!el.isConnected||f!==f0())return;
+    el.textContent=req.result.length?'':'لا توجد نقطة محفوظة لهذه الرحلة.';
+    for(const point of req.result){
+     const {stage,kind,at}=point;
+     const b=document.createElement('button');
+     b.className='btn';b.dataset.retry=stage+1;
+     const name=kind==='mid'?'Intermediate':kind==='ga'?'Go Around':stage===13?'Retry Landing':stage===12?'Retry Final Approach':
+      stage===f.missionStep?'Retry Stage':stage===f.missionStep-1?'Retry Previous Stage':'Retry';
+     b.textContent=(stage+1)+'/16 · '+name+' · '+new Date(at).toLocaleString();
+     b.onclick=()=>retry(f,point);
+     el.append(b);
+    }
+   };
+   req.onerror=()=>{el.textContent='تعذر تحميل النقاط'};
+  }catch{el.textContent='تخزين نقاط الاستعادة غير متاح'}
+ }
+ function retry(source,{snap,stage,at}){
+  if(f0()!==source||snap.id!==source.id||snap.completed||(snap.missionStep||0)!==stage||
+     validateFlight(snap)||!validDerived(snap))return note('تعذر التحقق من نقطة الاستعادة');
+  if(Sim.running(source)||clockId)return note('أوقف الزمن قبل بدء محاولة مستقلة');
+  const f=structuredClone(snap);
+  f.id='R'+crypto.randomUUID();f.retryOf=source.retryOf||source.id;
+  f.retryStage=stage;f.retryPoint=at;f.createdAt=Date.now();f.pauseSys=true;
+  if(Object.hasOwn(S.flights,f.id))return;
+  S.flights[f.id]=f;
+  if(!save(true)){delete S.flights[f.id];return note('تعذر حفظ المحاولة المستقلة')}
+  capture(f,'retry');
+  activate(f.id);
+ }
+ return {capture,panel,list};
 })();

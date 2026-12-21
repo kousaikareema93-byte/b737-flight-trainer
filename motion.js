@@ -174,6 +174,7 @@ const Motion=(()=>{
   return f.fmc?.rte&&(s?.units&&f.motion.ap?inertial(s,f.motion.channel==='B'?'R':'L').nav:s?.irsAligned&&f.fmc.pos);
  }
  function disconnect(d){
+  delete d.flareArm;delete d.flare;
   resetIntervention(d);
   delete d.armNav;
   if(d.ap)transfer(d);
@@ -253,6 +254,11 @@ const Motion=(()=>{
  function select(f,k){
   const d=f.motion,s=f.sys||sysDefault(),m=mcpState(f);
   if(!busPower(s))return 'AC BUS OFF';
+  if(k==='SIM FLARE'){
+   if(d.flareArm){delete d.flareArm;delete d.flare;return}
+   if(!canFlare(f,target(f)))return 'SIM FLARE • FINAL CMD + LNAV/VNAV PTH or LOC/GS + GEAR DOWN + FLAPS 30/40';
+   d.flareArm=true;return;
+  }
   if(k==='SPD INTV'||k==='ALT INTV'){
    if(!d.ap||!d.air||d.vert!=='VNAV'||d.ga||d.app)return 'INTV • AIR + CMD + VNAV';
    if(k==='SPD INTV'){
@@ -372,9 +378,18 @@ const Motion=(()=>{
   const d=f.motion,s=f.sys,q=f.tq;
   return Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0,f.gearExercise?Crew.gear(f):0);
  }
+ function canFlare(f,t){
+  const d=f.motion;
+  return f.missionStep===13&&d.air&&!d.ga&&d.ap&&loads(f.sys).controls&&
+   ((t.final&&d.lat==='LNAV')||(d.app&&d.lat==='LOC'&&d.vert==='G/S'))&&
+   Crew.gear(f)===1&&[30,40].includes(d.flapActual);
+ }
  function guide(f,h,t,v,w){
   const d=f.motion,m=mcpState(f);
   let bank=d.roll,pitch=d.stick;
+  if(d.flareArm&&!canFlare(f,t)){
+   delete d.flareArm;delete d.flare;record(d,'SIM FLARE CANCELLED • MANUAL FLARE REQUIRED');
+  }
   if(d.air&&(d.ap||m.fdL||m.fdR)){
    if(d.lat!=='ROLL'){
     const leg=d.lat==='LNAV'&&routeCue(f);
@@ -427,6 +442,12 @@ const Motion=(()=>{
       }
      }
     }
+    // Optional classroom pitch aid. Retain live pitch and vertical-rate dynamics.
+    if(d.flareArm&&d.alt-Air.end(f).elev<=40){
+     if(!d.flare)record(d,'SIM FLARE ACTIVE');
+     d.flare=true;
+     cmd=Math.max(cmd,-220-15*Math.max(0,d.alt-Air.end(f).elev));
+    }
     pitch=Math.asin(clip(cmd*ft/60/Math.max(30,d.tas*knot),-.25,.25))/rad;
    }
   }
@@ -437,8 +458,12 @@ const Motion=(()=>{
   longitudinal(f,h,pitch);
   const yaw=(d.rudder||0)/100,steer=(d.tiller||0)/100;
   const differential=loads(f.sys).brakes?((d.toeR||0)-(d.toeL||0))/100:0;
+  if(d.rollout&&(d.gs<1||!loads(f.sys).rudder||yaw||steer||differential)){
+   delete d.rollout;record(d,'SIM ROLLOUT END • MANUAL');
+  }
+  const rollRate=d.rollout?clip(delta(d.course,d.wheelTrack)-d.cross*1852*.1,-2,2):0;
   const turn=d.air?g*Math.tan(d.bank*rad)/Math.max(30,d.tas*knot)/rad+(loads(f.sys).rudder?yaw*2:0):
-   ((loads(f.sys).gear?steer*12+yaw*3:0)+differential*4)*Math.min(1,d.gs/6,15/Math.max(1,d.gs));
+   ((loads(f.sys).gear?steer*12+yaw*3:0)+differential*4+rollRate)*Math.min(1,d.gs/6,15/Math.max(1,d.gs));
   if(!d.air&&d.wheelTrack!=null){
    // Continue along the contact velocity. Body yaw aligns gradually after de-crab.
    d.wheelTrack=wrap(d.wheelTrack+turn*h);
@@ -512,7 +537,7 @@ const Motion=(()=>{
    s.eng1=s.eng2='off';s.gen1=s.gen2=s.apuRun=s.apuGen=false;s.apuSelector='OFF';d.ff1=d.ff2=0;
    if(s.starts)s.starts={};settle(s);if(s.units)alignUnits(f);sync(f);
   }
-  const braking=q.parkingBrake?1:!loads(s).brakes?0:d.brake?1:((d.toeL||0)+(d.toeR||0))/200;
+  const braking=q.parkingBrake?1:!loads(s).brakes?0:d.brake||typeof Sim!=='undefined'&&Sim.holdingBrake?.(d)?1:((d.toeL||0)+(d.toeR||0))/200;
   const acc=(thrust-polar.drag)/mass-gravity;
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
   const previousGS=d.gs;
@@ -578,10 +603,13 @@ const Motion=(()=>{
    if(f.missionStep===10)d.level=Math.abs(d.alt-(f.plan?f.ofp.fl*100:f.missionCruiseAlt))<100&&Math.abs(d.vs)<150?d.level+h:0;
    Assessment.approach(f,Math.atan2(vy,vx)/rad);
    if(d.alt<=floor&&d.vs<=0){
+    const assisted=!!d.flare;
+    record(d,d.ap?'CONTACT • CMD OFF / A-T OFF • TAKE CONTROL':'CONTACT • MANUAL');
     d.alt=floor;d.air=false;d.impact=-d.vs;d.vs=0;disconnect(d);d.stick=d.roll=0;
     d.wheelTrack=wrap(d.course+Math.atan2(vy,vx)/rad);
     if(Crew.gear(f)!==1){record(d,'SIM GEAR NOT DOWN');d.errors++}
     Assessment.touchdown(f);
+    if(assisted&&d.touch&&loads(s).rudder){d.rollout=true;record(d,'SIM ROLLOUT • STEERING ONLY')}
    }
   }
   const next=Air.atmosphere(d.alt);

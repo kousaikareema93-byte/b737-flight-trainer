@@ -141,3 +141,18 @@ v32.28 · FIELD28.md retains post-v32.27 findings under axes 1–35 including Of
 - [ ] 35.37 Monitor all FIELD28 08 readings while flying, pausing and changing panels, compare every value with its source, test touch and return.
 - [ ] 35.38 After system stabilization verify seated camera, free look, zoom, reach, state parity across panels and mobile frame timing.
 v32.29 · Run python tests/build_shell.py vNN.N after final asset changes, always with a new version. Retain all 35 axes. No data schema changes.
+
+## v32.30 — Full Flight Review backlog (additive, identifiers match order sections)
+Acceptance stays open until the entire row is verified. No change to baseline audit counts. Retain Dispatch Center 34, FIELD28 and all previous tasks. All coefficients and limits in this iteration are training assumptions.
+- R01–02 · 2/26/28/35.29 · protect original files, distinguish closure summary from recoverable save. Compare historical findings without inferring missing trace, direction or touchdown fuel. Full final save unavailable.
+- R03 · 14/18/19/20/35.25 · separate manual, VNAV, simulated ILS and assisted landing. Optional flare and runway tracking partial. Verify manual and coupled cases, failure transitions, callouts, documented weight/flap VREF and approach speed before any autoland claim.
+- R04 · 4/5/14/16 · hold/cancel pedals and excursion reason partial. Test crosswind envelope, ground steering, autobrakes, spoilers, reverse, stopping distance and runway bounds.
+- R05 · 25–28/35.29 · stage-entry snapshot, latest intermediate per airborne stage and missed approach, local clone, original return. Verify all states after restart, independent attempt lineage and package import/export. Legacy missing points must remain unavailable, never reconstruct silently.
+- R06 · 8/24/25/32 · critical landing result independent of progress. Pending 16-stage evidence and review, editable 95/90/80/60 bands, deductions with explanations and correct actions, critical overrides and retained failure. Separate Completed, Passed, Failed, Completed with Findings, Blocked by Simulator Issue and Not Evaluated. Prevent duplicates and penalties from broken controls or coaching.
+- R07 · 24–28 · Training Progress across flights. Record attempt no., timestamp, reason, help, mode, score, duration, errors, best/latest and change.
+- R08 · 15/17/20/35.20 · phase fuel ledger including GA, closure vs touchdown, plan vs actual, FF/N1/N2/EGT, mass, reserve and updated estimate. No forced reconciliation.
+- R09–10 · 6/9/18–20/35.27 · Mach and IAS validation/crossover, cruise targets, FMA and MCP, active leg consistency, terminal remaining distance/time, GA ETA, transitions, separate approach attempts and clearances, runway replanning.
+- R11–13 · 6/8/24/35.23–24 · name/control, bilingual expansion, location highlight, actual/target/source, reason, result and verification for each live blocker. Guided/Assisted/Assessment with mode retained per result. Semantic radio readbacks, text and voice, tuning reasons and history, expect vs clearance.
+- R14 · 13–17/25 · actual flap retraction gate and ground recovery partial. Review secure sequencing, IRS, XPDR, lights, pump switches, expected electrical warnings.
+- R15–16 · 4/22/23/35.37–38 · unified live monitoring and numeric entry, touch regression. Defer seated 3D, both seats, free look, runway scene and shared controls until stable.
+- R17–18 · 26–33 · verify full flight, independent retries, manual/assisted/hard landing, excursions, failure retention after success, restart/portable saves, scoring boundaries, fuel and mass, all mobile controls and hardware. Report untested items.

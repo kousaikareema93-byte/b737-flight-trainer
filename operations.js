@@ -119,13 +119,14 @@ function pulse(n=1){
  f.sysTime=(f.sysTime||0)+n;
  Tug.tick(f);
  const changing=pendingSystems(f);
- if(f.motion?.gs===0&&!f.motion.air&&f.missionStep===8&&hydPressure(f.sys,'B')&&!Sim.running(f)){
+ const parkedFlaps=f.motion?.touch&&f.motion.gs<1&&f.missionStep===13;
+ if(f.motion&&!f.motion.air&&(parkedFlaps||f.motion.gs===0&&f.missionStep===8)&&hydPressure(f.sys,'B')&&!Sim.running(f)){
   const d=f.motion;d.flapActual+=Air.clamp(f.tq.flaps-d.flapActual,-3*n,3*n);
  }
  if(!f.motion?.time&&!Sim.running(f))drawFuel(f,n,engineData(f,1).ff,engineData(f,2).ff);
  advanceApu(f,n);alignUnits(f,n);advanceStarts(f,n);
  saveF(f);
- if(!changing){refreshMeters(f);return}
+ if(!changing&&!parkedFlaps){refreshMeters(f);return}
  if(['cockpit','mission','cdu','sim'].includes(UI.screen)&&!document.activeElement.matches('input,select,textarea'))render();
 }
 function recoveryBrief(f){

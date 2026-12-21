@@ -99,3 +99,4 @@ v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No opera
 |35.27 Direct To|Training EFB only|Projected line joins current or execution position to selected point. No AIRAC or real clearance implied.|
 |15/17/19/20 · v32.27|Existing simulator polar and energy balance, ENGINEERING.md|No new Boeing manual or engine deck. Synthetic probes and offline field report kept separate.|
 |19/20/35 v32.28|assessment.js, crew.js|Synthetic axis and gates only. No Boeing authority, ILS signal or charted missed approach.|FIELD28.md|
+|14,19,20,25,35 · v32.30|Existing classroom path, modeled runway dimensions and documented training parameters in ENGINEERING.md|No new Boeing references verified. Optional pitch and steering aids only. No certified autoland, real ILS or maintenance decision.|
