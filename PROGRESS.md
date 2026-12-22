@@ -87,3 +87,4 @@ v32.30 · Pages and offline retry verified. Additional P0 work R05–08 remains.
 v32.31 · Portable snapshots and Training Progress tested. Grading remains limited to documented events. Next R04 stopping tests and R06 attribution.
 v32.32 · R04 coupled landing drag, automatic brake demand and reverse tested in Chromium. Follow up advisory, tracking, fuel, assessments and other open axes.
 v32.33 development · P0 departure and P1 scoring, retry and crew input changes. Retain v32.32 on Pages pending mandatory original records and missing scenarios.
+ground31 ef89d82 → a968404 · partial P0 departures and independent practice. See TEST_RESULTS. Main unchanged. Keep all 35 axes.

@@ -51,3 +51,4 @@ v32.30 · Original automation ID not accessible via peek. Status unknown. No cha
 v32.31 · Schedule lookup by existing ID unavailable in this context. No duplicate created. Exclusive trainer.lock held during development.
 v32.32 · Original automation ID inaccessible and current channel listed no tasks. No schedule change or duplicate. Shared checkout lock reacquired after environment restart.
 v32.33 development · Previous task ID not accessible via peek in this context. No changes or duplicate. Checkout locked with trainer.lock.
+v32.33 dev · ground31 ef89d82 and a968404, backup/departure-2c123b7 pushed. Same shared lock. Existing automation peek returned not found or inaccessible. No duplicate or scheduling changes.

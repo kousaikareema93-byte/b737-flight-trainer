@@ -64,3 +64,4 @@ v32.30 · Optional SIM FLARE and directional rollout, manual takeover prompt, mo
 v32.31 · Unified flight and checkpoint export/import, independent results and Training Progress. No retrospective score changes to archived stages.
 v32.32 · SIM AUTOBRAKE, paired SIM REVERSE, armed ground spoilers, live pedal and rollout indications, explicit pedal release. Existing manual braking retained.
 v32.33 candidate · TO/GA exercise, N1 indication, speed calls, departure prompts, bilingual retry selection, pending company dialog and takeoff evidence checks. Development only.
+Unreleased ground31 · ef89d82 departure exercises, RTO, staged initial clearance, per-engine review and optional ground fuel curve. a968404 independent practice library.

@@ -103,3 +103,5 @@ v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No opera
 v32.31 · R05–07 classroom grading only. 80-point pass and deductions are training rules, without Boeing certification or operational significance.
 v32.32 · R04 classroom-only deceleration and symmetric reverse, engineering choices in ENGINEERING.md. No Boeing autobrake settings, stopping chart, certified reverser or runway data claimed.
 v32.33 candidate · B–F, K–L. Classroom ALPHA geometry, synthetic N1 scale, voice markers and FF curve documented in ENGINEERING. No verified Boeing THR HLD, acceleration schedule or SID data used.
+
+v32.33 dev · https://github.com/junzis/openap/blob/master/openap/data/engine/engines.csv row 11CM072 CFM56-7B26E, 117000 N, 0.986 and 1.213 kg/s at 85% and 100% per engine. Optional roll-only interpolation joins existing curve at 35% (exercise choice). Airborne and default model retain original saturation. Discontinuity at liftoff needs study. No certified consumption, flap schedule, reduction altitude or Boeing procedure claimed.
