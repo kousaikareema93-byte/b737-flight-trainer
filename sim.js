@@ -166,7 +166,12 @@ const Sim=(()=>{
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
   return `<section id="radioBox"><b>ATC • SIM ONLY · سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
-  ${d.radio===3&&!d.requested&&f.missionStep===8?`<label>تمرين اختياري · حدّد ارتفاعاً أولياً بالقدم قبل طلب Tower. المصدر إعداد التمرين. بدونه يكون الصعود مباشراً.<input id="initialSIM" type="number" step="100" value="${d.initialClear||''}"></label><button class="btn" onclick="Sim.control('STEP CLIMB')">Staged climb</button>`:''}
+  ${d.radio===3&&!d.requested&&f.missionStep===8?`<label>تمرين اختياري · حدّد ارتفاعاً أولياً بالقدم قبل طلب Tower. المصدر إعداد التمرين. بدونه يكون الصعود مباشراً.<input id="initialSIM" type="number" step="100" value="${d.initialClear||''}"></label>
+  <details><summary>توقفات الصعود الاختيارية · SIM ONLY</summary>
+  ارتفاعات تدريبية يحددها المتدرب فوق مطار المغادرة، وليست قيماً معتمدة. يتوقف الزمن للمراجعة دون تحريك أدوات التحكم.
+  <label>Thrust Reduction · مراجعة خفض الدفع (ft)<input type="number" id="reduceSIM" value="${d.reduceCue||''}"></label>
+  <label>Acceleration · بدء التسارع (ft)<input type="number" id="accelSIM" value="${d.accelCue||''}"></label></details>
+  <button class="btn" onclick="Sim.control('STEP CLIMB')">Staged climb</button>`:''}
   ${!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
   ${r?`${d.requested?`<div dir="ltr">${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
@@ -261,12 +266,16 @@ const Sim=(()=>{
   const tora=Number(f.efb?.external?.tora);
   const a=Motion.alpha(d),m=d.taxi*1852;
   const long=!roll&&d.alphaLong;
+  const slope=Math.tan(angle*Math.PI/180);
+  const edge=(Math.sign(slope)*.005*1852-offset)/slope;
+  const drift=(roll||m>=a.start)&&Math.abs(angle)<90&&edge>0&&edge<tora-(d.runwayMetres||0);
   const progress=roll?(tora>0?(d.runwayMetres||0)/tora:0):m/a.end;
   const x=20+Math.min(260,Math.max(0,progress*260)),y=long?23+(a.offset(m)+offset)*1.3:42+Math.max(-28,Math.min(28,(d.taxiOffset||0)*2600));
   return `<section id="groundMap" dir="ltr"><b>SIM • ${roll?"ROLL":"ALPHA → HOLD"} · RWY ${escCdu(f.plan?.departure||'—')}</b>
   ${f.groundStand||simGate(f)?'<small>START · '+escCdu(standLabel(f))+'</small>':''}
   <div>${roll?Math.round(d.runwayMetres||0)+' m ROLL':Math.max(0,Math.round(a.end-m))+' m TO LIMIT'} · GS ${d.gs.toFixed(1)} KT · TILLER ${d.tiller||0}%</div>
   <small data-taxi-live>${roll?'SIM RWY':'SIM LIMIT '+Motion.taxiLimit(d)+' KT'} · XTK ${Math.abs(offset).toFixed(1)} m ${side(offset)} · HDG Δ ${Math.abs(angle).toFixed(1)}° ${side(angle)} · BRAKES L ${d.toeL||0}% / R ${d.toeR||0}%</small>
+  ${drift?`<div class="warn" dir="rtl">إذا ثبت الاتجاه، يصل المسار إلى الحد الجانبي التدريبي بعد ${Math.round(edge)} م باتجاه ${angle>0?'اليمين':'اليسار'}. راجع فرق الاتجاه HDG Δ والانحراف XTK وصحّح تدريجياً أثناء الحركة. هذا إسقاط مستقيم، وليس مسافة الإقلاع.</div>`:''}
   <svg viewBox="0 0 320 81" width="100%" aria-label="Synthetic ground exercise">
   ${roll?`<path d="M20 42H280" stroke="#475463" stroke-width="28"/>
   <path d="M20 29H280V55H20Z" stroke="white" fill="none"/>
@@ -354,6 +363,12 @@ const Sim=(()=>{
   if(k==='STEP CLIMB'&&d.radio===3&&!d.requested&&f.missionStep===8&&!d.air){
    const alt=Number(document.querySelector('#initialSIM').value);
    if(!Number.isInteger(alt)||alt%100||alt<=Air.end(f,false).elev+50||alt>=cruise(f))return note('SIM • 100 FT STEPS ABOVE FIELD + 50 AND BELOW CRUISE');
+   const red=Number(document.querySelector('#reduceSIM').value),acc=Number(document.querySelector('#accelSIM').value);
+   if(red||acc){
+    if(!Number.isInteger(red)||!Number.isInteger(acc)||red<=50||red>=acc||acc>=alt-Air.end(f,false).elev-4)return note('SIM • 50 FT < REDUCTION < ACCELERATION < INITIAL ABOVE FIELD');
+    d.reduceCue=red;d.accelCue=acc;
+   }else{delete d.reduceCue;delete d.accelCue}
+   delete d.cueStep;
    d.initialClear=alt;delete d.initialReached;saveF(f);render();return;
   }
   if(k==='ALPHA'&&f.missionStep===7&&!d.gs&&!d.taxi&&!running(f)){
@@ -564,11 +579,24 @@ const Sim=(()=>{
   const turn=Math.abs(diff)<2?'راقب ثبات الاتجاه':diff>0?'يميناً':'يساراً';
   const steering=d.ap?'CMD · '+escCdu(d.lat)+' / '+escCdu(d.vert):'Pilot Flying · الطيار المتحكم · ROLL للميل الجانبي ثم أعد الأجنحة للمستوى';
   const fd=m.fdL||m.fdR?'Flight Director · مؤشرات التوجيه مفعّلة ولا تحرّك الطائرة وحدها':'Flight Director · مؤشرات التوجيه متوقفة';
+  const q=tqState(f),next=[30,25,15,10,5,2,1,0].find(x=>x<q.flaps);
+  const review=!d.reduceCue?'':`SIM · ${Math.round(d.alt-Air.end(f,false).elev)} FT فوق المغادرة · THR RED ${d.reduceCue} / ACCEL ${d.accelCue} FT · ${!d.cueStep?'راقب الصعود حتى مراجعة الدفع':d.cueStep===1?
+    'THR REVIEW · تحقق من وضع الدفع على FMA وقارن N1 ببطاقة التمرين. لا يوجد حد دفع صعود معتمد.':
+    'ACCEL REVIEW · راجع سرعة MCP حسب التمرين. '+(d.flapActual!==q.flaps?'انتظر تطابق الموضع الفعلي مع المطلوب':!q.flaps?'FLAPS UP':!hydraulic(f.sys,'B').press?'تحقق من الضغط الهيدروليكي B':d.speed<Number(f.fmc.v.v2)||d.vs<=0?'تحقق من سرعة V2 ومعدل الصعود':'بعد التحقق من سرعة السحب المناسبة للتمرين، الدرجة التالية على FLAPS SEL هي '+next+'، ولا يكفي تجاوز V2 لتحديد سرعة السحب.')}`;
+  const gear=Crew.gear(f),rate=d.vs>0?'POSITIVE RATE':'CHECK RATE';
+  const step=!f.gearExercise?'تحقق من التهيئة':!gear?'GEAR UP · راقب السرعة والارتفاع قبل تغيير الرفارف':
+    !loads(f.sys).gear?'HYD A · افحص ضغط النظام الهيدروليكي قبل حركة العجلات':
+    d.gearSel==='UP'?'TRANSIT · اترك الساعة تعمل وتحقق من UP':
+    d.vs>0?'LANDING GEAR → UP · اختر الرفع بعد تأكيد الصعود الموجب على شاشة الطيران لتقليل السحب':'لا ترفع العجلات حتى يظهر صعود موجب';
+  const bars=(m.fdL||m.fdR)&&d.director?[
+    d.lat==='ROLL'?'ROLL · ميل يدوي بلا أمر اعتراض':'BANK '+d.director.bank.toFixed(1)+'° / ACT '+d.bank.toFixed(1)+'°',
+    d.vert==='PITCH'?'PITCH · تحكم يدوي':'PITCH '+d.director.pitch.toFixed(1)+'° / ACT '+d.pitch.toFixed(1)+'°'
+  ].join(' · '):'';
   const action=Number.isFinite(d.vnavLevel)&&d.initialReached&&d.radio>4?
    (m.altitude===cruise(f)?'بعد التحقق من تصريح الصعود اضغط ALT INTV في MCP لتحرير VNAV ALT.':'طابق ارتفاع MCP مع تصريح Departure قبل ALT INTV.'):
    d.armNav?'LNAV ARM · اضبط HDG SEL لاعتراض المسار وتحقق من تناقص XTK.':
    d.ap?'راقب الوضع النشط على FMA.':'إذا سمح التمرين بالانعطاف راقب فرق الاتجاه والانحراف، ولا تعتمد على محور التدريب كإجراء مغادرة.';
-  return `<div data-climb><bdi>${leg?.geo?'GEO':'SIM AXIS'} · LEG ${((target+360)%360).toFixed(1)}° · Δ ${diff.toFixed(1)}° · XTK ${error.toFixed(2)} NM · GEAR ${Crew.gearText(f)}</bdi><br>${steering} · ${d.ap?'':turn+' · '+fd} · ${action}</div>`;
+  return `<div data-climb><bdi>${rate} · Vertical Speed · معدل الصعود ${Math.round(d.vs)} ft/min</bdi> · ${step}<br>${review}<br><bdi>${bars}</bdi><br><bdi>${leg?.geo?'GEO':'SIM AXIS'} · LEG ${((target+360)%360).toFixed(1)}° · Δ ${diff.toFixed(1)}° · XTK ${error.toFixed(2)} NM · GEAR ${Crew.gearText(f)}</bdi><br>${steering} · ${d.ap?'':turn+' · '+fd} · ${action}</div>`;
  }
  function status(f){
   const d=f.motion;
@@ -579,7 +607,6 @@ const Sim=(()=>{
   ${Motion.thrustHold(d)?'<div>SIM THR HLD · أذرع الدفع تحت تحكمك الآن. N1 حد تدريبي، راقب المحركين.</div>':''}
   ${d.rto||f.missionStep!==9||!d.air||exam(f)?'':departureGuide(f)}
   ${d.initialClear&&[8,9].includes(f.missionStep)?`<div dir="ltr">TOWER ${d.radio<4?'PLANNED':'INITIAL'} ${d.initialClear} FT · MCP ${mcpState(f).altitude} FT · OFP FL${f.ofp.fl} · ${d.radio>4?'CLIMB CLEARED':d.initialReached?'CONTACT DEPARTURE':'INITIAL ONLY'}</div>`:''}
-  ${!exam(f)&&d.air&&f.missionStep===9&&!d.ap?`<p>${d.vs>0&&Crew.gear(f)===1?'Positive Rate · صعود موجب. اختر GEAR UP ثم تحقق من اكتمال الحركة.':Crew.gear(f)>0?'راقب حركة العجلات ومعدل الصعود.':'GEAR UP · راجع سرعة التهيئة قبل سحب الرفارف.'} ${d.ap?'راجع نمط التوجيه النشط على FMA.':'الطيار يقود يدوياً. راجع تصريح المغادرة قبل تغيير الاتجاه أو ارتفاع MCP.'} ${d.takeoffPower?'دفع الإقلاع مستمر. بعد تصريح الصعود اختر CMD وVNAV لنقل التحكم أو افصل A/T للتحكم اليدوي.':''}</p>`:''}
   ${d.rto?'<strong>RTO · الدفع إلى الخمول. استخدم BRAKES يدوياً حتى التوقف ثم ثبّت فرامل الوقوف.</strong>':''}
   ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
@@ -654,6 +681,12 @@ const Sim=(()=>{
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
    const slot=Math.floor(d.time/300);
    Motion.tick(f,.1);carry-=.1;
+   if(i===9&&d.air&&d.reduceCue&&d.vs>0&&(d.cueStep||0)<2){
+    const index=d.cueStep||0;
+    if(d.alt-Air.end(f,false).elev>=(index?d.accelCue:d.reduceCue)){
+     d.cueStep=index+1;Motion.record(d,index?'SIM ACCEL REVIEW':'SIM THR REDUCTION REVIEW');pause();return;
+    }
+   }
    if(i===9&&d.radio===4&&d.initialClear&&!d.initialReached&&d.air&&Math.abs(d.alt-d.initialClear)<4&&Math.abs(d.vs)<150){
     d.initialReached=true;Motion.record(d,'INITIAL ALT CAPTURED • CONTACT DEPARTURE');pause();return;
    }

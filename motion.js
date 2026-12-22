@@ -29,6 +29,9 @@ const Motion=(()=>{
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
   if(d.dr!==undefined&&(!Array.isArray(d.dr)||d.dr.length!==2||!d.dr.every(Number.isFinite)||Math.abs(d.dr[0])>90||Math.abs(d.dr[1])>180||!Number.isFinite(d.trackT)))return false;
   if(d.geo29!==undefined&&(typeof d.geo29!=="boolean"||d.geo29&&(!d.useImport||!Fields[f.dep]||!Fields[f.arr])))return false;
+  if(('reduceCue' in d||'accelCue' in d||'cueStep' in d)&&
+     (!Number.isInteger(d.reduceCue)||!Number.isInteger(d.accelCue)||d.reduceCue<=50||d.reduceCue>=d.accelCue||
+      !d.initialClear||d.accelCue>=d.initialClear||![undefined,1,2].includes(d.cueStep)))return false;
   if(d.initialClear!=null&&(!Number.isInteger(d.initialClear)||d.initialClear<=0||d.initialClear>=45000))return false;
   if(['ltoGround','initialReached','alphaLong','alphaStop','rto','atArm','takeoffPower','speedInt','spdDescent','autoStop','reverse','revDecay'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
   if('vnavLevel' in d&&(!Number.isFinite(d.vnavLevel)||d.vnavLevel<0||d.vnavLevel>42000))return false;

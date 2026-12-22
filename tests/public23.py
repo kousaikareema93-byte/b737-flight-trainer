@@ -547,106 +547,111 @@ with sync_playwright() as pw:
                     print("Map clock live with zoom retained",before,status.inner_text())
                     go("sim");p.locator("#clock").tap()
                 thrust=p.locator("[data-axis=both]")
-                thrust.press("Home")
-                for _ in range(8):thrust.press("ArrowUp")
-                assert thrust.input_value()=="8"
-                p.select_option("#rate","2")
                 clock=p.locator("#clock")
-                clock.tap()
-                if os.getenv("MULTI_TAXI"):
-                    cdp=p.context.new_cdp_session(p)
-                    p.locator(".axisDeck").scroll_into_view_if_needed()
-                    sliders=[p.locator("[data-axis="+k+"]") for k in ("both","tiller","toeL")]
-                    boxes=[x.bounding_box() for x in sliders]
-                    def gesture(kind,values):
-                        points=[dict(id=i+1,x=b["x"]+8+(b["width"]-16)*v,y=b["y"]+b["height"]/2)
-                                for i,(b,v) in enumerate(zip(boxes,values))]
-                        cdp.send("Input.dispatchTouchEvent",dict(type="touch"+kind,touchPoints=points))
-                    for n in range(1,4):gesture("Start",[.08,.5,0][:n])
-                    gesture("Move",[.09,.54,.20])
-                    p.wait_for_timeout(240)
-                    inputs=[int(x.input_value()) for x in sliders]
-                    print("Three touches",inputs)
-                    assert 7<=inputs[0]<=11 and 4<=inputs[1]<=12 and 18<=inputs[2]<=22
-                    gesture("Move",[.08,.5,0])
-                    gesture("End",[])
-                    assert sliders[1].input_value()=="0" and sliders[2].input_value()=="0"
+                if os.getenv("LONG_ALPHA"):
+                    from alpha_ui import taxi_alpha
+                    taxi_alpha(p,click,go)
+                else:
                     thrust.press("Home")
                     for _ in range(8):thrust.press("ArrowUp")
-
-                    if os.getenv("RETRY_CHECK"):
-                        p.locator("#groundMap div").filter(has_text=re.compile(r"GS [45]\.")).wait_for(timeout=30000)
-                        boxes=[x.bounding_box() for x in sliders]
-                        gesture("Start",[.04,.95])
-                        p.locator("#groundMap").filter(has_text="OFF ALPHA").wait_for(timeout=18000)
-                        gesture("End",[])
-                        assert "CLEARANCE CANCELLED" in p.inner_text(".clearance31")
-                        assert "GS 0.0 KT" in p.inner_text("#groundMap")
-                        print("Corridor exit",p.inner_text("#groundMap")[:170])
-                        click("retryTaxi()")
-                        assert p.locator("#retryTaxi").count()
-                        thrust.press("Home")
-                        click("retryTaxi()")
-                        assert p.locator("#retryTaxi").count()
-                        p.locator(".axisDeck button[onclick*=parkingBrake]").tap()
-                        click("retryTaxi()")
-                        assert not p.locator("#retryTaxi").count()
-                        assert "PARK SET" in p.inner_text(".axisDeck")
-                        assert "2/10" in p.inner_text("#radioBox") and "185 m TO LIMIT" in p.inner_text("#groundMap")
-                        clock.tap()
-                        assert "Ⅱ" in p.inner_text("#telemetry")
-                        exchange(2,"Taxi via Alpha hold short runway "+rwy)
-                        assert "PARK SET" in p.inner_text(".axisDeck")
-                        assert p.locator("#radioBox details").text_content().count("Taxi via Alpha")>=2
-                        p.locator(".axisDeck button[onclick*=parkingBrake]").tap()
-                        thrust.press("Home")
-                        for _ in range(8):thrust.press("ArrowUp")
-                        clock.tap()
+                    assert thrust.input_value()=="8"
+                    p.select_option("#rate","2")
+                    clock=p.locator("#clock")
+                    clock.tap()
+                    if os.getenv("MULTI_TAXI"):
+                        cdp=p.context.new_cdp_session(p)
                         p.locator(".axisDeck").scroll_into_view_if_needed()
-                        print("Fresh taxi clearance after protected restart")
-                    if os.getenv("TURN_CHECK"):
-                        p.locator("#groundMap div").filter(has_text=re.compile(r"GS [45]\.")).wait_for(timeout=30000)
+                        sliders=[p.locator("[data-axis="+k+"]") for k in ("both","tiller","toeL")]
                         boxes=[x.bounding_box() for x in sliders]
-                        live=p.locator("[data-taxi-live]")
+                        def gesture(kind,values):
+                            points=[dict(id=i+1,x=b["x"]+8+(b["width"]-16)*v,y=b["y"]+b["height"]/2)
+                                    for i,(b,v) in enumerate(zip(boxes,values))]
+                            cdp.send("Input.dispatchTouchEvent",dict(type="touch"+kind,touchPoints=points))
                         for n in range(1,4):gesture("Start",[.08,.5,0][:n])
-                        gesture("Move",[.08,.61,0])
-                        p.wait_for_timeout(850)
-                        right=live.inner_text()
-                        print("Turn",right)
-                        assert "° RIGHT" in right and "10 KT" in right
-                        gesture("Move",[.08,.41,.18])
-                        p.wait_for_timeout(720)
-                        left=live.inner_text()
-                        print("Recovery",left)
-                        assert "BRAKES L 0%" not in left and "R 0%" in left
+                        gesture("Move",[.09,.54,.20])
+                        p.wait_for_timeout(240)
+                        inputs=[int(x.input_value()) for x in sliders]
+                        print("Three touches",inputs)
+                        assert 7<=inputs[0]<=11 and 4<=inputs[1]<=12 and 18<=inputs[2]<=22
                         gesture("Move",[.08,.5,0])
                         gesture("End",[])
                         assert sliders[1].input_value()=="0" and sliders[2].input_value()=="0"
                         thrust.press("Home")
                         for _ in range(8):thrust.press("ArrowUp")
-                        p.wait_for_timeout(400)
-                        assert "20 KT" in live.inner_text()
-                        assert float(re.search(r"Δ ([0-9.]+)",live.inner_text())[1])<=3,live.inner_text()
-                        # Apply fine steering through the visible range. Neutral input
-                        # alone does not align the aircraft for the departure roll.
-                        for attempt in range(16):
-                            angle,side=re.search(r"Δ ([0-9.]+)° (LEFT|RIGHT|CENTER)",live.inner_text()).groups()
-                            if float(angle)<=.1:break
-                            direction=1 if side=="LEFT" else -1
+
+                        if os.getenv("RETRY_CHECK"):
+                            p.locator("#groundMap div").filter(has_text=re.compile(r"GS [45]\.")).wait_for(timeout=30000)
                             boxes=[x.bounding_box() for x in sliders]
-                            gesture("Start",[.08,.5])
-                            gesture("Move",[.08,.5+direction*.025])
-                            p.wait_for_timeout(min(450,int(float(angle)*600)))
+                            gesture("Start",[.04,.95])
+                            p.locator("#groundMap").filter(has_text="OFF ALPHA").wait_for(timeout=18000)
                             gesture("End",[])
-                            p.wait_for_timeout(180)
-                        assert float(angle)<=.1,live.inner_text()
-                        print("Recentered",live.inner_text())
-                p.locator("#groundMap div").filter(has_text=re.compile(r"^[56]\d m TO LIMIT")).wait_for(timeout=40000)
-                clock.tap()
-                thrust.press("Home")
-                p.locator("[data-axis=toes]").press("End")
-                clock.tap()
-                p.locator("#groundMap div").filter(has_text="GS 0.0 KT").wait_for(timeout=9000)
+                            assert "CLEARANCE CANCELLED" in p.inner_text(".clearance31")
+                            assert "GS 0.0 KT" in p.inner_text("#groundMap")
+                            print("Corridor exit",p.inner_text("#groundMap")[:170])
+                            click("retryTaxi()")
+                            assert p.locator("#retryTaxi").count()
+                            thrust.press("Home")
+                            click("retryTaxi()")
+                            assert p.locator("#retryTaxi").count()
+                            p.locator(".axisDeck button[onclick*=parkingBrake]").tap()
+                            click("retryTaxi()")
+                            assert not p.locator("#retryTaxi").count()
+                            assert "PARK SET" in p.inner_text(".axisDeck")
+                            assert "2/10" in p.inner_text("#radioBox") and "185 m TO LIMIT" in p.inner_text("#groundMap")
+                            clock.tap()
+                            assert "Ⅱ" in p.inner_text("#telemetry")
+                            exchange(2,"Taxi via Alpha hold short runway "+rwy)
+                            assert "PARK SET" in p.inner_text(".axisDeck")
+                            assert p.locator("#radioBox details").text_content().count("Taxi via Alpha")>=2
+                            p.locator(".axisDeck button[onclick*=parkingBrake]").tap()
+                            thrust.press("Home")
+                            for _ in range(8):thrust.press("ArrowUp")
+                            clock.tap()
+                            p.locator(".axisDeck").scroll_into_view_if_needed()
+                            print("Fresh taxi clearance after protected restart")
+                        if os.getenv("TURN_CHECK"):
+                            p.locator("#groundMap div").filter(has_text=re.compile(r"GS [45]\.")).wait_for(timeout=30000)
+                            boxes=[x.bounding_box() for x in sliders]
+                            live=p.locator("[data-taxi-live]")
+                            for n in range(1,4):gesture("Start",[.08,.5,0][:n])
+                            gesture("Move",[.08,.61,0])
+                            p.wait_for_timeout(850)
+                            right=live.inner_text()
+                            print("Turn",right)
+                            assert "° RIGHT" in right and "10 KT" in right
+                            gesture("Move",[.08,.41,.18])
+                            p.wait_for_timeout(720)
+                            left=live.inner_text()
+                            print("Recovery",left)
+                            assert "BRAKES L 0%" not in left and "R 0%" in left
+                            gesture("Move",[.08,.5,0])
+                            gesture("End",[])
+                            assert sliders[1].input_value()=="0" and sliders[2].input_value()=="0"
+                            thrust.press("Home")
+                            for _ in range(8):thrust.press("ArrowUp")
+                            p.wait_for_timeout(400)
+                            assert "20 KT" in live.inner_text()
+                            assert float(re.search(r"Δ ([0-9.]+)",live.inner_text())[1])<=3,live.inner_text()
+                            # Apply fine steering through the visible range. Neutral input
+                            # alone does not align the aircraft for the departure roll.
+                            for attempt in range(16):
+                                angle,side=re.search(r"Δ ([0-9.]+)° (LEFT|RIGHT|CENTER)",live.inner_text()).groups()
+                                if float(angle)<=.1:break
+                                direction=1 if side=="LEFT" else -1
+                                boxes=[x.bounding_box() for x in sliders]
+                                gesture("Start",[.08,.5])
+                                gesture("Move",[.08,.5+direction*.025])
+                                p.wait_for_timeout(min(450,int(float(angle)*600)))
+                                gesture("End",[])
+                                p.wait_for_timeout(180)
+                            assert float(angle)<=.1,live.inner_text()
+                            print("Recentered",live.inner_text())
+                    p.locator("#groundMap div").filter(has_text=re.compile(r"^[56]\d m TO LIMIT")).wait_for(timeout=40000)
+                    clock.tap()
+                    thrust.press("Home")
+                    p.locator("[data-axis=toes]").press("End")
+                    clock.tap()
+                    p.locator("#groundMap div").filter(has_text="GS 0.0 KT").wait_for(timeout=9000)
                 print("Stopped",p.inner_text("#groundMap")[:125])
                 stage(8)
                 go("sim")
@@ -655,6 +660,10 @@ with sync_playwright() as pw:
                 if os.getenv("UI_CLIMB"):
                     if os.getenv("STEP_CLIMB"):
                         p.fill('#initialSIM',initial)
+                        if os.getenv('CUE_REVIEW'):
+                            p.locator('summary').filter(has_text='توقفات الصعود').tap()
+                            p.fill('#reduceSIM','700')
+                            p.fill('#accelSIM','1300')
                         click("Sim.control('STEP CLIMB')")
                     exchange(3,"Runway "+rwy+" cleared for takeoff"+(" climb to "+initial if os.getenv("STEP_CLIMB") else ""))
                     p.locator("[data-axis=toes]").press("Home")
@@ -664,6 +673,7 @@ with sync_playwright() as pw:
                         if pos==float(trim):break
                         click('trimMove(1)' if pos<float(trim) else 'trimMove(-1)')
                     assert "MATCH" in p.inner_text("#labTrim")
+                    if os.getenv("LONG_ALPHA"):click("mcpSet('fdL')")
                     field("mcpSet","altitude",initial)
                     field("mcpSet","ias",speeds[-1])
                     go("sim")
@@ -784,6 +794,9 @@ with sync_playwright() as pw:
                         assert "80 KNOTS · V1 · ROTATE · V2" in telemetry.inner_text()
                     stage(9)
                     go("sim")
+                    if os.getenv("LONG_ALPHA"):
+                        print("Guide",p.inner_text("[data-climb]"))
+                        assert "POSITIVE RATE" in p.inner_text("[data-climb]")
                     click("Crew.selectGear('UP')")
                     go("cockpit")
                     if not os.getenv("STEP_CLIMB"):field("mcpSet","altitude",int(fl)*100)
@@ -792,7 +805,20 @@ with sync_playwright() as pw:
                     go("sim")
                     for mode in (["CMD","LNAV","VNAV"] if os.getenv("TOGA") else ["CMD","A/T","LNAV","VNAV"]):
                         click("Sim.control('"+mode+"')")
-                    p.locator(".axisDeck select").select_option("0")
+                    if os.getenv('CUE_REVIEW'):
+                        for label in ['THR REVIEW','ACCEL REVIEW']:
+                            run(8)
+                            stopped()
+                            guide=p.inner_text('[data-climb]')
+                            print('Climb cue',guide)
+                            assert label in guide and 'GEAR UP' in guide,guide
+                        for value in ['2','1','0']:
+                            p.locator('.axisDeck select').select_option(value)
+                            run(1)
+                            p.get_by_text(re.compile('FLAPS ACT '+value+r'\.0')).first.wait_for(timeout=5000)
+                            clock.tap()
+                            print('Actual flap verified',value)
+                    else:p.locator(".axisDeck select").select_option("0")
                     if os.getenv("STEP_CLIMB"):
                         assert 'INITIAL ONLY' in telemetry.inner_text()
                         run(64)
