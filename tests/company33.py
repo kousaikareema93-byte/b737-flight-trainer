@@ -31,4 +31,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     })""")
     assert gates==[False,False,False,True],gates
     print("Detached V2, height and climb-rate boundaries",gates)
+    roll=p.evaluate("()=>[.35,.6,.85,.9,1].map(x=>Air.rollFlow(117000*x,{plan:{version:3}}))")
+    assert all(a<b for a,b in zip(roll,roll[1:])) and abs(roll[-1]-4366.8)<.001,roll
+    print("Roll kg/h per engine",roll)
     browser.close()

@@ -284,6 +284,7 @@ function menu(){
   <div class="card"><b>${AIRLINE.name}</b><div class="muted">${AIRLINE.ref} — تدريب شخصي فقط، غير معتمد.</div></div>
   <div class="card"><b dir="ltr">${APP_BUILD}</b> · <span id="shellStatus" role="status">${shellText[shellState]}</span>
   <button class="btn" id="shellRetry" ${shellState==='failed'?'':'hidden'} onclick="installShell()">إعادة المحاولة</button></div>
+  ${PracticeLibrary.menu()}
   <button class="btn" onclick="go('progress')">Training Progress · نتائج المراحل</button>
   <div class="card"><b>Airline Operations</b> <button class="btn pri" onclick="Ops.open()">Operations Center</button> <button class="btn" onclick="Ops.open('pilot')">Pilot Inbox</button></div>
   <div class="row"><div class="card"><b>New Flight</b><p class="muted">استلام تكليف جاهز من قسم العمليات.</p><button class="btn pri" onclick="go('assign')">استلام تكليف</button></div>
@@ -1485,6 +1486,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./deck.js?build=v32.33" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.33" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
 <script src="./physics.js?build=v32.33" integrity="sha256-CyxofjRKRwEoxvkmYK1rr9g3iwQbDGFpZW9rz8h5YSo="></script>
+<script src="./practice.js?build=v32.33" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.33" integrity="sha256-dloTGM8tjh+AEo9gieMiRvNcZtQTMaLE8Oi12gpJob0="></script>
 <script src="./motion.js?build=v32.33" integrity="sha256-Rxs/YMETxLYGsijaZu2p/KqLq5wMUpwd3/rWQrniy0g="></script>
 <script src="./instruments.js?build=v32.33" integrity="sha256-FI29q8m1BDfYeIlKnb3c9WjmS9NddW5mBkYIMPBCSdY="></script>
