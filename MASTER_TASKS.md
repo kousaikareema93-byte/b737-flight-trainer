@@ -183,3 +183,7 @@ v32.32 · R04 under axes 20,21,25–27 and 35. Partial paired reverse, manual ov
 * 4–8, 19–21, 24–26, 35. Extend manual taxi with bends, intermediate stop, hold and tower guards. Verify THR HLD and reject path including authority loss. Initial clearance, positive rate, actual gear travel, FD, thrust reduction and acceleration references, staged flap schedule, climb rating, intercept, LNAV/VNAV/CMD, after-takeoff checklist. Ground through initial altitude and full shutdown without direct state edits.
 * 8, 23–28. Provide independent practice for all sixteen stages even without historic saves. Safe procedural conversion, preserve original instrumentation and state. Contextual bilingual coach and unified mobile screen.
 * 7, 17, 18. Review high power flow sensitivity, separate per-engine rotor names and retain legacy saves. Keep all operations/dispatch, regression, rollback and later cockpit requirements.
+
+## Continuation from 46eae7f · same 35 axes and 190 criteria
+- 6/8/19/20/21/24/25/26/35 · Require one connected ALPHA run through both stops, roll, positive rate, gear, staged configuration, arrival and secure aircraft. Keep isolated lessons separate. Do not lower lateral, clearance or motion gates.
+- 7/17/18/19 · Follow up the optional review pauses with traceable speed/configuration schedules and calibrated thrust handoff. Manual FD intercept, wind correction, source-based speed limits, safe procedural conversion, unified monitoring, engine calibration and previous acceptance requirements remain in scope.
