@@ -61,6 +61,12 @@ with sync_playwright() as pw:
             path=os.path.join(os.environ["UI_SHOTS"],f"stage-{i:02}.png")
             p.screenshot(path=path)
         print('completed',i)
+        if early:
+            if i==7:
+                assert '8 / 16' in body()
+                print('Independent stages 1–7 executed')
+                raise SystemExit(0)
+            lesson(i+1)
     def field(fn,k,v):
         x=p.locator(f"""[onchange="{fn}('{k}',this.value)"]:visible""").first
         if x.locator('option').count():x.select_option(str(v))
@@ -72,48 +78,60 @@ with sync_playwright() as pw:
         lsk(k)
     def body():return p.locator('#app').inner_text()
     field702=os.getenv('FIELD702')
+    early=os.getenv('PRACTICE_EARLY')
+    def lesson(n):
+        if n>1:
+            go('mission')
+            assert f'{n} / 16' in body(),body()[:320]
+            go('menu')
+        p.locator('summary').filter(has_text='Independent Practice').first.tap()
+        p.select_option('#practiceStage',str(n-1))
+        click('PracticeLibrary.start()')
+        p.locator('.progress19 bdi').filter(has_text=f'{n} / 16 · ').first.wait_for()
     try:
-        if os.getenv('OFFICE'):
-            click('Ops.open()')
-            click('Ops.edit()')
-            if os.getenv("OFFICE_CI"):
-                p.fill('[name=ci]',os.environ["OFFICE_CI"])
-            if field702:
-                for k,v in dict(dep='OMDB',arr='OSDI',departure='12L',arrival='05R',alt='OJAI').items():
-                    p.select_option('[name='+k+']',v)
-                for k,v in dict(no='VAW702',reg='A6-VAW54',pax=154,cargo=732,gate='G2',stand='S3',ci=os.getenv('CI702','30')).items():
-                    p.fill('[name='+k+']',str(v))
-                    p.locator('[name='+k+']').blur()
-            if os.getenv('ARP_CHECK'):
-                p.fill('[name=via]','OLBA')
-                p.locator('[name=via]').blur()
-            click('Ops.schedule()')
-            assert "NOTAM · Pending" in body()
-            for doc in ['ASSIGN','OFP','FUEL','LOAD','WX','NOTAM']:
-                p.locator('summary').filter(has_text=doc+' · Pending').first.tap()
-                click(f"Ops.approve('{doc}')")
-            click('Ops.issue()')
-            click("Ops.open('pilot')")
-            p.locator('[onclick^="Ops.pickup"]').first.tap()
+        if early:lesson(1)
         else:
-            go('assign')
-        if os.getenv('OFFICE'):
-            assert ('OMDB' if field702 else 'OSAP') in body()
-        elif os.getenv('SECOND_ROUTE'):
-            if os.getenv('ORIGIN'):p.select_option('#origin',os.environ['ORIGIN'])
-            p.locator('#scenario summary').tap()
-            p.locator('#destination').select_option(os.getenv('SECOND_ROUTE') if len(os.getenv('SECOND_ROUTE'))==4 else 'OTHH')
-            if os.getenv("CROSSWIND"):
-                for selector,value in [('#windDir','225'),('#windKt','18')]:
-                    p.fill(selector,value)
-                    p.locator(selector).blur()
-            elif os.getenv("WEST"):
-                for selector,value in [('#windDir','300'),('#windKt','14')]:
-                    p.fill(selector,value)
-                    p.locator(selector).blur()
-            click('assignCustom()')
-        else:
-            click('replay314()')
+            if os.getenv('OFFICE'):
+                click('Ops.open()')
+                click('Ops.edit()')
+                if os.getenv("OFFICE_CI"):
+                    p.fill('[name=ci]',os.environ["OFFICE_CI"])
+                if field702:
+                    for k,v in dict(dep='OMDB',arr='OSDI',departure='12L',arrival='05R',alt='OJAI').items():
+                        p.select_option('[name='+k+']',v)
+                    for k,v in dict(no='VAW702',reg='A6-VAW54',pax=154,cargo=732,gate='G2',stand='S3',ci=os.getenv('CI702','30')).items():
+                        p.fill('[name='+k+']',str(v))
+                        p.locator('[name='+k+']').blur()
+                if os.getenv('ARP_CHECK'):
+                    p.fill('[name=via]','OLBA')
+                    p.locator('[name=via]').blur()
+                click('Ops.schedule()')
+                assert "NOTAM · Pending" in body()
+                for doc in ['ASSIGN','OFP','FUEL','LOAD','WX','NOTAM']:
+                    p.locator('summary').filter(has_text=doc+' · Pending').first.tap()
+                    click(f"Ops.approve('{doc}')")
+                click('Ops.issue()')
+                click("Ops.open('pilot')")
+                p.locator('[onclick^="Ops.pickup"]').first.tap()
+            else:
+                go('assign')
+            if os.getenv('OFFICE'):
+                assert ('OMDB' if field702 else 'OSAP') in body()
+            elif os.getenv('SECOND_ROUTE'):
+                if os.getenv('ORIGIN'):p.select_option('#origin',os.environ['ORIGIN'])
+                p.locator('#scenario summary').tap()
+                p.locator('#destination').select_option(os.getenv('SECOND_ROUTE') if len(os.getenv('SECOND_ROUTE'))==4 else 'OTHH')
+                if os.getenv("CROSSWIND"):
+                    for selector,value in [('#windDir','225'),('#windKt','18')]:
+                        p.fill(selector,value)
+                        p.locator(selector).blur()
+                elif os.getenv("WEST"):
+                    for selector,value in [('#windDir','300'),('#windKt','14')]:
+                        p.fill(selector,value)
+                        p.locator(selector).blur()
+                click('assignCustom()')
+            else:
+                click('replay314()')
         go('efb')
         click("Bag.open('HOME')")
         click("Bag.receive()")
@@ -161,6 +179,7 @@ with sync_playwright() as pw:
             click('Bag.check()')
         click('Bag.accept()')
         print('completed 1')
+        if early:lesson(2)
         def read(doc,pattern):
             return re.search(pattern,docs[doc]).group(1)
         flight=read('ASSIGN',r'(?m)^Flight\n([A-Z0-9]+)')

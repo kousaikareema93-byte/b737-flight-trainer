@@ -26,19 +26,25 @@ def taxi_alpha(p, click, go):
         thrust.press('Home')
         for _ in range(7):thrust.press('ArrowUp')
         roll(2)
-        deadline=time.monotonic()+80
+        deadline=time.monotonic()+110
+        slow=False
         while True:
             row=p.inner_text('#groundMap')
             m=float(re.search(r'SIM · ([0-9.]+) m · A1',row)[1])
             angle=float(re.search(r'HDG Δ ([0-9.]+)',row)[1])*(-1 if '° LEFT' in row else 1)
             assert time.monotonic()<deadline and 'OFF ALPHA' not in row and 'MISSED A1' not in row,row
+            if m>=255 and not slow:
+                steer(0)
+                p.select_option('#rate','1')
+                slow=True
+            if slow:print('Fine',m,angle,tiller.input_value())
             desired=8 if m<140 else -8 if m<280 else 0
             if m>=280 and abs(angle)<2:
-                gain=7 if abs(angle)>.6 else 2
+                gain=9 if abs(angle)>.6 else 4
                 steer(-gain if angle>.1 else gain if angle<-.1 else 0)
             else:
                 steer(17 if angle<desired-0.6 else -17 if angle>desired+0.6 else 0)
-            if m>=stop and (stop==140 or abs(angle)<=.1):break
+            if m>=stop or (m>=315 and abs(angle)<=.1):break
             p.wait_for_timeout(120)
         steer(0)
         thrust.press('Home')
