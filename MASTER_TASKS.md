@@ -177,3 +177,9 @@ v32.32 · R04 under axes 20,21,25–27 and 35. Partial paired reverse, manual ov
 - K–L (10,17,20,25–28) separate procedural from dynamic results, audit zero-time takeoffs, order, help, controls and clearance quality. Compare matching taxi, roll and climb fuel intervals, validate FF vs N1 and predicted arrival.
 - M–N (4,18,22,23,35.37–38) unified live monitoring and controls, mobile interaction, N2 audit. Keep free-look cockpit deferred.
 - O–P (26–33) UI full flight, manual and auto, stop and negative cases, retries, original reports, offline upgrades, deployment, shared lock, no duplicate schedule. Preserve all Operations Center work.
+
+### Continuing after 2c123b7, no replacement of previous scope
+* 1–3 and 28. Compare exact new retry ID privately before field acceptance. Preserve VAW773, VAW314, both older VAW702 records, originals, retry points and grades. Missing report is not equivalent to an older flight.
+* 4–8, 19–21, 24–26, 35. Extend manual taxi with bends, intermediate stop, hold and tower guards. Verify THR HLD and reject path including authority loss. Initial clearance, positive rate, actual gear travel, FD, thrust reduction and acceleration references, staged flap schedule, climb rating, intercept, LNAV/VNAV/CMD, after-takeoff checklist. Ground through initial altitude and full shutdown without direct state edits.
+* 8, 23–28. Provide independent practice for all sixteen stages even without historic saves. Safe procedural conversion, preserve original instrumentation and state. Contextual bilingual coach and unified mobile screen.
+* 7, 17, 18. Review high power flow sensitivity, separate per-engine rotor names and retain legacy saves. Keep all operations/dispatch, regression, rollback and later cockpit requirements.

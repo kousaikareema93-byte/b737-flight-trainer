@@ -29,7 +29,8 @@ const Motion=(()=>{
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
   if(d.dr!==undefined&&(!Array.isArray(d.dr)||d.dr.length!==2||!d.dr.every(Number.isFinite)||Math.abs(d.dr[0])>90||Math.abs(d.dr[1])>180||!Number.isFinite(d.trackT)))return false;
   if(d.geo29!==undefined&&(typeof d.geo29!=="boolean"||d.geo29&&(!d.useImport||!Fields[f.dep]||!Fields[f.arr])))return false;
-  if(['atArm','takeoffPower','speedInt','spdDescent','autoStop','reverse','revDecay'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
+  if(d.initialClear!=null&&(!Number.isInteger(d.initialClear)||d.initialClear<=0||d.initialClear>=45000))return false;
+  if(['ltoGround','initialReached','alphaLong','alphaStop','rto','atArm','takeoffPower','speedInt','spdDescent','autoStop','reverse','revDecay'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
   if('vnavLevel' in d&&(!Number.isFinite(d.vnavLevel)||d.vnavLevel<0||d.vnavLevel>42000))return false;
   if(d.useImport!==undefined&&typeof d.useImport!=='boolean')return false;
   if(d.navHistory!==undefined&&(!Array.isArray(d.navHistory)||d.navHistory.length>400||
@@ -256,6 +257,7 @@ const Motion=(()=>{
   const d=f.motion,s=f.sys||sysDefault(),m=mcpState(f);
   if(!busPower(s))return 'AC BUS OFF';
   if(k==='TO/GA'){
+   if(d.takeoffPower)return 'TO/GA • ALREADY SELECTED';
    if(f.missionStep!==8||d.air)return 'SIM TO/GA • TAKEOFF ROLL ONLY';
    if(!d.atArm)return 'TO/GA • A/T ARM';
    const issues=departureIssues(f);
@@ -342,6 +344,21 @@ const Motion=(()=>{
   if(d.events.length>32)d.events.shift();
  }
  // Exercise limits, not aircraft or airport limits. Include differential steering.
+ // Synthetic local coordinates. Distances are projected on the runway axis.
+ function alpha(d){
+  const long=d.alphaLong===true;
+  const offset=x=>long?Math.max(0,Math.min(x,300-x))*.14:0;
+  return {offset,end:long?360:185.2,start:long?310:111.12,
+   ready:!long||d.alphaStop===true};
+ }
+ function holdZone(d){
+  const a=alpha(d),m=d.taxi*1852;
+  return a.ready&&m>=a.start-1e-6&&m<=a.end+1e-6;
+ }
+ function thrustHold(d){
+  // Exercise cue, not a certified transition speed.
+  return !!(d.takeoffPower&&d.at&&d.rollCalls?.includes('80 KNOTS'));
+ }
  function taxiLimit(d){
   const yaw=(d.tiller||0)*.12+(d.rudder||0)*.03+((d.toeR||0)-(d.toeL||0))*.04;
   return Math.abs(d.tiller||0)>20||Math.abs(yaw)>2.4?10:20;
@@ -495,9 +512,12 @@ const Motion=(()=>{
   if(taxi&&(!loads(s).brakes||!loads(s).gear||![1,2].every(n=>s['eng'+n]==='run'&&onlineGen(s,n)&&fuelFeed(s,n)))){
    d.groundStop='TAXI • ENG / FUEL / GEN / HYD';return;
   }
+  if(roll&&d.rto){
+   d.at=false;d.takeoffPower=false;q.thrust1=q.thrust2=0;
+  }
   if(roll&&d.at&&!d.takeoffPower){d.at=false;d.atArm=true;record(d,'A/T ARM • SELECT TO/GA')}
   if(roll&&d.takeoffPower&&!takeoffN1Ready(f)){d.at=false;delete d.takeoffPower;d.rollStop='CHECK N1 LIMIT';return}
-  if(roll){
+  if(roll&&!d.rto){
    const issues=departureIssues(f);
    if(issues.length){d.rollStop=issues.join(' / ');d.rollVerified=false;return}
    d.rollStop='';
@@ -559,12 +579,12 @@ const Motion=(()=>{
   for(const i of [1,2]){
    const run=powered(s,d,i);
    const current=q['thrust'+i]/100;
-   const lever=d.at?approach(current,run?command:0,h*Air.spoolRate/80):current,n='n'+i;
+   const lever=d.at&&!thrustHold(d)?approach(current,run?command:0,h*Air.spoolRate/80):current,n='n'+i;
    const thrustScale=d.takeoffPower?clip((+f.fmc.v.n1to-20)/80,0,1):roll&&f.efb?.external?.model==='LAB2'?ratingLever(f.efb.external.inputs):1;
    if(d.at)q['thrust'+i]=Math.round(10000*lever)/100;
    d[n]=approach(d[n],run?Air.spoolTarget(d.reverse ? .35 : d.revDecay ? 0 : lever*thrustScale):0,h*Air.spoolRate);
    const force=run?Math.max(1,Air.netThrust(a.rho,d[n])/2):0;
-   thrust+=d.reverse?-force:d.revDecay?0:force;d['ff'+i]=Air.flow(force,f);
+   thrust+=d.reverse?-force:d.revDecay?0:force;d['ff'+i]=roll&&d.ltoGround?Air.rollFlow(force,f):Air.flow(force,f);
   }
   drawFuel(f,h,d.ff1,d.ff2);
   if(!d.fuel){
@@ -588,26 +608,34 @@ const Motion=(()=>{
    groundAir(f,d,a);
   }
   if(taxi){
-   const next=(d.taxiAlong||0)+vx*h/3600;
+   const a=alpha(d),old=d.taxiAlong||0,next=old+vx*h/3600;
+   d.taxiOffset=(d.taxiOffset||0)+(a.offset(old*1852)-a.offset(next*1852))/1852;
    d.taxiOffset=(d.taxiOffset||0)+vy*h/3600;
-   d.taxiAlong=Math.max(0,Math.min(.1,next));d.taxi=d.taxiAlong;
+   d.taxiAlong=Math.max(0,Math.min(a.end/1852,next));d.taxi=d.taxiAlong;
    const limit=taxiLimit(d);
    const outside=Math.abs(d.taxiOffset)>.005;
    d.groundStop='';
    const unsafeSpeed=d.gs>limit&&!(braking>0&&d.gs<previousGS);
-   if(next>.1||outside||unsafeSpeed){
-    d.groundStop=outside?'OFF ALPHA':next>.1?'HOLD LIMIT':'TAXI SPEED';
-    if(next>.1||outside){d.gs=0;groundAir(f,d,a);d.taxiViolation=true}
-    if(!unsafeSpeed||outside||next>.1||!d.speedEvent){
+   if(!a.ready&&d.gs===0&&next*1852>=130&&next*1852<=170&&!outside&&!d.taxiViolation){
+    d.alphaStop=true;record(d,'ALPHA A1 STOP');
+   }
+   const missed=!a.ready&&next*1852>170;
+   if(next*1852>a.end||missed||outside||unsafeSpeed){
+    d.groundStop=outside?'OFF ALPHA':missed?'MISSED A1':next*1852>a.end?'HOLD LIMIT':'TAXI SPEED';
+    if(next*1852>a.end||missed||outside){d.gs=0;groundAir(f,d,a);d.taxiViolation=true}
+    if(!unsafeSpeed||outside||missed||next*1852>a.end||!d.speedEvent){
      record(d,d.groundStop);d.errors++;
     }
     if(unsafeSpeed)d.speedEvent=true;
    }
    if(d.gs<=limit)delete d.speedEvent;
-   d.atHold=!d.taxiViolation&&d.gs===0&&d.taxi>=.06&&!outside&&Math.abs(delta(d.heading,d.course))<=3;
+   d.atHold=!d.taxiViolation&&d.gs===0&&holdZone(d)&&!outside&&Math.abs(delta(d.heading,d.course))<=3;
   }else if(roll){
    d.runwayMetres=(d.runwayMetres||0)+vx*h*1852/3600;
    d.taxiOffset=(d.taxiOffset||0)+vy*h/3600;
+   if(d.rto&&d.gs===0){
+    d.rollStop='RTO STOP • RESET ALPHA';d.taxiViolation=true;d.rollVerified=false;record(d,d.rollStop);return;
+   }
    if(d.runwayMetres>f.efb.external.tora||Math.abs(d.taxiOffset)>.005){
     d.rollStop='SIM RUNWAY LIMIT';d.gs=0;groundAir(f,d,a);d.taxiViolation=true;d.rollVerified=false;return;
    }
@@ -616,7 +644,7 @@ const Motion=(()=>{
     const frame=geoFrame(f,d.dr);
     d.along=frame.x;d.cross=frame.y;d.course=frame.bearing;
    }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}}
-  if(!taxi&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
+  if(!taxi&&!d.rto&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
    if(roll){d.rollVerified=true;delete d.atArm;}
    record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=d.geo29&&d.useImport?geoFrame(f,Fields[f.dep].coords).bearing:Air.end(f).heading;
   }
@@ -651,7 +679,7 @@ const Motion=(()=>{
   const next=Air.atmosphere(d.alt);
   if(!d.air)groundAir(f,d,next);
   else {delete d.headwind;delete d.crosswind;d.mach=d.tas/next.a;d.speed=Air.ias(d.tas,next);}
-  if(f.missionStep===8&&f.efb?.external){
+  if(f.missionStep===8&&!d.rto&&f.efb?.external){
    const card=f.efb.external;
    for(const [key,limit] of [['80 KNOTS',80],['V1',card.v1],['ROTATE',card.vr],['V2',card.v2]]){
     if(d.speed>=limit&&!(d.rollCalls||[]).includes(key)){
@@ -683,5 +711,5 @@ const Motion=(()=>{
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
  }
- return {groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

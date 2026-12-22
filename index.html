@@ -577,7 +577,7 @@ async function exportAll(){
 }
 async function shareInstructor(){
  const f=f0();if(!f)return;
- const data=JSON.stringify({type:"b737-training-review",exportedAt:new Date().toISOString(),flight:f,interface:{screen:UI.screen,cduPage:UI.cduPage,scratchpad:UI.sp,efb:UI.efb}},null,2);
+ const data=JSON.stringify({type:"b737-training-review",exportedAt:new Date().toISOString(),flight:f,engineReadings:f.motion&&f.sys?[1,2].map(i=>{const e=engineData(f,i);return {engine:i,N1_pct:e.n1,N2_pct:e.n2,EGT_C:e.egt,FF_kg_h:e.ff}}):undefined,interface:{screen:UI.screen,cduPage:UI.cduPage,scratchpad:UI.sp,efb:UI.efb}},null,2);
  const name=String(f.no).replace(/[^A-Za-z0-9_-]/g,"_")+"-training.json";
  try{
  const file=new File([data],name,{type:"application/json"});
@@ -1480,15 +1480,15 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.33" integrity="sha256-R7a2pJZLArHAxgLrYRllCTDNGxsb8edhmXuTm9tXQIo="></script>
-<script src="./operations.js?build=v32.33" integrity="sha256-pv11PFjdNhFJ2BSjxC3Tc83DnwNjaYpAK5HfaeHHpC4="></script>
+<script src="./operations.js?build=v32.33" integrity="sha256-9NrdO9Xknw29Za24ZGBE1DfrNI5Am2/pNtm8Y0U7rTg="></script>
 <script src="./systems.js?build=v32.33" integrity="sha256-UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="></script>
 <script src="./deck.js?build=v32.33" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.33" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
-<script src="./physics.js?build=v32.33" integrity="sha256-oobaemB0TQuuhvBjDcPuwb+R4Apo5u4kQAon55EeW0E="></script>
+<script src="./physics.js?build=v32.33" integrity="sha256-CyxofjRKRwEoxvkmYK1rr9g3iwQbDGFpZW9rz8h5YSo="></script>
 <script src="./assessment.js?build=v32.33" integrity="sha256-dloTGM8tjh+AEo9gieMiRvNcZtQTMaLE8Oi12gpJob0="></script>
-<script src="./motion.js?build=v32.33" integrity="sha256-MP+SHkyV7CSUQAbYwa/cO4L4S2pEg8r4a5LuJysO6CM="></script>
-<script src="./instruments.js?build=v32.33" integrity="sha256-2+5srsqRbx8HdALFwHN/pa8Qv3QR3CZswnEfyaOcDgQ="></script>
-<script src="./sim.js?build=v32.33" integrity="sha256-p6JBB4UXFBh4q85lXHguCFLMJXFNZI3Ts2F++9skvYw="></script>
+<script src="./motion.js?build=v32.33" integrity="sha256-Rxs/YMETxLYGsijaZu2p/KqLq5wMUpwd3/rWQrniy0g="></script>
+<script src="./instruments.js?build=v32.33" integrity="sha256-FI29q8m1BDfYeIlKnb3c9WjmS9NddW5mBkYIMPBCSdY="></script>
+<script src="./sim.js?build=v32.33" integrity="sha256-q15u0rQh3YruGeRkaOvxuEg35PvrrYBXkFvjCq2K29M="></script>
 <script src="./stations.js?build=v32.33" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.33" integrity="sha256-BWX8TS1N5GmQy0KUognHc8ptDUjkR61TlYs6UiK00MM="></script>
 <script src="./dispatch.js?build=v32.33" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>

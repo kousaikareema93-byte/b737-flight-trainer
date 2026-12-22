@@ -51,6 +51,14 @@ const Air=(()=>{
  const netThrust=(rho,rpm)=>maxThrust(rho)*clamp((rpm-20)/80,0,1);
  const maxThrust=rho=>220000*(rho/1.225)**.72;
  // OpenAP B738 / CFM56-7B26E, force in N per running engine, output kg/h.
+ // Optional synthetic roll only. Preserve the established lower-power curve.
+ function rollFlow(thrust,f){
+  const x=thrust/117000;
+  if(x<=.35||f?.plan?.version!==3)return flow(thrust,f);
+  const base=flow(.35*117000,f),climb=.986*3600;
+  return x<=.85?base+(climb-base)*(x-.35)/.5:
+   climb+(1.213*3600-climb)*(Math.min(1,x)-.85)/.15;
+ }
  function flow(thrust,f){
   if(thrust<=0)return 0;
   if(f?.plan?.version!==3)return 165+thrust*.014;
@@ -171,5 +179,5 @@ const Air=(()=>{
   if(f.plan&&nm>f.ofp.tod)return 'DES';
   return 'FL'+cruiseFL(f);
  }
- return {spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,windSide,windText,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
+ return {rollFlow,spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,windSide,windText,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
 })();

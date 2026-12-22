@@ -653,7 +653,10 @@ with sync_playwright() as pw:
                 assert "Tower" in p.inner_text("#radioBox")
                 print("UI-only dynamic taxi to Tower passed")
                 if os.getenv("UI_CLIMB"):
-                    exchange(3,"Runway "+rwy+" cleared for takeoff")
+                    if os.getenv("STEP_CLIMB"):
+                        p.fill('#initialSIM',initial)
+                        click("Sim.control('STEP CLIMB')")
+                    exchange(3,"Runway "+rwy+" cleared for takeoff"+(" climb to "+initial if os.getenv("STEP_CLIMB") else ""))
                     p.locator("[data-axis=toes]").press("Home")
                     go("cockpit")
                     for _ in range(40):
@@ -686,6 +689,7 @@ with sync_playwright() as pw:
                             p.locator(".watch").first.screenshot(path=os.path.join(os.environ["UI_SHOTS"],f"flight-{len(os.listdir(os.environ['UI_SHOTS'])):02}.png"))
                         print(telemetry.inner_text()[:190])
                     if os.getenv("TOGA"):
+                        if os.getenv('ROLL_FLOW'):click("Sim.control('ROLL FLOW')")
                         click("Sim.control('TO/GA')")
                         assert "A/T ARM" in body()
                         click("Sim.control('A/T')")
@@ -768,7 +772,7 @@ with sync_playwright() as pw:
                         assert "▶" in telemetry.inner_text(),telemetry.inner_text()
                         if os.getenv("TOGA") and 125<float(re.search(r"IAS ([\d.]+)",telemetry.inner_text())[1])<138:
                             print("Roll check",telemetry.inner_text()[:350])
-                            assert "SIM N1" in telemetry.inner_text() and "100.0/100.0%" in telemetry.inner_text()
+                            assert "SIM THR HLD" in telemetry.inner_text() and "100.0/100.0%" in telemetry.inner_text()
                         p.wait_for_timeout(80)
                     p.mouse.move(box["x"]+box["width"]*.76,box["y"]+box["height"]/2)
                     p.mouse.down()
@@ -782,12 +786,26 @@ with sync_playwright() as pw:
                     go("sim")
                     click("Crew.selectGear('UP')")
                     go("cockpit")
-                    field("mcpSet","altitude",int(fl)*100)
+                    if not os.getenv("STEP_CLIMB"):field("mcpSet","altitude",int(fl)*100)
                     field("mcpSet","ias",250)
-                    exchange(4,"Climb to FL"+fl)
+                    if not os.getenv("STEP_CLIMB"):exchange(4,"Climb to FL"+fl)
+                    go("sim")
                     for mode in (["CMD","LNAV","VNAV"] if os.getenv("TOGA") else ["CMD","A/T","LNAV","VNAV"]):
                         click("Sim.control('"+mode+"')")
                     p.locator(".axisDeck select").select_option("0")
+                    if os.getenv("STEP_CLIMB"):
+                        assert 'INITIAL ONLY' in telemetry.inner_text()
+                        run(64)
+                        stopped()
+                        assert "CONTACT DEPARTURE" in telemetry.inner_text(),telemetry.inner_text()
+                        print('Initial level',telemetry.inner_text()[:440])
+                        exchange(4,"Climb to FL"+fl)
+                        assert "MCP "+initial+" FT" in telemetry.inner_text()
+                        go("cockpit")
+                        field("mcpSet","altitude",int(fl)*100)
+                        go("sim")
+                        if "ALT INTV" in telemetry.inner_text():click("Sim.control('ALT INTV')")
+                        elif "ALT HOLD" in telemetry.inner_text():click("Sim.control('VNAV')")
                     run(256)
                     stopped()
                     stage(10)

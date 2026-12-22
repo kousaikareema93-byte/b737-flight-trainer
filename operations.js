@@ -258,10 +258,11 @@ function departureIssues(f,pm=true){
  need(f.mcp?.altitude>0&&f.mcp.altitude<=f.ofp.fl*100&&f.mcp.ias===r?.v2,'MCP • ALT / IAS = V2 (SIM)');
  need(!s.fireSim&&!s.fireTest,'FIRE');
  if(d){
+  if(d.initialClear)need(f.mcp.altitude===d.initialClear,'MCP ALT • TOWER '+d.initialClear+' FT');
   need(!gpuBlocked(s),'GPU CABLE');need(tugClear(f),'TUG • DISCONNECT');
   if(Sim.runwayIssue(f))need(false,Sim.runwayIssue(f));
   need(d.radio>=4&&!d.requested,'TOWER • takeoff clearance');
-  need(!d.taxiViolation&&d.atHold&&d.taxi>=.06&&d.taxi<=.1&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
+  need(!d.taxiViolation&&d.atHold&&Motion.holdZone(d)&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
  }
  if(pm)need(crewReady(f,8),'PM • Before takeoff');
  return out;
@@ -289,7 +290,7 @@ function retryTaxi(){
  for(const key of ['draft','pendingCall','awaitingTower','speedEvent','wheelTrack'])delete d[key];
  d.issue='';d.rudder=d.tiller=0;
  if(!d.atHold&&d.taxiAlong===undefined){d.along=d.cross=0}
- Object.assign(d,{rollCalls:[],takeoffPower:false,atArm:false,at:false,taxiViolation:false,taxi:0,taxiAlong:0,taxiOffset:0,runwayMetres:0,rollVerified:false,groundStop:'',rollStop:'',gs:0,atHold:false,heading:d.course,radio:2,requested:false});
+ Object.assign(d,{alphaStop:false,rto:false,rollCalls:[],takeoffPower:false,atArm:false,at:false,taxiViolation:false,taxi:0,taxiAlong:0,taxiOffset:0,runwayMetres:0,rollVerified:false,groundStop:'',rollStop:'',gs:0,atHold:false,heading:d.course,radio:2,requested:false});
  Motion.groundAir(f,d,Air.atmosphere(d.alt));
  f.checks??={};delete f.checks.confirmed_7;delete f.checks.confirmed_8;f.missionStep=7;for(const i of [7,8])for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
  Training.begin(f);logCrew(f,'RETRY','ALPHA');saveF(f);render();

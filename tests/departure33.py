@@ -71,15 +71,58 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
     go("sim")
     p.locator(".axisDeck select").select_option(str(original['fmc']['v']['flaps']))
     thrust=p.locator("[data-axis=both]")
-    thrust.press("Home")
-    for _ in range(8):thrust.press("ArrowUp")
-    roll(2)
-    p.locator("#groundMap div").filter(has_text=re.compile(r"^[56]\d m TO LIMIT")).wait_for(timeout=45000)
-    p.locator('#clock').tap()
-    thrust.press("Home")
-    p.locator("[data-axis=toes]").press("End")
-    p.locator('#clock').tap()
-    p.locator("#groundMap div").filter(has_text="GS 0.0 KT").wait_for()
+    if os.getenv('LONG_ALPHA'):
+        import time
+        click("Sim.control('ALPHA')")
+        pedals=p.locator('[data-axis=toes]')
+        tiller=p.locator('[data-axis=tiller]')
+        cdp=p.context.new_cdp_session(p)
+        def steer(target):
+            if target==steer.last:return
+            if target:
+                tiller.scroll_into_view_if_needed()
+                r=tiller.bounding_box()
+                touch=dict(x=r['x']+8+(r['width']-16)*(target+100)/200,y=r['y']+r['height']/2)
+                cdp.send("Input.dispatchTouchEvent",dict(type='touchMove' if steer.last else 'touchStart',touchPoints=[touch]))
+            else:cdp.send("Input.dispatchTouchEvent",dict(type='touchEnd',touchPoints=[]))
+            steer.last=target
+        steer.last=0
+        for stop in [140,320]:
+            pedals.press('Home')
+            thrust.press('Home')
+            for _ in range(7):thrust.press('ArrowUp')
+            roll(2)
+            deadline=time.monotonic()+80
+            while True:
+                row=p.inner_text('#groundMap')
+                m=float(re.search(r'SIM · ([0-9.]+) m · A1',row)[1])
+                angle=float(re.search(r'HDG Δ ([0-9.]+)',row)[1])*(-1 if '° LEFT' in row else 1)
+                assert time.monotonic()<deadline and 'OFF ALPHA' not in row and 'MISSED A1' not in row,row
+                desired=8 if m<140 else -8 if m<286 else 0
+                steer(17 if angle<desired-0.6 else -17 if angle>desired+0.6 else 0)
+                if m>=stop:break
+                p.wait_for_timeout(120)
+            thrust.press('Home')
+            pedals.press('End')
+            p.locator('#groundMap div').filter(has_text='GS 0.0 KT').wait_for()
+            steer(0)
+            print(p.inner_text('#groundMap')[:230])
+            assert 'STOP VERIFIED' in p.inner_text('#groundMap')
+            if stop==140:
+                p.locator('#clock').tap()
+                go('mission')
+                assert p.locator('[onclick="missionAdvance()"]:visible').first.is_disabled()
+                go('sim')
+    else:
+        thrust.press("Home")
+        for _ in range(8):thrust.press("ArrowUp")
+        roll(2)
+        p.locator("#groundMap div").filter(has_text=re.compile(r"^[56]\d m TO LIMIT")).wait_for(timeout=45000)
+        p.locator('#clock').tap()
+        thrust.press("Home")
+        p.locator("[data-axis=toes]").press("End")
+        p.locator('#clock').tap()
+        p.locator("#groundMap div").filter(has_text="GS 0.0 KT").wait_for()
     print("Taxi stopped",p.inner_text("#groundMap")[:125])
     finish()
     p.get_by_text('Resume Original Flight',exact=True).tap()
@@ -106,6 +149,18 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
     go('sim')
     thrust.press('End')
     roll(2)
+    if os.getenv('RTO'):
+        status.filter(has_text='80 KNOTS').wait_for(timeout=40000)
+        click("Sim.control('RTO')")
+        p.locator('[data-axis=toes]').press('End')
+        p.locator('#groundMap').filter(has_text='RTO STOP').wait_for(timeout=25000)
+        print(p.inner_text('#groundMap')[:140])
+        assert 'GS 0.0 KT' in p.inner_text('#groundMap')
+        go('mission')
+        assert p.locator('[onclick="missionAdvance()"]:visible').first.is_disabled()
+        print("Rejected takeoff stopped and climb blocked")
+        b.close()
+        raise SystemExit(0)
     pitch=p.get_by_label("PITCH",exact=True)
     pitch.scroll_into_view_if_needed()
     box=pitch.bounding_box()
