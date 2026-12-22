@@ -67,6 +67,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
        grade(['PATH','SPEED','CONFIG']).label,grade([],'ga').score];
     }""")
     assert out==[1,90,0,None,80,'فاشل',None],out
+    assert p.evaluate("""()=>[false,true].map(dynamic=>Training.result({i:8,dynamic,seconds:dynamic?25:0,codes:[],end:"gate"}).score)""")==[None,100]
     assert not errors,errors
     print("Isolated duplicate, critical, blocked, threshold and GA rubric tests passed",out)
     b.close()

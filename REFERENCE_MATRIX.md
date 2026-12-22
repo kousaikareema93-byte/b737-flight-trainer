@@ -102,3 +102,4 @@ v32.16 · 34.24 virtual SOP. Reuse Bag.snapshot for 11 planning fields. No opera
 |14,19,20,25,35 · v32.30|Existing classroom path, modeled runway dimensions and documented training parameters in ENGINEERING.md|No new Boeing references verified. Optional pitch and steering aids only. No certified autoland, real ILS or maintenance decision.|
 v32.31 · R05–07 classroom grading only. 80-point pass and deductions are training rules, without Boeing certification or operational significance.
 v32.32 · R04 classroom-only deceleration and symmetric reverse, engineering choices in ENGINEERING.md. No Boeing autobrake settings, stopping chart, certified reverser or runway data claimed.
+v32.33 candidate · B–F, K–L. Classroom ALPHA geometry, synthetic N1 scale, voice markers and FF curve documented in ENGINEERING. No verified Boeing THR HLD, acceleration schedule or SID data used.

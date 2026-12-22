@@ -177,7 +177,7 @@ const Sim=(()=>{
   const d=f.motion,m=mcpState(f),q=tqState(f);
   switch(i){
    case 7:return !d.air&&d.atHold&&d.gs===0&&d.taxi>=.06&&d.taxi<=.1&&Math.abs(d.taxiOffset||0)<=.005;
-   case 8:return d.rollVerified&&d.air&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
+   case 8:return d.rollVerified&&d.air&&d.speed>=f.efb?.external?.v2&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
    case 9:return q.flaps===0&&d.flapActual===0&&(!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
    case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
@@ -189,9 +189,9 @@ const Sim=(()=>{
   }
  }
  const hints={
-  7:'حرّك الطائرة بالدفع بعد تحرير الفرامل. راقب السرعة الأرضية والمسافة. راجع مسار ALPHA وتوقّف داخل منطقة الانتظار. خفّض الدفع واستخدم الفرامل.',
-  8:'طابق الرفارف مع EFB وارفع الدفع. حرّك أمر الميل للأعلى عند سرعة الإقلاع التدريبية. يلزم تجاوز 50 قدمًا أثناء الصعود.',
-  9:'اضبط ارتفاع MCP حسب مستوى OFP. راقب التقاط الارتفاع، وأعد الرفارف إلى الصفر. يمكن تفعيل CMD بعد الإقلاع.',
+  7:'مسار ALPHA تدريبي قصير. تبدأ منطقة التوقف بعد 111 م وتنتهي عند 185 م. حرّك الطائرة بالدفع بعد تحرير الفرامل. راقب السرعة الأرضية والمسافة. راجع مسار ALPHA وتوقّف داخل منطقة الانتظار. خفّض الدفع واستخدم الفرامل.',
+  8:'طابق الرفارف مع EFB وارفع الدفع. حرّك أمر الميل للأعلى عند سرعة الإقلاع التدريبية. يلزم بلوغ V2 من بطاقة EFB وتجاوز 50 قدمًا بمعدل صعود موجب.',
+  9:'اضبط MCP وفق التصريح بعد الرد. راقب سرعة التهيئة قبل سحب الرفارف تدريجياً. يمكن تفعيل CMD بعد الإقلاع.',
   10:'ثبّت الارتفاع 20 ثانية وتابع التقدم حتى نافذة النزول. قارن وقود الخطة بالمتبقي في النموذج.',
   11:'اختر ارتفاع الاعتراض المعروض ومعدل نزول سالب أو VNAV. راقب تناقص الارتفاع الفعلي حتى التقاط المستوى.',
   12:'راجع GEAR DOWN من Center وتحقق من DOWN & LOCKED. راقب المسافة إلى الوجهة والسرعة. يلزم دخول نطاق 9.6 ميلًا بسرعة لا تتجاوز 175 عقدة مع إعدادات الاقتراب.',
@@ -246,6 +246,7 @@ const Sim=(()=>{
   <text x="160" y="32">SIM • ALPHA → RWY ${escCdu(f.plan?.departure)}</text>
   <text x="160" y="65">GS ${d.gs.toFixed(1)} KT · ${Math.max(0,Math.round((.1-d.taxi)*1852))} m TO LIMIT</text>
   ${svg.replace('<svg ','<svg y="80" height="81" text-anchor="start" ')}
+  <text x="160" y="179">SIM ALPHA · ${Math.max(0,Math.ceil((.06-d.taxi)*1852))} m TO HOLD ZONE</text>
   <text x="160" y="194">${d.taxiViolation?'RESET ALPHA':d.atHold?'HOLD POSITION':d.radio>=3&&!runwayIssue(f)?'STOP IN GREEN':'AWAIT TAXI CLEARANCE'}</text>
   <text x="160" y="225">SIM ONLY · NOT AIRPORT DATA</text></svg>`;
  }
@@ -328,6 +329,13 @@ const Sim=(()=>{
  function control(k,v,drag=false){
   const f=f0(),d=f?.motion;
   if(!d||UI.inspect)return;
+  if(k==='TO/GA'||k==='A/T'&&!d.air){
+   const reason=Motion.select(f,k);
+   if(reason)return note(reason);
+   Motion.record(d,d.takeoffPower?'SIM N1':d.atArm?'A/T ARM':'A/T OFF');
+   saveF(f);render();return;
+  }
+  if(k==='VOICE ROLL'){f.voiceRoll=!f.voiceRoll;saveF(f);render();return}
   if(k==='rate'){
    if(!Motion.rates.includes(+v))return;
    d.rate=+v;
@@ -489,10 +497,13 @@ const Sim=(()=>{
  for(const type of ['pointerup','pointercancel','lostpointercapture','keyup','focusout'])document.addEventListener(type,center,true);
  function controls(f,area="all"){
   const d=f.motion;
-  const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at:g.active.includes(k);
+  const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at||d.atArm:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
    ${area==='all'&&UI.screen==='sim'?monitor(f)+axes(f)+FlightDeck.column(d)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
+   ${f.missionStep===8&&!d.air?`<button class="btn pri" aria-pressed="${!!d.takeoffPower}" onclick="Sim.control('TO/GA')">TO/GA · SIM N1</button>
+   <button class="btn" aria-pressed="${!!f.voiceRoll}" onclick="Sim.control('VOICE ROLL')">VOICE · ${f.voiceRoll?'ON':'OFF'}</button>
+   <p dir="rtl">${takeoffN1Ready(f)?'ACT N1 '+f.fmc.v.n1to+'%':'للدفع الآلي راجع EFB ثم CDU → N1 LIMIT → 1L مرتين ثم EXEC'} · A/T للتسليح ثم TO/GA للدفع. ارفع المقدمة عند ROTATE.</p>`:''}
    ${f.missionStep===13&&d.air?'<button class="btn" aria-pressed="'+!!d.flareArm+'" onclick="Sim.control(\'SIM FLARE\')">SIM FLARE + ROLLOUT</button>':''}
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
    ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','SPD INTV','ALT INTV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
@@ -518,6 +529,8 @@ const Sim=(()=>{
   const alerts=Motion.warnings(f);
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${Math.hypot(f.nm-d.along,d.cross).toFixed(1)} NM ${d.ga?"DIRECT":"TO GO"} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
+  ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
+  ${!exam(f)&&d.air&&f.missionStep===9?`<p>${d.vs>0&&Crew.gear(f)===1?'Positive Rate · صعود موجب. اختر GEAR UP ثم تحقق من اكتمال الحركة.':Crew.gear(f)>0?'راقب حركة العجلات ومعدل الصعود.':'GEAR UP · راجع سرعة التهيئة قبل سحب الرفارف.'} ${d.ap?'راجع نمط التوجيه النشط على FMA.':'الطيار يقود يدوياً. راجع تصريح المغادرة قبل تغيير الاتجاه أو ارتفاع MCP.'} ${d.takeoffPower?'دفع الإقلاع مستمر. بعد تصريح الصعود اختر CMD وVNAV لنقل التحكم أو افصل A/T للتحكم اليدوي.':''}</p>`:''}
   ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
   ${Assessment.landing(f)}
@@ -525,7 +538,7 @@ const Sim=(()=>{
   ${d.ga&&!exam(f)?"<p data-ga>"+gaHint(f)+"</p>":""}
   ${d.armNav&&!exam(f)?'<p>LNAV مسلّح. راقب XTK في ND واضبط HDG SEL لاعتراض المقطع قبل النقطة التالية. تأكد من ظهور LNAV نشطاً على FMA.</p>':''}
   ${gatePreview(f)}<div class="warn" dir="ltr">${alerts.join(' • ')}</div>
-  ${exam(f)?'':`<small>${d.errors} ملاحظات تدريبية · ${d.air?(d.vs>150?'صعود • يزداد الارتفاع مع الميل الموجب':d.vs< -150?'نزول • قارن معدل الهبوط بالمسافة':'الارتفاع مستقر تقريبًا'):'على الأرض • راقب الدفع والفرامل'} · ${d.at?'الدفع يتبع هدف السرعة':'الدفع يدوي'} · ${d.ap?'التوجيه يتبع FMA':'تحكم يدوي'}</small>`}`;
+  ${exam(f)?'':`<small>${d.errors} ملاحظات تدريبية · ${d.air?(d.vs>150?'صعود • يزداد الارتفاع مع الميل الموجب':d.vs< -150?'نزول • قارن معدل الهبوط بالمسافة':'الارتفاع مستقر تقريبًا'):'على الأرض • راقب الدفع والفرامل'} · ${d.at&&d.takeoffPower?'الدفع يتبع N1 من EFB وCDU':d.atArm?'الدفع يدوي حتى اختيار TO/GA':d.at?'راجع نمط الدفع على FMA':'الدفع يدوي'} · ${d.ap?'التوجيه يتبع FMA':'تحكم يدوي'}</small>`}`;
  }
  function review(f){
   const d=f.motion;

@@ -43,3 +43,4 @@ v32.28 · 35.37 و35.38 معياران جديدان مفتوحان لشاشة ا
 v32.30 · 93/190 (48.95%). R01–18 work packages in MASTER_TASKS.md refine existing axes without retiring any tests. No new full credit.
 v32.31 · R05–07 partial. Portable practice and assessment tests refine axes 25–28. No new entire criterion closed. 93/190 (48.95%).
 v32.32 · R04 partial rollout tests. No additional entire criterion closed. 93/190 (48.95%).
+v32.33 candidate · Departure A–P work refines current axes. No full criterion added or retired. 93/190 (48.95%).

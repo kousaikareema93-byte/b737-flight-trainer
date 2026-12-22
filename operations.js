@@ -223,6 +223,10 @@ function storePerformance(f,r){
 function releaseKey(f){
  return JSON.stringify([f.no,f.reg,f.packet?.rev,f.ofp.block,f.loadsheet.zfw,f.loadsheet.tow,f.pax,f.plan?.departure]);
 }
+function takeoffN1Ready(f){
+ const n=+f.fmc?.v?.n1to;
+ return f.fmc?.n1&&!f.fmc?.p?.n1to&&n>20&&n<=100&&n===f.efb?.external?.n1&&efbAccepted(f);
+}
 function departureIssues(f,pm=true){
  const s=f.sys||{},q=f.tq||{},m=f.fmc||{},v=m.v||{},d=f.motion,i=efbInputs(f),r=f.efb?.external,out=[];
  const need=(ok,msg)=>{if(!ok)out.push(msg)};
@@ -285,7 +289,7 @@ function retryTaxi(){
  for(const key of ['draft','pendingCall','awaitingTower','speedEvent','wheelTrack'])delete d[key];
  d.issue='';d.rudder=d.tiller=0;
  if(!d.atHold&&d.taxiAlong===undefined){d.along=d.cross=0}
- Object.assign(d,{taxiViolation:false,taxi:0,taxiAlong:0,taxiOffset:0,runwayMetres:0,rollVerified:false,groundStop:'',rollStop:'',gs:0,atHold:false,heading:d.course,radio:2,requested:false});
+ Object.assign(d,{rollCalls:[],takeoffPower:false,atArm:false,at:false,taxiViolation:false,taxi:0,taxiAlong:0,taxiOffset:0,runwayMetres:0,rollVerified:false,groundStop:'',rollStop:'',gs:0,atHold:false,heading:d.course,radio:2,requested:false});
  Motion.groundAir(f,d,Air.atmosphere(d.alt));
  f.checks??={};delete f.checks.confirmed_7;delete f.checks.confirmed_8;f.missionStep=7;for(const i of [7,8])for(const j of [0,1])delete f.checks['review_'+i+'_'+j];
  Training.begin(f);logCrew(f,'RETRY','ALPHA');saveF(f);render();

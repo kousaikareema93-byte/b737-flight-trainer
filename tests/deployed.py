@@ -14,13 +14,13 @@ with sync_playwright() as pw:
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     response = p.goto(url)
-    assert "v32.32" in p.locator(".logHead strong").first.inner_text()
-    assert p.evaluate("""Array.from(document.scripts).filter(s=>s.src).every(s=>s.integrity.startsWith("sha256-") && s.src.endsWith("?build=v32.32"))""")
+    assert "v32.33" in p.locator(".logHead strong").first.inner_text()
+    assert p.evaluate("""Array.from(document.scripts).filter(s=>s.src).every(s=>s.integrity.startsWith("sha256-") && s.src.endsWith("?build=v32.33"))""")
     assert response.ok and response.body() == Path("index.html").read_bytes(), response.status
     p.wait_for_function("!!navigator.serviceWorker.controller")
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
     hashes = p.evaluate("""async paths=>{
-      const cache=await caches.open("b737-trainer-v32.32");
+      const cache=await caches.open("b737-trainer-v32.33");
       const digest=async r=> {
         if(!r?.ok)return null;
         const bytes=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         assert expected == online, (name,online)
         if name!="sw.js":
             assert expected == offline, ("cached",name,offline)
-    print(len(assets),"live files identical, offline cache v32.32 verified")
+    print(len(assets),"live files identical, offline cache v32.33 verified")
     for cmd in ["go('assign')","assignCustom()","Sim.enable()","go('cockpit')"]:
         p.locator(f'[onclick="{cmd}"]').first.tap()
     assert p.locator(".hotspot").count()==10

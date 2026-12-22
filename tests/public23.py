@@ -429,7 +429,7 @@ with sync_playwright() as pw:
             assert 'CHECK ZFW / RSV / CI' in p.inner_text('.cdu-scratch')
             key('CLR');entry(ci,'5L')
         key('EXEC');lsk('6R')
-        if not ground_only:
+        if not ground_only and not os.getenv("TOGA"):
             entry('1')
             assert 'CHECK EFB N1' in body()
             key('CLR');key('CLR');lsk('1L');lsk('1L')
@@ -685,7 +685,20 @@ with sync_playwright() as pw:
                         if os.getenv("UI_SHOTS"):
                             p.locator(".watch").first.screenshot(path=os.path.join(os.environ["UI_SHOTS"],f"flight-{len(os.listdir(os.environ['UI_SHOTS'])):02}.png"))
                         print(telemetry.inner_text()[:190])
-                    thrust.press("End")
+                    if os.getenv("TOGA"):
+                        click("Sim.control('TO/GA')")
+                        assert "A/T ARM" in body()
+                        click("Sim.control('A/T')")
+                        click("Sim.control('TO/GA')")
+                        assert "CDU N1 LIMIT" in body(),body()[:450]
+                        go("cdu")
+                        key("PAGE:N1 LIMIT")
+                        lsk("1L");lsk("1L");key("EXEC")
+                        assert "ACT N1" in p.inner_text(".cdu-display"),body()[:550]
+                        go("sim")
+                        click("Sim.control('TO/GA')")
+                        assert "SIM N1" in telemetry.inner_text()
+                    else:thrust.press("End")
                     run(2)
                     if os.getenv("ROLL_RETRY"):
                         # Deliberately omit rotation in this isolated simulator run.
@@ -753,12 +766,18 @@ with sync_playwright() as pw:
                     while float(re.search(r"IAS ([\d.]+)",telemetry.inner_text())[1])<int(speeds[1]):
                         assert time.monotonic()<deadline
                         assert "▶" in telemetry.inner_text(),telemetry.inner_text()
+                        if os.getenv("TOGA") and 125<float(re.search(r"IAS ([\d.]+)",telemetry.inner_text())[1])<138:
+                            print("Roll check",telemetry.inner_text()[:350])
+                            assert "SIM N1" in telemetry.inner_text() and "100.0/100.0%" in telemetry.inner_text()
                         p.wait_for_timeout(80)
                     p.mouse.move(box["x"]+box["width"]*.76,box["y"]+box["height"]/2)
                     p.mouse.down()
                     try:stopped()
                     finally:p.mouse.up()
                     assert "AIR" in telemetry.inner_text()
+                    if os.getenv("TOGA"):
+                        print("Departure",telemetry.inner_text()[:540])
+                        assert "80 KNOTS · V1 · ROTATE · V2" in telemetry.inner_text()
                     stage(9)
                     go("sim")
                     click("Crew.selectGear('UP')")
@@ -766,7 +785,7 @@ with sync_playwright() as pw:
                     field("mcpSet","altitude",int(fl)*100)
                     field("mcpSet","ias",250)
                     exchange(4,"Climb to FL"+fl)
-                    for mode in ["CMD","A/T","LNAV","VNAV"]:
+                    for mode in (["CMD","LNAV","VNAV"] if os.getenv("TOGA") else ["CMD","A/T","LNAV","VNAV"]):
                         click("Sim.control('"+mode+"')")
                     p.locator(".axisDeck select").select_option("0")
                     run(256)

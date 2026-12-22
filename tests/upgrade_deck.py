@@ -68,6 +68,7 @@ if os.getenv("FROM_V3228"): revision,cache="3346deb","v32.28"
 if os.getenv("FROM_V3229"): revision,cache="3d2608e","v32.29"
 if os.getenv("FROM_V3230"): revision,cache="cddf50e","v32.30"
 if os.getenv("FROM_V3231"): revision,cache="9ea4817","v32.31"
+if os.getenv("FROM_V3232"): revision,cache="be095a4","v32.32"
 if os.getenv("FROM_V3220"): revision,cache="f7791c6","v32.20"
 if os.getenv("FROM_V3219"): revision,cache="62a466b","v32.19"
 if os.getenv("FROM_V3218"): revision,cache="151e738","v32.18"
@@ -188,7 +189,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         }""")
     update_worker()
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v32.32');
+        const cache=await caches.open('b737-trainer-v32.33');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -230,7 +231,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v32.32 offline upgrade passed. Persisted inputs preserved.")
+    print(revision,"-> v32.33 offline upgrade passed. Persisted inputs preserved.")
     if os.getenv('ROLLBACK_3222'):
         assert revision=='5772115' and field702
         before=p.evaluate('f0()')

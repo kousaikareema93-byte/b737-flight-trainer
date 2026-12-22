@@ -162,7 +162,7 @@ const StageRetry=(()=>{
      b.className='btn';b.dataset.retry=stage+1;
      const name=kind==='mid'?'Intermediate':kind==='ga'?'Go Around':stage===13?'Retry Landing':stage===12?'Retry Final Approach':
       stage===f.missionStep?'Retry Stage':stage===f.missionStep-1?'Retry Previous Stage':'Retry';
-     b.textContent=(stage+1)+'/16 · '+name+' · '+new Date(at).toLocaleString();
+     b.textContent=(stage+1)+'/16 · '+name+' · '+Training.stageName(stage)+' · '+(kind==='start'?'Retry Entire Stage':'Resume Checkpoint')+' · '+new Date(at).toLocaleString();
      b.onclick=()=>retry(f,point);
      el.append(b);
     }
@@ -281,6 +281,7 @@ const Training=(()=>{
  }
  function result(r){
   const fail=r.codes.some(critical);
+  if(r.end==='gate'&&r.i===8&&(r.dynamic===false||!r.seconds)&&!fail)return {score:null,label:'مراجعة إجرائية أو حركة غير موثقة · غير مقيّم',fail};
   if(r.end==='blocked'||r.end==='ga'&&!fail)return {score:null,label:r.end==='blocked'?'خلل محاكي · بلا خصم':'إعادة اقتراب · غير مقيّم',fail};
   const score=Math.max(0,100-r.codes.reduce((s,k)=>s+rules[k][0],0));
   const label=fail||score<80?'فاشل':r.codes.length?'ناجح مع ملاحظات':'ناجح';
@@ -294,7 +295,7 @@ const Training=(()=>{
    if(d.impact>900)mark(f,'RATE');
   }
   const a=f.lesson?.i===i?f.lesson:null;
-  const r={i,at:Date.now(),mode:exam(f)?'exam':f.trainingMode==='assisted'?'assisted':'guided',
+  const r={i,dynamic:!!(d?.air&&d.rollVerified&&d.runwayMetres>0&&a&&d.time>a.time),at:Date.now(),mode:exam(f)?'exam':f.trainingMode==='assisted'?'assisted':'guided',
    codes:a?.codes.slice()||[],end:a?.blocked?'blocked':end,
    help:a?Math.max(0,(f.helpCount||0)-a.help):null,
    seconds:a?Math.round((d?.time||0)-a.time):null,
@@ -329,5 +330,6 @@ const Training=(()=>{
      <button class="btn" onclick="activate('${f.id}');go('mission');StageRetry.list()">فتح الرحلة ونقاط الإعادة</button>`).reverse().join('')}</details>`
    }).join('')}</section>`;
  }
- return {validate,begin,finish,mark,last,view,result};
+ const stageName=i=>names[i]+' · '+['التكليف','الكهرباء','المحاذاة','المسار','الأداء','قبل التشغيل','تشغيل المحركات','التحرك الأرضي','الإقلاع','الصعود','الطيران المستوي','النزول','الاقتراب','الهبوط','الإطفاء','التأمين'][i];
+ return {stageName,validate,begin,finish,mark,last,view,result};
 })();

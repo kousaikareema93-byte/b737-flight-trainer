@@ -47,8 +47,8 @@ pre{white-space:pre-wrap;font-size:13px;background:#0b0f14;padding:10px;border-r
 #ovBoard>section{min-width:0}
 .review{display:flex;align-items:center;gap:10px;min-height:44px}.review[aria-pressed=true]{color:var(--g);border-color:var(--g)}
 #ovBoard input[type=number]{max-width:100%}
-</style><link rel="stylesheet" href="./deck.css?build=v32.32" integrity="sha256-yvLozP7qUeTGVlxqaNRAZENcbGrDsBL3t7reVYVn9Oo="><link rel="stylesheet" href="./stations.css?build=v32.32" integrity="sha256-S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=">
-<link rel="stylesheet" href="./briefing.css?build=v32.32" integrity="sha256-4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=">
+</style><link rel="stylesheet" href="./deck.css?build=v32.33" integrity="sha256-yvLozP7qUeTGVlxqaNRAZENcbGrDsBL3t7reVYVn9Oo="><link rel="stylesheet" href="./stations.css?build=v32.33" integrity="sha256-S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=">
+<link rel="stylesheet" href="./briefing.css?build=v32.33" integrity="sha256-4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=">
 </head>
 <body>
 <header>
@@ -79,7 +79,7 @@ const KEY = "b737_training_v"+VERSION;
 let storageIssue = "";
 let recoveryNotice = "";
 let S;
-const APP_BUILD="v32.32";
+const APP_BUILD="v32.33";
 const UI = {screen:"menu", cduPage:"IDENT", sp:"", msg:"", showHint:false, efb:{rwy:0,wind:0,oat:25,qnh:1013,pax:0}};
 
 function newState(){
@@ -1459,7 +1459,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Engine start','شغّل المحركين ووصل المولدات',()=>busPower(s)&&fuelFeed(s,"1")&&fuelFeed(s,"2")&&s.eng1==='run'&&s.eng2==='run'&&onlineGen(s,1)&&onlineGen(s,2)],
 ['Taxi','تحقق من المحركين ووضع المراقبة، وحرّر فرامل الوقوف عند الاستعداد للحركة',()=>!gpuBlocked(s)&&!s.cart&&tugClear(f)&&busPower(s)&&s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
 ['Takeoff','تحقق من تهيئة الإقلاع والرفارف والفرامل قبل تطبيق الدفع التدريبي',()=>busPower(s)&&m.to&&configReady(f)&&s.eng1==='run'&&s.eng2==='run'&&tqState(f).flaps===Number(efbInputs(f).flaps)&&f.disp?.status==='accepted'&&f.loadsheet.ok&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
-['Climb','اضبط ارتفاع الصعود التدريبي وأعد Flaps إلى 0',()=>mcpState(f).altitude>=10000&&tqState(f).flaps===0],
+['Climb','راجع تصريح الصعود وحركة العجلات وسرعة التهيئة قبل سحب الرفارف تدريجياً',()=>mcpState(f).altitude>=10000&&tqState(f).flaps===0],
 ['Cruise','حافظ على ارتفاع الصعود وراجع الوقود المتوقع عند الوصول وأدخل قيمته بالكيلوغرام',()=>mcpState(f).altitude>=10000&&Number.isFinite(f.missionFuel)&&f.missionFuel===(f.ofp.fuel||fuelOf(f)).land],
 ['Descent','اضبط ارتفاع نزول تدريبي أقل من ارتفاع الرحلة المسجل',()=>mcpState(f).altitude>0&&mcpState(f).altitude<(f.missionCruiseAlt||cruiseFL(f)*100)],
 ['Approach','اضبط Flaps 30 أو 40 وSpeed Brake ARMED',()=>[30,40].includes(tqState(f).flaps)&&tqState(f).speedBrake==='ARMED'],
@@ -1479,20 +1479,20 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${Training.last(f)}${StageRetry.panel(f)}${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)||!steps[i][2]()?'':`<div class="hint">تحققت حالة المرحلة. راجع استجابات الطاقم قبل الانتقال.</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button><p id="phaseReason" class="warn" role="status">${phaseReason(f,i,steps[i][2]())}</p>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
-<script src="./crew.js?build=v32.32" integrity="sha256-E6lHakBzXJunniNkgfemqLiCheEJFATZTydWG5kY/a8="></script>
-<script src="./operations.js?build=v32.32" integrity="sha256-Fk+Bmg2gqZ4o94gBYhye1JXKrPAxyr5HpUFR+8Fi50M="></script>
-<script src="./systems.js?build=v32.32" integrity="sha256-UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="></script>
-<script src="./deck.js?build=v32.32" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
-<script src="./airports.js?build=v32.32" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
-<script src="./physics.js?build=v32.32" integrity="sha256-oobaemB0TQuuhvBjDcPuwb+R4Apo5u4kQAon55EeW0E="></script>
-<script src="./assessment.js?build=v32.32" integrity="sha256-uNzabgLCVPLWgpkUCTpVR0ILHyl2JcBifeGdx4pL6cs="></script>
-<script src="./motion.js?build=v32.32" integrity="sha256-hdOnvITbOIlKO69T5s3vL/cSCREFoCqy1qOgb6XQs40="></script>
-<script src="./instruments.js?build=v32.32" integrity="sha256-auClghnk0wAvf1QT5MjgnDaCyRbur43S/LHh46UbjqU="></script>
-<script src="./sim.js?build=v32.32" integrity="sha256-Ju/CBdPVhoPpljQ7cWjkMvhXS/uJcbBYT1qh5nmygpk="></script>
-<script src="./stations.js?build=v32.32" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
-<script src="./briefing.js?build=v32.32" integrity="sha256-BWX8TS1N5GmQy0KUognHc8ptDUjkR61TlYs6UiK00MM="></script>
-<script src="./dispatch.js?build=v32.32" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
-<script src="./coach.js?build=v32.32" integrity="sha256-SmOcRHRHRnFiPq1ZQzDN9WOFXKt1K3C6xU8t6I9K9xc="></script>
+<script src="./crew.js?build=v32.33" integrity="sha256-R7a2pJZLArHAxgLrYRllCTDNGxsb8edhmXuTm9tXQIo="></script>
+<script src="./operations.js?build=v32.33" integrity="sha256-pv11PFjdNhFJ2BSjxC3Tc83DnwNjaYpAK5HfaeHHpC4="></script>
+<script src="./systems.js?build=v32.33" integrity="sha256-UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="></script>
+<script src="./deck.js?build=v32.33" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
+<script src="./airports.js?build=v32.33" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
+<script src="./physics.js?build=v32.33" integrity="sha256-oobaemB0TQuuhvBjDcPuwb+R4Apo5u4kQAon55EeW0E="></script>
+<script src="./assessment.js?build=v32.33" integrity="sha256-dloTGM8tjh+AEo9gieMiRvNcZtQTMaLE8Oi12gpJob0="></script>
+<script src="./motion.js?build=v32.33" integrity="sha256-MP+SHkyV7CSUQAbYwa/cO4L4S2pEg8r4a5LuJysO6CM="></script>
+<script src="./instruments.js?build=v32.33" integrity="sha256-2+5srsqRbx8HdALFwHN/pa8Qv3QR3CZswnEfyaOcDgQ="></script>
+<script src="./sim.js?build=v32.33" integrity="sha256-p6JBB4UXFBh4q85lXHguCFLMJXFNZI3Ts2F++9skvYw="></script>
+<script src="./stations.js?build=v32.33" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
+<script src="./briefing.js?build=v32.33" integrity="sha256-BWX8TS1N5GmQy0KUognHc8ptDUjkR61TlYs6UiK00MM="></script>
+<script src="./dispatch.js?build=v32.33" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
+<script src="./coach.js?build=v32.33" integrity="sha256-SmOcRHRHRnFiPq1ZQzDN9WOFXKt1K3C6xU8t6I9K9xc="></script>
 <script>
 /* ===================== INIT ===================== */
 document.getElementById('app').addEventListener('click',deviceGuide,true);

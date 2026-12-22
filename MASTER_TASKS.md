@@ -163,3 +163,17 @@ Acceptance stays open until the entire row is verified. No change to baseline au
 * P2 R11–15 and axis 34 · unified monitoring, device location and reason, bilingual expansions, progressive hints, mobile hold and numeric entry, independent operations roles and revisions. P3 R16 only after systems stability.
 
 v32.32 · R04 under axes 20,21,25–27 and 35. Partial paired reverse, manual override, automatic wheel demand, ground spoiler drag and pedal release. Still test hydraulic loss under load, reject invalid reversal after fuel loss, investigate asymmetric brakes, wind and traction, multiple masses, callouts and speed model evidence. Preserve R01–18, Operations Center and all open items.
+
+### v32.32 field feedback, retained inside all 35 axes
+- A (1–3,28,35) preserve immutable retry by ID, distinguish legacy step, gate index and checks, verify migration, timing, fuel, headings and engine indications against source. New retry export and comparison image missing.
+- B (5,7,8,25) stand, explicit push or direct exit, start approval, taxi substeps, ALPHA location and stop, steering/brakes, incursion guards, contextual coach and short-course rationale.
+- C (9,19,20) TO/GA, N1 card and MOD/EXEC validation, manual thrust, A/T ARM vs ACTIVE and FMA, rejected configuration, training THR HLD transitions.
+- D (18–21,25) clearance, PM, brakes, trim and actual configuration, split thrust, IAS calls and speech, rotation/VR/lift, climb gate, RTO, TORA.
+- E (9,19–21,24) positive rate, gear travel, initial speed, reduction and acceleration references, flap sequence, climb thrust, checklist, pitch/CG/trim response and stable climb.
+- F (18–20,24) PF/PM, FD and manual vs CMD, HDG SEL and LNAV capture, active route and intercept angle, XTK, rejection reasons, true vs local axes.
+- G (6,19,25) clear initial altitude, phased/direct scenarios, station, frequency, altitude vs plan, FL phraseology, flexible readback, active/pending/history. No automatic MCP entry.
+- H (25–28,35) bilingual full-stage, intermediate and independent practice, complete snapshots and retry-only reset, preserve results, explain unavailable history.
+- I–J (7,8,24) live bilingual beginner instruction, location, value and source, reason, verification, recovery and next step, avoid duplicate logs. Scoped fuel, brake, cabin, passenger, revision requests, confirmation and input reset.
+- K–L (10,17,20,25–28) separate procedural from dynamic results, audit zero-time takeoffs, order, help, controls and clearance quality. Compare matching taxi, roll and climb fuel intervals, validate FF vs N1 and predicted arrival.
+- M–N (4,18,22,23,35.37–38) unified live monitoring and controls, mobile interaction, N2 audit. Keep free-look cockpit deferred.
+- O–P (26–33) UI full flight, manual and auto, stop and negative cases, retries, original reports, offline upgrades, deployment, shared lock, no duplicate schedule. Preserve all Operations Center work.

@@ -15,7 +15,8 @@ const Company=(()=>{
  function send(role){
   const f=f0(),c=challenge(f,role);
   if(!c)return note('راجع استلام الملف أو توقف الطائرة أولاً.');
-  f.company={role,call:c[1],stamp:Date.now()};
+  if(f.company&&!f.company.ok&&!confirm('هناك طلب معلّق. هل تريد استبداله ومسح الرد السابق؟'))return;
+  f.company={role,draft:"",call:c[1],stamp:Date.now()};
   saveF(f);render();ambience.speak(c[1]);
  }
  function reply(){

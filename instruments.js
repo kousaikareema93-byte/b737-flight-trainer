@@ -8,7 +8,7 @@ function motionPFD(f,side='L'){
   const a=(Math.floor(scale/inc)+j-6)*inc;
   return a<0?'':`<text x="${x}" y="${y+(scale-a)*spacing/inc}">${a}</text>`;
  }).join('');
- const fma=[d.at?t.mode==='VNAV SPD'?(t.alt>d.alt?'SIM CLB':'SIM DES'):d.vert==='LVL CHG'?(t.alt>d.alt?'SIM THR':'SIM IDLE'):d.ap&&d.vert==='VNAV'&&!d.speedInt&&!(t.mode==='VNAV ALT'&&f.missionStep>=12)&&!t.final?'FMC SPD':'MCP SPD':'MAN',d.lat,t.mode];
+ const fma=[d.takeoffPower&&d.at?'SIM N1':d.atArm?'ARM':d.at?t.mode==='VNAV SPD'?(t.alt>d.alt?'SIM CLB':'SIM DES'):d.vert==='LVL CHG'?(t.alt>d.alt?'SIM THR':'SIM IDLE'):d.ap&&d.vert==='VNAV'&&!d.speedInt&&!(t.mode==='VNAV ALT'&&f.missionStep>=12)&&!t.final?'FMC SPD':'MCP SPD':'MAN',d.lat,t.mode];
  const horizon=Array.from({length:9},(_,j)=>{
   if(j===4)return '';
   const w=j%2?11:21;
