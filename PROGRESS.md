@@ -89,3 +89,4 @@ v32.32 · R04 coupled landing drag, automatic brake demand and reverse tested in
 v32.33 development · P0 departure and P1 scoring, retry and crew input changes. Retain v32.32 on Pages pending mandatory original records and missing scenarios.
 ground31 ef89d82 → a968404 · partial P0 departures and independent practice. See TEST_RESULTS. Main unchanged. Keep all 35 axes.
 After 46eae7f · 7761b47/a0f4db0 · VAW391 UI through ALPHA to secure, independent lessons 1–16 executed, see TEST_RESULTS. Preserve original/private inputs. v32.33 held.
+2d864d1 · VAW483 remains open. Isolated acceptance covered VAW140, actual old bundle local upgrade and public v32.32 runtime. See TEST_RESULTS.

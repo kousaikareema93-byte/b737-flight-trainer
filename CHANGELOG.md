@@ -66,3 +66,4 @@ v32.32 · SIM AUTOBRAKE, paired SIM REVERSE, armed ground spoilers, live pedal a
 v32.33 candidate · TO/GA exercise, N1 indication, speed calls, departure prompts, bilingual retry selection, pending company dialog and takeoff evidence checks. Development only.
 Unreleased ground31 · ef89d82 departure exercises, RTO, staged initial clearance, per-engine review and optional ground fuel curve. a968404 independent practice library.
 v32.33 unreleased 7761b47/a0f4db0 · projected lateral exit, live FD comparison, gear and configurable training cues. Chromium lesson execution and ALPHA integration. Same release gates.
+2d864d1 · PM and hold detail, N1 1R copy, post-contact distance and TOD, manual interception and portable bundle regression. No deployment.

@@ -187,3 +187,6 @@ v32.32 · R04 under axes 20,21,25–27 and 35. Partial paired reverse, manual ov
 ## Continuation from 46eae7f · same 35 axes and 190 criteria
 - 6/8/19/20/21/24/25/26/35 · Require one connected ALPHA run through both stops, roll, positive rate, gear, staged configuration, arrival and secure aircraft. Keep isolated lessons separate. Do not lower lateral, clearance or motion gates.
 - 7/17/18/19 · Follow up the optional review pauses with traceable speed/configuration schedules and calibrated thrust handoff. Manual FD intercept, wind correction, source-based speed limits, safe procedural conversion, unified monitoring, engine calibration and previous acceptance requirements remain in scope.
+
+## VAW483 · additive field report under axes 6, 8, 19, 20, 24–27, 35
+P0 retain exact original JSON privately by ID, import on isolated origin, reproduce SIM HOLD / RWY ALIGN, PM and N1 state, verify callsign rejection, drive to climb without state changes. Do not substitute the library exercise. Keep critical release gate open. Continue independent departure control, sourced climb and flap schedules, monitoring, engine and fuel calibration, arrival indication and in-place update tests.
