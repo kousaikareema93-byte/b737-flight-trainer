@@ -91,3 +91,4 @@ ground31 ef89d82 → a968404 · partial P0 departures and independent practice. 
 After 46eae7f · 7761b47/a0f4db0 · VAW391 UI through ALPHA to secure, independent lessons 1–16 executed, see TEST_RESULTS. Preserve original/private inputs. v32.33 held.
 2d864d1 · VAW483 remains open. Isolated acceptance covered VAW140, actual old bundle local upgrade and public v32.32 runtime. See TEST_RESULTS.
 v32.33 code 1a59cb3 · Reproduced and recovered original stage-9 VAW483 through climb on an isolated copy. Original file and checkpoint preserved. See TEST_RESULTS and RECOVERY_33_AR.md.
+Published e6e445f v32.33. Direct and Chromium checks passed. Post-release development adds combined-bundle upgrade regression. Original Android validation remains separate.

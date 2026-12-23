@@ -7,9 +7,10 @@ from subprocess import check_output
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 import sys,json
-source=Path(sys.argv[1])
-raw=source.read_bytes()
-original=json.loads(raw)
+sources={p:p.read_bytes() for p in map(Path,sys.argv[1:])}
+assert sources
+expected=set()
+
 with TemporaryDirectory() as folder,sync_playwright() as pw:
     files=[f for f in Path('.').iterdir() if f.suffix in ('.html','.js','.css','.png','.webmanifest')]
     for name in check_output(['git','ls-tree','--name-only','be095a4'],text=True).splitlines():
@@ -32,11 +33,13 @@ with TemporaryDirectory() as folder,sync_playwright() as pw:
     assert p.evaluate("caches.has('b737-trainer-v32.32')")
     click("go('assign')")
     click('assignCustom()')
-    click("go('io')")
-    p.locator('[onchange="importFile(this)"]').set_input_files(source)
-    p.get_by_text('تم دمج الرحلات',exact=False).first.wait_for()
-    before=export()
-    assert original['flights'].keys()<=before['flights'].keys()
+    for source,raw in sources.items():
+        click("go('io')")
+        p.locator('[onchange="importFile(this)"]').set_input_files(source)
+        p.get_by_text('تم دمج الرحلات',exact=False).first.wait_for()
+        expected.update(json.loads(raw)['flights'])
+        before=export()
+        assert expected<=before['flights'].keys()
     assert before['practice']['points']
     click("go('menu')")
     for f in files:(Path(folder)/f.name).write_bytes(f.read_bytes())
@@ -47,6 +50,6 @@ with TemporaryDirectory() as folder,sync_playwright() as pw:
     p.reload()
     after=export()
     for key in ['flights','practice','active']:assert before[key]==after[key],key
-    assert source.read_bytes()==raw and not errors,errors
+    assert all(pth.read_bytes()==raw for pth,raw in sources.items()) and not errors,errors
     print('Offline upgrade preserved',len(after['flights']),'flights and',len(after['practice']['points']),'points')
     b.close()
