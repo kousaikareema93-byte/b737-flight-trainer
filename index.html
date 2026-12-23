@@ -1031,12 +1031,12 @@ function cduView(f){
  }
  else if(pg==='PROG'){
   const d=f.motion;
-  const next=d?.ga?(d.ga===1?'GA TURN':'GA AXIS'):routeCue(f)?.b.name||
+  const next=d?.touch?'END':d?.ga?(d.ga===1?'GA TURN':'GA AXIS'):routeCue(f)?.b.name||
    (m.rte&&!d?.useImport?(DWPS[d?.leg??0]||f.arr):'---');
   put(1,'RTE '+(m.rte?'ACT':'---'),'TO '+next);
   put(2,'FUEL KG '+Math.round(fuelNow(f)),'DEST '+f.arr);
-  if(d?.ga)put(3,'SIM PATH NM','≈'+Assessment.missed(f).path.toFixed(1));else if(routeCue(f)){const c=routeCue(f);put(3,'NEXT '+c.b.name,c.dist.toFixed(1)+' SIM NM')}else put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
-  const geo=d?.geo29&&routeCue(f);
+  if(d?.touch)put(3,'TO GO NM','0.0');else if(d?.ga)put(3,'SIM PATH NM','≈'+Assessment.missed(f).path.toFixed(1));else if(routeCue(f)){const c=routeCue(f);put(3,'NEXT '+c.b.name,c.dist.toFixed(1)+' SIM NM')}else put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
+  const geo=!d?.touch&&d?.geo29&&routeCue(f);
   if(geo)put(4,'DEST NM',geoDistances(geo)[geo.list.length-1].toFixed(1));
   else put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'LAND KG '+arrivalFuel(f),d?.geo29?'GEO SIM':'PLAN '+f.nm);put(6,'<INDEX');
  }
@@ -1162,7 +1162,12 @@ function cduLsk(id){
       if(!UI.sp)UI.sp=String(f.efb.external.n1);
       else if(!/^\d+(?:\.\d+)?$/.test(UI.sp)||+UI.sp!==f.efb.external.n1)UI.cduError='CHECK EFB N1';
       else {m.p.n1to=UI.sp;UI.sp='';}
-    }else if(pg==='N1 LIMIT'||pg==='TAKEOFF REF'&&id.endsWith('R')&&!efbAccepted(f)){UI.cduError='NO PERFORMANCE DATA';}
+    }else if(pg==='N1 LIMIT'){
+      if(!efbAccepted(f))UI.cduError='NO PERFORMANCE DATA';
+      else if(!f.efb.external.n1)UI.cduError='NO N1 ON EFB CARD';
+      else if(id==='1R'&&!UI.sp)UI.sp=String(f.efb.external.n1);
+      else UI.cduError='USE 1L FOR TO N1';
+    }else if(pg==='TAKEOFF REF'&&id.endsWith('R')&&!efbAccepted(f)){UI.cduError='NO PERFORMANCE DATA';}
     else if(!k){ UI.cduError='INVALID ENTRY'; }
     else if(UI.sp==='DELETE'){UI.cduError='INVALID DELETE';} else if(UI.sp){ m.p[k]=UI.sp.trim().toUpperCase(); if(pg==='RTE')UI.routeActivate=false; UI.sp=''; }
     else if(fmcVal(m,k)!==undefined){ UI.sp=String(fmcVal(m,k)); }
@@ -1481,7 +1486,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.33" integrity="sha256-R7a2pJZLArHAxgLrYRllCTDNGxsb8edhmXuTm9tXQIo="></script>
-<script src="./operations.js?build=v32.33" integrity="sha256-9NrdO9Xknw29Za24ZGBE1DfrNI5Am2/pNtm8Y0U7rTg="></script>
+<script src="./operations.js?build=v32.33" integrity="sha256-V2iYJ9j3gp3U+rOthZdRaNtCQ3egW4hSUQ3mHjwF6kE="></script>
 <script src="./systems.js?build=v32.33" integrity="sha256-UrZJCjOM6hiqR04Mdt1UisI0WD9e6tD0FgAc2KQh00k="></script>
 <script src="./deck.js?build=v32.33" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.33" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
@@ -1490,7 +1495,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./assessment.js?build=v32.33" integrity="sha256-dloTGM8tjh+AEo9gieMiRvNcZtQTMaLE8Oi12gpJob0="></script>
 <script src="./motion.js?build=v32.33" integrity="sha256-pEPI25qKZOjRZhiJEWX51xcy1VQuvjH8j5C91ry29w4="></script>
 <script src="./instruments.js?build=v32.33" integrity="sha256-FI29q8m1BDfYeIlKnb3c9WjmS9NddW5mBkYIMPBCSdY="></script>
-<script src="./sim.js?build=v32.33" integrity="sha256-6D6UsZJ6Y8Q0RKXU4y4qQA4Mie2JbKzzKHM5MgOcw+I="></script>
+<script src="./sim.js?build=v32.33" integrity="sha256-bfbggwiUWo+M53J/AOkbwxHazPA/fP6qHILpUPQGNig="></script>
 <script src="./stations.js?build=v32.33" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.33" integrity="sha256-BWX8TS1N5GmQy0KUognHc8ptDUjkR61TlYs6UiK00MM="></script>
 <script src="./dispatch.js?build=v32.33" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>

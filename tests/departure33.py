@@ -66,7 +66,14 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
         click("pedSet('swap1')")
         go('sim')
         click('Sim.readback()')
-        p.fill('#reply',reply+', '+original['no'])
+        if os.getenv('CHECK_CALL'):
+            before=re.search(r'([0-9]+)/10',box.inner_text())[1]
+            for wrong in ['VAW141','VAW1400']:
+                p.fill('#reply',reply+', '+wrong)
+                click('Sim.readback()')
+                assert 'CALLSIGN' in box.inner_text() and before+'/10' in box.inner_text(),box.inner_text()
+            print('Rejected both incorrect callsigns',before)
+        p.fill('#reply',reply+', '+original['no'].lower())
         click('Sim.readback()')
     def finish():
         go('mission')
@@ -74,6 +81,37 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
         click('missionAdvance()')
     rwy=original['plan']['departure']
     card=original['efb']['external']
+    if library and os.getenv('CHECK_N1'):
+        retry(9)
+        # Detached diagnosis only. No edits to the active mission or its checkpoints.
+        rows=p.evaluate('''()=>[{}, {heading:4},{taxi:.04},{taxiOffset:.006},{atHold:false},{alphaLong:true},{heading:4,runwayMetres:10,gs:20}].map(change=>{
+          const f=structuredClone(f0()),d=f.motion;
+          Object.assign(d,change);
+          if(change.heading)d.heading=Air.end(f,false).heading+change.heading;
+          return [holdIssues(f),requiresGroundReset(f),crewReady(f,8),departureIssues(f).some(x=>x.includes('PM • Before takeoff'))]
+        })''')
+        assert not rows[0][0] and not rows[0][1] and not rows[0][2] and rows[0][3],rows
+        assert all(r[0] and r[1] for r in rows[1:6]) and rows[-1][1],rows
+        print('Detached hold guards',rows)
+        go('mission')
+        assert p.locator('[onclick="missionAdvance()"]:visible').first.is_disabled()
+        go('cdu')
+        click("cduKey('PAGE:INDEX')")
+        click("cduLsk('1R')")
+        print(p.inner_text('.cdu-display'))
+        click("cduLsk('1R')")
+        print('After 1R',p.inner_text('.cdu-display'))
+        assert 'NO PERFORMANCE DATA' not in p.inner_text('#app')
+        assert str(card['n1']) in p.inner_text('.cdu-display')
+        click("cduLsk('1L')")
+        click("cduKey('EXEC')")
+        assert 'ACT N1' in p.inner_text('.cdu-display')
+        go('sim')
+        ack('Runway '+rwy+' cleared for takeoff')
+        assert '4/10' in p.inner_text('#radioBox')
+        print('Accepted correct Tower readback and ACT N1')
+        b.close()
+        raise SystemExit(0)
     if library and os.getenv('PRACTICE_LATE'):
         def advance(rate):
             roll(rate)
@@ -112,6 +150,13 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
                 click("Sim.control('VNAV')")
                 advance(16)
                 assert 'GROUND' in status.inner_text()
+                assert '0.0 NM TO GO' in status.inner_text() and 'ARRIVED' in status.inner_text() and 'TOD IN' not in status.inner_text()
+                go('cdu')
+                click("cduKey('PAGE:PROG')")
+                prog=p.inner_text('.cdu-display')
+                print('Landing PROG',prog)
+                assert 'TO END' in prog and re.search(r'TO GO NM\s+0\.0',prog)
+                go('sim')
                 p.locator('[data-axis=both]').press('Home')
                 go('cockpit')
                 field('tqSet','speedBrake','DOWN')
@@ -146,7 +191,65 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
         field('mcpSet','ias',250)
         go('sim')
         ack('Climb to FL350')
-        for mode in ['CMD','A/T','LNAV','VNAV']:click("Sim.control('"+mode+"')")
+        if os.getenv('MANUAL_INTERCEPT'):
+            import time
+            click("Sim.control('LNAV')")
+            click("Sim.control('A/T')")
+            roll(4)
+            wheel=p.locator('.mobileColumn svg').first
+            wheel.scroll_into_view_if_needed()
+            r=wheel.bounding_box()
+            unit=max(.25,min(r['width']/420,r['height']/260))
+            x=r['x']+r['width']/2
+            y=r['y']+r['height']/2
+            p.mouse.move(x,y)
+            p.mouse.down()
+            p.mouse.move(x-25*3*unit,y+6*4*unit)
+            deadline=time.monotonic()+55
+            peak=0
+            try:
+                while True:
+                    text=p.inner_text('[data-climb]')
+                    delta,xtk=map(float,re.search(r'Δ (-?[0-9.]+)° · XTK (-?[0-9.]+)',text).groups())
+                    peak=max(peak,abs(xtk))
+                    assert 'Pilot Flying' in text and 'CMD OFF' in status.inner_text() and time.monotonic()<deadline,text
+                    if delta>=-3:
+                        print('Manual crossing heading',text)
+                        break
+                    p.wait_for_timeout(150)
+                # Keep turning past the leg bearing to reduce cross-track error.
+                while delta<18:
+                    text=p.inner_text('[data-climb]')
+                    delta=float(re.search(r'Δ (-?[0-9.]+)°',text)[1])
+                    assert time.monotonic()<deadline,text
+                    p.wait_for_timeout(120)
+                p.mouse.move(x,y+6*4*unit)
+                while True:
+                    text=p.inner_text('[data-climb]')
+                    xtk=float(re.search(r'XTK (-?[0-9.]+)',text)[1])
+                    assert time.monotonic()<deadline and 'CMD OFF' in status.inner_text(),text
+                    if abs(xtk)<.20:break
+                    p.wait_for_timeout(150)
+                print('Manual XTK closing',peak,xtk,status.inner_text()[:330])
+                p.mouse.move(x+18*3*unit,y+6*4*unit)
+                while True:
+                    text=p.inner_text('[data-climb]')
+                    delta,xtk=map(float,re.search(r'Δ (-?[0-9.]+)° · XTK (-?[0-9.]+)',text).groups())
+                    assert time.monotonic()<deadline and 'CMD OFF' in status.inner_text(),text
+                    if delta<2:break
+                    p.wait_for_timeout(80)
+                p.mouse.move(x,y+6*4*unit)
+                p.wait_for_timeout(550)
+                text=p.inner_text('[data-climb]')
+                print('Manual intercept',text,status.inner_text()[:350])
+                delta,xtk=map(float,re.search(r'Δ (-?[0-9.]+)° · XTK (-?[0-9.]+)',text).groups())
+                assert abs(delta)<4 and abs(xtk)<.25 and 'CMD OFF' in status.inner_text()
+            finally:p.mouse.up()
+            p.locator('#clock').tap()
+            assert 'GEAR UP' in p.inner_text('[data-climb]')
+            modes=['CMD','VNAV']
+        else:modes=['CMD','A/T','LNAV','VNAV']
+        for mode in modes:click("Sim.control('"+mode+"')")
         roll(2)
         p.locator('[data-climb]').filter(has_text='GEAR UP').wait_for()
         print(p.inner_text('[data-climb]'))

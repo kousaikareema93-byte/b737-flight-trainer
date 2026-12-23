@@ -262,16 +262,30 @@ function departureIssues(f,pm=true){
   need(!gpuBlocked(s),'GPU CABLE');need(tugClear(f),'TUG • DISCONNECT');
   if(Sim.runwayIssue(f))need(false,Sim.runwayIssue(f));
   need(d.radio>=4&&!d.requested,'TOWER • takeoff clearance');
-  need(!d.taxiViolation&&d.atHold&&Motion.holdZone(d)&&!d.air&&Math.abs(d.taxiOffset||0)<=.005&&Math.abs((d.heading-Air.end(f,false).heading+540)%360-180)<=3,'SIM HOLD / RWY ALIGN');
+  const missing=holdIssues(f);
+  if(missing.length)out.push('SIM HOLD / RWY ALIGN · '+missing.join(' / '));
  }
- if(pm)need(crewReady(f,8),'PM • Before takeoff');
+ if(pm&&!crewReady(f,8))out.push('PM • Before takeoff · '+(out.length?'عالج الشروط أعلاه أولاً':'Mission → '+pendingReviews(f,8)));
  return out;
+}
+function holdIssues(f){
+ const d=f.motion,a=Motion.alpha(d),issues=[];
+ const angle=Math.abs((d.heading-Air.end(f,false).heading+540)%360-180);
+ if(d.taxiViolation)issues.push('ALPHA LIMIT');
+ if(!a.ready)issues.push('A1 STOP');
+ if(!Motion.holdZone(d))issues.push('HOLD '+Math.round(d.taxi*1852)+' m → '+Math.ceil(a.start)+'–'+Math.floor(a.end)+' m');
+ if(!d.atHold)issues.push('STOP NOT VERIFIED');
+ if(d.air)issues.push('AIR');
+ if(!(Math.abs(d.taxiOffset||0)<=.005))issues.push('XTK > 9.26 m');
+ if(!(angle<=3))issues.push('HDG Δ '+angle.toFixed(2)+'° > 3°');
+ return issues;
 }
 function requiresGroundReset(f){
  const d=f.motion;
  if(!d||d.air||![7,8].includes(f.missionStep))return false;
  // atHold records the completed taxi exercise even after roll has started.
  return !!d.taxiViolation||f.missionStep===8&&(!d.atHold||
+  !d.gs&&!d.runwayMetres&&holdIssues(f).length>0||
   d.runwayMetres>0&&(d.radio<4||!!Sim.runwayIssue(f)));
 }
 function taxiRecovery(f){
@@ -984,6 +998,8 @@ function phaseReason(f,i,ready){
  if(!ready){
   if(i===8&&!f.motion?.air){
    const issues=departureIssues(f,false);
+   const recovery=taxiRecovery(f);
+   if(recovery)issues.unshift(recovery.label+' · '+recovery.why);
    if(issues.length)return escCdu(issues.join(' • '));
    if(!crewReady(f,i))return pendingReviews(f,i);
   }
