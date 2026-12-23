@@ -579,7 +579,9 @@ const Sim=(()=>{
   const target=leg?.geo?.bearing??d.course+Math.atan(leg?.slope||0)*180/Math.PI;
   const error=leg?.error??d.cross;
   const diff=((target-d.heading+540)%360)-180;
-  const turn=Math.abs(diff)<2?'راقب ثبات الاتجاه':diff>0?'يميناً':'يساراً';
+  const aim=Motion.interceptHeading(f,leg,Math.sqrt(Math.max(0,d.tas**2-(d.vs*.3048/60*3600/1852)**2)),Air.flightWind(f,d.course));
+  const correction=((aim-d.heading+540)%360)-180;
+  const turn=Math.abs(correction)<2?'راقب ثبات الاتجاه':correction>0?'يميناً':'يساراً';
   const steering=d.ap?'CMD · '+escCdu(d.lat)+' / '+escCdu(d.vert):'Pilot Flying · الطيار المتحكم · ROLL للميل الجانبي ثم أعد الأجنحة للمستوى';
   const fd=m.fdL||m.fdR?'Flight Director · مؤشرات التوجيه مفعّلة ولا تحرّك الطائرة وحدها':'Flight Director · مؤشرات التوجيه متوقفة';
   const q=tqState(f),next=[30,25,15,10,5,2,1,0].find(x=>x<q.flaps);
@@ -595,18 +597,21 @@ const Sim=(()=>{
     d.lat==='ROLL'?'ROLL · ميل يدوي بلا أمر اعتراض':'BANK '+d.director.bank.toFixed(1)+'° / ACT '+d.bank.toFixed(1)+'°',
     d.vert==='PITCH'?'PITCH · تحكم يدوي':'PITCH '+d.director.pitch.toFixed(1)+'° / ACT '+d.pitch.toFixed(1)+'°'
   ].join(' · '):'';
+  const limit=Motion.flapLimit(d);
+  const protection=Number.isFinite(limit)?`FLAPS ACT ${d.flapActual.toFixed(1)} · MAX IAS ${limit} KT · SIM TARGET ≤ ${limit-5} KT · ${d.speed>=limit-5?'تحذير هامش السرعة. في THR HLD راجع ذراعي الدفع قبل استئناف الزمن. راقب السرعة وخفّضها قبل تغيير التهيئة. حد الرفارف ليس سرعة السحب.':''}<br>`:'';
+  const deviation=Math.abs(error)>1&&d.lat==='ROLL'?'XTK · انحراف عن المسار. '+(d.ap?'ROLL لا يعترض المسار. راجع تصريحك واضبط HDG SEL لاعتراضه ثم تحقق من LNAV على FMA.':'وجّه الطائرة وفق التصريح وراقب تناقص الانحراف قبل الاعتماد على LNAV.'):'';
   const action=Number.isFinite(d.vnavLevel)&&d.initialReached&&d.radio>4?
    (m.altitude===cruise(f)?'بعد التحقق من تصريح الصعود اضغط ALT INTV في MCP لتحرير VNAV ALT.':'طابق ارتفاع MCP مع تصريح Departure قبل ALT INTV.'):
    d.armNav?'LNAV ARM · اضبط HDG SEL لاعتراض المسار وتحقق من تناقص XTK.':
    d.ap?'راقب الوضع النشط على FMA.':'إذا سمح التمرين بالانعطاف راقب فرق الاتجاه والانحراف، ولا تعتمد على محور التدريب كإجراء مغادرة.';
-  return `<div data-climb><bdi>${rate} · Vertical Speed · معدل الصعود ${Math.round(d.vs)} ft/min</bdi> · ${step}<br>${review}<br><bdi>${bars}</bdi><br><bdi>${leg?.geo?'GEO':'SIM AXIS'} · LEG ${((target+360)%360).toFixed(1)}° · Δ ${diff.toFixed(1)}° · XTK ${error.toFixed(2)} NM · GEAR ${Crew.gearText(f)}</bdi><br>${steering} · ${d.ap?'':turn+' · '+fd} · ${action}</div>`;
+  return `<div data-climb>${protection}${deviation}<br><bdi>${rate} · Vertical Speed · معدل الصعود ${Math.round(d.vs)} ft/min</bdi> · ${step}<br>${review}<br><bdi>${bars}</bdi><br><bdi>${leg?.geo?'GEO':'SIM AXIS'} · LEG ${((target+360)%360).toFixed(1)}° · Δ ${diff.toFixed(1)}° · XTK ${error.toFixed(2)} NM · GEAR ${Crew.gearText(f)}</bdi><br>SIM INTERCEPT ${aim.toFixed(1)}° · من المسار والانحراف والرياح في نموذج التدريب، وليس تصريحاً أو إجراء مغادرة منشوراً.<br>${steering} · ${d.ap?'':turn+' · '+fd} · ${action}</div>`;
  }
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${(d.touch?0:Math.hypot(f.nm-d.along,d.cross)).toFixed(1)} NM ${d.ga?"DIRECT":"TO GO"} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.touch?'ARRIVED':d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan&&d.along<f.ofp.tod?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
-  ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
+  ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${Motion.thrustHold(d)?'THR HLD':d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
   ${Motion.thrustHold(d)?'<div>SIM THR HLD · أذرع الدفع تحت تحكمك الآن. N1 حد تدريبي، راقب المحركين.</div>':''}
   ${d.rto||f.missionStep!==9||!d.air||exam(f)?'':departureGuide(f)}
   ${d.initialClear&&[8,9].includes(f.missionStep)?`<div dir="ltr">TOWER ${d.radio<4?'PLANNED':'INITIAL'} ${d.initialClear} FT · MCP ${mcpState(f).altitude} FT · OFP FL${f.ofp.fl} · ${d.radio>4?'CLIMB CLEARED':d.initialReached?'CONTACT DEPARTURE':'INITIAL ONLY'}</div>`:''}
@@ -681,9 +686,15 @@ const Sim=(()=>{
   let met=physical(f,i);
   while(carry>=.1){
    const warnings=Motion.warnings(f);
+   const beforeIAS=d.speed;
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
    const slot=Math.floor(d.time/300);
    Motion.tick(f,.1);carry-=.1;
+   // Stop at the first upward crossing, never edit imported speeds or levers.
+   const caution=Motion.flapLimit(d)-5;
+   if(i===9&&d.air&&Motion.thrustHold(d)&&beforeIAS<caution&&d.speed>=caution){
+    Motion.record(d,'SIM FLAP MARGIN • THR HLD');pause();return;
+   }
    if(i===9&&d.air&&d.reduceCue&&d.vs>0&&(d.cueStep||0)<2){
     const index=d.cueStep||0;
     if(d.alt-Air.end(f,false).elev>=(index?d.accelCue:d.reduceCue)){

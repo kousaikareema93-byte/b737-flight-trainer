@@ -144,7 +144,7 @@ const Motion=(()=>{
    !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue)&&
     (alt>d.alt||d.speedInt||d.spdDescent)?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
-  return {mode,path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
+  return {mode,path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  // LNAV capture envelope for the local training leg (11.31.10).
  function captures(f){
@@ -321,7 +321,14 @@ const Motion=(()=>{
    if(d.armNav)return;
    d.lat=d.lat===k?'ROLL':k;
   }else if(vertical.includes(k)){
-   if(k==='LVL CHG'&&(!d.air||!d.ap||!d.at||Math.abs(m.altitude-d.alt)<4))return 'LVL CHG • AIR / CMD / A/T / ALT';
+   if(k==='LVL CHG'){
+    const missing=[];
+    if(!d.air)missing.push('AIR · الطائرة على الأرض');
+    if(!d.ap)missing.push('CMD OFF · الطيار الآلي غير متصل');
+    if(!d.at)missing.push('A/T INACTIVE · الدفع الآلي غير نشط');
+    if(Math.abs(m.altitude-d.alt)<4)missing.push('ALT · الارتفاع المختار يطابق الحالي ضمن 4 أقدام');
+    if(missing.length)return 'LVL CHG • '+missing.join(' / ');
+   }
    if(k==='VNAV'&&(!f.fmc.perf||!+f.fmc.v.crzFL))return 'VNAV • PERF INIT REQUIRED';
    if(k==='V/S'&&(!m.vs||Math.sign(m.vs)!==Math.sign(m.altitude-d.alt)))return 'V/S • CHECK SIGN AND ALTITUDE';
    if(k==='ALT HOLD'){
@@ -366,8 +373,14 @@ const Motion=(()=>{
   const yaw=(d.tiller||0)*.12+(d.rudder||0)*.03+((d.toeR||0)-(d.toeL||0))*.04;
   return Math.abs(d.tiller||0)>20||Math.abs(yaw)>2.4?10:20;
  }
+ // Placard IAS, see REFERENCE_MATRIX. During transit use the next larger detent.
+ function flapLimit(d){
+  if(!(d.flapActual>0))return Infinity;
+  return [[5,250],[10,210],[15,200],[25,190],[30,175],[40,162]].find(([pos])=>d.flapActual<=pos)?.[1]??162;
+ }
  function warnings(f){
   const d=f.motion,s=f.sys||sysDefault(),q=tqState(f),a=[];
+  if(d.speed>flapLimit(d))a.push('FLAP OVERSPEED • MAX '+flapLimit(d)+' KT');
   if(!busPower(s))a.push('AC BUS OFF');
   const conflict=target(f).path?.issue;
   if(conflict)a.push('SIM VNAV '+conflict);
@@ -418,6 +431,17 @@ const Motion=(()=>{
    ((t.final&&d.lat==='LNAV')||(d.app&&d.lat==='LOC'&&d.vert==='G/S'))&&
    Crew.gear(f)===1&&[30,40].includes(d.flapActual);
  }
+ function interceptHeading(f,leg,v,w){
+    const d=f.motion;
+    // Final synthetic corridor uses the same great circle as touchdown scoring.
+    // Never skip an intermediate fix or claim an instrument procedure.
+    const corridor=leg?.corridor;
+    const intercept=clip(Math.atan2(leg?leg.error:d.cross,Math.max(.7,v/95))/rad,-45,45);
+    const track=leg&&!corridor?Math.atan(leg.slope)/rad:0;
+    const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
+    const correction=leg?.geo?Math.asin(clip(-Air.flightWind(f,leg.geo.bearing).cross/Math.max(1,v),-1,1))/rad:0;
+    return wrap(leg?.geo&&!corridor?leg.geo.bearing+correction:d.ga===1?d.course+180-crab:d.course+track+crab-intercept);
+ }
  function guide(f,h,t,v,w){
   const d=f.motion,m=mcpState(f);
   let bank=d.roll,pitch=d.stick;
@@ -427,14 +451,7 @@ const Motion=(()=>{
   if(d.air&&(d.ap||m.fdL||m.fdR)){
    if(d.lat!=='ROLL'){
     const leg=d.lat==='LNAV'&&routeCue(f);
-    // Final synthetic corridor uses the same great circle as touchdown scoring.
-    // Never skip an intermediate fix or claim an instrument procedure.
-    const corridor=leg?.corridor;
-    const intercept=clip(Math.atan2(leg?leg.error:d.cross,Math.max(.7,v/95))/rad,-45,45);
-    const track=leg&&!corridor?Math.atan(leg.slope)/rad:0;
-    const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
-    const correction=leg?.geo?Math.asin(clip(-Air.flightWind(f,leg.geo.bearing).cross/Math.max(1,v),-1,1))/rad:0;
-    const course=leg?.geo&&!corridor?leg.geo.bearing+correction:d.ga===1?d.course+180-crab:d.course+track+crab-intercept;
+    const course=interceptHeading(f,leg,v,w);
     bank=clip(delta((d.lat==='LNAV'||d.lat==='LOC')?course:m.heading,d.heading)*1.3,-25,25);
    }
    if(d.vert!=='PITCH'){
@@ -568,10 +585,11 @@ const Motion=(()=>{
   if(d.vert==='LVL CHG'){
    // Match the pitch loop's nominal climb/descent, including the change
    // in target TAS over one simulated second at constant indicated speed.
+   // In climb, pitch sheds excess IAS. Preserve nominal climb power.
    const rate=clip((t.alt-d.alt)*6,-1400,1800);
    const target=Air.tas(t.ias,a);
    const change=Air.tas(t.ias,Air.atmosphere(d.alt+rate/60))-target;
-   acceleration=g*rate*ft/60/Math.max(30,d.tas*knot)+knot*(change+(target-d.tas)*speedGain);
+   acceleration=g*rate*ft/60/Math.max(30,d.tas*knot)+knot*(change+(rate>0?Math.max(0,target-d.tas):target-d.tas)*speedGain);
   }
   const demand=clip((polar.drag+mass*acceleration)/max,0,1);
   // demand is a fraction of combined thrust. One available engine is
@@ -714,5 +732,5 @@ const Motion=(()=>{
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
  }
- return {thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

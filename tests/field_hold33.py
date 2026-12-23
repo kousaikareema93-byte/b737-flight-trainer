@@ -9,7 +9,8 @@ source=Path(sys.argv[1])
 raw=source.read_bytes()
 bundle=json.loads(raw)
 original=bundle['flights'][bundle['active']]
-assert original['no']=='VAW483' and original['missionStep']==8
+assert original['no']=='VAW483' and original['missionStep'] in (8,9)
+retry=original['missionStep']==9
 with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_playwright() as pw:
     Thread(target=srv.serve_forever,daemon=True).start()
     b=pw.chromium.launch(executable_path='/usr/bin/chromium')
@@ -68,6 +69,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     p.locator('[onchange="importFile(this)"]').set_input_files(source)
     p.get_by_text('تم دمج الرحلات',exact=False).first.wait_for()
     go('mission')
+    if retry:
+        click('StageRetry.list()')
+        p.locator('[data-retry="9"]').filter(has_text="Retry Entire Stage").first.tap()
+        copy=export()
+        assert copy['active']!=bundle['active']
+        original=copy['flights'][copy['active']]
+        assert original['missionStep']==8
+        go('mission')
     print(p.inner_text('#phaseReason'))
     assert '73.00°' in p.inner_text('#phaseReason')
     assert p.locator('[onclick="missionAdvance()"]:visible').first.is_disabled()
@@ -79,6 +88,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     assert reset['motion']['fuel']==original['motion']['fuel']
     assert reset['fmc']['v']==original['fmc']['v']
     print('Reset confirmed',reset['motion']['fuel'])
+    if retry:
+        go('cockpit')
+        field('pedSet','squawk','2276')
     ack('Taxi via Alpha hold short runway 12L')
     click("tqSet('parkingBrake')")
     thrust=p.locator('[data-axis=both]')
@@ -93,8 +105,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     print('Hold',p.inner_text('#groundMap')[:145])
     review()
     click('missionAdvance()')
-    ack('Runway 12L cleared for takeoff')
+    if retry:
+        go('sim')
+        p.fill('#initialSIM','5000')
+        click("Sim.control('STEP CLIMB')")
+    ack('Runway 12L cleared for takeoff'+(' climb to 5000' if retry else ''))
     p.locator('[data-axis=toes]').press('Home')
+    if retry:
+        go('cockpit')
+        field('mcpSet','altitude',5000)
     go('cdu')
     click("cduKey('PAGE:N1 LIMIT')")
     for cmd in ["cduLsk('1R')","cduLsk('1L')","cduKey('EXEC')"]:click(cmd)
@@ -122,9 +141,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     go('sim')
     assert 'POSITIVE RATE' in p.inner_text('[data-climb]')
     click("Crew.selectGear('UP')")
-    ack('Climb to FL350')
+    if os.getenv('MARGIN'):
+        assert retry and 'THR HLD' in status.inner_text()
+        roll(8)
+        status.filter(has_text='Ⅱ').wait_for(timeout=30000)
+        print('Margin',status.inner_text()[:600])
+        assert 'IAS 245.' in status.inner_text() and 'THR HLD' in status.inner_text()
+        assert 'GEAR UP' in status.inner_text()
+        assert raw==source.read_bytes() and not errors
+        b.close()
+        raise SystemExit
+    if not retry:ack('Climb to FL350')
     go('cockpit')
-    field('mcpSet','altitude',35000)
+    field('mcpSet','altitude',5000 if retry else 35000)
     field('mcpSet','ias',250)
     go('sim')
     for mode in ['CMD','LNAV','VNAV']:click("Sim.control('"+mode+"')")
@@ -134,6 +163,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         p.locator('.axisDeck select').select_option(value)
         p.locator('#quickGS').filter(has_text='FLAPS ACT '+value+'.0').wait_for()
     p.locator('#clock').tap()
+    if retry:
+        roll(64)
+        status.filter(has_text='CONTACT DEPARTURE').wait_for(timeout=30000)
+        print('Initial',status.inner_text()[:350])
+        ack('Climb to FL350')
+        go('cockpit')
+        field('mcpSet','altitude',35000)
+        go('sim')
+        if 'ALT INTV' in status.inner_text():click("Sim.control('ALT INTV')")
+        elif 'ALT HOLD' in status.inner_text():click("Sim.control('VNAV')")
     roll(256)
     status.filter(has_text='Ⅱ').wait_for(timeout=50000)
     print('Climb',status.inner_text()[:390])
@@ -142,8 +181,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     assert '11 / 16' in p.inner_text('#app')
     result=export()
     flight=result['flights'][original['id']]
-    assert flight['missionStep']==10 and flight['motion']['clearanceHistory'][:5]==original['motion']['clearanceHistory']
+    if retry:
+        assert result['flights'][bundle['active']]['motion']['time']==bundle['flights'][bundle['active']]['motion']['time']
+    assert flight['missionStep']==10
+    if retry:assert flight['motion']['clearanceHistory'][:2]==original['motion']['clearanceHistory'][:2]
+    else:assert flight['motion']['clearanceHistory'][:5]==original['motion']['clearanceHistory']
     assert all(pt in result['practice']['points'] for pt in bundle['practice']['points'])
     assert raw==source.read_bytes() and not errors
-    print('Passed original ID to cruise',len(result['practice']['points']))
+    print('Passed replay to cruise' if retry else 'Passed original ID to cruise',len(result['practice']['points']))
     b.close()

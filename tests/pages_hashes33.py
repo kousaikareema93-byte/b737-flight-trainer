@@ -8,7 +8,7 @@ from sys import exit
 base='https://kousaikareema93-byte.github.io/b737-flight-trainer/'
 assets=sorted(f for f in Path('.').iterdir() if f.suffix in {'.html','.css','.js','.webmanifest','.png'})
 def compare(f):
-    url=base+f.name+('' if f.name=='sw.js' else '?build=v32.33')
+    url=base+f.name+('' if f.name=='sw.js' else '?build=v32.34')
     blob=check_output(['curl','--retry','2','--max-time','45','-fsSL',url])
     digest=sha256(blob).hexdigest()
     return f.name,digest,digest==sha256(f.read_bytes()).hexdigest()

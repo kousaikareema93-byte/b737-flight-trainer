@@ -109,3 +109,6 @@ v32.33 dev · https://github.com/junzis/openap/blob/master/openap/data/engine/en
 v32.33 climb lab · Ground drift from Motion.tick straight wheel geometry and .005 NM corridor. FD from d.director, actual angles d.bank and d.pitch. Positive rate d.vs > 0, gear from Crew.gear and loads. The 700/1300 ft test cues and flap detents are scenario inputs only. No new Boeing reference or certified retraction speeds.
 
 v32.33 field regression · User export (private, not bundled), airports.js Fields.OMDB.ends['12L'] 121°T and Fields.OSDI.ends['05R'] 48°T. ALPHA remains synthetic. No new Boeing performance data.
+
+### v32.34 development · actual flap extension
+[B737 NG Systems Summary, Flight Controls, p.37](https://static1.1.sqspcdn.com/static/f/1003521/14628641/1318581726933/B737NG%2BFlight%2BControls.pdf#page=37), lower right 737-800/700IGW/737-900 IAS placard. Detents 1/2/5/10/15/25/30/40 correspond to 250/250/250/210/200/190/175/162 kt. Secondary summary only. Not operator performance data. No maneuver or retraction speeds inferred. Next larger detent during transit, 5 kt buffer, manual exercise pause and 1 NM ROLL advisory are local teaching choices.
