@@ -190,3 +190,4 @@ v32.32 · R04 under axes 20,21,25–27 and 35. Partial paired reverse, manual ov
 
 ## VAW483 · additive field report under axes 6, 8, 19, 20, 24–27, 35
 P0 retain exact original JSON privately by ID, import on isolated origin, reproduce SIM HOLD / RWY ALIGN, PM and N1 state, verify callsign rejection, drive to climb without state changes. Do not substitute the library exercise. Keep critical release gate open. Continue independent departure control, sourced climb and flap schedules, monitoring, engine and fuel calibration, arrival indication and in-place update tests.
+v32.33 · Original VAW483 import and connected recovery to cruise now evidenced. Continue 35 axes including manual energy management, speed schedule and monitoring. Field test on a physical handset remains open.

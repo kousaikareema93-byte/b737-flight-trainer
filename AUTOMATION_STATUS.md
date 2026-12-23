@@ -54,3 +54,4 @@ v32.33 development · Previous task ID not accessible via peek in this context. 
 v32.33 dev · ground31 ef89d82 and a968404, backup/departure-2c123b7 pushed. Same shared lock. Existing automation peek returned not found or inaccessible. No duplicate or scheduling changes.
 46eae7f follow-up · shared trainer.lock reacquired after interruption. Existing automation peek inaccessible. No duplicate created. Keep goal and release gates open.
 2d864d1 · Trainer lock held in shared checkout. Existing task ID unavailable via peek. No schedule created or changed.
+338087d continuation · shared lock acquired. Automation lookup not accessible from this context. No duplicate or schedule changes.

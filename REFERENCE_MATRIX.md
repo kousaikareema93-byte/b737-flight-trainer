@@ -107,3 +107,5 @@ v32.33 candidate · B–F, K–L. Classroom ALPHA geometry, synthetic N1 scale, 
 v32.33 dev · https://github.com/junzis/openap/blob/master/openap/data/engine/engines.csv row 11CM072 CFM56-7B26E, 117000 N, 0.986 and 1.213 kg/s at 85% and 100% per engine. Optional roll-only interpolation joins existing curve at 35% (exercise choice). Airborne and default model retain original saturation. Discontinuity at liftoff needs study. No certified consumption, flap schedule, reduction altitude or Boeing procedure claimed.
 
 v32.33 climb lab · Ground drift from Motion.tick straight wheel geometry and .005 NM corridor. FD from d.director, actual angles d.bank and d.pitch. Positive rate d.vs > 0, gear from Crew.gear and loads. The 700/1300 ft test cues and flap detents are scenario inputs only. No new Boeing reference or certified retraction speeds.
+
+v32.33 field regression · User export (private, not bundled), airports.js Fields.OMDB.ends['12L'] 121°T and Fields.OSDI.ends['05R'] 48°T. ALPHA remains synthetic. No new Boeing performance data.
