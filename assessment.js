@@ -135,7 +135,13 @@ const StageRetry=(()=>{
    const snap=structuredClone(f);
    const store=(await open()).transaction('points','readwrite');
    store.onabort=()=>{failed=true};
-   store.objectStore('points').put({snap,kind,stage,at:Date.now()},[snap.id,stage,kind]);
+   const points=store.objectStore('points');
+   const write=k=>points.put({snap,kind:k,stage,at:Date.now()},[snap.id,stage,k]);
+   // Re-entering a stage after a ground reset must not replace its original start.
+   if(kind==='start'){
+    const prior=points.getKey([snap.id,stage,kind]);
+    prior.onsuccess=()=>write(prior.result?'retry':'start');
+   }else write(kind);
   }catch{failed=true}
  }
  function panel(f){

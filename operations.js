@@ -268,9 +268,14 @@ function departureIssues(f,pm=true){
  if(pm&&!crewReady(f,8))out.push('PM • Before takeoff · '+(out.length?'عالج الشروط أعلاه أولاً':'Mission → '+pendingReviews(f,8)));
  return out;
 }
+// Legacy saves may still use the arrival axis during a departure taxi.
+function staleTaxiAxis(f){
+ return f.plan?.version===3&&Math.abs((f.motion.course-Air.end(f,false).heading+540)%360-180)>.001;
+}
 function holdIssues(f){
  const d=f.motion,a=Motion.alpha(d),issues=[];
  const angle=Math.abs((d.heading-Air.end(f,false).heading+540)%360-180);
+ if(staleTaxiAxis(f))issues.push('ALPHA AXIS '+d.course.toFixed(1)+'° → DEP '+Air.end(f,false).heading+'°T');
  if(d.taxiViolation)issues.push('ALPHA LIMIT');
  if(!a.ready)issues.push('A1 STOP');
  if(!Motion.holdZone(d))issues.push('HOLD '+Math.round(d.taxi*1852)+' m → '+Math.ceil(a.start)+'–'+Math.floor(a.end)+' m');
@@ -284,7 +289,7 @@ function requiresGroundReset(f){
  const d=f.motion;
  if(!d||d.air||![7,8].includes(f.missionStep))return false;
  // atHold records the completed taxi exercise even after roll has started.
- return !!d.taxiViolation||f.missionStep===8&&(!d.atHold||
+ return !!d.taxiViolation||(!d.gs&&!d.runwayMetres&&staleTaxiAxis(f))||f.missionStep===8&&(!d.atHold||
   !d.gs&&!d.runwayMetres&&holdIssues(f).length>0||
   d.runwayMetres>0&&(d.radio<4||!!Sim.runwayIssue(f)));
 }
@@ -300,7 +305,14 @@ function taxiRecovery(f){
 function retryTaxi(){
  const f=f0(),d=f.motion;
  if(!requiresGroundReset(f)||Sim.running(f)||f.tq.thrust1||f.tq.thrust2||!f.tq.parkingBrake)return note('SIM • أوقف الزمن وصفّر الدفع وثبّت فرامل الوقوف');
- Training.mark(f,'TAXI');Training.finish(f,'reset');
+ if(staleTaxiAxis(f)){
+  Training.finish(f,'blocked');
+  Motion.record(d,'SIM • RESET DEPARTURE AXIS '+d.course+' → '+Air.end(f,false).heading);
+ }else{Training.mark(f,'TAXI');Training.finish(f,'reset')}
+ if(f.plan?.version===3){
+  const runway=Air.end(f,false);
+  d.course=runway.heading;d.alt=runway.elev;d.trackT=d.course;
+ }
  for(const key of ['draft','pendingCall','awaitingTower','speedEvent','wheelTrack'])delete d[key];
  d.issue='';d.rudder=d.tiller=0;
  if(!d.atHold&&d.taxiAlong===undefined){d.along=d.cross=0}

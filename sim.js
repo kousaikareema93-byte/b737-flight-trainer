@@ -62,8 +62,11 @@ const Sim=(()=>{
  function assignment(f){
   if(f.plan?.version!==3||!f.motion||!call(f))return null;
   const n=Number(f.no.replace(/\D/g,'')),i=f.motion.radio;
+  // A saved exercise can retain an earlier assignment after a callsign revision.
+  const delivery=i&&f.motion.clearanceHistory?.findLast(x=>x.index===0&&x.callsign===f.no&&x.station===radio[0][1]);
+  const assigned=delivery&&delivery.text.match(/\bsquawk ([0-7]{4})$/i)?.[1];
   return {frequency:(123+((n%32+[0,1,1,2,3,4,5,6,7,8][i]*3)%40)/40).toFixed(3),
-   code:i||f.motion.requested?'2'+(n%512).toString(8).padStart(3,'0'):''};
+   code:i||f.motion.requested?assigned||'2'+(n%512).toString(8).padStart(3,'0'):''};
  }
  function channel(f){
   const a=assignment(f);
@@ -419,7 +422,7 @@ const Sim=(()=>{
   const d=f.motion;
   if(!d)return `<div class="card">${(f.missionStep||0)<=7?'<button class="btn pri" onclick="Sim.enable()">تفعيل المحاكاة الديناميكية لهذه الرحلة</button>':'احتُفظ بالرحلة الإجرائية الجارية. اختر رحلة جديدة لتجربة الحركة.'}
   <p>تدريب تقريبي غير معتمد. يبدأ الزمن قبل التاكسي بعد التحضير. يستمر اختيار النمط الديناميكي في هذه الرحلة ويضيف شروط الحركة والاتصال.</p></div>`;
-  return `${requiresGroundReset(f)?'<button class="btn" id="retryTaxi" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
+  return `${requiresGroundReset(f)?(staleTaxiAxis(f)?'<p>محور التاكسي المحفوظ لا يطابق مدرج المغادرة. أوقف الزمن، صفّر الدفع وثبّت PARK BRAKE ثم أعد ALPHA واطلب تصريحي Ground وTower من جديد. تبقى بيانات الرحلة والمحركات محفوظة.</p>':'')+'<button class="btn" id="retryTaxi" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
   <button class="btn pri" id="clock" onclick="Sim.start()" ${f.completed?'disabled':''}>${(f.missionStep||0)<7?clockLabel(f):running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
   <select id="rate" aria-label="Simulation rate" onchange="Sim.control('rate',this.value)">${Motion.rates.map(v=>`<option value="${v}" ${d.rate===v?'selected':''}>×${v}</option>`).join('')}</select>
   <button class="btn" onclick="go('mission')">قائمة المرحلة</button>
