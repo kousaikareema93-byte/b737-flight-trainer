@@ -18,9 +18,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('dialog',lambda d:d.accept())
     p.set_default_timeout(8000)
-    p.goto(f'http://127.0.0.1:{srv.server_port}/')
+    p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{srv.server_port}/'))
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
     p.context.set_offline(True)
+    assert p.evaluate("caches.has('b737-trainer-v32.34')")
     p.reload()
     def click(k):
         p.locator(f'[onclick="{k}"]:visible').first.tap()

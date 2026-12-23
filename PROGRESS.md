@@ -94,3 +94,4 @@ v32.33 code 1a59cb3 · Reproduced and recovered original stage-9 VAW483 through 
 Published e6e445f v32.33. Direct and Chromium checks passed. Post-release development adds combined-bundle upgrade regression. Original Android validation remains separate.
 
 v32.34 runtime 5ed4642. Restored private VAW483 from climb to closure, separate retry from takeoff and taxi reset to cruise. VAW857 stages 1–16 with approach findings. See TEST_RESULTS for scope. Maintain all 35 axes and 93/190.
+Published 0aa4e11, tag stable-v32.34. Deployment and VAW483 checkpoint verification recorded in TEST_RESULTS. No scope or coverage changes.
