@@ -72,3 +72,7 @@ v32.33 unreleased 7761b47/a0f4db0 · projected lateral exit, live FD comparison,
 - Recover a stale ground course on explicit ALPHA retry. Preserve first stage starts and issued squawk. Explain hold geometry and PM blockers. N1 LIMIT 1R copies the EFB reference. Validated touchdown clears distance and TOD.
 - Turning taxi scenario, TO/GA and rejection exercise, classroom thrust hold, staged initial clearance, FD comparison, configurable training review heights and optional roll fuel curve. Independent recorded lessons for all sixteen stages.
 - Field recovery instructions in RECOVERY_33_AR.md. No automatic stage completion or certified performance claims. Roll back to stable-v32.32 with a new release build identifier if needed.
+
+## v32.34
+- LVL CHG climb power, specific engagement refusal, THR HLD and flap speed cues, shared manual/LNAV intercept reference.
+- Preserve previous intermediate checkpoints during long flights. Use v32.34 or newer for new exports with multiple intermediate points per stage.
