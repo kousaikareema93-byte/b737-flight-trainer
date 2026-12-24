@@ -87,3 +87,6 @@ Added synthetic BRAVO exit, stop, radio handover, S1 docking, backup-power cutof
 
 ### v32.36 development ab2aa21 · not released
 Coupled final now pauses for explicit handover if flare assistance is unarmed. Live EFB speed cues and next flap margin. Second synthetic arrival via W/Charlie/N2. Cockpit ground services for chocks, GPU request and confirmation, bus status, and door interlock. Tests for finger controls and read-only fuel reconciliation.
+
+### v32.36 testing only · baaaf37 / 3d7dc62
+Optional SIM ENERGY data shared across briefing, tablet, CDU and dynamics. Managed climb thrust ceiling and speed schedule with captured cruise Mach. Added crossover regression and retry fuel audit. No stable build change.

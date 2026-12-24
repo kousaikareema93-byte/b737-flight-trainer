@@ -20,3 +20,6 @@ v32.22 · Next verify sequential VNAV descent constraints and map during approac
 
 ## متابعة 5971760
 تتبع إضافات الاختبار في A36 continuation بعد 5971760. لم يتغير عدد المحاور أو معايير القبول. مساران افتراضيان فقط حتى الآن. الأولوية لتقاطعات الشبكة والحالات الكهربائية الاستثنائية ومراجعة سرعات الاقتراب في ظروف متنوعة قبل أي نشر.
+
+### VAW861
+See MASTER_TASKS VAW861 and RECURRING_ISSUES. R039–046 now gate acceptance before additional features. Previous work stays open until verified, including IN2–10 as applicable. No production rollout from this candidate.

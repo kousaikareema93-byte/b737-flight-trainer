@@ -66,3 +66,6 @@ v32.35 · Additional evidence for approach, checkpoint transfer and PM feedback.
 
 ### ab2aa21 · v32.36 development
 35 axes, 95/200 (47.50%), 105 open. IN2 remains partial. E/BRAVO and W/CHARLIE exercise two exits and two stand distances but no intersection routing. IN7–8 partial with GPU deselection and re-selection, two live buses after cutoff, chocks and removal. IN9 partial audit without the original closure export. IN10 and 23 remain open for actual hardware. See TEST_RESULTS.
+
+### VAW861 gate
+35 axes retained. 95/200 (47.50%), 105 outstanding. No increment from partial R039–046 probes or two route scenarios. IN9 now has the #6 closure export and interval audit but lacks exact touchdown fuel and matched no-GA control. Android hardware still open.

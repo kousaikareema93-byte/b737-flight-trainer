@@ -225,3 +225,7 @@ These requests refine the existing 200 criteria. Retain the entire 35-axis order
 7. IN10: repeat uninterrupted 1–16 after last change, preserve stage retries, no state injection.
 8. Axes 16/23/27: finger-only tests including simultaneous steering, braking and thrust on real Android and emulators.
 9–10. Keep monitoring, full instructor, dispatch and subsequent first-person work. Recheck existing schedule only, never duplicate. Stable release only after acceptance.
+
+## VAW861 recurring acceptance gate · v32.36 dev
+
+[Permanent register](RECURRING_ISSUES.md) R001–054 retains FIELD28 sub-IDs, the original 35 axes, IN1–10 and 200 criteria. R039–046 gate the next candidate. Exercise CLB N1 authority, weight/fuel/CI/level sensitivity, CLB/CRZ/DES and IAS/Mach in continuous flight, actual reduction/acceleration events, manual overrides and data handoff at matching weights, VNAV/A/T response and live instructor sources. Require short 204 NM FL310 and long FL350 tests plus varied loads, repeated climbs, flap margins, no uncommanded power excursions and phase fuel reconciliation. Keep both routes, rejected modes and updated saves in regression. Do not close by displaying numbers. Original VAW861 absent from #6. Keep taxi intersections, electrical failures, services, full monitoring and Dispatch active. First person after systems.

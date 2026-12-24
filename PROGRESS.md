@@ -101,3 +101,6 @@ v32.35 22a1c2c deployed. 23/23 assets matched. Published VAW483 retry recovered 
 A36 · bba8371 from e50c510. VAW483 #5 assisted, missed and manual pitch runs through Secure. VAW127 connected progression with flap findings, not operational success. IN1 and IN5 verified. 95/200. See TEST_RESULTS for scope. User #6 unavailable. Reported 2357.9 kg at shutdown minus 3450 planned at landing = −1092.1 kg across different milestones. Actual partition unknown.
 
 ab2aa21 after 5971760. VAW477 final connected regression 1–16, VAW332 earlier pass, manual VAW483 final from file 5, touch Charlie and S1/N2 ground service evidence. 95/200. No release. Next exercise emergency/alternate power and junctions, recalibrate GA projection against matched traces. Read TEST_RESULTS before counting evidence.
+
+### v32.36 performance candidate after a488931
+Code baaaf37, isolated regression 3d7dc62. See TEST_RESULTS and RECURRING_ISSUES. No VAW861 in five available exports. #6 audited without modifying original. VAW773 and VAW667 not present for direct replay. Keep all previous requirements open as applicable. No main change.
