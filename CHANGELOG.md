@@ -84,3 +84,6 @@ v32.33 unreleased 7761b47/a0f4db0 · projected lateral exit, live FD comparison,
 
 ### v32.36 development only · bba8371
 Added synthetic BRAVO exit, stop, radio handover, S1 docking, backup-power cutoff interlock, arrival snapshots, live GA sensitivity and separate contact fuel. No main update.
+
+### v32.36 development ab2aa21 · not released
+Coupled final now pauses for explicit handover if flare assistance is unarmed. Live EFB speed cues and next flap margin. Second synthetic arrival via W/Charlie/N2. Cockpit ground services for chocks, GPU request and confirmation, bus status, and door interlock. Tests for finger controls and read-only fuel reconciliation.

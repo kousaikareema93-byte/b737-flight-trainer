@@ -63,3 +63,6 @@ v32.35 · Additional evidence for approach, checkpoint transfer and PM feedback.
 - IN8 مفتوح. اختبار Turnaround وCold & Dark مع أوتاد العجلات والأبواب والخدمات.
 - IN9 جزئي. مطابقة وقود الملامسة والسير والإغلاق مع سجل كل مرحلة وحساسية توقع إعادة الاقتراب للرياح وتغير الدفع.
 - IN10 جزئي. نقل نقاط الوصول وإعادة كل نقطة وتحديث التطبيق واستئنافها على جهاز حقيقي.
+
+### ab2aa21 · v32.36 development
+35 axes, 95/200 (47.50%), 105 open. IN2 remains partial. E/BRAVO and W/CHARLIE exercise two exits and two stand distances but no intersection routing. IN7–8 partial with GPU deselection and re-selection, two live buses after cutoff, chocks and removal. IN9 partial audit without the original closure export. IN10 and 23 remain open for actual hardware. See TEST_RESULTS.

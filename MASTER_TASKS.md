@@ -213,3 +213,15 @@ The 190 previous criteria and all prior subitems remain. A36 numbers trace the a
 - A36.8–10 Every step needs action, rationale, panel, bilingual control, actual and target, source, calculation, expected result, verification, rejection and recovery. Show all simultaneous blockers, avoid stale descent/altitude, repeated hints and duplicate faults. Guided and independent. Synchronize monitoring of IAS/TAS/GS/Mach, altitude/target/AGL/VS, heading/track/XTK, FMA, engine channels, flow, fuel estimates, TOC/TOD, configuration, braking, buses, hydraulics, clearance, guidance, taxi, distance, clock and stage across mobile/desktop. Immutable stage and intermediate snapshots, retry copies, GA history, report and event export/import, distinguish software faults.
 - A36.11–12 Preserve axis 34 fleet, planning, staffing, OFP, load, fuel, alternate, weather, release, revisions, history, evaluation and EFB/FMC integration. First-person free look, touch/desktop and interactive airport views only after systems stability with the shared model.
 - A36.13–15 Require UI cold start through gate, normal/manual/assisted/RTO, ILS and missed approach, power/fuel loss, runway and route changes, all checkpoint restoration, offline upgrade and handset tests. Preserve original exports and private data outside Git. File 6 and original VAW667 absent here. Keep all prior acceptance, lock, scheduling, publication, backup and evidence requirements.
+
+### A36 continuation after 5971760 — acceptance still pending
+These requests refine the existing 200 criteria. Retain the entire 35-axis order and IN1–10. No additional credit from opening an exercise.
+1. IN2/3: multiple exits, stands, distances, junctions and alternate routings. Validate both signs of turns, ground display and stand-specific radio, premature requests and detours.
+2. Landing: investigate repeated 769 fpm without assistance. Separate AP-off and A/T-off manual pitch, lateral and throttle tests from explicit flare aid. Validate speed, drift, touchdown and stopping envelope in multiple conditions.
+3. Instructor: schedule slowdown ahead of extension, live mass-derived VREF/VAPP, actual flap travel, mode and remaining distance. Reject unsafe final with recovery. No automatic action for the pilot.
+4. IN4/7: APU, GPU, failed feed, controlled transfer, alternate bus and emergency path. Normal cutoff must not be the only emergency option.
+5. IN8: turnaround service, chocks, ramp crew, doors, full cold and dark sequence with independent source verification.
+6. IN9: obtain actual export #6, separate GA sensitivity, taxi-in and shutdown, validate forecast and fuel conservation.
+7. IN10: repeat uninterrupted 1–16 after last change, preserve stage retries, no state injection.
+8. Axes 16/23/27: finger-only tests including simultaneous steering, braking and thrust on real Android and emulators.
+9–10. Keep monitoring, full instructor, dispatch and subsequent first-person work. Recheck existing schedule only, never duplicate. Stable release only after acceptance.

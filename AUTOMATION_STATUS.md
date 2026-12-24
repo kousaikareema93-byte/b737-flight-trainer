@@ -60,3 +60,5 @@ v32.34 · exclusive .git/trainer.lock held throughout. Platform lookup by existi
 v32.35 · Held .git/trainer.lock. Lookup by existing automation ID returned inaccessible, no matching visible task. No duplicate created, none stopped. Hourly execution unverified.
 
 v32.36 development · peek for existing Automation_9104d84b5c708191ab5229cd1e7ef576 returned not found or inaccessible in this context. No duplicate or schedule change. Shared lock held through checkpoint. No guarantee of unattended execution.
+
+After 5971760 · peek of Automation_9104d84b5c708191ab5229cd1e7ef576 again returned inaccessible or missing. No new schedule, no claim of active recurrence. Changes under the shared exclusive lock, backup/arrival-5971760 on origin.
