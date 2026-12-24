@@ -136,14 +136,12 @@ const StageRetry=(()=>{
    const store=(await open()).transaction('points','readwrite');
    store.onabort=()=>{failed=true};
    const points=store.objectStore('points');
-   const write=k=>points.put({snap,kind:k,stage,at:Date.now()},[snap.id,stage,k]);
-   // A rolling write used to replace the user's imported mid-stage snapshot.
-   // Keep legacy three-part keys and attach time to new intermediate keys only.
-   if(kind==='mid'){
-    const point={snap,stage,kind,at:Date.now(),timed:true};
+   const write=k=>{
+    const point={snap,kind:k,stage,at:Date.now()};
+    // Never overwrite earlier attempts, including untimed legacy points.
+    if(k!=='start')point.timed=true;
     points.add(point,pointKey(point));
-    return;
-   }
+   };
    // Re-entering a stage after a ground reset must not replace its original start.
    if(kind==='start'){
     const prior=points.getKey([snap.id,stage,kind]);
@@ -215,7 +213,7 @@ const StageRetry=(()=>{
      !['start','retry','mid','ga'].includes(p.kind)||!Number.isSafeInteger(p.at)||p.at<0||
      x.reg!==flights[x.id].reg||x.no!==flights[x.id].no||x.dep!==flights[x.id].dep||x.arr!==flights[x.id].arr||
      validateFlight(x)||!validDerived(x))throw Error('نقطة استعادة غير متوافقة مع الرحلة');
-  if(Object.hasOwn(p,'timed')&&(p.kind!=='mid'||p.timed!==true))throw Error('توقيت نقطة غير صالح');
+  if(Object.hasOwn(p,'timed')&&(p.kind==='start'||p.timed!==true))throw Error('توقيت نقطة غير صالح');
   return pointKey(p);
  }
  async function backup(){

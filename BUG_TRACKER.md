@@ -88,3 +88,5 @@ VAW483-HOLD open. A stale atHold flag could mask invalid geometry from requiresG
 VAW483 hold and PM · Reproduced and verified via private UI import. Corrected stale axis reuse on manual ALPHA restart and regenerated squawk disagreement. No automatic success, no grade penalty for axis mismatch. Original checkpoint retained. See TEST_RESULTS.
 
 v32.34 · VAW483. Reproduced zero LVL CHG climb demand and intermediate snapshot overwrite. Both paths retested, see TEST_RESULTS. Manual acceleration in THR HLD can still exceed the margin after the trainee resumes. Open: selected versus actual speed explanations, prevention of premature extension on approach, hard touchdown control, storage growth and older readers rejecting repeated intermediate points.
+
+v32.35 · A35.1 confirmed two independent PM blockers, stale generic gear prompt, duplicate rejection logs, active import selection, late descent geometry and GA point replacement. Keep A35.2–6 open. GA trial landed 409 kg below planned final reserve, requiring earlier forecast guidance. Other phases still need granular PM reasons. Timed point accumulation and older bundle readers remain limitations.

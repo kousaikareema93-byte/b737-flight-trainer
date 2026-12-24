@@ -231,6 +231,18 @@ function startStation(f){
 }
 
 const Arrival=(()=>{
+ function speeds(f,flaps){
+  const kg=f.loadsheet.zfw+fuelNow(f);
+  const stall=Air.polar(kg,1.225,0,0,flaps,0,1).stall;
+  const ref=Math.ceil(1.3*stall);
+  return {kg,ref,app:ref+5};
+ }
+ function summary(f){
+  return [30,40].map(n=>{
+   const v=speeds(f,n);
+   return n+' / '+v.ref+' / '+v.app;
+  }).join(' · ');
+ }
  function template(f){
   return {flight:f.no,registration:f.reg,revision:f.packet.rev,airport:f.arr,runway:f.plan.arrival,
    landingKg:f.loadsheet.ldw,units:'KG/M/KT',source:'',condition:'',flaps:null,vref:null,lda:null,required:null};
@@ -267,6 +279,8 @@ const Arrival=(()=>{
   const r=f.landing?.report;
   return `<section class="letter"><h3>Landing Performance / SIM</h3>
    <p dir="ltr">${f.arr} / ${f.plan.arrival} · LDW ${f.loadsheet.ldw} KG · REV ${f.packet.rev}</p>
+   <p dir="ltr" data-ldg>SIM ONLY · GW ${Math.round(speeds(f,30).kg)} KG · FLAPS / VREF / VAPP KT<br>${summary(f)}</p>
+   <p>الوزن الحالي من وزن الطائرة دون وقود ZFW والوقود المتبقي. سرعة الهبوط المرجعية VREF تساوي 1.3 من سرعة الانهيار النظرية لنموذج الرفع في مستوى البحر، بالتقريب للأعلى. سرعة الاقتراب VAPP تزيد 5 عقد للتمرين. لا تشمل هبات الرياح أو مسافة التوقف. ليست بيانات Boeing. قارن مع APPROACH REF واضبط السرعة بنفسك.</p>
    <p>استورد نتيجة خارجية مصرحاً بها للمراجعة فقط. يقارن التطبيق هوية الرحلة والمسافة والوزن المخطط. لا يتحقق من صلاحية الأداء أو الطقس الفعلي. لا يملأ CDU.</p>
    <details><summary>قالب JSON</summary><pre dir="ltr" style="white-space:pre-wrap">${escCdu(JSON.stringify(template(f),null,2))}</pre></details>
    <input type="file" id="arrivalFile" accept=".json" onchange="Arrival.read(this)">
@@ -284,7 +298,7 @@ const Arrival=(()=>{
   if(UI.sp!==r.flaps+'/'+r.vref)return 'CHECK FLAPS/VREF';
   f.landing.entry=UI.sp;UI.sp='';return '';
  }
- return {template,valid,active,entered,read,accept,view,transfer};
+ return {speeds,summary,template,valid,active,entered,read,accept,view,transfer};
 })();
 
 // Faults are persistent instructor overrides, distinct from the pilot's selectors.

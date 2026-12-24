@@ -46,7 +46,8 @@ const Sim=(()=>{
  }
  function goAround(){
   const f=f0(),d=f.motion;
-  if(!d.air||![12,13].includes(f.missionStep)||d.ga||!d.ap||!d.at||!MotionNav(f)||!f.fmc.perf)return note('GA • CMD + A/T + RTE + PERF');
+  const missing=[!d.air&&'AIR',![12,13].includes(f.missionStep)&&'APPROACH / LANDING',d.ga&&'GA ACTIVE',!d.ap&&'CMD OFF',!d.at&&'A/T OFF',!MotionNav(f)&&'RTE / NAV',!f.fmc.perf&&'PERF INIT'].filter(Boolean);
+  if(missing.length)return note('GA • '+missing.join(' / '));
   stop();delete d.autoStop;delete d.reverse;delete d.flareArm;delete d.flare;Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
   Training.finish(f,'ga');f.missionStep=12;Training.begin(f);
   for(const i of [12,13]){
@@ -182,6 +183,49 @@ const Sim=(()=>{
   <div dir="ltr">${d.requested?'READBACK REQUIRED':r?available(f,r[0])?'REQUEST · '+r[1]:'PENDING · CHECK AIRCRAFT / GROUND CREW':'NO PENDING READBACK'}</div>
   <details><summary>سجل التصاريح</summary>${(d.clearanceHistory||[]).map(x=>`<p dir="ltr">${escCdu(x.station)} · ${escCdu(x.frequency||'—')} · ${escCdu(x.text)} → ${escCdu(x.answer)}</p>`).join('')}</details></section>`;
  }
+ // Approach PM checks and motion gate share the same readings. OFF holds travel.
+ function finalDemand(f){
+  const d=f.motion;
+  // Nominal path ends 0.22 NM past threshold in Motion.guide.
+  return Math.max(0,d.alt-Air.end(f).elev)*d.gs/(60*Math.max(.001,f.nm+.22-d.along));
+ }
+ function approachRows(f){
+  const d=f.motion,q=tqState(f),rows=[];
+  const add=(ok,label,actual,need,where)=>rows.push({ok:!!ok,label,actual,need,where});
+  if(d){
+   const nm=Math.hypot(f.nm-d.along,d.cross);
+   if(f.gearExercise){
+    add(d.gearSel==='DOWN','GEAR SEL',d.gearSel??'—','DOWN','Center → LANDING GEAR');
+    add(Crew.gear(f)===1,'GEAR ACT',Crew.gear(f)===1?'DOWN & LOCKED':Crew.gearText(f),'DOWN & LOCKED','HYD A / CLOCK');
+   }
+   add(d.air&&!d.ga,'FINAL',d.ga?'GA':d.air?'AIR':'GROUND','AIR / NO GA','ND');
+   add(d.along<f.nm&&nm<=9.6,'DIST',nm.toFixed(2),'≤ 9.6 NM / BEFORE RWY','ND');
+   const required=finalDemand(f);
+   add(required<=1500,'SIM VS',Math.ceil(required),'≤ 1500 FPM',required>1500?'GO AROUND':'FINAL');
+   add(d.alt<=intercept(f)+100,'ALT',Math.round(d.alt),'≤ '+(intercept(f)+100)+' FT','PFD');
+   const max=Math.min(175,Motion.flapLimit(d));
+   add(d.speed<=max,'IAS',d.speed.toFixed(1),'≤ '+max+' KT','MCP / PFD');
+  }
+  add([30,40].includes(q.flaps),'FLAPS SEL',q.flaps,'30 / 40','Throttle → FLAPS');
+  if(d)add(d.flapActual===q.flaps,'FLAPS ACT',d.flapActual?.toFixed(1)??'—','SEL '+q.flaps,'HYD B / CLOCK');
+  add(q.speedBrake==='ARMED','SPEED BRAKE',q.speedBrake,'ARMED','Throttle');
+  if(d)add(!call(f)&&!runwayIssue(f),'ATC',d.radio+'/10','APPROACH ACK','Radio');
+  return rows;
+ }
+ function approachTask(f){
+  const d=f.motion,q=tqState(f);
+  const at=(selector,label,why)=>({screen:'sim',selector,label,why});
+  if(finalDemand(f)>1500||d.along>=f.nm)return at('[onclick="Sim.goAround()"]','GO AROUND · إعادة الاقتراب','المسافة لا تكفي عند السرعة الأرضية الحالية. معدل النزول المطلوب يتجاوز حد التوجيه الافتراضي أو تم تجاوز العتبة. راجع الوقود قبل إعادة الاقتراب ثم راقب OUTBOUND وطلب الاتصال الجديد.');
+  if(d.speed>175)return at('#controls','IAS '+d.speed.toFixed(1)+' KT','راجع سرعة الاقتراب في EFB ثم اضبط MCP IAS. خفّض السرعة تدريجياً قبل تمديد الرفارف. بوابة التمرين تتطلب 175 عقدة أو أقل.');
+  if(f.gearExercise&&d.gearSel!=='DOWN')return at("[onclick=\"Crew.selectGear('DOWN')\"]",'GEAR SEL '+(d.gearSel??'—')+' → DOWN','اختر DOWN في LANDING GEAR. وضع OFF يوقف الحركة حتى لو أظهر المؤشر DOWN & LOCKED. يتطلب التمرين تطابق الذراع والقفل.');
+  if(f.gearExercise&&Crew.gear(f)!==1)return at('.gearUnit','GEAR TRANSIT',loads(f.sys).gear?'شغّل الساعة حتى يكتمل القفل DOWN & LOCKED.':'راجع ضغط النظام الهيدروليكي A.');
+  if(d.flapActual!==q.flaps)return at('.axisDeck select','FLAPS ACT '+(d.flapActual??0).toFixed(1)+' → '+q.flaps,hydraulic(f.sys,'B').press?'شغّل الساعة وراقب الحركة حتى تطابق ACT مع SEL قبل تأكيد PM.':'تحقق من ضغط النظام الهيدروليكي B.');
+  if(![30,40].includes(q.flaps)){
+   const next=[1,2,5,10,15,25,30].find(x=>x>q.flaps);
+   return at('.axisDeck select','FLAPS SEL '+q.flaps+' → '+next,'من FLAPS SEL مدّد تدريجياً وفق تمرين الاقتراب. تحقق من الحركة الفعلية. حد الدرجة التالية '+Motion.flapLimit({flapActual:next})+' عقدة وليس سرعة مستهدفة.');
+  }
+  if(q.speedBrake!=='ARMED')return {screen:'cockpit',selector:"[onchange*=\"'speedBrake'\"]",label:'SPEED BRAKE → ARMED',why:'سلّح مكابح الهواء من Throttle استعداداً للهبوط وتحقق من ARMED.'};
+ }
  function physical(f,i){
   const d=f.motion,m=mcpState(f),q=tqState(f);
   switch(i){
@@ -191,7 +235,7 @@ const Sim=(()=>{
    case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
    case 11:return (d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
-   case 12:return (!f.gearExercise||Crew.gear(f)===1&&d.gearSel==='DOWN')&&d.air&&!d.ga&&d.along<f.nm&&d.alt<=intercept(f)+100&&Math.hypot(f.nm-d.along,d.cross)<=9.6&&d.speed<=175;
+   case 12:return approachRows(f).every(row=>row.ok);
    case 13:return d.touch&&!d.air&&d.gs<1;
    case 14:case 15:return d.touch&&!d.air&&d.gs<1&&q.parkingBrake;
    default:return true;
@@ -236,6 +280,10 @@ const Sim=(()=>{
     return {screen:'sim',selector:'.gearUnit',label:'LANDING GEAR · '+Crew.gearText(f),why:!loads(f.sys).gear?'لا يتحرك جهاز الهبوط دون ضغط HYD A. افحص المضخات.':moving?'راقب انتهاء حركة العجلات مع تشغيل الساعة حتى يظهر UP.':d.vs>0?'معدل الصعود موجب على PFD. اختر UP من LANDING GEAR لتقليل السحب في التمرين.':'تحقق أولاً من صعود موجب على مؤشر السرعة الرأسية.'};
    }
    if(q.flaps||d.flapActual>0)return {screen:'sim',selector:'.axisDeck select',label:'FLAPS · SEL '+q.flaps+' / ACT '+(d.flapActual??q.flaps).toFixed(1),why:!hydraulic(f.sys,'B').press?'راجع ضغط HYD B لحركة الرفارف.':q.flaps?'راقب سرعة IAS واتجاه التسارع قبل السحب التدريجي من FLAPS SEL. وضع الصعود النظيف في التمرين 0. لا تتوفر سرعات سحب معتمدة.':'اترك الساعة تعمل وتحقق من وصول ACT إلى 0.'};
+  }
+  if(i===12){
+   const step=approachTask(f);
+   if(step)return step;
   }
   if(!physical(f,i))return {screen:'sim',selector:'#controls',label:'PFD / ND • '+Math.round(f.motion.alt)+' ft',why:hints[i]};
   return null;
@@ -622,6 +670,7 @@ const Sim=(()=>{
   ${d.air&&!running(f)&&alerts.includes('SIM GLIDE • NO THRUST')?'<p>الزمن متوقف والدفع مفقود. استأنف الساعة لمراقبة الانزلاق وفقد الارتفاع. افحص الوقود وتغذية المحركين.</p>':''}
   ${d.ga&&!exam(f)?"<p data-ga>"+gaHint(f)+"</p>":""}
   ${d.armNav&&!exam(f)?'<p>LNAV مسلّح. راقب XTK في ND واضبط HDG SEL لاعتراض المقطع قبل النقطة التالية. تأكد من ظهور LNAV نشطاً على FMA.</p>':''}
+  ${f.missionStep===12&&!exam(f)?approachBoard(f):''}
   ${gatePreview(f)}<div class="warn" dir="ltr">${alerts.join(' • ')}</div>
   ${exam(f)?'':`<small>${d.errors} ملاحظات تدريبية · ${d.air?(d.vs>150?'صعود • يزداد الارتفاع مع الميل الموجب':d.vs< -150?'نزول • قارن معدل الهبوط بالمسافة':'الارتفاع مستقر تقريبًا'):'على الأرض • راقب الدفع والفرامل'} · ${Motion.thrustHold(d)?'الأذرع يدوية تحت حد N1':d.at&&d.takeoffPower?'الدفع يتبع N1 من EFB وCDU':d.atArm?'الدفع يدوي حتى اختيار TO/GA':d.at?'راجع نمط الدفع على FMA':'الدفع يدوي'} · ${d.ap?'التوجيه يتبع FMA':'تحكم يدوي'}</small>`}`;
  }
@@ -722,5 +771,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

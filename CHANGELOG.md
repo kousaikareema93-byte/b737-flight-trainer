@@ -76,3 +76,8 @@ v32.33 unreleased 7761b47/a0f4db0 · projected lateral exit, live FD comparison,
 ## v32.34
 - LVL CHG climb power, specific engagement refusal, THR HLD and flap speed cues, shared manual/LNAV intercept reference.
 - Preserve previous intermediate checkpoints during long flights. Use v32.34 or newer for new exports with multiple intermediate points per stage.
+
+## v32.35
+- Restore active exercise on clean bundle import. Preserve earlier GA and retry points.
+- Show selected versus actual approach configuration, ATC, speed and required descent rate. Reject mismatched flap travel and infeasible final descent, and coalesce identical consecutive PM refusals.
+- Shared SIM-only reference and approach speed estimates in EFB and APPROACH REF. Separate operator file entry retained.

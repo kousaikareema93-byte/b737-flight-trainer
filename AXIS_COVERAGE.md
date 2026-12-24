@@ -49,3 +49,4 @@ v32.33 dev after 46eae7f · axes 24–27 evidence extended with execution of all
 2d864d1 · No additional complete criterion. 93/190 (48.95%). Independent results under TEST_RESULTS, original VAW483 missing.
 v32.33 · VAW483 is additional evidence for 6, 8, 24–27. No verified original handset run. Keep 93/190 (48.95%).
 v32.34 · 93/190 (48.95%). New evidence for climb control, instructor, retry and transfer without closing any whole axis criterion. See TEST_RESULTS. Physical Android and complete performance validation still pending.
+v32.35 · Additional evidence for approach, checkpoint transfer and PM feedback. No full criterion retired or closed. 93/190 (48.95%).

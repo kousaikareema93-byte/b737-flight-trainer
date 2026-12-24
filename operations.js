@@ -1004,6 +1004,10 @@ function groundReasons(f){
   d?.taxiViolation&&'ALPHA → RESET EXERCISE'
  ].filter(Boolean);
 }
+function approachBoard(f){
+ const rows=Sim.approachRows(f);
+ return '<div data-approach dir="ltr">SIM · PM Pilot Monitoring / الطيار المراقب<br>VS = الارتفاع فوق المدرج × السرعة الأرضية ÷ (60 × المسافة لنقطة اللمس) · SIM<br>'+rows.map(r=>escCdu((r.ok?'✓ ':'□ ')+r.label+' '+r.actual+' → '+r.need+' · '+r.where)).join('<br>')+'</div>';
+}
 function phaseReason(f,i,ready){
  if(ready&&crewReady(f,i))return '';
  if(exam(f))return 'المراجعة غير مكتملة. تحقق من حالة الطائرة واستجابات الطاقم.';
@@ -1025,6 +1029,10 @@ function pendingReviews(f,i){
  return 'PM · راجع الحالة ثم أكّد الاستجابة المتبقية — '+labels.filter((_,j)=>!f.checks?.['review_'+i+'_'+j]).join(' • ');
 }
 function phaseBlock(f,i){
+ if(i===12&&!exam(f)){
+  const failed=Sim.approachRows(f).filter(r=>!r.ok);
+  if(failed.length)return failed.map(r=>escCdu(r.label+' '+r.actual+' → '+r.need+' · '+r.where)).join(' • ');
+ }
  const recovery=taxiRecovery(f);
  if(recovery&&!exam(f))return escCdu(recovery.label+' · '+recovery.why);
  if(i===7){

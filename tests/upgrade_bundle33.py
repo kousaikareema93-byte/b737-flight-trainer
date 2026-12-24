@@ -13,9 +13,9 @@ expected=set()
 
 with TemporaryDirectory() as folder,sync_playwright() as pw:
     files=[f for f in Path('.').iterdir() if f.suffix in ('.html','.js','.css','.png','.webmanifest')]
-    for name in check_output(['git','ls-tree','--name-only','e6e445f'],text=True).splitlines():
+    for name in check_output(['git','ls-tree','--name-only','0aa4e11'],text=True).splitlines():
         if Path(name) in files:
-            (Path(folder)/name).write_bytes(check_output(['git','show','e6e445f:'+name]))
+            (Path(folder)/name).write_bytes(check_output(['git','show','0aa4e11:'+name]))
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=folder))
     Thread(target=server.serve_forever,daemon=True).start()
     b=pw.chromium.launch(executable_path='/usr/bin/chromium')
@@ -30,7 +30,7 @@ with TemporaryDirectory() as folder,sync_playwright() as pw:
         return json.loads(dl.value.path().read_bytes())
     p.goto(f'http://127.0.0.1:{server.server_port}/')
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
-    assert p.evaluate("caches.has('b737-trainer-v32.33')")
+    assert p.evaluate("caches.has('b737-trainer-v32.34')")
     click("go('assign')")
     click('assignCustom()')
     for source,raw in sources.items():
@@ -44,8 +44,8 @@ with TemporaryDirectory() as folder,sync_playwright() as pw:
     click("go('menu')")
     for f in files:(Path(folder)/f.name).write_bytes(f.read_bytes())
     p.evaluate("async()=>{const r=await navigator.serviceWorker.ready;await r.update()}")
-    p.wait_for_function("caches.has('b737-trainer-v32.34')")
-    p.wait_for_function("APP_BUILD==='v32.34'",timeout=30000)
+    p.wait_for_function("caches.has('b737-trainer-v32.35')")
+    p.wait_for_function("APP_BUILD==='v32.35'",timeout=30000)
     p.context.set_offline(True)
     p.reload()
     after=export()

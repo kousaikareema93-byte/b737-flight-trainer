@@ -189,7 +189,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         }""")
     update_worker()
     assert p.evaluate("""async()=>{
-        const cache=await caches.open('b737-trainer-v32.34');
+        const cache=await caches.open('b737-trainer-v32.35');
         const response=await cache.match('./index.html');
         return !!response && (await response.text()).includes('stations.js');
     }""")
@@ -231,7 +231,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     if cache in ("v14", "v15", "v16","v17","v18","v19","v19.1","v20","v21","v22"):
         p.evaluate("Bag.receive()")
         assert p.locator(".cross").count()==1 and not errors,errors
-    print(revision,"-> v32.34 offline upgrade passed. Persisted inputs preserved.")
+    print(revision,"-> v32.35 offline upgrade passed. Persisted inputs preserved.")
     if os.getenv('ROLLBACK_3222'):
         assert revision=='5772115' and field702
         before=p.evaluate('f0()')
