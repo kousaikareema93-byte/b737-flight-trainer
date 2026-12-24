@@ -58,3 +58,5 @@ v32.33 dev · ground31 ef89d82 and a968404, backup/departure-2c123b7 pushed. Sam
 
 v32.34 · exclusive .git/trainer.lock held throughout. Platform lookup by existing ID returned inaccessible and no matching schedule in visible list. Hourly operation unverified. No schedule created, edited or stopped.
 v32.35 · Held .git/trainer.lock. Lookup by existing automation ID returned inaccessible, no matching visible task. No duplicate created, none stopped. Hourly execution unverified.
+
+v32.36 development · peek for existing Automation_9104d84b5c708191ab5229cd1e7ef576 returned not found or inaccessible in this context. No duplicate or schedule change. Shared lock held through checkpoint. No guarantee of unattended execution.

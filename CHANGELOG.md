@@ -81,3 +81,6 @@ v32.33 unreleased 7761b47/a0f4db0 · projected lateral exit, live FD comparison,
 - Restore active exercise on clean bundle import. Preserve earlier GA and retry points.
 - Show selected versus actual approach configuration, ATC, speed and required descent rate. Reject mismatched flap travel and infeasible final descent, and coalesce identical consecutive PM refusals.
 - Shared SIM-only reference and approach speed estimates in EFB and APPROACH REF. Separate operator file entry retained.
+
+### v32.36 development only · bba8371
+Added synthetic BRAVO exit, stop, radio handover, S1 docking, backup-power cutoff interlock, arrival snapshots, live GA sensitivity and separate contact fuel. No main update.

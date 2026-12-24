@@ -97,3 +97,5 @@ v32.34 runtime 5ed4642. Restored private VAW483 from climb to closure, separate 
 Published 0aa4e11, tag stable-v32.34. Deployment and VAW483 checkpoint verification recorded in TEST_RESULTS. No scope or coverage changes.
 v32.35 · 4b3252c. Separate VAW483 parent and retry closed. Timed GA and retry keys. Approach PM and simulated current-mass speed estimates. Keep A35.2–6, reserve and landing quality open. See TEST_RESULTS.
 v32.35 22a1c2c deployed. 23/23 assets matched. Published VAW483 retry recovered offline. Schedule unverified. Coverage 93/190.
+
+A36 · bba8371 from e50c510. VAW483 #5 assisted, missed and manual pitch runs through Secure. VAW127 connected progression with flap findings, not operational success. IN1 and IN5 verified. 95/200. See TEST_RESULTS for scope. User #6 unavailable. Reported 2357.9 kg at shutdown minus 3450 planned at landing = −1092.1 kg across different milestones. Actual partition unknown.

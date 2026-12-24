@@ -14,3 +14,6 @@ v32.19 verified. Next restore scenario after generator/bus loss, monitor airborn
 v32.20 · 35.18 ground source transfer verified in selected scenarios. Next test failure injection and airborne map with consecutive VNAV conditions. Preserve 35 axes.
 v32.21 · Ground isolated IDG cases added to 35.18. Next validate airborne geographic tracking through OLBA, sequential descent and airborne electrical reversion.
 v32.22 · Next verify sequential VNAV descent constraints and map during approach / go-around. Preserve remaining P0 recovery checks.
+
+## v32.36 · قيد التطوير
+إضافة A36.1–15 من MASTER_TASKS.md إلى المحاور الـ35. وصول BRAVO التدريبي ضمن المرحلة 15، ثم تأمين الطائرة في المرحلة 16. معايير IN1–10 تضاف إلى الـ190 السابقة. تبقى قائمة قبول الرحلة الكاملة والتحديث والعمليات والقمرة قائمة.
