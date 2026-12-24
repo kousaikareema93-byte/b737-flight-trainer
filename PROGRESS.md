@@ -95,3 +95,4 @@ Published e6e445f v32.33. Direct and Chromium checks passed. Post-release develo
 
 v32.34 runtime 5ed4642. Restored private VAW483 from climb to closure, separate retry from takeoff and taxi reset to cruise. VAW857 stages 1–16 with approach findings. See TEST_RESULTS for scope. Maintain all 35 axes and 93/190.
 Published 0aa4e11, tag stable-v32.34. Deployment and VAW483 checkpoint verification recorded in TEST_RESULTS. No scope or coverage changes.
+v32.35 · 4b3252c. Separate VAW483 parent and retry closed. Timed GA and retry keys. Approach PM and simulated current-mass speed estimates. Keep A35.2–6, reserve and landing quality open. See TEST_RESULTS.
