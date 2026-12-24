@@ -22,7 +22,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{srv.server_port}/'))
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
     p.context.set_offline(True)
-    assert p.evaluate("caches.has('b737-trainer-"+('v32.34' if os.getenv('BASE') else 'v32.35')+"')")
+    assert p.evaluate("caches.has('b737-trainer-"+('v32.34' if os.getenv('BASE') else 'v32.36')+"')")
     p.reload()
     def click(k):
         p.locator(f'[onclick="{k}"]:visible').first.tap()
@@ -76,6 +76,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     status=p.locator('#telemetry')
 
     print('Start',status.inner_text()[:350])
+    print('Pre-GA',p.inner_text('[data-ga-fuel]'))
     def dial(k,v):
         go('cockpit')
         field('mcpSet',k,v)
@@ -215,13 +216,24 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             p.locator('[data-axis=toes]').press('End')
             advance(8)
         if n==15:
+            from taxi_in36 import arrive
+            arrive(p,ack,roll,check_hold=bool(os.getenv('CHECK_HOLD')))
+            print(p.inner_text('#taxiIn'))
             ack('Parking approved at OSDI')
             go('cockpit')
             click("tqSet('parkingBrake')")
+            click('startLever(1)')
+            assert export()['flights'][original['id']]['sys']['eng1']=='run'
+            go('cockpit')
+            def ov(k):p.locator(f"""[onclick^="ovAction('{k}'"]:visible""").first.tap()
+            ov('apuSelector')
+            ov('apuSelector')
+            click('pulse(4)')
+            ov('apuGen')
             for engine in [1,2]:click(f"startLever({engine})")
         if n==16:
             go('cockpit')
-            for k in ['LF','LA','RF','RA','hydElecA','hydElecB','bat']:
+            for k in ['LF','LA','RF','RA','hydElecA','hydElecB','apuSelector','bat']:
                 p.locator(f"""[onclick^="ovAction('{k}'"]:visible""").first.tap()
             click('pulse(4)')
         review()
@@ -239,6 +251,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     for key,other in bundle['flights'].items():
         if key!=original['id']:assert final['flights'][key]['motion']==other['motion']
     d=final['flights'][original['id']]['motion']
+    print('Fuel TD / taxi start / closure',d.get('contactFuel'),d['inbound']['fuel'],d['fuel'],d['inbound'])
+    assert d['inbound']['phase']=='DOCKED'
     if os.getenv('MANUAL'):assert any('CONTACT • MANUAL' in x for x in d['events'])
     else:assert any('SIM FLARE ACTIVE' in x for x in d['events'])
     if parent or os.getenv('GA'):

@@ -21,7 +21,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{srv.server_port}/'))
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
     p.context.set_offline(True)
-    assert p.evaluate("caches.has('b737-trainer-v32.35')")
+    assert p.evaluate("caches.has('b737-trainer-v32.36')")
     p.reload()
     def click(k):
         p.locator(f'[onclick="{k}"]:visible').first.tap()

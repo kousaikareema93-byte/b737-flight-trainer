@@ -20,6 +20,7 @@ const Motion=(()=>{
   if(!d||(d.channel&&!['A','B'].includes(d.channel))||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
   if(d.clearanceHistory!==undefined&&(!Array.isArray(d.clearanceHistory)||d.clearanceHistory.length>100||d.clearanceHistory.some(a=>!a||!Number.isInteger(a.index)||a.index<0||a.index>=10||!['text','station','answer'].every(key=>typeof a[key]==='string'&&a[key].length<=250))))return false;
   if(['toeL','toeR','rudder','tiller'].some(k=>k in d&&(!Number.isFinite(d[k])||d[k]<(k.startsWith('toe')?0:-100)||d[k]>100)))return false;
+  if(d.inbound!==undefined&&!TaxiIn.valid(d.inbound))return false;
   if(d.tug&&(('startOK' in d.tug&&typeof d.tug.startOK!=='boolean')||!['approval','attached','moving','stopped','clear'].includes(d.tug.state)||!Number.isInteger(d.tug.m)||d.tug.m<0||d.tug.m>30))return false;
   if(d.rollCalls!==undefined&&(!Array.isArray(d.rollCalls)||d.rollCalls.length>4||d.rollCalls.some(k=>!['80 KNOTS','V1','ROTATE','V2'].includes(k))))return false;
   if(['taxiOffset','taxiAlong','runwayMetres'].some(k=>k in d&&!Number.isFinite(d[k])))return false;
@@ -660,6 +661,10 @@ const Motion=(()=>{
    if(d.runwayMetres>f.efb.external.tora||Math.abs(d.taxiOffset)>.005){
     d.rollStop='SIM RUNWAY LIMIT';d.gs=0;groundAir(f,d,a);d.taxiViolation=true;d.rollVerified=false;return;
    }
+  }else if(d.inbound&&f.missionStep===14){
+   const angle=delta(d.wheelTrack??d.heading,d.inbound.axis)*rad;
+   d.inbound.x+=d.gs*knot*Math.cos(angle)*h;
+   d.inbound.y+=d.gs*knot*Math.sin(angle)*h;
   }else{advance(f,vx,vy,h);
    if(d.geo29&&d.useImport&&d.dr&&d.air){
     const frame=geoFrame(f,d.dr);

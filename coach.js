@@ -80,6 +80,7 @@ function nextTask(f){
  }
  if(i>=6&&i<=8)for(const k of ['A','B'])if(s.hyd?.[k]?.hot)return task('mission',button("hydScenario('"+k+"','hot')"),'HYD '+k+' OVERHEAT','عطل تدريبي يعطل المضخة الكهربائية ولا يزول بالانتظار. أزل العطل ثم افحص الضغط. لا يوجد نموذج حرارة أو تبريد.');
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return ov(!fuelFeed(s,'1')?'LF':'RF','انقطعت التغذية في النموذج. تحقق من المصدر ومؤشر FEED في اللوحة الوسطى.');
+ if(TaxiIn.active(f)&&live)return live;
  if(i===14&&!q.parkingBrake&&f.motion?.touch&&f.motion.gs<1)return brake();
  if(s.cart&&i>=6&&s.eng1==='run'&&s.eng2==='run')return task('mission','[onclick="groundAirCart()"]','GROUND AIR','افتح AIR وافصل العربة الأرضية قبل تحريك الطائرة. راقب تغير مصدر الهواء.');
  if(live&&i===9&&f.motion?.longitudinal){

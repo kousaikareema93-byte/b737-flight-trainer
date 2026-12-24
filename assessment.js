@@ -46,7 +46,7 @@ const Assessment=(()=>{
  function touchdown(f){
   const d=f.motion,r=Air.end(f);
   d.offset=(d.along-f.nm)*1852;d.lateral=d.cross*1852;
-  d.contactTime=d.time;d.contactGS=d.gs;
+  d.contactFuel=d.fuel;d.contactTime=d.time;d.contactGS=d.gs;
   d.touch=f.missionStep===13&&!d.ga&&(f.plan?
    d.offset>=0&&d.offset<=r.length-r.displaced&&Math.abs(d.lateral)<=r.width/2:
    Math.hypot(f.nm-d.along,d.cross)<=5);
@@ -111,7 +111,7 @@ const Assessment=(()=>{
   <p>مراجعات غير مؤشرة (لا تثبت إغفال الإجراء) · ${skipped.join('، ')||'—'}</p>
   <p>إعادة التدريب · ${[...skills].join('، ')||'—'}</p>
   <p>الاقتراب · ${!d.checked?'لم يُقَيّم':d.findings.some(x=>x.startsWith('APP'))?'رُصد عدم استقرار':'ضمن نافذة التدريب'} · Go-around ×${d.attempts} · ${d.findings.map(escCdu).join(' / ')}</p>
-  ${d.offset==null?'':`<p>موضع اللمس من العتبة ${Math.round(d.offset)} م · انحراف ${Math.round(d.lateral)} م · سرعة أرضية ${Math.round(d.contactGS)} عقدة · مسافة التوقف الطولية ${d.stop==null?'—':Math.round(d.stop)+' م'} · وقود فعلي في النموذج ${Math.round(d.fuel)} / مخطط ${f.ofp.block-f.ofp.trip-f.ofp.taxi} كغ</p>`}
+  ${d.offset==null?'':`<p>موضع اللمس من العتبة ${Math.round(d.offset)} م · انحراف ${Math.round(d.lateral)} م · سرعة أرضية ${Math.round(d.contactGS)} عقدة · مسافة التوقف الطولية ${d.stop==null?'—':Math.round(d.stop)+' م'} · وقود الملامسة ${Number.isFinite(d.contactFuel)?d.contactFuel.toFixed(1):"—"} · الوقود الحالي ${Math.round(d.fuel)} / مخطط ${f.ofp.block-f.ofp.trip-f.ofp.taxi} كغ</p>`}
   <details><summary>سجل القياسات والأجهزة</summary><pre dir="ltr" style="overflow:auto;max-height:18em">s IAS GS ft kg phase CMD AIR\n${d.trace.map(r=>r.join(' ')).join('\n')}</pre></details>`;
  }
  return {landing,missed,init,valid,approach,touchdown,sample,report};

@@ -15,7 +15,7 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
     p.set_default_timeout(12000)
     p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{server.server_port}/'))
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for(timeout=30000)
-    assert p.evaluate("caches.has('b737-trainer-v32.35')")
+    assert p.evaluate("caches.has('b737-trainer-v32.36')")
     p.context.set_offline(True)
     p.reload()
     def click(k):

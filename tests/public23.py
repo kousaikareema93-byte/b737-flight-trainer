@@ -1108,6 +1108,8 @@ with sync_playwright() as pw:
                             assert p.locator('[data-follow]').is_disabled()
                             go("sim")
                         stage(14)
+                        from taxi_in36 import arrive
+                        arrive(p,lambda message:exchange(8,message),run,landing)
                         exchange(9,"Parking approved at "+arr)
                         go("cockpit")
                         click("tqSet('parkingBrake')")
