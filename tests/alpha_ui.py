@@ -33,7 +33,7 @@ def taxi_alpha(p, click, go):
             m=float(re.search(r'SIM · ([0-9.]+) m · A1',row)[1])
             angle=float(re.search(r'HDG Δ ([0-9.]+)',row)[1])*(-1 if '° LEFT' in row else 1)
             assert time.monotonic()<deadline and 'OFF ALPHA' not in row and 'MISSED A1' not in row,row
-            if m>=255 and not slow:
+            if m>=(95 if stop==140 else 255) and not slow:
                 steer(0)
                 p.select_option('#rate','1')
                 slow=True

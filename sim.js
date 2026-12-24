@@ -382,6 +382,7 @@ const Sim=(()=>{
   const f=f0(),d=f?.motion;
   if(!d||f.completed)return;
   if(running(f)){pause();return}
+  if(handoff(f))return note("SIM HOLD · CMD OFF / SIM FLARE");
   if((f.missionStep||0)<7){
    f.pauseSys=!!(!f.pauseSys&&ticking(f));f.systemsOnly=!f.pauseSys;saveF(f);render();return
   }
@@ -655,7 +656,7 @@ const Sim=(()=>{
     d.vert==='PITCH'?'PITCH · تحكم يدوي':'PITCH '+d.director.pitch.toFixed(1)+'° / ACT '+d.pitch.toFixed(1)+'°'
   ].join(' · '):'';
   const limit=Motion.flapLimit(d);
-  const protection=Number.isFinite(limit)?`FLAPS ACT ${d.flapActual.toFixed(1)} · MAX IAS ${limit} KT · SIM TARGET ≤ ${limit-5} KT · ${d.speed>=limit-5?'تحذير هامش السرعة. في THR HLD راجع ذراعي الدفع قبل استئناف الزمن. راقب السرعة وخفّضها قبل تغيير التهيئة. حد الرفارف ليس سرعة السحب.':''}<br>`:'';
+  const protection=Number.isFinite(limit)?`FLAPS ACT ${d.flapActual?.toFixed(1)??"—"} · MAX IAS ${limit} KT · SIM TARGET ≤ ${limit-5} KT · ${d.speed>=limit-5?'تحذير هامش السرعة. في THR HLD راجع ذراعي الدفع قبل استئناف الزمن. راقب السرعة وخفّضها قبل تغيير التهيئة. حد الرفارف ليس سرعة السحب.':''}<br>`:'';
   const deviation=Math.abs(error)>1&&d.lat==='ROLL'?'XTK · انحراف عن المسار. '+(d.ap?'ROLL لا يعترض المسار. راجع تصريحك واضبط HDG SEL لاعتراضه ثم تحقق من LNAV على FMA.':'وجّه الطائرة وفق التصريح وراقب تناقص الانحراف قبل الاعتماد على LNAV.'):'';
   const action=Number.isFinite(d.vnavLevel)&&d.initialReached&&d.radio>4?
    (m.altitude===cruise(f)?'بعد التحقق من تصريح الصعود اضغط ALT INTV في MCP لتحرير VNAV ALT.':'طابق ارتفاع MCP مع تصريح Departure قبل ALT INTV.'):
@@ -674,6 +675,24 @@ const Sim=(()=>{
   return `<div data-ga-fuel dir="ltr">SIM GA · ${distance.toFixed(1)} NM · EST LAND ${Math.round(estimate)} KG · OFP FINAL RESERVE ${reserve} KG ${estimate<reserve?'⚠ BELOW RESERVE':''}
    <small dir="rtl">تقدير عند ثبات السرعة الأرضية وتدفق الوقود الحاليين، دون أقواس الانعطاف أو تغير الدفع أثناء الصعود.</small></div>`;
  }
+ // Training intervention height only. Do not disconnect controls or alter VS.
+ function handoff(f){
+  const d=f.motion;
+  return f.missionStep===13&&d.air&&!d.ga&&d.ap&&!d.flareArm&&d.vs<0&&d.alt-Air.end(f).elev<=100;
+ }
+ function landingCoach(f){
+  const d=f.motion;
+  if(!d.air||d.ga||![12,13].includes(f.missionStep))return '';
+  const sel=f.tq.flaps,final=sel===40?40:30,v=Arrival.speeds(f,final);
+  const next=[1,2,5,10,15,25,30].find(x=>x>sel);
+  const limit=Motion.flapLimit({flapActual:next??sel}),margin=limit-5;
+  const cue=d.flapActual!==sel?'انتظر تطابق ACT وSEL وراقب سرعة الرفارف.':
+   next?(d.speed>margin?'انتظر التباطؤ قبل اختيار الدرجة التالية. اضبط IAS في MCP وتحقق من وضع السرعة الفعلي.':'من FLAPS SEL اختر الدرجة التالية وراقب ACT.'):
+   'قارن السرعة الفعلية بسرعة الاقتراب، وتحقق من استقرار المسار.';
+  return `<div data-arrival-speed><bdi>SIM F${final} · VREF ${v.ref} · VAPP ${v.app} KT · GW ${Math.round(v.kg)} KG</bdi>
+   <br><bdi>IAS ${d.speed.toFixed(1)} · FLAPS ACT ${d.flapActual?.toFixed(1)??"—"} · ${next?'NEXT '+next:'FINAL'} · ${d.speed>margin?'CAUTION':'MARGIN OK'} ≤ ${margin} KT</bdi>
+   ${exam(f)?'':cue+' مرجع EFB التدريبي من الوزن الحالي والرفارف. سرعة الاقتراب VAPP تساوي السرعة المرجعية VREF + 5 عقد. هامش التمديد 5 عقد تحت حد النموذج.'}</div>`;
+ }
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
@@ -686,6 +705,8 @@ const Sim=(()=>{
   ${d.rto?'<strong>RTO · الدفع إلى الخمول. استخدم BRAKES يدوياً حتى التوقف ثم ثبّت فرامل الوقوف.</strong>':''}
   ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
+  ${landingCoach(f)}
+  ${handoff(f)?'<strong data-handoff>SIM HOLD · 100 FT AGL · أوقفنا الزمن للتدريب قبل الملامسة. افصل CMD للتحكم بالميل والدفع أو سلّح SIM FLARE ثم استأنف. لا ينفذ VNAV أو G/S التسوية تلقائياً.</strong>':''}
   ${missedFuel(f)}
   ${Assessment.landing(f)}
   ${d.air&&!running(f)&&alerts.includes('SIM GLIDE • NO THRUST')?'<p>الزمن متوقف والدفع مفقود. استأنف الساعة لمراقبة الانزلاق وفقد الارتفاع. افحص الوقود وتغذية المحركين.</p>':''}
@@ -760,6 +781,7 @@ const Sim=(()=>{
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
    const slot=Math.floor(d.time/300);
    Motion.tick(f,.1);carry-=.1;
+   if(handoff(f)){pause();return}
    if(i===14&&TaxiIn.tick(f,.1)){
     pause();if(!d.gs)StageRetry.capture(f,'mid');return;
    }

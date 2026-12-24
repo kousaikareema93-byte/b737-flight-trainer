@@ -347,6 +347,18 @@ function rampAct(k){
    if(!lit(s,'position'))s.clearCrew=false;
   }else s.lights[k]=!s.lights[k];
   if(!lit(s,k)&&['position','beacon'].includes(k))s.clearCrew=false;
+ }else if(['chocks','requestGPU','attachGPU','openCabin'].includes(k)){
+  const a=f.motion?.inbound;
+  if(![14,15].includes(f.missionStep)||a?.phase!=='DOCKED'||f.motion.gs||!f.tq.parkingBrake||f.motion.radio!==10)return reject('STAND · PARK APPROVAL / PARK BRAKE');
+  if(k==='chocks')a.chocks=true;
+  else if(!a.chocks)return reject('STAND · WHEEL CHOCKS');
+  else if(k==='openCabin'){
+   if(s.eng1!=='off'||s.eng2!=='off'||s.lights?.beacon)return reject('ENGINE OFF / BEACON OFF');
+   s.closed=false;
+  }else if(gpuAttached(s))return reject('GPU · ALREADY ATTACHED');
+  else if(k==='requestGPU')a.requestGPU=true;
+  else if(a.requestGPU){s.cable=true;s.gpuPending=false;a.requestGPU=false}
+  else return reject('REQUEST GPU FIRST');
  }else if(k==='remove'){
   if(s.gpu||grid(s).ac.includes('EXT'))return reject('GPU • افصل التغذية الكهربائية أولاً');
   if(!gpuAttached(s))return;
@@ -365,6 +377,9 @@ function rampView(f){
  const s=f.sys;
  const act=(k,t)=>`<button class="btn" onclick="rampAct('${k}')">${t}</button>`;
  return `<section id="ramp" dir="ltr"><b>SIM · GROUND</b> GPU ${gpuAttached(s)?'CABLE ATTACHED':'CABLE CLEAR'} · ${grid(s).available?'AVAILABLE':'UNAVAILABLE'} · ${grid(s).ac.includes('EXT')?'ON BUS':'OFF BUS'}
+ ${[14,15].includes(f.missionStep)&&f.motion?.inbound?.phase==='DOCKED'?`<div data-ramp-service>SIM ${TaxiIn.stand(f.motion.inbound)} · AC ${grid(s).ac.map(v=>v||'OFF').join('/')} · ${s.eng1==='off'&&s.eng2==='off'&&grid(s).ac.every(Boolean)?'POWERED TURNAROUND · SECURE STILL PENDING':''}
+ ${!f.tq.parkingBrake||f.motion.radio!==10?'SET PARK BRAKE AFTER PARKING APPROVAL':!f.motion.inbound.chocks?act('chocks','Ground · Confirm wheel chocks'):
+ 'CHOCKS SET '+(!gpuAttached(s)?f.motion.inbound.requestGPU?act('attachGPU','Ground · Confirm GPU attached'):act('requestGPU','Request GPU'):'')+(s.closed?act('openCabin','Open doors · ENG / BEACON OFF'):'DOORS OPEN')}</div>`:''}
  ${s.gpuPending?act('clear','Ground crew · Confirm cable removed & clear'):gpuAttached(s)?act('remove','Request GPU removal'):''}
  ${(f.missionStep||0)<=6?`<div>${s.closed?'DOORS CLOSED':act('doors','Cabin · Confirm doors & hatches closed')} ${s.clearCrew?'CREW CLEAR':act('crew','Ground · Check start area clear')} ${f.motion?'ATC · Ground':s.startOK?'START APPROVED':act('permit','SIM · Request stand start approval')}</div>`:''}</section>`;
 }

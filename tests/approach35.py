@@ -190,11 +190,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
                 status.filter(has_text=re.compile(r'· 2[23]\d\d FT')).wait_for(timeout=50000)
                 p.locator('#clock').tap()
                 click("Sim.control('CMD')")
-                print('Handoff',status.inner_text()[:320])
+                click("Sim.control('A/T')")
+                assert 'MANUAL · CMD OFF' in status.inner_text()
+                print('Handoff' ,status.inner_text()[:320])
                 assert 'CMD OFF' in status.inner_text() and 'AIR' in status.inner_text()
                 roll(2)
                 status.filter(has_text=re.compile(r'· 20[45]\d FT')).wait_for(timeout=20000)
-                p.get_by_label('PITCH',exact=True).press('ArrowRight')
+                p.locator('[data-axis=both]').press('Home')
+                p.get_by_label('PITCH' ,exact=True).press('ArrowRight')
                 status.filter(has_text='GROUND').wait_for()
             else:
                 click("Sim.control('SIM FLARE')")
@@ -216,8 +219,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             p.locator('[data-axis=toes]').press('End')
             advance(8)
         if n==15:
-            from taxi_in36 import arrive
-            arrive(p,ack,roll,check_hold=bool(os.getenv('CHECK_HOLD')))
+            from taxi_in36 import arrive,charlie
+            if os.getenv("CHARLIE"):charlie(p,ack,roll)
+            else:arrive(p,ack,roll,check_hold=bool(os.getenv('CHECK_HOLD')))
             print(p.inner_text('#taxiIn'))
             ack('Parking approved at OSDI')
             go('cockpit')
@@ -226,14 +230,31 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             assert export()['flights'][original['id']]['sys']['eng1']=='run'
             go('cockpit')
             def ov(k):p.locator(f"""[onclick^="ovAction('{k}'"]:visible""").first.tap()
-            ov('apuSelector')
-            ov('apuSelector')
-            click('pulse(4)')
-            ov('apuGen')
+            if os.getenv('GPU'):
+                for action in ('chocks','requestGPU','attachGPU'):click(f"rampAct('{action}')")
+                ov('gpu')
+                assert 'CABLE ATTACHED' in p.inner_text('#ramp')
+                ov('gpu')
+                click('startLever(1)')
+                assert export()['flights'][original['id']]['sys']['eng1']=='run'
+                go('cockpit')
+                ov('gpu')
+            else:
+                ov('apuSelector')
+                ov('apuSelector')
+                click('pulse(4)')
+                ov('apuGen')
             for engine in [1,2]:click(f"startLever({engine})")
+            if os.getenv('GPU'):
+                print('Services',p.inner_text('[data-ramp-service]'))
+                assert 'EXT/EXT' in p.inner_text('[data-ramp-service]')
         if n==16:
             go('cockpit')
-            for k in ['LF','LA','RF','RA','hydElecA','hydElecB','apuSelector','bat']:
+            if os.getenv('GPU'):
+                ov('gpu')
+                click("rampAct('remove')")
+                click("rampAct('clear')")
+            for k in ['LF','LA','RF','RA','hydElecA','hydElecB',*([] if os.getenv('GPU') else ['apuSelector']),'bat']:
                 p.locator(f"""[onclick^="ovAction('{k}'"]:visible""").first.tap()
             click('pulse(4)')
         review()

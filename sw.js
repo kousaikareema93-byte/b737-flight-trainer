@@ -10,18 +10,18 @@ const BUILD='v32.36', hashes={
  "dispatch.js": "pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU=",
  "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
  "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
- "index.html": "HLyBLvxg+MQ1sqXtC83nxeQzTs7MN59N333ywswxVrg=",
+ "index.html": "Dg0T5zCsi2FVD0HryuVcQ7TJFPl+XFqcrcve2NUFeRM=",
  "instruments.js": "FI29q8m1BDfYeIlKnb3c9WjmS9NddW5mBkYIMPBCSdY=",
  "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
- "motion.js": "NY2YRLJ2p1l9ZoH6ffs96cgE4qL3n5FHy/d6E09GikU=",
+ "motion.js": "fGSzjamc1rXBt02kQfmwLLuX8FHtkFTERd8e+Sabdag=",
  "operations.js": "tv0B+Zqo3stYL1p9P2Wo1EckDKwckEyU59GxvuFjiiw=",
  "physics.js": "CyxofjRKRwEoxvkmYK1rr9g3iwQbDGFpZW9rz8h5YSo=",
  "practice.js": "+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY=",
- "sim.js": "+VpXR+RSaBPjAx57VicBbPqy5DQQcueIqQnmEJd84lA=",
+ "sim.js": "oA5E3w+gHdPqvpNjJGjenM505Qg/izm7CK/ApKCCzaw=",
  "stations.css": "S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=",
  "stations.js": "WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84=",
- "systems.js": "HsQ1NexiR1t0jv6UHRjUmBLirRL79bB8ZgAByY96Ky4=",
- "taxi-in.js": "ZfLJmRwpNzJx5tPl4n23NPElsKD1Gn94R718YwREBb8="
+ "systems.js": "Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU=",
+ "taxi-in.js": "+Fekk/MC1kf3Z6cIAfgEvwV5f/E4zwN0xFz5B/MuVjM="
 };
 // Shell runtime
 const CACHE='b737-trainer-'+BUILD;

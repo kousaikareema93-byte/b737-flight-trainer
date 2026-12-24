@@ -664,7 +664,7 @@ const Motion=(()=>{
   }else if(d.inbound&&f.missionStep===14){
    const angle=delta(d.wheelTrack??d.heading,d.inbound.axis)*rad;
    d.inbound.x+=d.gs*knot*Math.cos(angle)*h;
-   d.inbound.y+=d.gs*knot*Math.sin(angle)*h;
+   d.inbound.y+=(d.inbound.left?-1:1)*d.gs*knot*Math.sin(angle)*h;
   }else{advance(f,vx,vy,h);
    if(d.geo29&&d.useImport&&d.dr&&d.air){
     const frame=geoFrame(f,d.dr);

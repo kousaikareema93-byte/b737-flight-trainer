@@ -52,3 +52,51 @@ def arrive(p,ack,roll,runway="05R",check_hold=False):
     wait('LEFT [1-4]\\.')
     stop()
     p.locator('#taxiIn').filter(has_text='DOCKED').wait_for()
+
+def charlie(p,ack,roll):
+    """Left exit with touchscreen only. All feedback is read from visible instruments."""
+    p.locator('[onclick="TaxiIn.choose(true)"]').tap()
+    ack('Exit left runway 05R')
+    client=p.context.new_cdp_session(p)
+    def finger(k,percent,hold=False):
+        el=p.locator(f'[data-axis={k}]')
+        el.scroll_into_view_if_needed()
+        r=el.bounding_box()
+        x=r['x']+8+(r['width']-16)*percent/100
+        client.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x,y=r['y']+r['height']/2)]))
+        if not hold:up()
+    def up():client.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    def wait(expr):
+        try:p.wait_for_function("""e=>{
+             const row=document.querySelector('[data-inbound]').innerText
+             const [heading,target,xtk,left,gs]=row.match(/-?[0-9.]+/g).map(Number)
+             return e[0]=='h'?heading<=e[1]:e[0]=='s'?gs>=e[1]:left<=e[1]
+        }""",arg=expr,timeout=35000)
+        finally:print('Touch',p.inner_text('[data-inbound]'))
+    def stop():
+        finger('both',0)
+        p.locator('[data-brake-lock]:visible').first.tap()
+    finger('toes',0)
+    finger('both',7)
+    roll(1)
+    finger('tiller',0,True)
+    wait(['h',-86])
+    up()
+    finger('tiller',40,True)
+    wait(['h',-89.7])
+    up()
+    finger('both',4)
+    wait(['m',7])
+    stop()
+    p.locator('#taxiIn').filter(has_text='VACATED').wait_for()
+    ack('Taxi via Charlie to stand N2')
+    finger('toes',0)
+    finger('both',5)
+    roll(4)
+    wait(['s',3.3])
+    finger('both',4)
+    wait(['m',43])
+    finger('both',3)
+    wait(['m',4])
+    stop()
+    p.locator('#taxiIn').filter(has_text='DOCKED').wait_for()

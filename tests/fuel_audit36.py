@@ -1,0 +1,41 @@
+"""Read-only reconciliation. Never infer an unrecorded touchdown from closure."""
+from pathlib import Path
+from math import isfinite
+from hashlib import sha256
+import sys,json
+
+def audit(f):
+    d=f['motion']
+    plan=f['ofp']['fuel']
+    delta=plan['block']-d['burn']-d['fuel']
+    print(f['id'],f['no'],'GA',d.get('attempts'),'motion seconds',round(d['time'],1))
+    print('fuel',round(d['fuel'],2),'burn',round(d['burn'],2),'mass residual kg',round(delta,4))
+    print('planned landing',plan['land'],'current minus planned',round(d['fuel']-plan['land'],2))
+    if not isfinite(delta) or abs(delta)>.01:
+        print('REVIEW mass balance / refuel history')
+    td=d.get('contactFuel')
+    inbound=d.get('inbound',{})
+    if td is None:
+        print('no measured contact fuel')
+    else:
+        print('touchdown minus plan kg',round(td-plan['land'],2))
+        if 'fuel' in inbound:
+            print('roll kg',round(td-inbound['fuel'],2),'taxi and services kg',round(inbound['fuel']-d['fuel'],2))
+    trace=d.get('trace',[])
+    print('rounded trace segments within same stage only, excludes gaps and transitions')
+    totals={}
+    for a,b in zip(trace,trace[1:]):
+        if a[5]!=b[5] or not 0<b[0]-a[0]<=61:continue
+        row=totals.setdefault(a[5]+1,[0,0])
+        row[0]+=b[0]-a[0]
+        row[1]+=a[4]-b[4]
+    print('stage: [seconds, kg]',totals)
+
+for path in map(Path,sys.argv[1:]):
+    raw=path.read_bytes()
+    bundle=json.loads(raw)
+    flights=bundle.get('flights') or {'review':bundle.get('flight')}
+    for f in flights.values():
+        if f and f.get('no')=='VAW483' and f.get('motion'):audit(f)
+    assert raw==path.read_bytes()
+    print('unchanged',sha256(raw).hexdigest())
