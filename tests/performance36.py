@@ -2,7 +2,6 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import json
 with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_playwright() as pw:
  Thread(target=srv.serve_forever,daemon=True).start()
  b=pw.chromium.launch(executable_path='/usr/bin/chromium')
@@ -23,6 +22,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
  Object.assign(d,{air:true,time:300,alt:35000,hold:35000,peak:35000,speed,tas:Air.tas(speed,Air.atmosphere(35000)),along:320,gs:430,n1:52,n2:52,ap:true,channel:'A',at:true,vert:'ALT HOLD',fuel,burn:f.ofp.block-fuel});
  d.alt=11000;d.tas=Air.tas(speed,Air.atmosphere(d.alt));d.vert='VNAV';d.reduceCue=1500;d.accelCue=3000;
  const plan=EnergyPlan.schedule(f);
+ const check=(ok,reason)=>{if(!ok)throw Error(reason+' '+kg+' '+ci)};
+ const old={...d};
+ const at=h=>{d.alt=h;return Motion.target(f).ias};
+ const [cross,dc]=EnergyPlan.label(f).split('XOVER CLB/DES ')[1].split(' FT')[0].split('/').map(Number);
+ check(at(9000)<=250,'low altitude cap');
+ check(at(cross-300)===plan.climb,'IAS side');
+ check(at(cross+300)<plan.climb,'Mach side');
+ d.speedInt=true;
+ check(at(14000)===250,'MCP intervention');
+ delete d.speedInt;
+ f.fmc.v.ci=ci+1;
+ check(!EnergyPlan.active(f),'stale CI');
+ f.fmc.v.ci=ci;
+ f.fmc.v.crzFL=330;
+ check(!EnergyPlan.active(f),'stale FL');
+ f.fmc.v.crzFL=350;
+ d.fuel-=1000;
+ check(EnergyPlan.schedule(f).climb<plan.climb,'lower mass');
+ Object.assign(d,old);
  let peak=0,capHit=false;
  for(let i=0;i<600;i++){
    const cap=EnergyPlan.schedule(f).n1;
@@ -35,6 +53,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
  const cruise=Motion.target(f).ias;
  f.missionStep=11;f.mcp.altitude=5000;d.alt=19000;
  const des=Motion.target(f).ias;
+ f.fmc.v.desIAS=220;
+ check(at(19000)===220,'manual descent');
+ delete f.fmc.v.desIAS;
+ check(at(dc+300)<plan.descent&&at(dc-300)===plan.descent,'descent crossover');
  result.push({kg,ci,...plan,peak,capHit,...climb,cruise,des,res:d.fuel+d.burn-11287})
  }
  return result
