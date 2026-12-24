@@ -678,8 +678,11 @@ with sync_playwright() as pw:
                 print("UI-only dynamic taxi to Tower passed")
                 if os.getenv("UI_CLIMB"):
                     if os.getenv("STEP_CLIMB"):
+                        if os.getenv("ENERGY"):
+                            print("Energy",fl,p.locator("[onclick*=ENERGY]").first.inner_text())
+                            click("Sim.control('ENERGY')")
                         p.fill('#initialSIM',initial)
-                        if os.getenv('CUE_REVIEW'):
+                        if os.getenv('CUE_REVIEW') and not os.getenv('ENERGY'):
                             p.locator('summary').filter(has_text='توقفات الصعود').tap()
                             p.fill('#reduceSIM','700')
                             p.fill('#accelSIM','1300')
@@ -856,6 +859,7 @@ with sync_playwright() as pw:
                     stage(10)
                     go("sim")
                     assert "Center" in p.inner_text("#radioBox")
+                    if os.getenv("ENERGY"):print('Level plan',p.inner_text('[data-econ]'))
                     print("Dynamic climb to Center passed")
                     if os.getenv("UI_COMPLETE"):
                         def mcp(k,v):
@@ -964,6 +968,11 @@ with sync_playwright() as pw:
                         fuel=p.locator("#app input[type=number]")
                         fuel.fill(read("FUEL",r"Est\. landing\s+(\d+)"))
                         fuel.blur()
+                        if os.getenv("ENERGY"):
+                            go("sim")
+                            print('Cruise actual',telemetry.inner_text()[:530])
+                            assert p.locator('[data-econ]').count()
+                            go('mission')
                         stage(11)
                         descent=exchange(6,None)
                         if os.getenv("DESC_PAIR"):

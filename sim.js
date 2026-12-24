@@ -173,6 +173,7 @@ const Sim=(()=>{
   return `<section id="radioBox"><b>ATC • SIM ONLY · سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
   ${d.radio===3&&!d.requested&&f.missionStep===8?`<label>تمرين اختياري · حدّد ارتفاعاً أولياً بالقدم قبل طلب Tower. المصدر إعداد التمرين. بدونه يكون الصعود مباشراً.<input id="initialSIM" type="number" step="100" value="${d.initialClear||''}"></label>
+  <button class="btn" onclick="Sim.control('ENERGY')">LOAD SIM ENERGY · ${EnergyPlan.label(f)}</button>
   <details><summary>توقفات الصعود الاختيارية · SIM ONLY</summary>
   ارتفاعات تدريبية يحددها المتدرب فوق مطار المغادرة، وليست قيماً معتمدة. يتوقف الزمن للمراجعة دون تحريك أدوات التحكم.
   <label>Thrust Reduction · مراجعة خفض الدفع (ft)<input type="number" id="reduceSIM" value="${d.reduceCue||''}"></label>
@@ -421,6 +422,12 @@ const Sim=(()=>{
   if(k==='ROLL FLOW'&&f.missionStep===8&&!d.air&&!d.runwayMetres&&!d.gs&&!running(f)){
    d.ltoGround=!d.ltoGround;saveF(f);render();return;
   }
+  if(k==='ENERGY'&&d.radio===3&&!d.requested&&f.missionStep===8&&!d.air&&!d.gs){
+   const p=EnergyPlan.schedule(f);
+   if(!p||!f.fmc.perf||+f.fmc.v.ci!==p.ci||+f.fmc.v.crzFL!==p.fl||p.red<=50||p.acc<=p.red)return note('CHECK PERF INIT / CI / FL');
+   if(!confirm(EnergyPlan.label(f)+' · تطبيق نموذج التمرين؟ تبقى قيود FMC المدخلة يدوياً مقدّمة.'))return;
+   f.fmc.energy=1;d.reduceCue=p.red;d.accelCue=p.acc;delete d.cueStep;saveF(f);render();return;
+  }
   if(k==='STEP CLIMB'&&d.radio===3&&!d.requested&&f.missionStep===8&&!d.air){
    const alt=Number(document.querySelector('#initialSIM').value);
    if(!Number.isInteger(alt)||alt%100||alt<=Air.end(f,false).elev+50||alt>=cruise(f))return note('SIM • 100 FT STEPS ABOVE FIELD + 50 AND BELOW CRUISE');
@@ -428,7 +435,7 @@ const Sim=(()=>{
    if(red||acc){
     if(!Number.isInteger(red)||!Number.isInteger(acc)||red<=50||red>=acc||acc>=alt-Air.end(f,false).elev-4)return note('SIM • 50 FT < REDUCTION < ACCELERATION < INITIAL ABOVE FIELD');
     d.reduceCue=red;d.accelCue=acc;
-   }else{delete d.reduceCue;delete d.accelCue}
+   }else{delete f.fmc.energy;delete d.reduceCue;delete d.accelCue}
    delete d.cueStep;
    d.initialClear=alt;delete d.initialReached;saveF(f);render();return;
   }
@@ -705,6 +712,7 @@ const Sim=(()=>{
   ${d.rto?'<strong>RTO · الدفع إلى الخمول. استخدم BRAKES يدوياً حتى التوقف ثم ثبّت فرامل الوقوف.</strong>':''}
   ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
+  ${EnergyPlan.active(f)&&[9,10,11].includes(f.missionStep)?`<p data-econ dir="ltr">${EnergyPlan.label(f)} · CLB N1 CAP ${EnergyPlan.schedule(f).n1}% · IAS TGT ${Math.round(Motion.target(f).ias)}<br>سرعات تدريبية من الوزن ومؤشر التكلفة والارتفاع. حد الدفع من مقاومة الهواء وطاقة الصعود. راقب N1 الفعلي مع VNAV أو LVL CHG والدفع الآلي. تخفيض الدفع والتسارع فوق المطار عند ${d.reduceCue} و${d.accelCue} قدم.</p>`:''}
   ${landingCoach(f)}
   ${handoff(f)?'<strong data-handoff>SIM HOLD · 100 FT AGL · أوقفنا الزمن للتدريب قبل الملامسة. افصل CMD للتحكم بالميل والدفع أو سلّح SIM FLARE ثم استأنف. لا ينفذ VNAV أو G/S التسوية تلقائياً.</strong>':''}
   ${missedFuel(f)}

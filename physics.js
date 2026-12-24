@@ -181,3 +181,45 @@ const Air=(()=>{
  }
  return {rollFlow,spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,windSide,windText,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
 })();
+
+// SIM energy budget only. No manufacturer climb rating or obstacle data.
+const EnergyPlan=(()=>{
+ function schedule(f){
+  const kg=f.loadsheet.zfw+fuelNow(f),ci=planCI(f),fl=f.ofp.fl;
+  if(!(kg>0&&ci>=0&&fl>0))return null;
+  const trade=ci/(100+ci);
+  const clean=Math.sqrt(2*kg*Air.g/(1.225*124*Math.sqrt(.021/.045)))/Air.kt;
+  const climb=Math.round(clean*(1.22+.22*trade)),descent=Math.round(clean*(1.12+.16*trade));
+  const cruise=Air.atmosphere(fl*100);
+  const base=Air.tas(clean*1.22,cruise)/cruise.a;
+  const mach=+Air.clamp(base+(.82-base)*trade,.4,.82).toFixed(3);
+  const d=f.motion,alt=d?.air?d.alt:Air.end(f,false).elev;
+  const a=Air.atmosphere(alt),speed=d?.air?d.tas:Air.tas(Math.min(250,climb),a);
+  const v=Math.max(1,speed*Air.kt);
+  const drag=Air.polar(kg,a.rho,speed,0,d?.air?d.flapActual||0:0,0).drag;
+  const available=Air.maxThrust(a.rho);
+  const vs=2000*.3048/60;
+  const demand=drag+kg*(Air.g*vs/v+.65+.4*trade);
+  const n1=+(20+80*Air.clamp(demand/available,0,1)).toFixed(1);
+  const takeoff=f.loadsheet.tow,b=Air.atmosphere(Air.end(f,false).elev);
+  const tas=Air.tas(Math.min(250,climb),b);
+  const excess=Air.maxThrust(b.rho)-Air.polar(takeoff,b.rho,tas,0,0,0).drag;
+  const rise=excess*tas*Air.kt/(takeoff*Air.g*.3048);
+  const red=Math.round(rise*.4*20/10)*10,acc=Math.round(rise*.4*40/10)*10;
+  return {kg,ci,fl,climb,descent,mach,n1,red,acc,limited:demand>available};
+ }
+ function crossover(speed,mach){
+  let low=0,high=42000;
+  for(let i=0;i<13;i++){
+   const h=(low+high)/2,a=Air.atmosphere(h);
+   if(Air.tas(speed,a)/a.a<mach)low=h;else high=h;
+  }
+  return Math.round(high/100)*100;
+ }
+ function label(f){
+  const p=schedule(f);
+  return p?'SIM CI '+p.ci+' · CLB '+p.climb+' KT / M'+p.mach+' · CRZ M'+p.mach+' · DES M'+p.mach+' / '+p.descent+' KT · XOVER CLB/DES '+crossover(p.climb,p.mach)+'/'+crossover(p.descent,p.mach)+' FT · RED / ACC '+p.red+' / '+p.acc+' FT AGL':'NO MODEL';
+ }
+ function active(f){return f.fmc?.energy===1&&+f.fmc.v.ci===planCI(f)&&+f.fmc.v.crzFL===f.ofp.fl}
+ return {schedule,label,active};
+})();

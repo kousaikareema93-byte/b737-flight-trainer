@@ -4,7 +4,7 @@ from math import isfinite
 from hashlib import sha256
 import sys,json
 
-def audit(f):
+def audit(f,points):
     d=f['motion']
     plan=f['ofp']['fuel']
     delta=plan['block']-d['burn']-d['fuel']
@@ -13,6 +13,14 @@ def audit(f):
     print('planned landing',plan['land'],'current minus planned',round(d['fuel']-plan['land'],2))
     if not isfinite(delta) or abs(delta)>.01:
         print('REVIEW mass balance / refuel history')
+    saved=sorted((x for x in points if x['snap']['id']==f['id'] and x['stage']>=12),key=lambda x:x['at'])
+    last=None
+    for pt in saved:
+        m=pt['snap']['motion']
+        if last is not None and m['time']>=last['time']:
+            print('to',pt['kind'],pt['stage']+1,'elapsed',round(m['time']-last['time'],1),'burn interval kg',round(last['fuel']-m['fuel'],2))
+        print('snapshot',pt['kind'],pt['stage']+1,round(m['time'],1),round(m['fuel'],2),'attempts',m.get('attempts'))
+        last=m
     td=d.get('contactFuel')
     inbound=d.get('inbound',{})
     if td is None:
@@ -36,6 +44,6 @@ for path in map(Path,sys.argv[1:]):
     bundle=json.loads(raw)
     flights=bundle.get('flights') or {'review':bundle.get('flight')}
     for f in flights.values():
-        if f and f.get('no')=='VAW483' and f.get('motion'):audit(f)
+        if f and f.get('no')=='VAW483' and f.get('motion'):audit(f,bundle.get('practice',{}).get('points',[]))
     assert raw==path.read_bytes()
     print('unchanged',sha256(raw).hexdigest())

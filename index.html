@@ -915,7 +915,7 @@ function checkWorksheet(f,pg,g){
    if(!whole(a)||+a<100||+a>410)return 'INVALID CRZ FL';
    if(f.plan?.version===3&&+a!==f.ofp.fl)return 'CRZ FL NOT = OFP';
    if(!/^0?\.\d{2,3}$/.test(b)||+b<=0)return 'INVALID MACH FORMAT';
-   if(+b<.4||+b>.9)return 'MACH OUTSIDE MODEL';
+   if(+b<.4||+b>.82)return 'MACH OUTSIDE MODEL';
    if(Object.values(f.motion?.geo29?m.geoLimits||{}:m.limits||{}).some(x=>!legLimit(x,+a)))return 'CHECK LEGS ALT';
    if(+m.v.clbAlt>+a*100||+m.v.desAlt>=+a*100)return 'CHECK CLB/DES ALT';
   }else{
@@ -1004,7 +1004,7 @@ function cduView(f){
  else if(pg==='PERF INIT'){const z=+fmcVal(m,'zfw'),gw=Number.isFinite(z)&&z>0?Math.round(z+fuelNow(f)):'-----';
   put(1,officePerf(f)?'GW KG '+gw:'TOW KG '+v('towGW'),'CRZ FL '+v('crzFL'));
   put(2,'FUEL KG '+Math.round(fuelNow(f)),officePerf(f)?'TOW KG '+v('towGW'):'GW KG '+gw);put(3,'ZFW KG '+v('zfw'));put(4,(Number.isInteger(f.office?.costIndex)?'RSV KG ':'FINAL KG ')+v('reserves'));put(5,'COST INDEX '+v('ci'));put(6,'<INDEX','N1 LIMIT>');}
- else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(4,'SEL TEMP','UNAVAIL');put(5,'CLB N1','UNAVAIL');put(3,m.p.n1to?'MOD N1':m.n1?'ACT N1':'SIM REF',efbAccepted(f)?v('n1to'):'---');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
+ else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(4,'SEL TEMP','UNAVAIL');put(5,'SIM CLB N1',EnergyPlan.schedule(f)?.n1??'UNAVAIL');put(3,m.p.n1to?'MOD N1':m.n1?'ACT N1':'SIM REF',efbAccepted(f)?v('n1to'):'---');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
  else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'N1 '+(efbAccepted(f)?f.efb.external.n1||'---':'---'),'VR '+v('vr'));put(3,trimLine(f,m),'V2 '+v('v2'));put(5,efbAccepted(f)?(labCard(f)?'LAB · %MAC / KT':'IMPORT · KT'):'NO SPEED DATA');put(6,'<INDEX');}
  else if(pg==='TAKEOFF REF 2'){
   put(1,'RW WIND '+(m.wind29||'---/---'),'RW COND '+(m.cond29||'---'));
@@ -1027,6 +1027,10 @@ function cduView(f){
   else if(m.rte){DWPS.forEach((w,i)=>put(i+1,(i===f.motion?.leg?'▶ ':'')+w+' '+(f.nm/5).toFixed(1)+'NM',(m.legMod||m.limits||{})[i]||'---/-----'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');const path=f.motion&&Motion.profile(f);
    put(6,m.legMod?'<ERASE':path?.issue?'UNABLE':path?.name||'SIM AXIS',path?.issue||(path?Math.round(path.vs)+' FPM':f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK'));}else put(1,'NO ACTIVE ROUTE');}
  else if(worksheets[pg]){
+   if(['CLB','CRZ','DES'].includes(pg)&&EnergyPlan.active(f)){
+    const perf=EnergyPlan.schedule(f);
+    put(4,'SIM ECON '+pg,pg==='CLB'?perf.climb+' KT':pg==='DES'?perf.descent+' KT':'M'+perf.mach);
+   }
    worksheets[pg].forEach(([label,k],i)=>put(i+1,label,String(v(k))));
    put(5,pg==='HOLD'?'NO GUIDANCE':'TRAINING',group?(group.indexOf(pg)+1)+'/'+group.length:'');
    put(6,'<INDEX',cduPending(f)?'ERASE>':'');
@@ -1420,7 +1424,7 @@ function efbView(f){
   const rwys=runwaysFor(f.dep,f).map(x=>`<option ${i.rwyDes===x?'selected':''}>${x}</option>`).join('');
   const res=perfView(f);
   const errs=(e.errors||[]).length?`<p class="bad">${e.errors.join('<br>')}</p>`:'';
-  return `<div class="card"><b>EFB — Takeoff Performance (تدريبي، غير معتمد)</b>
+  return `<div class="card"><b>EFB — Takeoff Performance (تدريبي، غير معتمد)</b><p dir="ltr">${EnergyPlan.label(f)}</p>
   ${scenarioCard()}<p>أدخل البيانات يدويًا. يمكن إكمال تمرين التهيئة دون ادعاء حساب أداء. الاستيراد يتحقق من الاتساق فقط ولا يثبت موثوقية المصدر.</p>
   <div class="row">
    <div><label>Departure Airport</label><input value="${f.dep}" disabled></div>
@@ -1499,15 +1503,15 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./systems.js?build=v32.36" integrity="sha256-Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
-<script src="./physics.js?build=v32.36" integrity="sha256-CyxofjRKRwEoxvkmYK1rr9g3iwQbDGFpZW9rz8h5YSo="></script>
+<script src="./physics.js?build=v32.36" integrity="sha256-8Wym4wmpdV3HOOhuJhGrdl2itPm/v85awhC6kMukXzo="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-FwexyIvC+n3cWghUtDT/K/ZOSIZq/Rfm8AC3ewuQYJU="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-fGSzjamc1rXBt02kQfmwLLuX8FHtkFTERd8e+Sabdag="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-atWOGLvq7zvg9ZFpXOOQZkwiteW//skhXqPTaEtsz3U="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-FI29q8m1BDfYeIlKnb3c9WjmS9NddW5mBkYIMPBCSdY="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-+Fekk/MC1kf3Z6cIAfgEvwV5f/E4zwN0xFz5B/MuVjM="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-oA5E3w+gHdPqvpNjJGjenM505Qg/izm7CK/ApKCCzaw="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-ie7WzATX1rczWpPLPHc0ucRtH/wCvBrggQHz5BxllCY="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
-<script src="./briefing.js?build=v32.36" integrity="sha256-BWX8TS1N5GmQy0KUognHc8ptDUjkR61TlYs6UiK00MM="></script>
+<script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
 <script src="./coach.js?build=v32.36" integrity="sha256-+CWAj8LMsvfirsSqBjNXWSlf2tGNoXSb1soHW5NOxlo="></script>
 <script>

@@ -110,6 +110,7 @@ const Motion=(()=>{
  }
  function target(f){
   const d=f.motion,m=mcpState(f),v=f.fmc.v;
+  const econ=EnergyPlan.active(f)&&f.missionStep>=9&&f.missionStep<=11&&!d.ga?EnergyPlan.schedule(f):null;
   const coupled=d.ap&&d.vert==='VNAV',level=coupled&&Number.isFinite(d.vnavLevel);
   const final=!level&&f.missionStep===13&&!d.ga&&m.altitude<=Air.end(f).elev;
   let alt=m.altitude,ias=m.ias,restricted=false;
@@ -118,10 +119,12 @@ const Motion=(()=>{
    else if(final){alt=Air.end(f).elev;ias=m.ias}
    else if(alt<d.alt-5){
     alt=Math.max(alt,+v.desAlt||0);
-    ias=+v.desIAS||ias;
+    ias=+v.desIAS||econ?.descent||ias;
    }else{
     alt=Math.min(alt,+v.crzFL*100,f.plan?f.ofp.fl*100:42000);
-    ias=d.alt<(+v.clbAlt||10000)?+v.clbIAS||250:270;
+    ias=d.alt<(+v.clbAlt||10000)?+v.clbIAS||250:econ?.climb||270;
+    if(econ&&f.missionStep===10)ias=399;
+    if(econ&&d.alt-Air.end(f,false).elev<d.accelCue&&f.efb?.external?.v2)ias=Math.min(ias,+f.efb.external.v2+15);
    }
   }
   if(d.ap&&d.vert==='VNAV'&&d.lat==='LNAV'&&!d.ga&&!d.useImport&&!final){
@@ -134,6 +137,8 @@ const Motion=(()=>{
     restricted=alt!==original;
    }
   }
+  if(econ&&f.missionStep===10&&d.ap&&d.vert==='ALT HOLD'&&d.econCapture)ias=399;
+  if(econ&&coupled&&d.alt<10000)ias=Math.min(250,ias);
   const path=d.ap&&d.vert==='VNAV'&&d.lat==='LNAV'&&!final?profile(f):null;
   if(path&&!path.issue){
    alt=path.alt;restricted=true;
@@ -145,7 +150,7 @@ const Motion=(()=>{
    !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue)&&
     (alt>d.alt||d.speedInt||d.spdDescent)?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
-  return {mode,path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*(+v.crzMach||.78),a)),final:final&&d.vert==='VNAV'};
+  return {mode,path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  // LNAV capture envelope for the local training leg (11.31.10).
  function captures(f){
@@ -173,7 +178,7 @@ const Motion=(()=>{
   if(!d.dr&&Math.abs(d.along)>0.1)d.relativeDR=true;
   d.dr=[b/rad,wrap(lon+dl/rad+180)-180];d.trackT=wrap(t/rad);
  }
- function transfer(d){d.stick=clip(d.pitch,-15,15);d.roll=d.bank}
+ function transfer(d){delete d.econCapture;d.stick=clip(d.pitch,-15,15);d.roll=d.bank}
  function navReady(f){
   if(f.motion.useImport&&!f.motion.ga&&!routeCue(f))return false;
   const s=f.sys;
@@ -337,7 +342,7 @@ const Motion=(()=>{
     d.hold=d.alt;
    }
    if(d.app)cancelApp(d);
-   resetIntervention(d);d.vert=k;
+   delete d.econCapture;resetIntervention(d);d.vert=k;
   }else return 'INVALID MODE';
  }
  // Residuals use displayed resolution, not a certified crossing tolerance.
@@ -490,6 +495,7 @@ const Motion=(()=>{
       if(d.vert==='VNAV'&&!d.ga&&t.alt===m.altitude&&t.alt<Number(f.fmc.v.crzFL)*100){
        d.vnavLevel=t.alt;delete d.spdDescent;record(d,'VNAV ALT '+t.alt);
       }else{
+       d.econCapture=!!(EnergyPlan.active(f)&&d.vert==='VNAV'&&!d.speedInt&&t.alt===f.ofp.fl*100);
        resetIntervention(d);d.hold=t.alt;d.vert='ALT HOLD';record(d,'ALT HOLD '+Math.round(d.hold));
       }
      }
@@ -545,7 +551,7 @@ const Motion=(()=>{
   }
   sync(f);capture(f);
   if(s.units&&!s.irsAligned&&d.gs>0)alignUnits(f);
-  if(d.takeoffPower&&(!d.at||!takeoffN1Ready(f)||f.missionStep>9||d.air&&d.ap&&['VNAV','LVL CHG'].includes(d.vert))){
+  if(d.takeoffPower&&(!d.at||!takeoffN1Ready(f)||f.missionStep>9||d.air&&d.ap&&['VNAV','LVL CHG'].includes(d.vert)&&(!EnergyPlan.active(f)||d.alt-Air.end(f,false).elev>=d.reduceCue))){
    delete d.takeoffPower;record(d,'SIM TAKEOFF POWER END • '+d.vert);
   }
   const t=target(f),mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
@@ -596,7 +602,11 @@ const Motion=(()=>{
   // demand is a fraction of combined thrust. One available engine is
   // limited to its own half of the combined model, even with A/T engaged.
   const count=Number(powered(s,d,1))+Number(powered(s,d,2));
-  const command=d.takeoffPower?1:count===1?Math.min(1,2*demand):demand;
+  const climbPlan=EnergyPlan.active(f)&&d.air&&d.ap&&d.at&&!d.ga&&f.missionStep===9&&count===2&&
+   ['VNAV','LVL CHG'].includes(d.vert)&&t.alt>d.alt+4&&d.alt-Air.end(f,false).elev>=d.reduceCue?EnergyPlan.schedule(f):null;
+  // Use remaining climb power for acceleration only below the speed target.
+  const assist=climbPlan&&t.mode==='VNAV SPD'?mass*Math.max(0,Air.tas(t.ias,a)-d.tas)*knot*speedGain/max:0;
+  const command=d.takeoffPower?1:count===1?Math.min(1,2*demand):climbPlan?Math.min(demand+assist,(climbPlan.n1-20)/80):demand;
   let thrust=0;
   for(const i of [1,2]){
    const run=powered(s,d,i);
