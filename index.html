@@ -1005,7 +1005,7 @@ function cduView(f){
   put(1,officePerf(f)?'GW KG '+gw:'TOW KG '+v('towGW'),'CRZ FL '+v('crzFL'));
   put(2,'FUEL KG '+Math.round(fuelNow(f)),officePerf(f)?'TOW KG '+v('towGW'):'GW KG '+gw);put(3,'ZFW KG '+v('zfw'));put(4,(Number.isInteger(f.office?.costIndex)?'RSV KG ':'FINAL KG ')+v('reserves'));put(5,'COST INDEX '+v('ci'));put(6,'<INDEX','N1 LIMIT>');}
  else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(4,'SEL TEMP','UNAVAIL');put(5,'SIM CLB N1',EnergyPlan.schedule(f)?.n1??'UNAVAIL');put(3,m.p.n1to?'MOD N1':m.n1?'ACT N1':'SIM REF',efbAccepted(f)?v('n1to'):'---');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
- else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'N1 '+(efbAccepted(f)?f.efb.external.n1||'---':'---'),'VR '+v('vr'));put(3,trimLine(f,m),'V2 '+v('v2'));put(5,efbAccepted(f)?(labCard(f)?'LAB · %MAC / KT':'IMPORT · KT'):'NO SPEED DATA');put(6,'<INDEX');}
+ else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'N1 '+(efbAccepted(f)?f.efb.external.n1||'---':'---'),'VR '+v('vr'));put(3,trimLine(f,m),'V2 '+v('v2'));if(efbAccepted(f)&&!f.motion?.air)put(4,'EFB '+f.efb.external.v1+'/'+f.efb.external.vr+'/'+f.efb.external.v2,'LOAD MOD>');put(5,efbAccepted(f)?(labCard(f)?'LAB · %MAC / KT':'IMPORT · KT'):'NO SPEED DATA');put(6,'<INDEX');}
  else if(pg==='TAKEOFF REF 2'){
   put(1,'RW WIND '+(m.wind29||'---/---'),'RW COND '+(m.cond29||'---'));
   put(2,'SLOPE '+(m.slope29||'---'),'HDG '+(f.plan?.version===3?Air.end(f,false).heading+'T':'---'));
@@ -1066,7 +1066,16 @@ function cduView(f){
 function cduLsk(id){
   const f=f0(); if(!f) return; const m=fmc(f), pg=UI.cduPage;
   if(UI.cduError){render();return;}
-  if(pg==='POS INIT'&&id==='2L'){
+  if(pg==='TAKEOFF REF'&&id==='4R'){
+   if(f.motion?.air||f.motion?.gs||f.completed)UI.cduError='GROUND STOP REQUIRED';
+   else if(!efbAccepted(f))UI.cduError='ACCEPT EFB FIRST';
+   else if(UI.sp||Object.values(FIELD[pg]).some(k=>m.p[k]!==undefined))UI.cduError='CHECK SCRATCHPAD / MOD';
+   else {
+    const r=f.efb.external;
+    Object.assign(m.p,{flaps:String(efbInputs(f).flaps),v1:String(r.v1),vr:String(r.vr),v2:String(r.v2)});
+    if(labCard(f))m.p.toCG=String(r.cg);
+   }
+  }else if(pg==='POS INIT'&&id==='2L'){
    if(f.motion?.air)UI.cduError='INVALID ENTRY';
    else if(!UI.sp)UI.sp=m.v.posRef||'';
    else if(!Object.hasOwn(AP,UI.sp))UI.cduError='UNKNOWN REF AIRPORT';
@@ -1499,21 +1508,21 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-TCPRRju30qI5kPoABk0XtjFvnRpjmGBEteuJTGHle4Q="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-tv0B+Zqo3stYL1p9P2Wo1EckDKwckEyU59GxvuFjiiw="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-8PHGn9YkqC5F5XpZIrhGTasgZLFJyDC5ouRgLs2Ot94="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
 <script src="./physics.js?build=v32.36" integrity="sha256-8Wym4wmpdV3HOOhuJhGrdl2itPm/v85awhC6kMukXzo="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-FwexyIvC+n3cWghUtDT/K/ZOSIZq/Rfm8AC3ewuQYJU="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-atWOGLvq7zvg9ZFpXOOQZkwiteW//skhXqPTaEtsz3U="></script>
-<script src="./instruments.js?build=v32.36" integrity="sha256-FI29q8m1BDfYeIlKnb3c9WjmS9NddW5mBkYIMPBCSdY="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-bykoNNh138Nae+5qhhyWIMEHb7lFzDo9l/NLw0jF9vQ="></script>
+<script src="./instruments.js?build=v32.36" integrity="sha256-26TmE+1Uo0/KDHjZuFQNU7/Sk+rtQkQKcv+OoMJokIY="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-+Fekk/MC1kf3Z6cIAfgEvwV5f/E4zwN0xFz5B/MuVjM="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-ie7WzATX1rczWpPLPHc0ucRtH/wCvBrggQHz5BxllCY="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-3v0xeQBzOTajazzC3lFBF0PC21d+ArLZqPW5gFIKrqY="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
-<script src="./coach.js?build=v32.36" integrity="sha256-+CWAj8LMsvfirsSqBjNXWSlf2tGNoXSb1soHW5NOxlo="></script>
+<script src="./coach.js?build=v32.36" integrity="sha256-seLm9WTdsyUSu3VGNajt8z4kPkcoLmldR1O8iQ9E9z0="></script>
 <script>
 /* ===================== INIT ===================== */
 document.getElementById('app').addEventListener('click',deviceGuide,true);

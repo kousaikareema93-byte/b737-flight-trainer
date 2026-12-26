@@ -313,6 +313,13 @@ const Sim=(()=>{
   <text x="160" y="194">${d.taxiViolation?'RESET ALPHA':d.atHold?'HOLD POSITION':d.radio>=3&&!runwayIssue(f)?'STOP IN GREEN':'AWAIT TAXI CLEARANCE'}</text>
   <text x="160" y="225">SIM ONLY · NOT AIRPORT DATA</text></svg>`;
  }
+ function lineupHelp(f){
+  const d=f.motion,q=tqState(f),err=(d.heading-Air.end(f,false).heading+540)%360-180;
+  const sel=efbInputs(f).flaps;
+  return `<div data-lineup dir="rtl">FLAPS SEL ${q.flaps} / ACT ${d.flapActual?.toFixed(1)} · EFB ${escCdu(String(sel))}
+  ${d.flapActual!==q.flaps?(!hydPressure(f.sys,'B')?'راجع ضغط HYD B في لوحة الهيدروليك':d.gs?'توقف بالفرامل لتشغيل الأنظمة منفردة':'أوقف زمن الحركة ثم اضغط +1 حتى تتطابق الرفارف'):''}
+  <br>HDG Δ ${Math.abs(err).toFixed(2)}° / 3° · ${Math.abs(err)>3?'محاذاة فقط بعد تصريح البرج. افصل A/T، خفّض الذراعين إلى 10% أو أقل وشغّل الزمن. حرّك TILLER في لوحة التحكم نحو '+(err>0?'اليسار':'اليمين')+' ثم وسّطه وأوقف الطائرة بالفرامل. لا تستخدم TO/GA قبل اكتمال الشروط.':'راقب محور المدرج'}</div>`;
+ }
  function ground(f){
   if(TaxiIn.active(f))return TaxiIn.view(f);
   const d=f.motion;
@@ -331,6 +338,7 @@ const Sim=(()=>{
   return `<section id="groundMap" dir="ltr"><b>SIM • ${roll?"ROLL":"ALPHA → HOLD"} · RWY ${escCdu(f.plan?.departure||'—')}</b>
   ${f.groundStand||simGate(f)?'<small>START · '+escCdu(standLabel(f))+'</small>':''}
   <div>${roll?Math.round(d.runwayMetres||0)+' m ROLL':Math.max(0,Math.round(a.end-m))+' m TO LIMIT'} · GS ${d.gs.toFixed(1)} KT · TILLER ${d.tiller||0}%</div>
+  ${roll?lineupHelp(f):''}
   <small data-taxi-live>${roll?'SIM RWY':'SIM LIMIT '+Motion.taxiLimit(d)+' KT'} · XTK ${Math.abs(offset).toFixed(1)} m ${side(offset)} · HDG Δ ${Math.abs(angle).toFixed(1)}° ${side(angle)} · BRAKES L ${d.toeL||0}% / R ${d.toeR||0}%</small>
   ${drift?`<div class="warn" dir="rtl">إذا ثبت الاتجاه، يصل المسار إلى الحد الجانبي التدريبي بعد ${Math.round(edge)} م باتجاه ${angle>0?'اليمين':'اليسار'}. راجع فرق الاتجاه HDG Δ والانحراف XTK وصحّح تدريجياً أثناء الحركة. هذا إسقاط مستقيم، وليس مسافة الإقلاع.</div>`:''}
   <svg viewBox="0 0 320 81" width="100%" aria-label="Synthetic ground exercise">
@@ -405,7 +413,7 @@ const Sim=(()=>{
   }
   if(f.missionStep===8&&!d.air&&!d.rto){
    const issues=departureIssues(f);
-   if(issues.length){logCrew(f,'HOLD',issues.join(' / '));saveF(f);return note(issues.join(' • '))}
+   if(issues.length&&!correctionAllowed(f))return note(issues.join(' • '))
   }
   if(f.missionStep===9&&d.initialClear&&d.radio===4&&mcpState(f).altitude!==d.initialClear)return note('MCP ALT • TOWER '+d.initialClear+' FT');
   owner=f.id;last=checkpoint=performance.now();carry=0;render();
@@ -488,7 +496,8 @@ const Sim=(()=>{
   if(!d)return `<div class="card">${(f.missionStep||0)<=7?'<button class="btn pri" onclick="Sim.enable()">تفعيل المحاكاة الديناميكية لهذه الرحلة</button>':'احتُفظ بالرحلة الإجرائية الجارية. اختر رحلة جديدة لتجربة الحركة.'}
   <p>تدريب تقريبي غير معتمد. يبدأ الزمن قبل التاكسي بعد التحضير. يستمر اختيار النمط الديناميكي في هذه الرحلة ويضيف شروط الحركة والاتصال.</p></div>`;
   return `${requiresGroundReset(f)?(staleTaxiAxis(f)?'<p>محور التاكسي المحفوظ لا يطابق مدرج المغادرة. أوقف الزمن، صفّر الدفع وثبّت PARK BRAKE ثم أعد ALPHA واطلب تصريحي Ground وTower من جديد. تبقى بيانات الرحلة والمحركات محفوظة.</p>':'')+'<button class="btn" id="retryTaxi" onclick="retryTaxi()">إعادة تمرين ALPHA من الموقف التدريبي</button>':''}<div class="simbar">
-  <button class="btn pri" id="clock" onclick="Sim.start()" ${f.completed?'disabled':''}>${(f.missionStep||0)<7?clockLabel(f):running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
+  ${[7,8].includes(f.missionStep)&&!d.air?'<button class="btn" id="flapStep" onclick="stepGroundFlaps()" '+(groundFlaps(f)?'':'disabled')+'>FLAPS · SYSTEMS +1</button>':''}
+  <button class="btn pri" id="clock"  onclick="Sim.start()" ${f.completed?'disabled':''}>${(f.missionStep||0)<7?clockLabel(f):running(f)?'إيقاف مؤقت':'تشغيل الزمن'}</button>
   <select id="rate" aria-label="Simulation rate" onchange="Sim.control('rate',this.value)">${Motion.rates.map(v=>`<option value="${v}" ${d.rate===v?'selected':''}>×${v}</option>`).join('')}</select>
   <button class="btn" onclick="go('mission')">قائمة المرحلة</button>
   <button class="btn" onclick="go('cockpit')">الأجهزة</button>

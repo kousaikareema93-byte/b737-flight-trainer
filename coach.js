@@ -5,6 +5,8 @@ function nextTask(f){
  const recovery=taxiRecovery(f);if(recovery)return recovery;
  if(i===8&&!f.motion?.air){
   const reasons=departureIssues(f);
+  if(f.motion&&groundFlaps(f))return {screen:'sim',selector:'#flapStep',label:'FLAPS ACT '+f.motion.flapActual.toFixed(1)+' → '+f.tq.flaps,why:'الرفارف تتحرك بضغط النظام B. اضغط SYSTEMS +1 أثناء الوقوف حتى يطابق ACT الاختيار SEL، ثم قارن ببطاقة EFB.'};
+  if(f.motion&&holdIssues(f).some(x=>x.startsWith('HDG Δ')))return {screen:'sim',selector:'[data-lineup]',label:'RWY ALIGN · ≤ 3°',why:'راجع فرق الاتجاه واتجاه التصحيح في خريطة المدرج. بعد تصريح البرج استخدم TILLER للتوجيه البطيء ثم أوقف الطائرة وراجع باقي الشروط.'};
   if(reasons[0]?.startsWith('CDU • CG'))return {screen:'cdu',page:'TAKEOFF REF',selector:`[onclick="cduLsk('3L')"]`,label:'TAKEOFF REF · 3L',why:'راجع CG من LOAD ثم أدخله عبر 3L وراجع التعديلات قبل EXEC.'};
   if(reasons[0]?.startsWith('STAB TRIM'))return {screen:'cockpit',selector:'#labTrim',label:'STAB TRIM · SIM',why:'راجع CG وTRIM في Loadsheet وطابقهما مع TAKEOFF REF. اضبط مؤشر التمرين على القيمة نفسها ثم راجع قائمة الجاهزية.'};
   if(reasons.length)return {screen:'mission',selector:'#departure',label:'BEFORE TAKEOFF • HOLD',why:reasons.join(' · ')};

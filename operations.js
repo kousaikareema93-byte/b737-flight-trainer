@@ -113,14 +113,25 @@ function sourcePanel(f){
 function rateClock(v){
  const f=f0();clearInterval(clockId);clockId=null;f.rateSys=Number(v);f.pauseSys=false;saveF(f);render();
 }
+function groundFlaps(f){
+ const d=f.motion;
+ return d&&!d.air&&!Sim.running(f)&&!f.completed&&
+  (d.touch&&d.gs<1&&f.missionStep===13||d.gs===0&&[7,8].includes(f.missionStep))&&
+  Number.isFinite(d.flapActual)&&d.flapActual!==f.tq?.flaps&&hydPressure(f.sys,'B');
+}
+function stepGroundFlaps(){
+ const f=f0();
+ if(!f||UI.inspect||!groundFlaps(f))return;
+ pulse(1);render();
+}
 function pulse(n=1){
  if(n>1){for(let i=0;i<n;i++)pulse(1);return}
  const f=f0();if(!f?.sys)return;
  f.sysTime=(f.sysTime||0)+n;
  Tug.tick(f);
  const changing=pendingSystems(f);
- const parkedFlaps=f.motion?.touch&&f.motion.gs<1&&f.missionStep===13;
- if(f.motion&&!f.motion.air&&(parkedFlaps||f.motion.gs===0&&f.missionStep===8)&&hydPressure(f.sys,'B')&&!Sim.running(f)){
+ const parkedFlaps=groundFlaps(f);
+ if(parkedFlaps){
   const d=f.motion;d.flapActual+=Air.clamp(f.tq.flaps-d.flapActual,-3*n,3*n);
  }
  if(!f.motion?.time&&!Sim.running(f))drawFuel(f,n,engineData(f,1).ff,engineData(f,2).ff);
@@ -173,7 +184,7 @@ function runClock(){
 }
 function ticking(f){
  const s=f.sys;
- return (f.systemsOnly&&(f.missionStep||0)<7)||f.motion?.tug?.state==="moving"||pendingSystems(f)||!f.motion?.time&&(s.apuRun||s.eng1==='run'||s.eng2==='run');
+ return groundFlaps(f)||(f.systemsOnly&&(f.missionStep||0)<7)||f.motion?.tug?.state==="moving"||pendingSystems(f)||!f.motion?.time&&(s.apuRun||s.eng1==='run'||s.eng2==='run');
 }
 function syncClock(f){
  if(clockOwner!==f||!f?.sys||f.pauseSys||!ticking(f)){
@@ -217,7 +228,7 @@ function storePerformance(f,r){
  f.efb={inputs:i,external:r,resSig:efbSig(f,i)};
  f.efb.result=efbCalc(f,i);
  f.fmc.to=f.fmc.n1=f.efbDone=false;
- UI.msg='راجع المصدر والأرقام والحدود قبل الاعتماد. أدخل السرعات يدوياً في TAKEOFF REF.';
+ UI.msg='راجع المصدر والأرقام والحدود قبل الاعتماد. بعد الاعتماد استخدم TAKEOFF REF ← EFB 4R ثم راجع MOD قبل EXEC أو أدخل السرعات يدوياً.';
  saveF(f);render();
 }
 function releaseKey(f){
@@ -227,7 +238,15 @@ function takeoffN1Ready(f){
  const n=+f.fmc?.v?.n1to;
  return f.fmc?.n1&&!f.fmc?.p?.n1to&&n>20&&n<=100&&n===f.efb?.external?.n1&&efbAccepted(f);
 }
-function departureIssues(f,pm=true){
+// Ground correction only. All takeoff callers retain the full checks.
+function correctionAllowed(f){
+ const d=f.motion,q=f.tq;
+ return f.missionStep===8&&!d.air&&!d.touch&&!d.rto&&!d.at&&!d.takeoffPower&&
+  ((Math.max(q.thrust1,q.thrust2)<=10&&d.gs<=6&&Math.max(d.n1,d.n2)<=32)||
+   (!q.thrust1&&!q.thrust2&&(q.parkingBrake||d.brake||d.toeL===100&&d.toeR===100)))&&
+  !staleTaxiAxis(f)&&!holdIssues(f,true).length&&!departureIssues(f,false,true).length;
+}
+function departureIssues(f,pm=true,groundOnly=false){
  const s=f.sys||{},q=f.tq||{},m=f.fmc||{},v=m.v||{},d=f.motion,i=efbInputs(f),r=f.efb?.external,out=[];
  const need=(ok,msg)=>{if(!ok)out.push(msg)};
  need(f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f)),'Dispatch / Loadsheet');
@@ -250,9 +269,9 @@ function departureIssues(f,pm=true){
  }
  need(hydPressure(s,'A')&&hydPressure(s,'B'),'HYD A / B');
  need(['packL','packR'].every(k=>packActive(s,k)===(i.packs==='ON')),'PACK FLOW / EFB');
- need(q.flaps===+i.flaps&&+v.flaps===q.flaps&&(!d||d.flapActual===q.flaps),'FLAPS SEL / ACT / CDU');
+ if(!groundOnly)need(q.flaps===+i.flaps&&+v.flaps===q.flaps&&(!d||d.flapActual===q.flaps),'FLAPS SEL / ACT / CDU');
  need(!d||Crew.gear(f)===1&&d.gearSel!=='UP','GEAR DOWN');
- need(q.speedBrake==='DOWN'&&!q.parkingBrake&&!d?.brake&&!d?.toeL&&!d?.toeR,'BRAKES / SPEED BRAKE');
+ need(q.speedBrake==='DOWN'&&(groundOnly||!q.parkingBrake&&!d?.brake&&!d?.toeL&&!d?.toeR),'BRAKES / SPEED BRAKE');
  need(['TA ONLY','TA/RA','ALT ON'].includes(f.ped?.xpdr),'ATC • XPDR');
  need(f.cabinKey===releaseKey(f),'Cabin crew • PAX');
  need(f.mcp?.altitude>0&&f.mcp.altitude<=f.ofp.fl*100&&f.mcp.ias===r?.v2,'MCP • ALT / IAS = V2 (SIM)');
@@ -262,7 +281,7 @@ function departureIssues(f,pm=true){
   need(!gpuBlocked(s),'GPU CABLE');need(tugClear(f),'TUG • DISCONNECT');
   if(Sim.runwayIssue(f))need(false,Sim.runwayIssue(f));
   need(d.radio>=4&&!d.requested,'TOWER • takeoff clearance');
-  const missing=holdIssues(f);
+  const missing=holdIssues(f,groundOnly);
   if(missing.length)out.push('SIM HOLD / RWY ALIGN · '+missing.join(' / '));
  }
  if(pm&&!crewReady(f,8))out.push('PM • Before takeoff · '+(out.length?'عالج الشروط أعلاه أولاً':'Mission → '+pendingReviews(f,8)));
@@ -272,7 +291,7 @@ function departureIssues(f,pm=true){
 function staleTaxiAxis(f){
  return f.plan?.version===3&&Math.abs((f.motion.course-Air.end(f,false).heading+540)%360-180)>.001;
 }
-function holdIssues(f){
+function holdIssues(f,ignoreHeading=false){
  const d=f.motion,a=Motion.alpha(d),issues=[];
  const angle=Math.abs((d.heading-Air.end(f,false).heading+540)%360-180);
  if(staleTaxiAxis(f))issues.push('ALPHA AXIS '+d.course.toFixed(1)+'° → DEP '+Air.end(f,false).heading+'°T');
@@ -282,7 +301,7 @@ function holdIssues(f){
  if(!d.atHold)issues.push('STOP NOT VERIFIED');
  if(d.air)issues.push('AIR');
  if(!(Math.abs(d.taxiOffset||0)<=.005))issues.push('XTK > 9.26 m');
- if(!(angle<=3))issues.push('HDG Δ '+angle.toFixed(2)+'° > 3°');
+ if(!ignoreHeading&&!(angle<=3))issues.push('HDG Δ '+angle.toFixed(2)+'° > 3°');
  return issues;
 }
 function requiresGroundReset(f){
@@ -290,7 +309,7 @@ function requiresGroundReset(f){
  if(!d||d.air||![7,8].includes(f.missionStep))return false;
  // atHold records the completed taxi exercise even after roll has started.
  return !!d.taxiViolation||(!d.gs&&!d.runwayMetres&&staleTaxiAxis(f))||f.missionStep===8&&(!d.atHold||
-  !d.gs&&!d.runwayMetres&&holdIssues(f).length>0||
+  !d.gs&&!d.runwayMetres&&holdIssues(f,true).length>0||
   d.runwayMetres>0&&(d.radio<4||!!Sim.runwayIssue(f)));
 }
 function taxiRecovery(f){

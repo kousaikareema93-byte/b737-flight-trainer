@@ -85,7 +85,7 @@ function motionND(f,side){
    return `<g transform="translate(${x(nm)} ${y+offset*scale}) rotate(${90-d.course})"><circle r="4" stroke="#5aff87" fill="none"/><text y="-8" font-size="10" fill="#5aff87">${k==='toc'?'T/C':'T/D'}</text></g>`;
  }).join(''):''}</g>
  <path transform="translate(150 138) rotate(${d.heading})" d="M0 -14L2 -3 12 3 12 5 2 3 1 9 5 12 -5 12 -1 9 -2 3 -12 5 -12 3 -2 -3Z" fill="white" stroke="black"/>
- </g><text x="150" y="229" fill="#87d7e8">${leg?.corridor?'SIM FINAL · 20 NM':leg?(leg.geo?'GEO SIM ':'SIM IMPORT ')+next+'/'+(labels.length-1):'LEG '+d.leg+'/5'}</text>
+ </g><text x="150" y="229" fill="#87d7e8">${leg?.corridor?'SIM FINAL · 20 NM':!leg&&nav&&d.air&&[12,13].includes(f.missionStep)&&d.attempts>0&&Math.abs(d.cross)<.05&&Math.abs((d.trackT-d.course+540)%360-180)<3?'SIM FINAL · AXIS':leg?(leg.geo?'GEO SIM ':'SIM IMPORT ')+next+'/'+(labels.length-1):'LEG '+d.leg+'/5'}</text>
  <text x="150" y="262" fill="#91d7f0">${nav?('TRK '+(d.air&&Number.isFinite(d.trackT)?Math.round(d.trackT)%360+'°T':'---')+' · XTK '+((leg?.error??d.cross)/Math.hypot(1,leg?.geo?0:leg?.slope||0)).toFixed(2)+' NM'):'NAV UNAVAILABLE'}</text></svg>`;
 }
 function MotionNav(f){return f.sys.irsAligned&&f.fmc.rte&&f.fmc.pos}

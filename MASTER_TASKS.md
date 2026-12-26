@@ -229,3 +229,9 @@ These requests refine the existing 200 criteria. Retain the entire 35-axis order
 ## VAW861 recurring acceptance gate · v32.36 dev
 
 [Permanent register](RECURRING_ISSUES.md) R001–054 retains FIELD28 sub-IDs, the original 35 axes, IN1–10 and 200 criteria. R039–046 gate the next candidate. Exercise CLB N1 authority, weight/fuel/CI/level sensitivity, CLB/CRZ/DES and IAS/Mach in continuous flight, actual reduction/acceleration events, manual overrides and data handoff at matching weights, VNAV/A/T response and live instructor sources. Require short 204 NM FL310 and long FL350 tests plus varied loads, repeated climbs, flap margins, no uncommanded power excursions and phase fuel reconciliation. Keep both routes, rejected modes and updated saves in regression. Do not close by displaying numbers. Original VAW861 absent from #6. Keep taxi intersections, electrical failures, services, full monitoring and Dispatch active. First person after systems.
+
+### VAW861 follow-up · R055–064
+P0 low-speed runway correction without relaxing 3° or Tower/PM, powered stationary flap travel, unexplained return to zero, clock gate audit across all 16 stages, verified performance handoff, causal guidance, negative UI coverage, matched GA fuel comparison and unified monitor. Preserve R001–054, IN and all 200 criteria. No release until prior gates also pass.
+
+### Commercial Readiness Audit & Product Strategy
+Research only, after the current engineering batch and its test evidence are saved to GitHub. Deliver COMMERCIAL_READINESS_AUDIT.md. No change to visibility, product code, payments, licensing or publication. Any business decision remains with the owner.

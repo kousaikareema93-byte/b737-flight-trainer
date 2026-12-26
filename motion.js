@@ -544,9 +544,11 @@ const Motion=(()=>{
   }
   if(roll&&d.at&&!d.takeoffPower){d.at=false;d.atArm=true;record(d,'A/T ARM • SELECT TO/GA')}
   if(roll&&d.takeoffPower&&!takeoffN1Ready(f)){d.at=false;delete d.takeoffPower;d.rollStop='CHECK N1 LIMIT';return}
+  let correcting=false;
   if(roll&&!d.rto){
    const issues=departureIssues(f);
-   if(issues.length){d.rollStop=issues.join(' / ');d.rollVerified=false;return}
+   correcting=issues.length>0&&correctionAllowed(f);
+   if(issues.length&&!correcting){d.rollStop=issues.join(' / ');d.rollVerified=false;return}
    d.rollStop='';
   }
   sync(f);capture(f);
@@ -636,6 +638,7 @@ const Motion=(()=>{
    d.gs=Math.hypot(vx,vy);
   }else{
    d.gs=braking&&!d.gs?0:clip(d.gs+(acc-(.12+4.88*braking))*h/knot,0,450);
+   if(correcting)d.gs=Math.min(d.gs,Math.max(previousGS,6));
    vx=d.gs*Math.cos(ang);vy=d.gs*Math.sin(ang);
    groundAir(f,d,a);
   }
@@ -680,7 +683,7 @@ const Motion=(()=>{
     const frame=geoFrame(f,d.dr);
     d.along=frame.x;d.cross=frame.y;d.course=frame.bearing;
    }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}}
-  if(!taxi&&!d.rto&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
+  if(!correcting&&!taxi&&!d.rto&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
    if(roll){d.rollVerified=true;delete d.atArm;}
    record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=d.geo29&&d.useImport?geoFrame(f,Fields[f.dep].coords).bearing:Air.end(f).heading;
   }
