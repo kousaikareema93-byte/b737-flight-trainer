@@ -96,3 +96,4 @@ Low-power steering and braking recovery at stage 9, stationary SYSTEMS +1 at tax
 
 v32.36 dev. Optional local FDR, manual SIM landing reference entry and wind margin. No release.
 Development after 621a6ba • FDR before contact, path and throttle comparison in TEST_RESULTS.md. 95/200 unchanged. R067 open.
+T06–08 experimental retry • FDR auto on sim panel, force-based flight path and manual elevator probes. Assisted flare regression blocks release. 95/200 unchanged.

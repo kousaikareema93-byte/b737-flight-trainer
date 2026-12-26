@@ -53,7 +53,7 @@ const FDR=(()=>{
    const vs=forces?.preContact?.vsFpm??d.vs;
    const ratio=vs*.3048/60/(tas*1852/3600);
    const path=(d.air||forces?.preContact)&&Math.abs(ratio)<=1?Math.asin(ratio)*180/Math.PI:null;
-   const row={pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
+   const row={aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
     elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
     air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,
     pitch:d.pitch,bank:d.bank,stick:d.stick,trim:q.labTrim,heading:d.heading,track:d.trackT,
@@ -82,9 +82,11 @@ const FDR=(()=>{
    download(f.no+'-FDR.json',{type:'trainer-fdr',schema:1,build:APP_BUILD,id,flight:f.no,parts});
   }catch{fail()}
  }
+ let started;
  function panel(f){
   if(active&&active.id!==f.id)stop();
-  return '<section class="card"><b id="fdrStatus">FDR '+(failed?'STORAGE ERROR':active?'REC · '+active.count:'OFF')+'</b> · Flight Data Recorder · مسجّل بيانات الرحلة'+
+  if(Motion.engineering(f)&&started!==f.id&&!active&&!f.completed&&!UI.inspect){started=f.id;toggle()}
+  return (Motion.engineering(f)?'<b>ENGINEERING • EXPERIMENTAL</b>':'')+'<section class="card"><b id="fdrStatus">FDR '+(failed?'STORAGE ERROR':active?'REC · '+active.count:'OFF')+'</b> · Flight Data Recorder · مسجّل بيانات الرحلة'+
    '<p>محلي لهذا المعرّف حتى 30000 عينة لكل تشغيل. صدّر قبل حذف بيانات المتصفح. يبدأ التسجيل يدوياً بعد إعادة التحميل.</p>'+
    (f.completed?'':'<button class="btn" onclick="FDR.toggle()">REC / STOP</button>')+
    '<button class="btn" onclick="FDR.save()">FDR JSON</button></section>';

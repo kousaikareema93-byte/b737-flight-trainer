@@ -1,5 +1,6 @@
 # Resume
 Read AUTOMATION_STATUS.md and hold the exclusive lock. Check git status, git log and fetch origin main ground31. Preserve uncommitted work. Repo https://github.com/kousaikareema93-byte/b737-flight-trainer. Use ground31, fast-forward only. Read MASTER_TASKS.md, PROGRESS.md, BUG_TRACKER.md, TEST_RESULTS.md, REFERENCE_MATRIX.md and CHANGELOG.md before editing.
+DEV after 324ee60 • Experimental R retries only with ?engineering=1. Read ENGINEERING.md and TEST_RESULTS.md. T07–08/R067 still open. Recheck manual flare with controlled lever timing, then assisted regression. Main blocked.
 DEV after 621a6ba • Read TRACE_200.md and TEST_RESULTS.md VAW861 comparison. R067 open. Next T07/T08 isolate elevator timing then separate pitch from trajectory. No main release.
 DEV after 0f2fa5f · f729f8f FDR and P1 landing speed evidence. Read MASTER_21 first. Export 7 now present. Next T06–10 separate flight path and pitch, isolate low IAS via contact861, protect legacy retention. No commercial work or main release.
 DEV v32.36 code 1c9e345 after 22250b7. Backup origin/backup/hold-22250b7. See R055–065 and TEST_RESULTS. Keep release blocked. Next replay actual VAW861 if supplied, trace selector changes and restore history, extend failure coverage and monitor, validate energy and forecast gates. Recheck status before work. No duplicate automation.

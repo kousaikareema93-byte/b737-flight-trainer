@@ -111,3 +111,4 @@ R056 ground correction, R057 stationary powered flaps and R063 paired comparison
 ### Post 0f2fa5f
 FDR f729f8f and P1 manual landing speeds. Received VAW861 in export 7. T01–05 partial, T06–21 pending further evidence. See MASTER_21. Commercial development suspended.
 Development after 621a6ba • FDR before contact, path and throttle comparison in TEST_RESULTS.md. 95/200 unchanged. R067 open.
+T06–08 experimental retry • FDR auto on sim panel, force-based flight path and manual elevator probes. Assisted flare regression blocks release. 95/200 unchanged.

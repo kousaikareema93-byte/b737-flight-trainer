@@ -348,3 +348,27 @@ Playwright mobile Chromium, import unedited #7. Run tests/contact861.py with the
 Disconnect alone +0.015 kt vs coupled here. Commanded idle −11.423 kt vs retaining lever position. Hand removes both controllers. No general conclusion about other modes.
 Repeat without ISOLATE. Assisted 604 samples, 256.84 fpm at 136.65 kt GS. MANUAL=1 from saved final only, 704 samples, 501.79 fpm at 94.37 kt GS, minimum IAS 101.30. Pre-contact VS matched impact magnitude on both. Automation assertions passed but manual performance unacceptable. Previous manual 268.56 fpm did not repeat. Inputs timed by UI, no claim of identical elevator history. R067 open.
 energy3227.py 14/14 isolated. upgrade_bundle33.py first export plus #7 offline upgrade from 22a1c2c retained 9 flights and 73 points. No full end-to-end run on this build.
+
+### Engineering retry • VAW861 after 324ee60
+Playwright Chromium mobile viewport, offline after cache fill, original export 7, exact intermediate stage 14, experimental model only. Run LAB=1 python tests/contact861.py "$EXPORT7" with ISOLATE per row. Data from FDR after 10 simulated seconds, starting IAS 143.392. No stage advancement via injection.
+
+|ISOLATE|IAS kt|GS kt|AoA °|Pitch °|Path °|VS fpm|N1 L %|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|coupled|143.369|137.840|3.725|0.912|-2.813|-718.862|32.852|
+|atOff|143.324|137.794|3.734|0.921|-2.813|-718.618|32.848|
+|idle|132.310|126.682|6.173|3.221|-2.952|-696.209|20|
+|hand|144.246|138.651|3.559|0.374|-3.185|-818.677|32.848|
+
+Initial failed experiment reached 476.46 ft MSL by +9.1 s. Legacy transfer copied pitch −2.86 into yoke on CMD release. Corrected pilot disconnect preserves yoke. At +10 s hand now 595.75 ft. No proof of full FD independence.
+Assisted contact IAS 143.25, GS 136.57, AoA 4.59°, pitch 2.63°, path −1.96°, N1 30.80%, 497.47 fpm versus 256.84 previously. Regression open. No manual inference.
+Three brief-key trials had no retained yoke input in airborne FDR samples (keyup recenters). Excluded from manual flare acceptance. Idle first recorded at 41.81, 3.57 and 26.85 ft above endpoint, respective sink 822.39, 720.04 and 764.73 fpm. Do not infer optimum idle height. Test now requires recorded pull.
+Node aero36.js 9 sweeps, landing_math36.js 30 arithmetic checks. Legacy energy3227.py 14 scenarios, fdr861.py five flights and 72 points retained, no spontaneous flap reset demonstrated. No certified VREF validation, exact Android control test, full mission, or engine-out acceptance of experimental mode.
+
+Held-input replay LAB=1 MANUAL=1 PULL=2 or 4. Actual UI clock paused before idle, then 1× and sustained range-key input to contact. CMD, AT and SIM FLARE off for every airborne tick. Field-height proxy at first idle and pull sample 45.57 / 46.83 ft respectively. Not a fully manual approach from altitude. No Android device.
+
+|pull|IAS|GS|AoA|pitch|path|sink fpm|N1 L|fuel kg|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|2|136.10|129.42|5.38|4.49|−0.89|214.84|20|2594.15|
+|4|111.79|105.12|9.71|2.62|−7.09|1408.32|20|2592.66|
+
+Strong pull unacceptable. Do not infer calibrated controls or a prescribed idle point. Next vary pull duration and idle independently and review the energy trace. Original SHA256 e0a6296317942b85c2788f245742455fd06179d50148227e770e4c18a6526061.

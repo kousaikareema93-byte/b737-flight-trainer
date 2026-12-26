@@ -18,7 +18,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('dialog',lambda d:d.accept())
     p.set_default_timeout(8000)
-    p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{srv.server_port}/'))
+    lab=os.getenv('LAB')
+    p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{srv.server_port}/'+('?engineering=1' if lab else '')))
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
     p.context.set_offline(True)
     assert p.evaluate("caches.has('b737-trainer-"+('v32.34' if os.getenv('BASE') else 'v32.36')+"')")
@@ -49,7 +50,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     point=next(x['snap'] for x in bundle['practice']['points'] if x['kind']=='mid' and x['stage']==13 and x['snap']['id']==original['id'])
     assert f['id'] not in bundle['flights'] and point['motion']==f['motion']
     go('sim')
-    click('FDR.toggle()')
+    if lab:assert 'REC' in p.locator('#fdrStatus').inner_text()
+    else:click('FDR.toggle()')
     status=p.locator('#telemetry')
     def run(rate):
         p.select_option('#rate',str(rate))
@@ -70,23 +72,30 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert 'CMD OFF' in status.inner_text()
         run(2)
         status.filter(has_text=re.compile(r'· [56]\d FT ·')).wait_for(timeout=50000)
+        p.locator('#clock').tap()
         p.locator('[data-axis=both]').press('Home')
-        p.get_by_label('PITCH',exact=True).press('ArrowRight')
+        run(1)
+        p.get_by_label('PITCH',exact=True).focus()
+        for _ in range(int(os.getenv('PULL','1'))):
+            p.keyboard.down('ArrowRight')
     else:
         run(8)
         p.locator('[data-handoff]').wait_for(timeout=30000)
         click("Sim.control('SIM FLARE')")
         run(2)
     if not experiment:status.filter(has_text='GROUND').wait_for(timeout=30000)
+    if manual:p.keyboard.up('ArrowRight')
     click('FDR.toggle()')
     with p.expect_download() as dl:click('FDR.save()')
     rec=json.loads(dl.value.path().read_bytes())
     assert rec['id']==f['id']
     rows=[r for part in rec['parts'] for r in part['rows']]
     if experiment:
+        assert not lab or all(r['aoaDeg'] is not None for r in rows if r['event']=='TICK' and r['air'])
         tick,=[r for r in rows if abs(r['time']-point['motion']['time']-10)<.001]
         assert tick['at']==(experiment=='coupled') and tick['ap']==(experiment!='hand')
         if experiment=='idle':assert all(e['lever']==0 for e in tick['engines'])
+        print('Lab',tick['gs'],tick['aoaDeg'],tick['engines'][0]['n1'])
         print('Probe',experiment,*(round(tick[k],3) for k in ('ias','altFt','vsFpm','pitch','pathDeg','fuel')),tick['engines'][0]['lever'])
         assert source.read_bytes()==raw and not errors
         b.close()
@@ -95,8 +104,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     assert hit['forces']['preContact']['vsFpm']==-hit['impactFpm']
     ticks=[r for r in rows if r['event']=='TICK']
     assert ticks and all(r['forces']['dragN']>0 for r in ticks)
+    if manual:print('Inputs',[(r['fieldHeightFt'],r['stick'],r['engines'][0]['lever']) for r,last in zip(rows[1:],rows) if r['air'] and (last['stick']!=r['stick'] or last['engines'][0]['lever']!=r['engines'][0]['lever'])][-8:])
+    print('Contact',hit['ias'],hit['aoaDeg'],hit['pathDeg'],hit['engines'][0]['n1'])
     print('Mode',manual or 'assist',len(rows),'contact',hit['impactFpm'],hit['gs'],hit['pitch'],hit['fuel'])
     print('IAS',min(r['ias'] for r in ticks),max(r['ias'] for r in ticks),'pitch',ticks[0]['pitch'])
+    if manual:assert any(r['stick']>0 for r in ticks), 'No elevator input recorded'
     if manual:assert all(not r['ap'] and not r['at'] and not r['flare'] for r in ticks)
     else:assert any(r['flare'] for r in rows)
     out=export()

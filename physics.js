@@ -37,15 +37,20 @@ const Air=(()=>{
   const fraction=d.touch?1:clamp((d.along||0)/f.nm,0,1);
   return {along:a.along+(b.along-a.along)*fraction,cross:a.cross+(b.cross-a.cross)*fraction};
  }
- function polar(mass,rho,v,bank,flaps,brake,extension=0){
+ function polar(mass,rho,v,bank,flaps,brake,extension=0,aoa=null,height=Infinity){
   const qs=.5*rho*(v*kt)**2*S;
   const clMax=1.50+.035*flaps;
   const load=mass*g/Math.max(.6,Math.cos(bank*rad));
-  const cl=Math.min(clMax,load/Math.max(qs,1));
+  const required=Math.min(clMax,load/Math.max(qs,1));
+  // Experimental linear lift curve and finite-span induced drag relief (SI).
+  const base=.26+.025*flaps, slope=.1;
+  const raw=base+slope*aoa;
+  const cl=aoa===null?required:clamp(raw<=clMax?raw:clMax-.45*(raw-clMax),-.8,clMax);
+  const relief=aoa===null?0:.45/(1+(Math.max(0,height)/4)**2);
   // OpenAP drag.nonclean, Mair & Birdsall Eq 6.1. Linear travel blend is a simulator assumption.
   const gearCd=AC.MTOW*g/S*3.16e-5*AC.MTOW**(-.215)*clamp(extension,0,1);
-  const drag=qs*(.021+.001*flaps+.045*cl*cl+brake+gearCd);
-  return {drag,limit:qs*clMax/load,lift:qs*cl,stall:Math.sqrt(2*load/(rho*S*clMax))/kt};
+  const drag=qs*(.021+.001*flaps+.045*cl*cl*(1-relief)+brake+gearCd);
+  return {equilibriumDeg:(required-base)/slope,cl,relief,drag,limit:qs*clMax/load,lift:qs*cl,stall:Math.sqrt(2*load/(rho*S*clMax))/kt};
  }
  const spoolRate=18,spoolTarget=lever=>20+80*lever;
  const netThrust=(rho,rpm)=>maxThrust(rho)*clamp((rpm-20)/80,0,1);

@@ -1,5 +1,7 @@
 // Local, wind-aware point mass exercise. See ENGINEERING.md for units and assumptions.
 const Motion=(()=>{
+ const engineering=f=>f.motion?.forceModel===1||(/^R/.test(f.id)&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('engineering')==='1');
+ const gamma=d=>Math.asin(clip(d.vs*ft/60/Math.max(.1,d.tas*knot),-1,1));
  const rates=[1,2,4,8,16,32,64,256,1024];
  const rad=Math.PI/180, knot=1852/3600, g=9.80665, ft=.3048;
  const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -18,6 +20,7 @@ const Motion=(()=>{
  function valid(f){
   const d=f.motion;
   if(!d||(d.channel&&!['A','B'].includes(d.channel))||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
+  if('forceModel' in d&&(d.forceModel!==1||!/^R/.test(f.id)))return false;
   if(d.clearanceHistory!==undefined&&(!Array.isArray(d.clearanceHistory)||d.clearanceHistory.length>100||d.clearanceHistory.some(a=>!a||!Number.isInteger(a.index)||a.index<0||a.index>=10||!['text','station','answer'].every(key=>typeof a[key]==='string'&&a[key].length<=250))))return false;
   if(['toeL','toeR','rudder','tiller'].some(k=>k in d&&(!Number.isFinite(d[k])||d[k]<(k.startsWith('toe')?0:-100)||d[k]>100)))return false;
   if(d.inbound!==undefined&&!TaxiIn.valid(d.inbound))return false;
@@ -40,7 +43,7 @@ const Motion=(()=>{
   if(d.navHistory!==undefined&&(!Array.isArray(d.navHistory)||d.navHistory.length>400||
      !d.navHistory.every(e=>typeof e==='string'&&e.length<150)))return false;
   if(d.fixIndex!==undefined&&(!Number.isInteger(d.fixIndex)||d.fixIndex<0||d.fixIndex>401))return false;
-  if(d.longitudinal&&!['cg','neutral','trim','elevator','moment','rate'].every(k=>Number.isFinite(d.longitudinal[k])))return false;
+  if(d.longitudinal&&!['cg','neutral','trim','elevator','moment','rate'].every(k=>Number.isFinite(d.longitudinal[k])||(d.forceModel===1&&['cg','neutral'].includes(k)&&d.longitudinal[k]===null)))return false;
   if(d.director&&(!Number.isFinite(d.director.pitch)||!Number.isFinite(d.director.bank)))return false;
   const defaults=initial(f);
   if(!f.sys||!f.fmc?.v||!f.mcp||!f.tq||!Array.isArray(d.events)||
@@ -178,7 +181,7 @@ const Motion=(()=>{
   if(!d.dr&&Math.abs(d.along)>0.1)d.relativeDR=true;
   d.dr=[b/rad,wrap(lon+dl/rad+180)-180];d.trackT=wrap(t/rad);
  }
- function transfer(d){delete d.econCapture;d.stick=clip(d.pitch,-15,15);d.roll=d.bank}
+ function transfer(d){delete d.econCapture;d.stick=d.forceModel?0:clip(d.pitch,-15,15);d.roll=d.bank}
  function navReady(f){
   if(f.motion.useImport&&!f.motion.ga&&!routeCue(f))return false;
   const s=f.sys;
@@ -236,10 +239,10 @@ const Motion=(()=>{
    else if(captures(f)){d.armNav=false;d.lat='LNAV';record(d,'LNAV CAPTURE')}
   }
   if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
-  if(!f.fmc?.perf&&d.vert==='VNAV'){d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
+  if(!f.fmc?.perf&&d.vert==='VNAV'){if(!engineering(f))d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
   if(![1,2].some(i=>s['eng'+i]==='run'&&fuelFeed(s,String(i)))||d.fuel<=0)d.at=false;
   if(d.vert==='LVL CHG'&&(!d.at||!d.ap)){
-   d.stick=d.pitch;d.vert='PITCH';record(d,'LVL CHG LOST');
+   if(!engineering(f))d.stick=d.pitch;d.vert='PITCH';record(d,'LVL CHG LOST');
   }
   if(!d.ap||d.vert!=='VNAV')resetIntervention(d);
   if(d.ap&&!fcc(s,d.channel||'A')){record(d,'CMD LOST • FCC / HYD / IRS');disconnect(d)}
@@ -247,7 +250,7 @@ const Motion=(()=>{
  function cancelApp(d){
   d.app=false;
   if(d.lat==='LOC'){d.lat='ROLL';d.roll=d.bank}
-  if(d.vert==='G/S'){d.vert='PITCH';d.stick=d.pitch}
+  if(d.vert==='G/S'){d.vert='PITCH';if(!d.forceModel)d.stick=d.pitch}
  }
  // Local navigation exercise, not a radio receiver or a certified approach mode.
  function capture(f){
@@ -308,7 +311,7 @@ const Motion=(()=>{
   if(k==='CMD'||k==='CMD B'){
    const ch=k==='CMD'?'A':'B';
    if(d.ap&&ch!==(d.channel||'A'))return 'CMD ALREADY ENGAGED';
-   if(d.ap){resetIntervention(d);cancelApp(d);d.armNav=false;transfer(d);d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
+   if(d.ap){const yoke=d.stick;resetIntervention(d);cancelApp(d);d.armNav=false;if(!engineering(f))transfer(d);else {d.stick=yoke;d.roll=d.bank}d.ap=false;d.lat='ROLL';d.vert='PITCH';return}
    if(!d.air||!fcc(s,ch))return 'CMD • AIRBORNE + FCC / IRS / HYD';
    d.channel=ch;
    d.ap=true;
@@ -408,6 +411,22 @@ const Motion=(()=>{
  // Dimensionless classroom balance. Scale is not stabilizer degrees or a Boeing derivative.
  function longitudinal(f,h,command){
   const d=f.motion,r=f.efb?.external;
+  if(d.air&&d.forceModel===1){
+   const available=loads(f.sys).controls,auto=d.ap&&d.vert!=='PITCH';
+   const cg=labCard(f)&&Number.isFinite(f.tq.labTrim)?classroomLoad({...f.loadsheet,tow:f.loadsheet.zfw+d.fuel},r.model==='LAB2'&&!!f.plan?.wxModel,tanks(f)[1]).cg:null;
+   const neutral=cg===null?null:labTrimFor(cg)+.018*(d.flapActual-Number(r.inputs.flaps));
+   const trim=cg===null?0:f.tq.labTrim-neutral;
+   const aoa=d.pitch-gamma(d)/rad;
+   const rate=d.longitudinal?.rate||0;
+   const restoring=4+trim-aoa;
+   const target=auto?1.8*(command-d.pitch)-restoring:command;
+   const elevator=approach(d.longitudinal?.elevator||0,available?clip(target,-15,15):0,20*h);
+   const moment=(elevator+restoring)*3*clip((d.speed/150)**2,.1,3)-3*rate;
+   const next=rate+h*moment;
+   d.pitch=clip(d.pitch+h*next,-45,45);
+   d.longitudinal={cg,neutral,trim,elevator,moment,rate:next};
+   return;
+  }
   if(!labCard(f)||!Number.isFinite(f.tq.labTrim)||!Number.isFinite(r?.cg)){
    delete d.longitudinal;d.pitch=approach(d.pitch,command,5*h);return;
   }
@@ -427,9 +446,9 @@ const Motion=(()=>{
   else d.pitch=approach(d.pitch,0,5*h);
   d.longitudinal={cg,neutral,trim,elevator,moment,rate};
  }
- function flightPolar(f,mass,a){
+ function flightPolar(f,mass,a,alpha=null){
   const d=f.motion,s=f.sys,q=f.tq;
-  return Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0,f.gearExercise?Crew.gear(f):0);
+  return Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0,f.gearExercise?Crew.gear(f):0,alpha,(d.alt-Air.end(f,d.along>f.nm/2).elev)*ft);
  }
  function canFlare(f,t){
   const d=f.motion;
@@ -509,6 +528,7 @@ const Motion=(()=>{
     pitch=Math.asin(clip(cmd*ft/60/Math.max(30,d.tas*knot),-.25,.25))/rad;
    }
   }
+  if(d.air&&d.forceModel&&d.vert!=="PITCH")pitch+=flightPolar(f,f.loadsheet.zfw+d.fuel,Air.atmosphere(d.alt)).equilibriumDeg;
   d.director=d.air&&(m.fdL||m.fdR)?{bank,pitch}:null;
   if(!d.ap){bank=d.roll;pitch=d.stick}
   if(d.air&&!loads(f.sys).controls){bank=d.bank;pitch=d.pitch}
@@ -559,6 +579,12 @@ const Motion=(()=>{
   const t=target(f),mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
   const w=Air.flightWind(f,d.course),vertical=d.vs*ft/60;
   const horizontal=()=>Math.sqrt(Math.max(0,d.tas**2-(vertical/knot)**2));
+  if(d.air&&!d.forceModel&&engineering(f)){
+   // Legacy pitch was trajectory angle. Convert once on an isolated retry.
+   d.pitch+=flightPolar(f,mass,a).equilibriumDeg;
+   d.forceModel=1;
+   delete d.longitudinal;
+  }
   guide(f,h,t,horizontal(),w);
   // Synthetic travel rate in selector units per simulated second. No alternate drive.
   Crew.tick(f,h);
@@ -579,7 +605,9 @@ const Motion=(()=>{
   if(landingRoll&&idle&&q.speedBrake==='ARMED'&&loads(s).spoilers){
    q.speedBrake='UP';record(d,'SIM GROUND SPOILERS UP');
   }
-  const polar=flightPolar(f,mass,a);
+  const dynamic=d.air&&d.forceModel===1;
+  const path=gamma(d),aoa=dynamic?d.pitch-path/rad:null;
+  const polar=flightPolar(f,mass,a,aoa);
   d.margin=polar.limit;
   const gravity=g*vertical/Math.max(30,d.tas*knot);
   const max=Air.maxThrust(a.rho);
@@ -626,7 +654,9 @@ const Motion=(()=>{
    if(s.starts)s.starts={};settle(s);if(s.units)alignUnits(f);sync(f);
   }
   let braking=q.parkingBrake?1:!loads(s).brakes?0:d.brake||typeof Sim!=='undefined'&&Sim.holdingBrake?.(d)?1:((d.toeL||0)+(d.toeR||0))/200;
-  const acc=(thrust-polar.drag)/mass-gravity;
+  const acc=dynamic?(thrust*Math.cos(aoa*rad)-polar.drag)/mass-g*Math.sin(path):(thrust-polar.drag)/mass-gravity;
+  const normal=dynamic?(polar.lift+thrust*Math.sin(aoa*rad))*Math.cos(d.bank*rad)/mass-g*Math.cos(path):0;
+  const nextPath=path+h*normal/Math.max(1,d.tas*knot);
   // Classroom wheel demand uses the same 0.12 + 4.88 * pedal model.
   if(landingRoll&&d.autoStop)braking=clip((acc+2.5-.12)/4.88,0,1);
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
@@ -685,11 +715,15 @@ const Motion=(()=>{
    }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}}
   if(!correcting&&!taxi&&!d.rto&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
    if(roll){d.rollVerified=true;delete d.atArm;}
+   if(engineering(f))d.forceModel=1;
    record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=d.geo29&&d.useImport?geoFrame(f,Fields[f.dep].coords).bearing:Air.end(f).heading;
   }
   let preContact=null;
   if(d.air){
    const floor=d.along>f.nm/2?Air.end(f).elev:Air.end(f,false).elev;
+   if(dynamic){
+    d.vs=d.tas*knot*Math.sin(nextPath)*60/ft;
+   }else{
    let desired=d.tas*knot*Math.sin(d.pitch*rad)*60/ft;
    // Zero thrust: drag must be paid for by a loss of altitude or speed.
    // Limit the flight path, not the attitude or stored airspeed.
@@ -701,6 +735,7 @@ const Motion=(()=>{
     desired=steady+(loads(s).controls?desired:0);
    }
    d.vs=approach(d.vs,clip(desired,-6000,sink),h*900);
+   }
    d.alt=Math.min(45000,d.alt+d.vs*h/60);
    if(d.alt>=45000)d.vs=Math.min(d.vs,0);
    d.peak=Math.max(d.peak,d.alt);
@@ -751,7 +786,7 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
-  return {liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
+  return {forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();
