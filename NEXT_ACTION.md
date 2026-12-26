@@ -55,3 +55,6 @@ Run FROM_V3211=1 FIELD773=1 TAXI773=1 python tests/upgrade_deck.py and separatel
 Run tests/resources3212.py for individual conflict and invalid route/weight cases. New Arabic guide OPERATIONS_AR.md. When revising the desk preserve existing v32.12 draft signatures and original issued packets. Always verify schedule via peek and retain hourly cadence.
 
 P0 FDR after 0f2fa5f. Follow MASTER_21. Export 7 now available. Continue P1 manual landing entry and independent speed validation, P2 attitude vs path. Do not publish.
+
+### 71 · ground31 · v32.36 beta only
+See ACCEPTANCE_71.md and tests/evidence/balance71.csv. M3 diagnostic, 95/200. Next full manual final and braking convergence. Keep main unchanged. Isolated preview via tests/build_beta.py.

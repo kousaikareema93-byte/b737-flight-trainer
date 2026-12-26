@@ -448,6 +448,30 @@ const Motion=(()=>{
   else d.pitch=approach(d.pitch,0,5*h);
   d.longitudinal={cg,neutral,trim,elevator,moment,rate};
  }
+ // Isolated steady flight reference for a 3° air path, never a control command.
+ function balance(f,flap,ias){
+  const d=f.motion,r=f.efb?.external;
+  if(!labCard(f)||![30,40].includes(flap)||!(ias>0)||!d)return null;
+  const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt),tas=Air.tas(ias,a);
+  const path=-3*rad;
+  const cg=classroomLoad({...f.loadsheet,tow:mass},r.model==='LAB2'&&!!f.plan?.wxModel,tanks(f)[1]).cg;
+  const neutral=labTrimFor(cg)+.018*(flap-Number(r.inputs.flaps));
+  function residual(alpha){
+   const p=Air.polar(mass,a.rho,tas,0,flap,0,1,alpha);
+   const thrust=(p.drag+mass*g*Math.sin(path))/Math.cos(alpha*rad);
+   return {thrust,error:p.lift+thrust*Math.sin(alpha*rad)-mass*g*Math.cos(path)};
+  }
+  let low=-5,high=12;
+  if(!(residual(low).error<0&&residual(high).error>0))return null;
+  for(let i=0;i<26;i++){
+   const mid=(low+high)/2;
+   if(residual(mid).error>0)high=mid;else low=mid;
+  }
+  const alpha=(low+high)/2,lever=100*residual(alpha).thrust/Air.maxThrust(a.rho);
+  const trim=neutral+alpha-4;
+  if(!(lever>=0&&lever<=100&&trim>=3&&trim<=7))return null;
+  return {alpha,trim,lever,pitch:alpha-3,tas,vs:tas*knot*Math.sin(path)*60/ft,cg};
+ }
  function flightPolar(f,mass,a,alpha=null){
   const d=f.motion,s=f.sys,q=f.tq;
   return Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0,f.gearExercise?Crew.gear(f):0,alpha,(d.alt-Air.end(f,d.along>f.nm/2).elev)*ft);
@@ -808,5 +832,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();
