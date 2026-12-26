@@ -58,3 +58,5 @@ P0 FDR after 0f2fa5f. Follow MASTER_21. Export 7 now available. Continue P1 manu
 
 ### 71 · ground31 · v32.36 beta only
 See ACCEPTANCE_71.md and tests/evidence/balance71.csv. M3 diagnostic, 95/200. Next full manual final and braking convergence. Keep main unchanged. Isolated preview via tests/build_beta.py.
+
+Preview aace430196 on port 3000. Chromium 320/390/412 touch details and offline reload passed. TRAINER_URL=http://localhost:3000/ LAB=1 MANUAL=1 PULL=4 contact861.py export 7 passed offline import, independent retry, original motion and checkpoint retention. Contact 220.57 fpm IAS 132.50 GS 125.83 N1 20. Not full final or physical Android. Main verified 22a1c2c.
