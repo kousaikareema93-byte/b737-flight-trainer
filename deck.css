@@ -176,3 +176,22 @@ body.night .metal,body.night #ovBoard{color:#ffd391;text-shadow:0 0 4px #f39740}
 .clearance31 strong{display:block;color:#95f7d2;font-size:14px}
 .watch svg.dynamic,.glass svg.dynamic{fill:#fff;text-anchor:middle;font:12px monospace;direction:ltr}
 .watch svg.dynamic text,.glass svg.dynamic text{font-family:monospace}
+/* Keep the real range elements mounted while #surface refreshes. */
+#controls .axisDeck .groundSwitch{grid-column:1/-1;color:#96eed0}
+#arrivalPanel.focused{position:fixed;inset:0;z-index:9999;background:#081824;color:white;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;padding:4px;overflow:auto}
+body:has(#arrivalPanel.focused){overflow:hidden}
+.focused #surface{min-height:0}
+.focused #taxiIn{display:flex;flex-direction:column;height:100%;margin:0;padding:5px;font:13px/1.25 system-ui;box-sizing:border-box}
+.focused #taxiIn svg{flex:1;min-height:60px;max-height:none!important}
+.focused #taxiIn p{margin:3px;color:#ffde91}
+.focused #controls{display:contents}
+.focused #controls>:not(.axisDeck),.focused #quickGS,.focused .arrivalStats{display:none!important}
+.focused #controls .axisDeck{margin:auto;padding:2px;gap:3px;font-size:12px;box-sizing:border-box}
+.focused #controls .axisDeck .btn,.focused #controls .axisDeck label{font-size:12px;padding:3px;min-height:36px}
+.focused #controls .axisDeck input{display:block;width:100%;margin:0;padding:0;box-sizing:border-box}
+.groundSwitch{display:flex;gap:4px}.groundSwitch button{flex:auto;font-size:12px}
+.focused #taxiIn [role=alert]{color:#ffd47b}
+.focused .arrivalATC{color:#96eed0}
+@media(orientation:landscape){
+ #arrivalPanel.focused{grid-template-columns:45% 1fr;grid-template-rows:minmax(0,1fr)}
+}

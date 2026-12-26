@@ -532,6 +532,7 @@ const Sim=(()=>{
   const d=f.motion,q=tqState(f);
   const axis=(k,name,v,min=0)=>`<label>${name} <output>${v}</output><input type="range" data-axis="${k}" aria-label="${name}" min="${min}" max="100" value="${v}" oninput="Sim.axis(this)" onchange="Sim.axis(this,true)"></label>`;
   return `<div class="axisDeck" dir="ltr">
+   ${TaxiIn.active(f)?'<div class="groundSwitch"><button class="btn" onclick="Sim.focusGround()">GROUND · خريطة / رجوع</button><button class="btn" onclick="Sim.zoomGround()">⤢ 1× / 2× / 3×</button></div>':''}
    <strong id="quickGS">${readings(f)}</strong>
    ${axis('both','BOTH THRUST %',Math.round((q.thrust1+q.thrust2)/2))}
    ${axis('tiller','TILLER',d.tiller||0,-100)}${axis('rudder','RUDDER',d.rudder||0,-100)}
@@ -584,6 +585,7 @@ const Sim=(()=>{
   if(!el||!d||UI.inspect||heldBrake||e.button!==0)return;
   e.preventDefault();el.setPointerCapture(e.pointerId);
   heldBrake={motion:d,id:e.pointerId};
+  if(TaxiIn.active(f0())){document.querySelectorAll('[data-pedal]').forEach(b=>b.setAttribute('aria-pressed','true'));return}
   d.brake=false;d.toeL=d.toeR=0;
   document.querySelectorAll('[data-axis^=toe]').forEach(x=>{x.value=0;x.previousElementSibling.value=0});
   document.querySelectorAll('[data-brake-lock]').forEach(b=>b.setAttribute('aria-pressed','false'));
@@ -756,9 +758,17 @@ const Sim=(()=>{
   ${[...history,...recent].some(e=>e.includes('SIM CROSS '))?'<p>عند عبور خط النقطة المقيّدة، قارن الارتفاع والسرعة مع قيد LEGS. يوضح LOW أو HIGH فرق الارتفاع بالقدم، وOVER مقدار تجاوز السرعة بالعقد. راجع XTK لمعرفة البعد الجانبي عن المسار. المقارنة تدريبية بعد التقريب ولا تغيّر التقييم.</p>':''}
   ${Assessment.report(f)}<ol dir="ltr">${recent.map(e=>`<li>${escCdu(e)}</li>`).join('')}</ol></details>`;
  }
+ function zoomGround(){
+  UI.taxiZoom=(UI.taxiZoom||1)%3+1;
+  document.querySelector('#surface').innerHTML=ground(f0());
+ }
+ function focusGround(){
+  UI.groundFocus=!UI.groundFocus;
+  document.querySelector('#arrivalPanel')?.classList.toggle('focused',UI.groundFocus);
+ }
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
-  return readinessView(f)+pathPanel(f)+'<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+FDR.panel(f)+
+  return readinessView(f)+pathPanel(f)+'<div id="arrivalPanel" class="'+(TaxiIn.active(f)&&UI.groundFocus?'focused':'')+'"><div id="surface">'+ground(f)+'</div>'+controls(f)+'</div>'+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+FDR.panel(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول وريـاح تدريبية • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
@@ -846,5 +856,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

@@ -5,24 +5,24 @@ const BUILD='v32.36', hashes={
  "briefing.js": "Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY=",
  "coach.js": "seLm9WTdsyUSu3VGNajt8z4kPkcoLmldR1O8iQ9E9z0=",
  "crew.js": "KlC1p3N+Zj9YfgOsEukpPX0OdTbN16yaKBxjlcjqFDM=",
- "deck.css": "yvLozP7qUeTGVlxqaNRAZENcbGrDsBL3t7reVYVn9Oo=",
+ "deck.css": "+gYRNo/wrkxzErAH9aogNjIjMjgrBpXi2gJsPpmK2PA=",
  "deck.js": "UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c=",
  "dispatch.js": "pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU=",
  "fdr.js": "4nC71LggBiPz/jU6IVDgUG8NovhQX5ssvgE8jac87C8=",
  "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
  "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
- "index.html": "TwGPFJLIqo51f6+inEFNiDoh4Lg6fn2ZjksBPUjIdV4=",
+ "index.html": "05OfjHaxph+5p4iQ5C8dJxU77ihf1yshu7KOSkhBfjw=",
  "instruments.js": "26TmE+1Uo0/KDHjZuFQNU7/Sk+rtQkQKcv+OoMJokIY=",
  "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
  "motion.js": "jeKxA/EtSo9rKhxhaj4hBK1ZhR2mBaNLRLHMfw0HHO4=",
  "operations.js": "WRzrEbAguQrpjf+qJ8twKlVm86JKURtJJLc0seckbuA=",
  "physics.js": "IbhrrwpvCn12vzyDQs610s4i2IfK37BA0b2k15QNgSE=",
  "practice.js": "+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY=",
- "sim.js": "Xtfw4aN2N3OjCj5aiMGoEtvNitdSirGV8aatSm6toPM=",
+ "sim.js": "R39FS3r7L2BTqg9lJ6U1FYWehdwG6XrXRJrcCR13GvA=",
  "stations.css": "S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=",
  "stations.js": "WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84=",
  "systems.js": "Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU=",
- "taxi-in.js": "YQmcRsxCtaA7ERcteY9hKJGX8P9JFg0jCORIS6wpXRU="
+ "taxi-in.js": "lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="
 };
 // Shell runtime
 const CACHE='b737-trainer-'+BUILD;

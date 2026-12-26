@@ -22,7 +22,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{srv.server_port}/'+('?engineering=1' if lab else '')))
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
     p.context.set_offline(True)
-    assert p.evaluate("caches.has('b737-trainer-"+('v32.34' if os.getenv('BASE') else 'v32.36')+"')")
+    assert p.evaluate("caches.has('b737-trainer-"+os.getenv('BUILD','v32.36')+"')")
     p.reload()
     def click(k):
         p.locator(f'[onclick="{k}"]:visible').first.tap()
@@ -51,6 +51,31 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     def touch(k,right=True):
         el=axis(k)
         el.tap(position={'x':el.bounding_box()['width']-3 if right else 3,'y':10})
+    if not os.getenv("OLD"):
+        overview=p.locator('#taxiIn svg').get_attribute('viewBox')
+        for i in range(3):
+            click('Sim.zoomGround()')
+            assert (p.locator('#taxiIn svg').get_attribute('viewBox')==overview)==(i==2)
+        click("Sim.focusGround()")
+        for w,h in [(320,640),(390,844),(412,915),(640,320),(844,390),(915,412),(360,780)]:
+            p.set_viewport_size(dict(width=w,height=h))
+            p.wait_for_timeout(100)
+            for el in p.locator('#taxiIn svg, .axisDeck input, .axisDeck button, [data-inbound], .arrivalATC, #taxiIn p').all():
+                r=el.bounding_box()
+                assert r and r['x']>=-1 and r['y']>=-1 and r['x']+r['width']<=w+1 and r['y']+r['height']<=h+1,(w,h,r,el.get_attribute("class"))
+            print("Layout",w,h)
+        c=p.context.new_cdp_session(p)
+        fingers=[]
+        for i,k in enumerate(('toeL','toeR')):
+            r=axis(k).bounding_box()
+            fingers.append(dict(id=i+1,x=r['x']+r['width']-4,y=r['y']+r['height']/2))
+            c.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=fingers))
+        p.wait_for_timeout(700)
+        assert axis("toes").input_value()=="100"
+        c.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        assert axis("toes").input_value()=="100"
+        touch('toes',False)
+        if os.getenv("LAYOUT"):sys.exit()
     touch('toes')
     show()
     p.locator('.axisDeck [onclick="Sim.start()"]').first.tap()
@@ -89,6 +114,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             if '□' in item.inner_text():item.tap()
             assert item.get_attribute('aria-pressed')=='true',p.inner_text('#phaseReason')
     assert axis('toes').input_value()=='100'
+    click("Sim.focusGround()")
     touch('toes',False)
     p.select_option('#rate','4')
     click('TaxiIn.requestTow()')
@@ -113,6 +139,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     wait('LEFT [4-5]\\.')
     stop()
     assert 'VACATED' in p.inner_text('#taxiIn')
+    click('Sim.start()')
+    assert 'VACATED' in p.inner_text('#taxiIn')
+    with p.expect_download() as dl:click('FDR.save()')
+    frames=[r for part in json.loads(dl.value.path().read_bytes())['parts'] for r in part['rows']]
+    assert any(r['event'].startswith('RUN REJECT') for r in frames)
+    ticks=[r for r in frames if r['event']=='TICK']
+    assert all(any(event in r['event'] for r in frames) for event in ('RUN REJECT','PAUSE','H_OVERRUN','OFF_ROUTE'))
+    assert all(abs(b['time']-a['time']-.1)<.0001 for a,b in zip(ticks,ticks[1:]))
+    print('FDR',len(ticks),ticks[0]['gs'],ticks[0]['brakeL'],ticks[0]['brakeR'])
+    assert any(r['gs']==0 and r['time']-original['motion']['time']<=2 for r in ticks)
     ack('Taxi via Bravo to stand S1')
     touch('toes',False)
     power(5)
