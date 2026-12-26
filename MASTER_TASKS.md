@@ -242,3 +242,4 @@ T06–08 R068 engineering-only control curve, energy instrumentation, assisted f
 Engineering rotation matched to positive normal force. VAW488 OMAA–OEJN connected 16/16 assisted. No change in acceptance count.
 VAW708 matched fuel and 47-point upgrade check. 92 bounded cases in tests/evidence. R068 and R058 remain open, 95/200 unchanged.
 T07–10 assisted idle request on engineering flights. A/T-off independence verified on saved VAW861 final. R068 remains open. No release.
+VAW698 on 8c1ca82 • connected assisted 16/16. Ground roll and energy validation open. 95/200 unchanged.
