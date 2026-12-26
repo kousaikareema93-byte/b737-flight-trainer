@@ -57,6 +57,7 @@ const FDR=(()=>{
     ap:d.ap,at:d.at,lat:d.lat,vert:d.vert,fdL:f.mcp?.fdL,fdR:f.mcp?.fdR,mcpIAS:f.mcp?.ias,
     flapSel:q.flaps,flapAct:d.flapActual,hydB:hydPressure(s,'B'),gear:d.gearTravel,
     ga:d.ga,flare:!!d.flare,rollout:!!d.rollout,spoiler:q.speedBrake,reverse:!!d.reverse,
+    ground:d.inbound?{...d.inbound}:null,tiller:d.tiller,rudder:d.rudder,park:q.parkingBrake,lock:d.brake,pedal:Sim.holdingBrake(d),
     autoBrake:!!d.autoStop,brakeL:d.toeL,brakeR:d.toeR,
     impactFpm:event==='CONTACT'?d.impact:null};
  }
@@ -67,7 +68,7 @@ const FDR=(()=>{
    const d=f.motion,q=f.tq,s=f.sys;
    const h=d.alt-Air.end(f,d.along>f.nm/2).elev;
    const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
-   if(!event&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
+   if(!event&&!d.inbound&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
    const row=frame(f,event,forces);
    active.state=state;active.last=d.time;active.rows.push(row);active.count++;
    if(active.rows.length>=64||event==='CONTACT')flush();

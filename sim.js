@@ -371,6 +371,7 @@ const Sim=(()=>{
  function stop(){FDR.flush();releaseBrake();owner=null;carry=0}
  function pause(){
   const f=f0();
+  if(f?.motion&&running(f))clockEvent(f,'PAUSE');
   stop();
   if(f)f.pauseSys=true;
   save(true);
@@ -387,35 +388,42 @@ const Sim=(()=>{
   }
   render();
  }
+ function clockEvent(f,msg){
+  Motion.record(f.motion,msg);
+  FDR.sample(f,msg);
+ }
  function start(){
   const f=f0(),d=f?.motion;
   if(!d||f.completed)return;
   if(running(f)){pause();return}
-  if(handoff(f))return note("SIM HOLD · CMD OFF / SIM FLARE");
+  const reject=reason=>{clockEvent(f,"RUN REJECT • "+reason);saveF(f);note(reason)};
+  if(handoff(f))return reject("SIM HOLD · CMD OFF / SIM FLARE");
   if((f.missionStep||0)<7){
    f.pauseSys=!!(!f.pauseSys&&ticking(f));f.systemsOnly=!f.pauseSys;saveF(f);render();return
   }
   if(TaxiIn.active(f)){
-   if(TaxiIn.hold(f)||!['EXIT','TAXI'].includes(d.inbound.phase))return note(TaxiIn.guide(f));
-   if(f.sys.cart||!tugClear(f)||!loads(f.sys).brakes||!loads(f.sys).gear||![1,2].every(n=>f.sys['eng'+n]==='run'))return note('CHECK CART / TUG / BRAKES / HYD A / ENGINES');
+   if(!['EXIT','TAXI'].includes(d.inbound.phase))return reject(TaxiIn.guide(f));
+   const missing=[f.sys.cart&&'AIR CART',!tugClear(f)&&'TUG',!loads(f.sys).brakes&&'BRAKES',!loads(f.sys).gear&&'HYD A',...[1,2].map(n=>f.sys['eng'+n]!=='run'&&'ENG '+n)].filter(Boolean);
+   if(missing.length)return reject(missing.join(' / '));
   }
-  if(!d.air&&gpuBlocked(f.sys))return note('GPU CABLE • Ground crew');
-  if(runwayIssue(f))return note(runwayIssue(f));
-  if(call(f))return note('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
-  if(requiresGroundReset(f))return note('SIM • أعد تمرين ALPHA من شاشة الطيران');
+  if(!d.air&&gpuBlocked(f.sys))return reject('GPU CABLE • Ground crew');
+  if(runwayIssue(f))return reject(runwayIssue(f));
+  if(call(f))return reject('أنهِ التحضير واتصال المرحلة قبل تحريك النموذج.');
+  if(requiresGroundReset(f))return reject('SIM • أعد تمرين ALPHA من شاشة الطيران');
   if(f.missionStep===7){
-   const blocked=groundReasons(f);if(blocked.length)return note(blocked.join(' • '));
+   const blocked=groundReasons(f);if(blocked.length)return reject(blocked.join(' • '));
 
-   if(!tugClear(f))return note('TUG • DISCONNECT BEFORE TAXI');
-   if(![1,2].every(n=>f.sys['eng'+n]==='run'&&onlineGen(f.sys,n)&&fuelFeed(f.sys,n)))return note('SIM TAXI • ENG / GEN / FUEL');
-   if(!loads(f.sys).brakes||!loads(f.sys).gear)return note('SIM TAXI • HYD A / BRAKES');
-   if(d.groundStop&&!d.brake&&!d.toeL&&!d.toeR)return note('SIM • اخفض الدفع واستخدم الفرامل للاستئناف');
+   if(!tugClear(f))return reject('TUG • DISCONNECT BEFORE TAXI');
+   if(![1,2].every(n=>f.sys['eng'+n]==='run'&&onlineGen(f.sys,n)&&fuelFeed(f.sys,n)))return reject('SIM TAXI • ENG / GEN / FUEL');
+   if(!loads(f.sys).brakes||!loads(f.sys).gear)return reject('SIM TAXI • HYD A / BRAKES');
+   if(d.groundStop&&!d.brake&&!d.toeL&&!d.toeR)return reject('SIM • اخفض الدفع واستخدم الفرامل للاستئناف');
   }
   if(f.missionStep===8&&!d.air&&!d.rto){
    const issues=departureIssues(f);
-   if(issues.length&&!correctionAllowed(f))return note(issues.join(' • '))
+   if(issues.length&&!correctionAllowed(f))return reject(issues.join(' • '))
   }
-  if(f.missionStep===9&&d.initialClear&&d.radio===4&&mcpState(f).altitude!==d.initialClear)return note('MCP ALT • TOWER '+d.initialClear+' FT');
+  if(f.missionStep===9&&d.initialClear&&d.radio===4&&mcpState(f).altitude!==d.initialClear)return reject('MCP ALT • TOWER '+d.initialClear+' FT');
+  clockEvent(f,'RUN');
   owner=f.id;last=checkpoint=performance.now();carry=0;render();
  }
  function control(k,v,drag=false){
@@ -606,7 +614,7 @@ const Sim=(()=>{
   const held=axisPointers.get(e.pointerId);
   if(held){
    axisPointers.delete(e.pointerId);
-   if(held.dataset.axis.startsWith('toe')){held.value=0;axis(held,true);return}
+   if(held.dataset.axis.startsWith('toe')){if(!TaxiIn.active(f0()))held.value=0;axis(held,true);return}
    if(!['tiller','rudder'].includes(held.dataset.axis)){axis(held,true);return}
   }
   if(Array.from(axisPointers.values()).includes(e.target))return;
@@ -623,7 +631,7 @@ const Sim=(()=>{
   const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at||d.atArm:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
-   ${area==='all'&&UI.screen==='sim'?monitor(f)+axes(f)+FlightDeck.column(d)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
+   ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+axes(f))+FlightDeck.column(d)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
    ${f.missionStep===8&&!d.air?`<button class="btn pri" aria-pressed="${!!d.takeoffPower}" onclick="Sim.control('TO/GA')">TO/GA · SIM N1</button><button class="btn" onclick="Sim.control('RTO')">REJECT TAKEOFF · IDLE</button>
    ${!d.runwayMetres&&!d.gs&&!running(f)?`<button class="btn" onclick="Sim.control('ROLL FLOW')" aria-pressed="${!!d.ltoGround}">FF · ${d.ltoGround?'SIM LTO':'LEGACY'} · ROLL ONLY</button>`:''}
    <button class="btn" aria-pressed="${!!f.voiceRoll}" onclick="Sim.control('VOICE ROLL')">VOICE · ${f.voiceRoll?'ON':'OFF'}</button>

@@ -705,6 +705,8 @@ const Motion=(()=>{
    d.tas=clip(d.tas+acc*h/knot,0,a.a*.95);
    vx=horizontal()*Math.cos(ang)+w.along;vy=horizontal()*Math.sin(ang)+w.cross;
    d.gs=Math.hypot(vx,vy);
+  }else if(d.inbound?.tow&&TaxiIn.towStep(f,h)){
+   vx=vy=0;
   }else{
    d.gs=braking&&!d.gs?0:clip(d.gs+(acc-(.12+4.88*braking))*h/knot,0,450);
    if(correcting)d.gs=Math.min(d.gs,Math.max(previousGS,6));
@@ -745,8 +747,8 @@ const Motion=(()=>{
    }
   }else if(d.inbound&&f.missionStep===14){
    const angle=delta(d.wheelTrack??d.heading,d.inbound.axis)*rad;
-   d.inbound.x+=d.gs*knot*Math.cos(angle)*h;
-   d.inbound.y+=(d.inbound.left?-1:1)*d.gs*knot*Math.sin(angle)*h;
+   if(!d.inbound.tow)d.inbound.x+=d.gs*knot*Math.cos(angle)*h;
+   if(!d.inbound.tow)d.inbound.y+=(d.inbound.left?-1:1)*d.gs*knot*Math.sin(angle)*h;
   }else{advance(f,vx,vy,h);
    if(d.geo29&&d.useImport&&d.dr&&d.air){
     const frame=geoFrame(f,d.dr);

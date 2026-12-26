@@ -50,22 +50,55 @@ const TaxiIn=(()=>{
   if(!power(f))return 'اضبط APU على ON ثم START وانتظر AVAILABLE ثم صِل APU GEN، أو من Cockpit → Ground ثبّت الأوتاد واطلب GPU وأكّد توصيله ثم اختر GRD POWER وتحقق من الحافلتين.';
   return '';
  }
+ function recovery(f){
+  const a=active(f);
+  if(!a||!['EXIT','TAXI'].includes(a.phase))return false;
+  const {hdg,offset,left}=pose(f);
+  return left< -5||Math.abs(offset)>8||left<=6&&(Math.abs(offset)>4||Math.abs(hdg-side(a)*90)>6);
+ }
+ function requestTow(){
+  const f=f0(),a=active(f),d=f.motion;
+  if(UI.inspect||!recovery(f)||d.gs||Sim.running(f))return;
+  if(f.tq.thrust1||f.tq.thrust2||d.toeL||d.toeR||d.brake||f.tq.parkingBrake||Sim.holdingBrake(d))return note('SIM TOW · الدفع والفرامل إلى صفر أثناء التوقف ثم أعد الطلب');
+  a.tow=true;
+  Motion.record(d,'SIM TOW REQUEST');
+  Sim.start();
+  if(!Sim.running(f))delete a.tow;
+ }
+ // Explicit classroom reposition. Local apron metres, no steering or clearance credit.
+ function towStep(f,h){
+  const a=active(f),d=f.motion;
+  if(!a?.tow||!['EXIT','TAXI'].includes(a.phase))return false;
+  const dx=15-a.x,dy=(a.phase==='EXIT'?45:end(a)-25)-a.y;
+  const dist=Math.hypot(dx,dy),err=side(a)*90-pose(f).hdg;
+  if(f.tq.thrust1||f.tq.thrust2||f.tq.parkingBrake||d.brake||d.toeL||d.toeR||Sim.holdingBrake(d)){
+   delete a.tow;Motion.record(d,'SIM TOW CANCEL');return false;
+  }
+  const step=Math.min(dist,h);
+  if(dist){a.x+=dx*step/dist;a.y+=dy*step/dist}
+  d.heading=d.wheelTrack=((d.wheelTrack??d.heading)+Math.max(-5*h,Math.min(5*h,err))+360)%360;
+  d.gs=step/h/Air.kt;
+  if(!dist&&Math.abs(err)<.01){delete a.tow;a.towStop=true}
+  return true;
+ }
  function tick(f,h){
   const a=active(f),d=f.motion;
   if(!a)return false;
   const {hdg,offset,limit}=pose(f);
   a.metres+=d.gs*Air.kt*h;
+  if(a.towStop){delete a.towStop;Motion.record(d,'SIM TOW END • RESUME TAXI');return true}
+  if(a.tow)return false;
+  for(const [key,bad] of Object.entries({OFF_ROUTE:Math.abs(offset)>8,H_OVERRUN:a.phase==='EXIT'&&a.y>65,SPEED:d.gs>limit})){
+   if(bad&&!a[key]){a[key]=true;Motion.record(d,'SIM '+key);FDR.sample(f,key)}
+  }
   if(!d.gs&&Math.abs(offset)<=6&&Math.abs(hdg-side(a)*90)<=6){
-   if(a.phase==='EXIT'&&a.y>=52&&a.y<=78)a.phase='VACATED';
+   if(a.phase==='EXIT'&&a.y>=52&&a.y<=65)a.phase='VACATED';
    else if(a.phase==='TAXI'&&Math.abs(a.y-end(a))<=5&&Math.abs(offset)<=4)a.phase='DOCKED';
    else return false;
    Motion.record(d,'SIM '+(a.left?'CHARLIE ':'BRAVO ')+a.phase);
    return true;
   }
-  // Freeze at the warning line until the trainee commands full braking.
-  // 6 m buffer to the hold boundary, 10 kt maximum on the straight.
-  if(a.phase==='EXIT'&&a.y>=72&&d.gs>0&&!fullBrake(f))return true;
-  return d.gs>limit&&!d.brake&&!d.toeL&&!d.toeR&&!f.tq.parkingBrake;
+  return !d.gs&&recovery(f);
  }
  function fullBrake(f){
   const d=f.motion;
@@ -73,13 +106,15 @@ const TaxiIn=(()=>{
  }
  function hold(f){
   const a=active(f);
-  return a?.phase==='EXIT'&&a.y>=72&&!fullBrake(f);
+  return a?.phase==='EXIT'&&a.y>=60&&!fullBrake(f);
  }
  function guide(f){
   const a=active(f),{hdg,offset,left,limit}=pose(f);
   if(a.phase==='DOCKED')return shutdown(f)||'تحقق من تغذية الحافلتين ثم أوقف المحركين من START LEVERS.';
   if(a.phase==='EXIT REQUEST')return a.left?'Tower · اطلب تصريح الخروج يساراً قبل الحركة.':'Tower · اطلب تصريح الخروج يميناً قبل الحركة.';
   if(a.phase==='VACATED')return 'RUNWAY VACATED · اطلب تصريح Arrival Ground إلى '+stand(a);
+  if(a.tow)return 'SIM TOW · سحب تدريبي إلى المحور قبل الهدف. الفرامل تلغي السحب.';
+  if(recovery(f))return f.motion.gs?'OFF ROUTE / HOLD · الدفع صفر ثم BRAKE BOTH 100% و RUN حتى التوقف':'للسحب التدريبي حرّر الفرامل وصفّر الدفع ثم اضغط SIM TOW. تابع بنفسك إلى خط التوقف.';
   if(hold(f))return 'HOLD H · اخفض الدفع للصفر واضبط BRAKE BOTH عند 100% ثم استأنف حتى التوقف.';
   if(f.tq.parkingBrake)return 'PARK BRAKE · حرّر فرامل الوقوف قبل التحرك.';
   if(f.motion.gs>limit)return 'SPEED · اخفض الدفع واضغط BRAKE BOTH ثم استأنف.';
@@ -92,16 +127,17 @@ const TaxiIn=(()=>{
   const x=30+a.x,y=30+a.y,sign=side(a),dest=end(a)+30;
   return `<section class="card" id="taxiIn" dir="ltr"><b>SIM ONLY · ${a.phase} · ${a.phase==='TAXI'||a.phase==='DOCKED'?'STAND '+stand(a):'EXIT '+(a.left?'W':'E')+' → HOLD H'}</b>
   ${a.phase==='EXIT REQUEST'&&!d.requested?`<div><button class="btn" onclick="TaxiIn.choose(false)">E · BRAVO · S1</button><button class="btn" onclick="TaxiIn.choose(true)">W · CHARLIE · N2</button></div>`:''}
+  ${!d.gs&&recovery(f)&&!a.tow?'<button class="btn" onclick="TaxiIn.requestTow()">SIM TOW · استعادة تدريبية</button>':''}
   <div data-inbound>HDG Δ ${hdg.toFixed(1)}° / ${sign*90}° · XTK ${offset.toFixed(1)} m · LEFT ${left.toFixed(1)} m · GS ${d.gs.toFixed(1)} / ${limit} KT</div>
   <div>${a.metres.toFixed(1)} m · ${Math.round(d.time-a.start)} s · BURN ${(a.fuel-d.fuel).toFixed(1)} kg · BRAKE L/R ${d.toeL||0}/${d.toeR||0}% · BUS ${grid(f.sys).ac.join('/')}</div>
   <svg viewBox="0 0 210 ${dest+20}" style="width:100%;max-height:220px;background:#102431">
    <g transform="${a.left?'translate(0 '+(dest+12)+') scale(1 -1)':''}">
    <path stroke="#465363" stroke-width="32" d="M0 30H210"/><path stroke="#555" stroke-width="16" fill="none" d="M30 30a15 15 0 0 1 15 15V${dest}"/>
    <path stroke="#ffda75" stroke-dasharray="3 2" fill="none" d="M0 30H30a15 15 0 0 1 15 15V${dest}"/>
-   <path stroke="orange" d="M35 108H55"/><rect x="40" y="${dest-5}" width="10" height="10" fill="lime"/>
+   <path stroke="orange" d="M35 95H55"/><rect x="40" y="${dest-5}" width="10" height="10" fill="lime"/>
    <path transform="translate(${x} ${y}) rotate(${sign*hdg})" d="M8 0L-5 -4L-2 0L-5 4Z" fill="cyan"/></g>
    <g fill="white" font-size="10">${[[33,'RWY · SIM'],[56,a.left?'W':'E'],[96,'H · STOP'],[128,a.left?'CHARLIE':'BRAVO'],[dest,stand(a)+' · STOP']].map(([at,label])=>`<text x="60" y="${a.left?dest+12-at:at}">${label}</text>`).join('')}</g>
   </svg><p dir="rtl">مخطط افتراضي للتمرين فقط. ${exam(f)?'':guide(f)}</p></section>`;
  }
- return {choose,stand,hold,active,begin,valid,call,ack,tick,view,shutdown,guide};
+ return {requestTow,towStep,choose,stand,hold,active,begin,valid,call,ack,tick,view,shutdown,guide};
 })();
