@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     p.on("pageerror", lambda e: errors.append(e))
     p.on("dialog", lambda d: d.accept())
     response = p.goto(
-        os.getenv("TRAINER_URL", f"http://127.0.0.1:{server.server_port}")
+        os.getenv("TRAINER_URL", f"http://127.0.0.1:{server.server_port}"+("/?engineering=1" if os.getenv("FORCE_LAB") else ""))
     )
     assert response.ok and response.body() == Path("index.html").read_bytes()
     p.set_default_timeout(5000)
@@ -148,6 +148,7 @@ with sync_playwright() as pw:
         assert E("f0().no==='VAW314'&&f0().reg==='A6-VAW77'&&f0().ofp.alt==='OJAI'&&f0().ofp.fl===350&&f0().nm===1099")
     else:
         click("assignCustom()")
+    if os.getenv("FORCE_LAB"): assert E("f0().engineeringRun===true")
     rwy = E("f0().plan.departure")
     print(dep, arr, E("f0().nm"), rwy, E("f0().ofp"))
     go("mission")
@@ -542,7 +543,7 @@ with sync_playwright() as pw:
     p = b.new_page(has_touch="DESKTOP" not in os.environ)
     p.on("pageerror", lambda e: errors.append(e))
     response = p.goto(
-        os.getenv("TRAINER_URL", f"http://127.0.0.1:{server.server_port}")
+        os.getenv("TRAINER_URL", f"http://127.0.0.1:{server.server_port}"+("/?engineering=1" if os.getenv("FORCE_LAB") else ""))
     )
     assert response.ok and response.body() == Path("index.html").read_bytes()
     E = p.evaluate

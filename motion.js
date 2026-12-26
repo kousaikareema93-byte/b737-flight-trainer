@@ -1,6 +1,6 @@
 // Local, wind-aware point mass exercise. See ENGINEERING.md for units and assumptions.
 const Motion=(()=>{
- const engineering=f=>f.motion?.forceModel===1||(/^R/.test(f.id)&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('engineering')==='1');
+ const engineering=f=>f.engineeringRun===true||f.motion?.forceModel===1||(/^R/.test(f.id)&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('engineering')==='1');
  const gamma=d=>Math.asin(clip(d.vs*ft/60/Math.max(.1,d.tas*knot),-1,1));
  const rates=[1,2,4,8,16,32,64,256,1024];
  const rad=Math.PI/180, knot=1852/3600, g=9.80665, ft=.3048;
@@ -20,7 +20,7 @@ const Motion=(()=>{
  function valid(f){
   const d=f.motion;
   if(!d||(d.channel&&!['A','B'].includes(d.channel))||d.v!==1||!lateral.includes(d.lat)||!vertical.includes(d.vert))return false;
-  if('forceModel' in d&&(d.forceModel!==1||!/^R/.test(f.id)))return false;
+  if('forceModel' in d&&(d.forceModel!==1||(!/^R/.test(f.id)&&f.engineeringRun!==true)))return false;
   if(d.clearanceHistory!==undefined&&(!Array.isArray(d.clearanceHistory)||d.clearanceHistory.length>100||d.clearanceHistory.some(a=>!a||!Number.isInteger(a.index)||a.index<0||a.index>=10||!['text','station','answer'].every(key=>typeof a[key]==='string'&&a[key].length<=250))))return false;
   if(['toeL','toeR','rudder','tiller'].some(k=>k in d&&(!Number.isFinite(d[k])||d[k]<(k.startsWith('toe')?0:-100)||d[k]>100)))return false;
   if(d.inbound!==undefined&&!TaxiIn.valid(d.inbound))return false;
@@ -419,7 +419,9 @@ const Motion=(()=>{
    const aoa=d.pitch-gamma(d)/rad;
    const rate=d.longitudinal?.rate||0;
    const restoring=4+trim-aoa;
-   const target=auto?1.8*(command-d.pitch)-restoring:command;
+   // Half linear, half cubic. Maintain full authority at either stop.
+   const u=clip(command/15,-1,1);
+   const target=auto?1.8*(command-d.pitch)-restoring:7.5*u*(1+u*u);
    const elevator=approach(d.longitudinal?.elevator||0,available?clip(target,-15,15):0,20*h);
    const moment=(elevator+restoring)*3*clip((d.speed/150)**2,.1,3)-3*rate;
    const next=rate+h*moment;
@@ -520,10 +522,18 @@ const Motion=(()=>{
      }
     }
     // Optional classroom pitch aid. Retain live pitch and vertical-rate dynamics.
-    if(d.flareArm&&d.alt-Air.end(f).elev<=40){
+    const agl=d.alt-Air.end(f).elev;
+    // Explicit SIM aid only. Start earlier for higher descent energy.
+    const lead=d.forceModel?Math.max(40,-d.vs/60*5):40;
+    if(d.flareArm&&(agl<=lead||d.flare)){
      if(!d.flare)record(d,'SIM FLARE ACTIVE');
      d.flare=true;
-     cmd=Math.max(cmd,-220-15*Math.max(0,d.alt-Air.end(f).elev));
+     if(d.forceModel){
+      // Guide toward a shallower angle, leaving the force solver in control.
+      const lookAhead=Math.max(0,agl+d.vs/60*1.5);
+      const angle=1+2*clip(lookAhead/60,0,1);
+      cmd=Math.max(cmd,-d.tas*knot*Math.sin(angle*rad)*60/ft);
+     }else cmd=Math.max(cmd,-220-15*Math.max(0,agl));
     }
     pitch=Math.asin(clip(cmd*ft/60/Math.max(30,d.tas*knot),-.25,.25))/rad;
    }
@@ -736,7 +746,7 @@ const Motion=(()=>{
    }
    d.vs=approach(d.vs,clip(desired,-6000,sink),h*900);
    }
-   d.alt=Math.min(45000,d.alt+d.vs*h/60);
+   d.alt=Math.min(45000,d.alt+(dynamic?(vertical*60/ft+d.vs)/2:d.vs)*h/60);
    if(d.alt>=45000)d.vs=Math.min(d.vs,0);
    d.peak=Math.max(d.peak,d.alt);
    if(f.missionStep===10)d.level=Math.abs(d.alt-(f.plan?f.ofp.fl*100:f.missionCruiseAlt))<100&&Math.abs(d.vs)<150?d.level+h:0;
@@ -786,7 +796,7 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
-  return {forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
+  return {cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
  return {engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

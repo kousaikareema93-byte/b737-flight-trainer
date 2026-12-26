@@ -27,3 +27,4 @@
 |T20 اختبارات الرحلات والحالات الفاشلة|P6|4,8,23,26,27,28,35|001–065|tests/|ملفات أصلية وحالات مستقلة، لا يثبت الإغلاق نجاح رحلة|
 |T21 الترقيات والحماية والاستمرار|P6|1,2,3,27,28,29,30,31,32,33|015,026,054|sw.js, tests/upgrade_bundle33.py|تحديث محلي، تجميد main، كل بوابات الإصدار باقية|
 T07–08 experimental branch on R retries. See TEST_RESULTS.md and ENGINEERING.md. R067 and flare acceptance remain open.
+T06–08 R068 engineering-only control curve, energy instrumentation, assisted flare timing. 95/200 unchanged. See TEST_RESULTS.

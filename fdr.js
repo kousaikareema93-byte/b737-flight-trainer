@@ -36,14 +36,9 @@ const FDR=(()=>{
   active={id:f.id,run:Date.now(),rows:[],part:0,count:0,last:-Infinity};
   sample(f,'START');flush();show();
  }
- function sample(f,event='',forces=null){
-  if(!active||!f?.motion)return;
-  if(active.id!==f.id){stop();return}
-  try{
+ function frame(f,event,forces){
    const d=f.motion,q=f.tq,s=f.sys;
    const h=d.alt-Air.end(f,d.along>f.nm/2).elev;
-   const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
-   if(!event&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
    const engines=[1,2].map(i=>{
     const {phase,n1,n2,egt,ff}=engineData(f,i);
     return {phase,n1,n2,egt,ffKgH:ff,lever:q['thrust'+i]};
@@ -53,7 +48,7 @@ const FDR=(()=>{
    const vs=forces?.preContact?.vsFpm??d.vs;
    const ratio=vs*.3048/60/(tas*1852/3600);
    const path=(d.air||forces?.preContact)&&Math.abs(ratio)<=1?Math.asin(ratio)*180/Math.PI:null;
-   const row={aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
+   return {pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
     elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
     air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,
     pitch:d.pitch,bank:d.bank,stick:d.stick,trim:q.labTrim,heading:d.heading,track:d.trackT,
@@ -64,6 +59,16 @@ const FDR=(()=>{
     ga:d.ga,flare:!!d.flare,rollout:!!d.rollout,spoiler:q.speedBrake,reverse:!!d.reverse,
     autoBrake:!!d.autoStop,brakeL:d.toeL,brakeR:d.toeR,
     impactFpm:event==='CONTACT'?d.impact:null};
+ }
+ function sample(f,event='',forces=null){
+  if(!active||!f?.motion)return;
+  if(active.id!==f.id){stop();return}
+  try{
+   const d=f.motion,q=f.tq,s=f.sys;
+   const h=d.alt-Air.end(f,d.along>f.nm/2).elev;
+   const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
+   if(!event&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
+   const row=frame(f,event,forces);
    active.state=state;active.last=d.time;active.rows.push(row);active.count++;
    if(active.rows.length>=64||event==='CONTACT')flush();
    if(active.count>=30000){stop();note('FDR · 30000 · أوقف التسجيل لتصدير البيانات')}
@@ -93,5 +98,5 @@ const FDR=(()=>{
  }
  addEventListener('pagehide',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- return {sample,panel,save,toggle,flush,show};
+ return {frame,sample,panel,save,toggle,flush,show};
 })();

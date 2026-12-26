@@ -9,6 +9,7 @@ with sync_playwright() as pw:
         server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
         Thread(target=server.serve_forever,daemon=True).start()
         url=f'http://127.0.0.1:{server.server_port}/'
+        if os.getenv("FORCE_LAB"):url+="?engineering=1"
     from tempfile import TemporaryDirectory
     profile=TemporaryDirectory() if os.getenv("RESTART_ROLL") else None
     errors=[]

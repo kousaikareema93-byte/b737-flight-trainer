@@ -1,20 +1,24 @@
 // Run on isolated copies after engine start, without changing the browser flight.
-() => {
+({airOnly=false}={}) => {
  const sample=()=>structuredClone(f0());
  const advance=(f,n)=>{for(let i=0;i<n;i++)Motion.tick(f,.1)};
  const check=(condition,label)=>{if(!condition)throw Error(label)};
  const before=sample();
  if(labCard(before)){
-  const fly=(offset,speed,flaps=5)=>{
+  const fly=(offset,speed,flaps=5,n=15)=>{
    const f=sample(),d=f.motion;
    f.missionStep=9;f.tq.parkingBrake=false;f.tq.flaps=flaps;
    f.tq.labTrim=f.efb.external.trim+offset;
    Object.assign(d,{time:120,air:true,flapActual:flaps,alt:5000,stick:3,speed,tas:Air.tas(speed,Air.atmosphere(5000))});
-   advance(f,15);return d;
+   advance(f,n);return d;
   };
   const down=fly(-1,180),neutral=fly(0,180),up=fly(1,180);
   check(up.pitch>neutral.pitch&&neutral.pitch>down.pitch&&up.vs>down.vs,'trim direction');
-  check(fly(1,140).longitudinal.trim<up.longitudinal.trim,'dynamic pressure');
+  if(before.engineeringRun){
+   // The pitch moment, not the trim wheel, varies with dynamic pressure.
+   const response=v=>fly(1,v,5,1).longitudinal.moment-fly(0,v,5,1).longitudinal.moment;
+   check(response(140)>0&&response(180)>response(140),'dynamic pressure moment');
+  }else check(fly(1,140).longitudinal.trim<up.longitudinal.trim,'dynamic pressure');
   check(fly(0,180,15).longitudinal.neutral!==neutral.longitudinal.neutral,'flap moment');
  }
  const high=Air.atmosphere(35000),sea=Air.atmosphere(0);
@@ -38,16 +42,18 @@
   Object.assign(f.tq,{parkingBrake:false,thrust1:100,thrust2:100,flaps:5});
   Object.assign(d,{time:10,air:true,alt:5000,speed,tas:Air.tas(speed,Air.atmosphere(5000)),ap:true,at:true,
     vert:mode,margin:Air.polar(f.loadsheet.zfw+d.fuel,Air.atmosphere(5000).rho,Air.tas(speed,Air.atmosphere(5000)),0,5,0).limit,flapActual:5});
+  const eq=Motion.engineering(f)?Air.polar(f.loadsheet.zfw+d.fuel,Air.atmosphere(d.alt).rho,d.tas,0,5,0).equilibriumDeg:0;
   advance(f,1);
   check(d.ap&&d.at&&d.director,'guidance availability');
-  return d;
+  return {path:d.director.pitch-eq,vs:d.vs};
  };
  for(const mode of ['VNAV','LVL CHG']){
-  check(energy(mode,15000,180).director.pitch===0,mode+' accelerate without commanding descent');
-  check(energy(mode,15000,255).director.pitch>0,mode+' resume climb');
-  check(energy(mode,3000,180).director.pitch<0,mode+' descent preserved');
+  check(energy(mode,15000,180).path===0,mode+' accelerate without commanding descent');
+  check(energy(mode,15000,255).path>0,mode+' resume climb');
+  check(energy(mode,3000,180).path<0,mode+' descent preserved');
   check(energy(mode,15000,95).vs<0,mode+' insufficient lift');
  }
+ if(airOnly)return JSON.stringify(f0())===JSON.stringify(before);
  const vs=sample();
  Object.assign(vs.motion,{time:10,air:true,alt:12000,speed:230,tas:270,ap:true,vert:'V/S'});
  Object.assign(vs.mcp,{altitude:16000,vs:-1500});

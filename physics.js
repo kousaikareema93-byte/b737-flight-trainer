@@ -49,8 +49,9 @@ const Air=(()=>{
   const relief=aoa===null?0:.45/(1+(Math.max(0,height)/4)**2);
   // OpenAP drag.nonclean, Mair & Birdsall Eq 6.1. Linear travel blend is a simulator assumption.
   const gearCd=AC.MTOW*g/S*3.16e-5*AC.MTOW**(-.215)*clamp(extension,0,1);
-  const drag=qs*(.021+.001*flaps+.045*cl*cl*(1-relief)+brake+gearCd);
-  return {equilibriumDeg:(required-base)/slope,cl,relief,drag,limit:qs*clMax/load,lift:qs*cl,stall:Math.sqrt(2*load/(rho*S*clMax))/kt};
+  const induced=.045*cl*cl*(1-relief),cd=.021+.001*flaps+induced+brake+gearCd;
+  const drag=qs*cd;
+  return {induced,cd,equilibriumDeg:(required-base)/slope,cl,relief,drag,limit:qs*clMax/load,lift:qs*cl,stall:Math.sqrt(2*load/(rho*S*clMax))/kt};
  }
  const spoolRate=18,spoolTarget=lever=>20+80*lever;
  const netThrust=(rho,rpm)=>maxThrust(rho)*clamp((rpm-20)/80,0,1);

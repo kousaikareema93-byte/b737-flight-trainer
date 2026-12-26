@@ -63,8 +63,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         if experiment=='hand':click("Sim.control('CMD')")
         if experiment!='coupled':click("Sim.control('A/T')")
         if experiment=='idle':p.locator('[data-axis=both]').press('Home')
-        run(4)
-        status.filter(has_text=re.compile(r'· [34]\d\d FT ·')).wait_for(timeout=24000)
+        run(int(os.getenv('PROBE_RATE','4')))
+        status.filter(has_text=re.compile(r'· [34]\d\d FT ·')).wait_for(timeout=35000)
         p.locator('#clock').tap()
     elif manual:
         click("Sim.control('CMD')")

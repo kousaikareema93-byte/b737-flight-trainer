@@ -32,13 +32,20 @@ with TemporaryDirectory() as folder,sync_playwright() as pw:
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
     assert p.evaluate("caches.has('b737-trainer-v32.35')")
     click("go('assign')")
+    p.select_option('#origin','OMAA')
+    p.select_option('#destination','OEJN')
     click('assignCustom()')
+    seed=export()
+    route=seed['flights'][seed['active']]
+    assert (route['dep'],route['arr'])==('OMAA','OEJN')
+    print('Assignment',route['nm'],'NM',len(seed['flights']),len(seed['practice']['points']))
     for source,raw in sources.items():
         click("go('io')")
         p.locator('[onchange="importFile(this)"]').set_input_files(source)
         p.get_by_text('تم دمج الرحلات',exact=False).first.wait_for()
         expected.update(json.loads(raw)['flights'])
         before=export()
+        print('After import',source.name,len(before['flights']),len(before['practice']['points']))
         assert expected<=before['flights'].keys()
     assert before['practice']['points']
     click("go('menu')")
