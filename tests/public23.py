@@ -1132,6 +1132,16 @@ with sync_playwright() as pw:
                             assert p.locator('[data-aircraft]').get_attribute('visibility')=='hidden'
                             assert p.locator('[data-follow]').is_disabled()
                             go("sim")
+                        if os.getenv('FORCE_LAB') and os.getenv('TRANSFER_ALL'):
+                            import json
+                            with p.expect_download(timeout=30000) as dl:click('FDR.save()')
+                            if os.getenv('KEEP_PACKAGE'):dl.value.save_as(os.environ['KEEP_PACKAGE']+'.fdr.json')
+                            rec=json.loads(dl.value.path().read_bytes())
+                            ticks=[r for seg in rec['parts'] for r in seg['rows']]
+                            assert any(r['event']=='LIFTOFF' and r['forces']['normal']>0 for r in ticks)
+                            hit,=[r for r in ticks if r['event']=='CONTACT']
+                            assert hit['aoaDeg'] is not None
+                            print('Flight recorder',len(ticks),hit['impactFpm'],hit['fuel'])
                         stage(14)
                         from taxi_in36 import arrive
                         arrive(p,lambda message:exchange(8,message),run,landing)
@@ -1172,6 +1182,9 @@ with sync_playwright() as pw:
                                 d.value.save_as(package)
                                 if os.getenv("KEEP_PACKAGE"): d.value.save_as(os.environ["KEEP_PACKAGE"])
                                 payload=json.loads(package.read_text())
+                                if os.getenv('FORCE_LAB'):
+                                    from check_fuel69 import audit
+                                    print('Matched fuel kg',audit(payload,rec))
                                 points=payload['practice']['points']
                                 assert {x['stage'] for x in points if x['kind']=='start'}==set(range(16))
                                 assert len(payload['flights'][payload['active']]['grades'])>=16

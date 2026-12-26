@@ -60,7 +60,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     p.reload()
     go('sim')
     assert data==fetch()
+    def check_flaps():
+        assert p.locator('.axisDeck select').input_value()=='5'
+        assert 'SEL 5 / ACT 5.0' in p.inner_text('[data-lineup]')
+    check_flaps()
+    for panel in ('cockpit','efb','cdu','mission','menu'):
+        go(panel)
+        go('sim')
+        check_flaps()
+    p.reload()
+    go('sim')
+    check_flaps()
     after=export()
+    current=after['flights'][original['id']]
+    assert current['tq']['flaps']==current['motion']['flapActual']==5
+    assert current['motion']['time']==original['motion']['time']
+    assert all(x in after['practice']['points'] for x in bundle['practice']['points'])
     for key,f in bundle['flights'].items():
         if key!=original['id']:assert f['motion']==after['flights'][key]['motion']
     assert source.read_bytes()==raw and not errors

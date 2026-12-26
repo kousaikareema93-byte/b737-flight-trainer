@@ -1,0 +1,24 @@
+FDR VAW708 9632 0 8256.500000012506
+stage 6 time 0 max IAS 7.87 max altitude 82 fuel samples 11826 11825.96
+stage 7 time 0 max IAS 7.87 max altitude 82 fuel samples 11825.93 11824.48
+stage 8 time 112.0 max IAS 19.08 max altitude 82 fuel samples 11824.46 11787.81
+stage 9 time 32.7 max IAS 177.5 max altitude 132.9 fuel samples 11787.65 11718.33
+stage 10 time 1305.5 max IAS 265.64 max altitude 34984.3 fuel samples 11718.11 9727.51
+stage 11 time 5309.6 max IAS 259.41 max altitude 35002.2 fuel samples 9727.34 5631.68
+stage 12 time 1101.0 max IAS 261.36 max altitude 35001.8 fuel samples 5631.46 5408.87
+stage 13 time 135.2 max IAS 251.23 max altitude 3008.6 fuel samples 5408.52 5331.49
+stage 14 time 258.3 max IAS 144.38 max altitude 3004.1 fuel samples 5331.36 5154.62
+10 ACT 0 max observed IAS 265.64
+10 ACT 2 max observed IAS 240.9
+10 ACT 5 max observed IAS 240.77
+13 ACT 0 max observed IAS 251.23
+13 ACT 5 max observed IAS 164.83
+13 ACT 10 max observed IAS 162.16
+13 ACT 15 max observed IAS 158.63
+13 ACT 25 max observed IAS 154.33
+13 ACT 30 max observed IAS 152.16
+14 ACT 0 max observed IAS 33.73
+14 ACT 30 max observed IAS 144.38
+LIFTOFF {'time': 141.7, 'ias': 162.61, 'gs': 154.79, 'pitch': 7.976, 'pathDeg': 0.009, 'aoaDeg': 7.967, 'fuel': 11727.073} N1 98.4 normal 0.13135900598583206 impact None
+CONTACT {'time': 8243.1, 'ias': 144.278, 'gs': 142.728, 'pitch': 2.797, 'pathDeg': -1.118, 'aoaDeg': 3.915, 'fuel': 5157.135} N1 33.45447608173625 normal 0.13774859523406846 impact 285.3253027088713
+ACT moves away from unchanged SEL 0
