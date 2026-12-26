@@ -45,3 +45,5 @@ Prefix CROSS_CHECK=1 FLY_TURNS=1 on the published baseline to manually enter a S
 Office regressions: python tests/office3212.py then OFFICE=1 WIND_CHECK=1 MULTI_TAXI=1 ROUTE_CHECK=1 POS_CHECK=1 UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 SECOND_ROUTE=HECA ORIGIN=OSAP python -u tests/public23.py
 Run FROM_V3211=1 FIELD773=1 TAXI773=1 python tests/upgrade_deck.py and separately FROM_V3211=1 FIELD302=1 python tests/upgrade_deck.py. Never use personal records for tests.
 Run tests/resources3212.py for individual conflict and invalid route/weight cases. New Arabic guide OPERATIONS_AR.md. When revising the desk preserve existing v32.12 draft signatures and original issued packets. Always verify schedule via peek and retain hourly cadence.
+
+P0 FDR after 0f2fa5f. Follow MASTER_21. Export 7 now available. Continue P1 manual landing entry and independent speed validation, P2 attitude vs path. Do not publish.

@@ -75,6 +75,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     go('sim')
     status=p.locator('#telemetry')
 
+    if os.getenv('FDR'):click('FDR.toggle()')
     print('Start',status.inner_text()[:350])
     print('Pre-GA',p.inner_text('[data-ga-fuel]'))
     def dial(k,v):
@@ -204,6 +205,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
                 assert 'FLARE ARMED' in status.inner_text(),p.inner_text('#app')[:450]
                 advance(32)
             assert 'GROUND' in status.inner_text()
+            if os.getenv('FDR'):
+                click('FDR.toggle()')
+                with p.expect_download() as dl:click('FDR.save()')
+                rec=json.loads(dl.value.path().read_bytes())
+                assert rec['id']==original['id']
+                rows=[r for part in rec['parts'] for r in part['rows']]
+                hit,=[r for r in rows if r['event']=='CONTACT']
+                assert hit['impactFpm']>0 and hit['vsFpm']==0
+                assert all(a['fuel']>=b['fuel'] and a['time']<=b['time'] for a,b in zip(rows,rows[1:]))
+                assert any(r['flare'] for r in rows)==(not bool(os.getenv('MANUAL')))
+                print('FDR',len(rows),hit['impactFpm'],[(r['fieldHeightFt'],r['pitch'],r['vsFpm'],r['at'],r['flare']) for r in rows[-5:]])
             assert '0.0 NM TO GO' in status.inner_text() and 'ARRIVED' in status.inner_text() and 'TOD IN' not in status.inner_text()
             go('cdu')
             click("cduKey('PAGE:PROG')")

@@ -136,6 +136,7 @@ function pulse(n=1){
  }
  if(!f.motion?.time&&!Sim.running(f))drawFuel(f,n,engineData(f,1).ff,engineData(f,2).ff);
  advanceApu(f,n);alignUnits(f,n);advanceStarts(f,n);
+ if(!Sim.running(f))FDR.sample(f,"SYSTEM");
  saveF(f);
  if(!changing&&!parkedFlaps){refreshMeters(f);return}
  if(['cockpit','mission','cdu','sim'].includes(UI.screen)&&!document.activeElement.matches('input,select,textarea'))render();

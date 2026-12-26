@@ -368,7 +368,7 @@ const Sim=(()=>{
  }
  function clockLabel(f){return !f.pauseSys&&ticking(f)?'Ⅱ SYSTEMS':'▶ SYSTEMS'}
  function running(f){return !!owner&&owner===f?.id}
- function stop(){releaseBrake();owner=null;carry=0}
+ function stop(){FDR.flush();releaseBrake();owner=null;carry=0}
  function pause(){
   const f=f0();
   stop();
@@ -747,11 +747,11 @@ const Sim=(()=>{
  }
  function view(f){
   if(!f.motion)return panel(f)+Company.view(f);
-  return readinessView(f)+pathPanel(f)+'<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+
+  return readinessView(f)+pathPanel(f)+'<div id="surface">'+ground(f)+'</div>'+controls(f)+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+FDR.panel(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول وريـاح تدريبية • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
-  FlightDeck.live(f);FlightDeck.syncYoke(f.motion);refreshMeters(f);
+  FDR.show();FlightDeck.live(f);FlightDeck.syncYoke(f.motion);refreshMeters(f);
   if(f.motion.at){
    const q=f.tq;
    document.querySelectorAll('#quadrant input[type=range]').forEach((x,i)=>{x.value=q['thrust'+(i+1)];x.nextElementSibling.textContent=x.value+'% lever travel'});
@@ -797,7 +797,8 @@ const Sim=(()=>{
    const beforeIAS=d.speed;
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
    const slot=Math.floor(d.time/300);
-   Motion.tick(f,.1);carry-=.1;
+   const forces=Motion.tick(f,.1);carry-=.1;
+   if(forces)FDR.sample(f,wasAir&&!d.air?'CONTACT':!wasAir&&d.air?'LIFTOFF':'',forces);
    if(handoff(f)){pause();return}
    if(i===14&&TaxiIn.tick(f,.1)){
     pause();if(!d.gs)StageRetry.capture(f,'mid');return;

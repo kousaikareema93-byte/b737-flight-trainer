@@ -1,0 +1,89 @@
+// Opt-in diagnostics only. Neither flight saves nor checkpoints contain recorder state.
+const FDR=(()=>{
+ let active=null,db,failed=false,queue=Promise.resolve();
+ function open(){
+  return db??=new Promise((resolve,reject)=>{
+   const req=indexedDB.open('trainer-fdr-v1',1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('segments',{keyPath:['id','run','part']});
+   req.onerror=()=>reject(req.error);
+   req.onsuccess=()=>resolve(req.result);
+  });
+ }
+ function show(){
+  const el=document.querySelector('#fdrStatus');
+  if(el)el.textContent=failed?'FDR · STORAGE ERROR · تحقق من مساحة التخزين':active?'FDR REC · '+active.count:'FDR OFF';
+ }
+ function fail(){failed=true;active=null;show()}
+ function flush(){
+  if(!active?.rows.length)return;
+  const {id,run,rows}=active,part=active.part++;
+  active.rows=[];
+  queue=queue.then(async()=>{
+   const conn=await open();
+   await new Promise((resolve,reject)=>{
+    const tx=conn.transaction('segments','readwrite');
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    tx.objectStore('segments').add({id,run,part,rows});
+   });
+  }).catch(fail);
+ }
+ function stop(){flush();active=null;show()}
+ function toggle(){
+  if(active){stop();return}
+  const f=f0();
+  if(!f?.motion||UI.inspect||f.completed)return;
+  failed=false;
+  active={id:f.id,run:Date.now(),rows:[],part:0,count:0,last:-Infinity};
+  sample(f,'START');flush();show();
+ }
+ function sample(f,event='',forces=null){
+  if(!active||!f?.motion)return;
+  if(active.id!==f.id){stop();return}
+  try{
+   const d=f.motion,q=f.tq,s=f.sys;
+   const h=d.alt-Air.end(f,d.along>f.nm/2).elev;
+   const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
+   if(!event&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
+   const engines=[1,2].map(i=>{
+    const {phase,n1,n2,egt,ff}=engineData(f,i);
+    return {phase,n1,n2,egt,ffKgH:ff,lever:q['thrust'+i]};
+   });
+   const row={time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
+    air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,
+    pitch:d.pitch,bank:d.bank,stick:d.stick,trim:q.labTrim,heading:d.heading,track:d.trackT,
+    course:d.course,crossNm:d.cross,alongNm:d.along,wind:Air.flightWind(f,d.course),
+    kg:f.loadsheet.zfw+d.fuel,fuel:d.fuel,burn:d.burn,engines,forces,
+    ap:d.ap,at:d.at,lat:d.lat,vert:d.vert,fdL:f.mcp?.fdL,fdR:f.mcp?.fdR,mcpIAS:f.mcp?.ias,
+    flapSel:q.flaps,flapAct:d.flapActual,hydB:hydPressure(s,'B'),gear:d.gearTravel,
+    ga:d.ga,flare:!!d.flare,rollout:!!d.rollout,spoiler:q.speedBrake,reverse:!!d.reverse,
+    autoBrake:!!d.autoStop,brakeL:d.toeL,brakeR:d.toeR,
+    impactFpm:event==='CONTACT'?d.impact:null};
+   active.state=state;active.last=d.time;active.rows.push(row);active.count++;
+   if(active.rows.length>=64||event==='CONTACT')flush();
+   if(active.count>=30000){stop();note('FDR · 30000 · أوقف التسجيل لتصدير البيانات')}
+  }catch{fail()}
+ }
+ async function save(){
+  const f=f0(),id=f.id;
+  flush();await queue;
+  try{
+   const conn=await open(),store=conn.transaction('segments').objectStore('segments');
+   const parts=await new Promise((resolve,reject)=>{
+    const req=store.getAll(IDBKeyRange.bound([id],[id,[]]));
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+   });
+   if(!parts.length)return note('FDR · لا تسجيل لهذه الرحلة');
+   download(f.no+'-FDR.json',{type:'trainer-fdr',schema:1,build:APP_BUILD,id,flight:f.no,parts});
+  }catch{fail()}
+ }
+ function panel(f){
+  if(active&&active.id!==f.id)stop();
+  return '<section class="card"><b id="fdrStatus">FDR '+(failed?'STORAGE ERROR':active?'REC · '+active.count:'OFF')+'</b> · Flight Data Recorder · مسجّل بيانات الرحلة'+
+   '<p>محلي لهذا المعرّف حتى 30000 عينة لكل تشغيل. صدّر قبل حذف بيانات المتصفح. يبدأ التسجيل يدوياً بعد إعادة التحميل.</p>'+
+   (f.completed?'':'<button class="btn" onclick="FDR.toggle()">REC / STOP</button>')+
+   '<button class="btn" onclick="FDR.save()">FDR JSON</button></section>';
+ }
+ addEventListener('pagehide',stop);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+ return {sample,panel,save,toggle,flush,show};
+})();
