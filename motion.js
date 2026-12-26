@@ -615,8 +615,9 @@ const Motion=(()=>{
   if(landingRoll&&idle&&q.speedBrake==='ARMED'&&loads(s).spoilers){
    q.speedBrake='UP';record(d,'SIM GROUND SPOILERS UP');
   }
+  const rotating=roll&&engineering(f)&&!d.rto&&!correcting;
   const dynamic=d.air&&d.forceModel===1;
-  const path=gamma(d),aoa=dynamic?d.pitch-path/rad:null;
+  const path=gamma(d),aoa=dynamic?d.pitch-path/rad:rotating?d.pitch:null;
   const polar=flightPolar(f,mass,a,aoa);
   d.margin=polar.limit;
   const gravity=g*vertical/Math.max(30,d.tas*knot);
@@ -664,8 +665,8 @@ const Motion=(()=>{
    if(s.starts)s.starts={};settle(s);if(s.units)alignUnits(f);sync(f);
   }
   let braking=q.parkingBrake?1:!loads(s).brakes?0:d.brake||typeof Sim!=='undefined'&&Sim.holdingBrake?.(d)?1:((d.toeL||0)+(d.toeR||0))/200;
-  const acc=dynamic?(thrust*Math.cos(aoa*rad)-polar.drag)/mass-g*Math.sin(path):(thrust-polar.drag)/mass-gravity;
-  const normal=dynamic?(polar.lift+thrust*Math.sin(aoa*rad))*Math.cos(d.bank*rad)/mass-g*Math.cos(path):0;
+  const acc=dynamic||rotating?(thrust*Math.cos(aoa*rad)-polar.drag)/mass-g*Math.sin(path):(thrust-polar.drag)/mass-gravity;
+  const normal=dynamic||rotating?(polar.lift+thrust*Math.sin(aoa*rad))*Math.cos(d.bank*rad)/mass-g*Math.cos(path):0;
   const nextPath=path+h*normal/Math.max(1,d.tas*knot);
   // Classroom wheel demand uses the same 0.12 + 4.88 * pedal model.
   if(landingRoll&&d.autoStop)braking=clip((acc+2.5-.12)/4.88,0,1);
@@ -723,16 +724,21 @@ const Motion=(()=>{
     const frame=geoFrame(f,d.dr);
     d.along=frame.x;d.cross=frame.y;d.course=frame.bearing;
    }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}}
-  if(!correcting&&!taxi&&!d.rto&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
+  let separating=false;
+  if((!rotating||normal>0)&&!correcting&&!taxi&&!d.rto&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
    if(roll){d.rollVerified=true;delete d.atArm;}
-   if(engineering(f))d.forceModel=1;
+   if(rotating){
+    d.forceModel=1;
+    separating=true;
+   }
    record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=d.geo29&&d.useImport?geoFrame(f,Fields[f.dep].coords).bearing:Air.end(f).heading;
   }
   let preContact=null;
   if(d.air){
    const floor=d.along>f.nm/2?Air.end(f).elev:Air.end(f,false).elev;
-   if(dynamic){
-    d.vs=d.tas*knot*Math.sin(nextPath)*60/ft;
+   if(dynamic||separating){
+    // First free tick starts at the runway with no inherited vertical speed.
+    d.vs=separating?normal*h*60/ft:d.tas*knot*Math.sin(nextPath)*60/ft;
    }else{
    let desired=d.tas*knot*Math.sin(d.pitch*rad)*60/ft;
    // Zero thrust: drag must be paid for by a loss of altitude or speed.
@@ -746,7 +752,7 @@ const Motion=(()=>{
    }
    d.vs=approach(d.vs,clip(desired,-6000,sink),h*900);
    }
-   d.alt=Math.min(45000,d.alt+(dynamic?(vertical*60/ft+d.vs)/2:d.vs)*h/60);
+   d.alt=Math.min(45000,d.alt+(dynamic||separating?(vertical*60/ft+d.vs)/2:d.vs)*h/60);
    if(d.alt>=45000)d.vs=Math.min(d.vs,0);
    d.peak=Math.max(d.peak,d.alt);
    if(f.missionStep===10)d.level=Math.abs(d.alt-(f.plan?f.ofp.fl*100:f.missionCruiseAlt))<100&&Math.abs(d.vs)<150?d.level+h:0;
