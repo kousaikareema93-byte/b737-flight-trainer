@@ -334,3 +334,17 @@ FDR=1 python tests/approach35.py with export 5, and separately MANUAL=1 FDR=1. A
 ### P1 manual entry and original VAW861 replay
 node tests/landing_math36.js checks 30 independent formula cases, 46/58/65 t × F30/40 × five wind cases. No manufacturer validation. python tests/landing36.py on exports 7 and 5. Actual saved VAW861 stage 13 start restored exactly via Retry Entire Stage, 58848.45 kg, F30 138/143 kt, F40 130/135. VAW483 58181.37 kg 138/143 and 129/134. Each rejected one knot low at CDU 4R for both flap positions then accepted typed references. Verified PFD F40, unchanged MCP then manual speed change to MATCH. Corrected duplicate cockpit opening in test. External path tests/arrival20.py passed.
 python tests/contact861.py with export 7 then separately MANUAL=1. Original intermediate point stage 14 at 725.93 ft MSL, radio 9, AP and A/T initially active. Exact motion comparison before replay. FDR assisted 604 samples, 256.84 fpm, 136.65 kt GS, pitch −1.01°, 2591.02 kg. Manual disconnect before starting motion, 698 samples, no AP/A/T/flare during flight ticks, 268.56 fpm, 96.53 kt GS, pitch −0.22°, 2597.04 kg. Airborne IAS range 103.43–151.09 vs 143.35–143.39 assisted. Manual trial includes idle and a pitch input near ground. Cannot attribute loss solely to A/T. Serious low-speed observation stays open. No alteration of original motion or imported checkpoints. No claim of successful manual landing.
+
+### VAW861 • comparison after 621a6ba, development only
+Playwright mobile Chromium, import unedited #7. Run tests/contact861.py with the export path and ISOLATE set to each row. Same saved stage 14 intermediate, IAS 143.392. FDR at +10 simulated seconds, no state injection.
+
+|ISOLATE|IAS kt|MSL ft|VS fpm|pitch / path deg|fuel kg|lever %|
+|---|---:|---:|---:|---:|---:|---:|
+|coupled|143.391|604.036|-730.614|-2.859 / -2.859|2625.278|16.02|
+|atOff|143.406|604.031|-730.697|-2.859 / -2.859|2625.268|16.06|
+|idle|131.983|608.930|-669.895|-2.848 / -2.848|2630.386|0|
+|hand|144.758|586.539|-845.430|-3.278 / -3.278|2625.267|16.06|
+
+Disconnect alone +0.015 kt vs coupled here. Commanded idle −11.423 kt vs retaining lever position. Hand removes both controllers. No general conclusion about other modes.
+Repeat without ISOLATE. Assisted 604 samples, 256.84 fpm at 136.65 kt GS. MANUAL=1 from saved final only, 704 samples, 501.79 fpm at 94.37 kt GS, minimum IAS 101.30. Pre-contact VS matched impact magnitude on both. Automation assertions passed but manual performance unacceptable. Previous manual 268.56 fpm did not repeat. Inputs timed by UI, no claim of identical elevator history. R067 open.
+energy3227.py 14/14 isolated. upgrade_bundle33.py first export plus #7 offline upgrade from 22a1c2c retained 9 flights and 73 points. No full end-to-end run on this build.

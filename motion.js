@@ -687,6 +687,7 @@ const Motion=(()=>{
    if(roll){d.rollVerified=true;delete d.atArm;}
    record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=d.geo29&&d.useImport?geoFrame(f,Fields[f.dep].coords).bearing:Air.end(f).heading;
   }
+  let preContact=null;
   if(d.air){
    const floor=d.along>f.nm/2?Air.end(f).elev:Air.end(f,false).elev;
    let desired=d.tas*knot*Math.sin(d.pitch*rad)*60/ft;
@@ -706,6 +707,7 @@ const Motion=(()=>{
    if(f.missionStep===10)d.level=Math.abs(d.alt-(f.plan?f.ofp.fl*100:f.missionCruiseAlt))<100&&Math.abs(d.vs)<150?d.level+h:0;
    Assessment.approach(f,Math.atan2(vy,vx)/rad);
    if(d.alt<=floor&&d.vs<=0){
+    preContact={vsFpm:d.vs,pitch:d.pitch,ap:d.ap,at:d.at,flare:!!d.flare,stick:d.stick,tas:d.tas};
     const assisted=!!d.flare;
     record(d,d.ap?'CONTACT • CMD OFF / A-T OFF • TAKE CONTROL':'CONTACT • MANUAL');
     d.alt=floor;d.air=false;d.impact=-d.vs;d.vs=0;disconnect(d);d.stick=d.roll=0;
@@ -749,7 +751,7 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
-  return {liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias};
+  return {liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
  return {interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

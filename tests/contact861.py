@@ -55,7 +55,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         p.select_option('#rate',str(rate))
         p.locator('#clock').tap()
     manual=os.getenv('MANUAL')
-    if manual:
+    experiment=os.getenv('ISOLATE')
+    if experiment:
+        assert experiment in ['coupled','atOff','idle','hand']
+        if experiment=='hand':click("Sim.control('CMD')")
+        if experiment!='coupled':click("Sim.control('A/T')")
+        if experiment=='idle':p.locator('[data-axis=both]').press('Home')
+        run(4)
+        status.filter(has_text=re.compile(r'· [34]\d\d FT ·')).wait_for(timeout=24000)
+        p.locator('#clock').tap()
+    elif manual:
         click("Sim.control('CMD')")
         click("Sim.control('A/T')")
         assert 'CMD OFF' in status.inner_text()
@@ -68,13 +77,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         p.locator('[data-handoff]').wait_for(timeout=30000)
         click("Sim.control('SIM FLARE')")
         run(2)
-    status.filter(has_text='GROUND').wait_for(timeout=30000)
+    if not experiment:status.filter(has_text='GROUND').wait_for(timeout=30000)
     click('FDR.toggle()')
     with p.expect_download() as dl:click('FDR.save()')
     rec=json.loads(dl.value.path().read_bytes())
     assert rec['id']==f['id']
     rows=[r for part in rec['parts'] for r in part['rows']]
+    if experiment:
+        tick,=[r for r in rows if abs(r['time']-point['motion']['time']-10)<.001]
+        assert tick['at']==(experiment=='coupled') and tick['ap']==(experiment!='hand')
+        if experiment=='idle':assert all(e['lever']==0 for e in tick['engines'])
+        print('Probe',experiment,*(round(tick[k],3) for k in ('ias','altFt','vsFpm','pitch','pathDeg','fuel')),tick['engines'][0]['lever'])
+        assert source.read_bytes()==raw and not errors
+        b.close()
+        raise SystemExit
     hit,=[r for r in rows if r['event']=='CONTACT']
+    assert hit['forces']['preContact']['vsFpm']==-hit['impactFpm']
     ticks=[r for r in rows if r['event']=='TICK']
     assert ticks and all(r['forces']['dragN']>0 for r in ticks)
     print('Mode',manual or 'assist',len(rows),'contact',hit['impactFpm'],hit['gs'],hit['pitch'],hit['fuel'])

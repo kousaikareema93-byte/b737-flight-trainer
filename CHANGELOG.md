@@ -95,3 +95,4 @@ Optional SIM ENERGY data shared across briefing, tablet, CDU and dynamics. Manag
 Low-power steering and braking recovery at stage 9, stationary SYSTEMS +1 at taxi/takeoff, alignment monitor, EFB speed preview and 4R transfer to MOD, synthetic final axis indication after missed approach. No main deployment.
 
 v32.36 dev. Optional local FDR, manual SIM landing reference entry and wind margin. No release.
+Development after 621a6ba • FDR before contact, path and throttle comparison in TEST_RESULTS.md. 95/200 unchanged. R067 open.

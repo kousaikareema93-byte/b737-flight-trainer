@@ -48,7 +48,13 @@ const FDR=(()=>{
     const {phase,n1,n2,egt,ff}=engineData(f,i);
     return {phase,n1,n2,egt,ffKgH:ff,lever:q['thrust'+i]};
    });
-   const row={time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
+   // Flight path from kinematics, not commanded pitch. No measured AoA or terrain.
+   const tas=forces?.preContact?.tas??d.tas;
+   const vs=forces?.preContact?.vsFpm??d.vs;
+   const ratio=vs*.3048/60/(tas*1852/3600);
+   const path=(d.air||forces?.preContact)&&Math.abs(ratio)<=1?Math.asin(ratio)*180/Math.PI:null;
+   const row={pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
+    elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
     air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,
     pitch:d.pitch,bank:d.bank,stick:d.stick,trim:q.labTrim,heading:d.heading,track:d.trackT,
     course:d.course,crossNm:d.cross,alongNm:d.along,wind:Air.flightWind(f,d.course),
