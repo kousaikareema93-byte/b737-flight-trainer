@@ -648,11 +648,15 @@ const Motion=(()=>{
   // Use remaining climb power for acceleration only below the speed target.
   const assist=climbPlan&&t.mode==='VNAV SPD'?mass*Math.max(0,Air.tas(t.ias,a)-d.tas)*knot*speedGain/max:0;
   const command=d.takeoffPower?1:count===1?Math.min(1,2*demand):climbPlan?Math.min(demand+assist,(climbPlan.n1-20)/80):demand;
+  // Explicit two-engine SIM FLARE aid. Never move a manual lever.
+  const flareAT=!!(dynamic&&d.ap&&d.at&&d.flareArm&&d.flare&&!d.ga&&count===2);
+  const retard=flareAT&&d.vs<0&&d.alt-Air.end(f).elev<=-2*d.vs/60;
   let thrust=0;
   for(const i of [1,2]){
    const run=powered(s,d,i);
    const current=q['thrust'+i]/100;
-   const lever=d.at&&!thrustHold(d)?approach(current,run?command:0,h*Air.spoolRate/80):current,n='n'+i;
+   const requested=retard?0:flareAT?Math.min(current,command):command;
+   const lever=d.at&&!thrustHold(d)?approach(current,run?requested:0,h*Air.spoolRate/80):current,n='n'+i;
    const thrustScale=d.takeoffPower?clip((+f.fmc.v.n1to-20)/80,0,1):roll&&f.efb?.external?.model==='LAB2'?ratingLever(f.efb.external.inputs):1;
    if(d.at)q['thrust'+i]=Math.round(10000*lever)/100;
    d[n]=approach(d[n],run?Air.spoolTarget(d.reverse ? .35 : d.revDecay ? 0 : lever*thrustScale):0,h*Air.spoolRate);
@@ -802,7 +806,7 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
-  return {cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
+  return {flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
  return {engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

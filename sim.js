@@ -720,7 +720,7 @@ const Sim=(()=>{
   ${d.rto||f.missionStep!==9||!d.air||exam(f)?'':departureGuide(f)}
   ${d.initialClear&&[8,9].includes(f.missionStep)?`<div dir="ltr">TOWER ${d.radio<4?'PLANNED':'INITIAL'} ${d.initialClear} FT · MCP ${mcpState(f).altitude} FT · OFP FL${f.ofp.fl} · ${d.radio>4?'CLIMB CLEARED':d.initialReached?'CONTACT DEPARTURE':'INITIAL ONLY'}</div>`:''}
   ${d.rto?'<strong>RTO · الدفع إلى الخمول. استخدم BRAKES يدوياً حتى التوقف ثم ثبّت فرامل الوقوف.</strong>':''}
-  ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
+  ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+(d.forceModel&&d.flareArm&&d.at?' · SIM A/T عند التسوية بمحركين يمنع زيادة الدفع ويطلب الخمول عندما يتبقى نحو ثانيتين للملامسة حسب الارتفاع ومعدل النزول. راقب N1.':'')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
   ${EnergyPlan.active(f)&&[9,10,11].includes(f.missionStep)?`<p data-econ dir="ltr">${EnergyPlan.label(f)} · CLB N1 CAP ${EnergyPlan.schedule(f).n1}% · IAS TGT ${Math.round(Motion.target(f).ias)}<br>سرعات تدريبية من الوزن ومؤشر التكلفة والارتفاع. حد الدفع من مقاومة الهواء وطاقة الصعود. راقب N1 الفعلي مع VNAV أو LVL CHG والدفع الآلي. تخفيض الدفع والتسارع فوق المطار عند ${d.reduceCue} و${d.accelCue} قدم.</p>`:''}
   ${landingCoach(f)}

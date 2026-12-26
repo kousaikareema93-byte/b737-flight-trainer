@@ -9,7 +9,7 @@ source=Path(sys.argv[1])
 raw=source.read_bytes()
 bundle=json.loads(raw)
 original=bundle['flights'][bundle['active']]
-assert original['no'] in ('VAW861','VAW483')
+assert original['no'] in ('VAW861','VAW483') or (original.get('engineeringRun') and original['dep']=='OMAA' and original['arr']=='OEJN')
 with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_playwright() as pw:
     Thread(target=srv.serve_forever,daemon=True).start()
     b=pw.chromium.launch(executable_path='/usr/bin/chromium')
@@ -79,6 +79,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         for _ in range(int(os.getenv('PULL','1'))):
             p.keyboard.down('ArrowRight')
     else:
+        if os.getenv('NO_AT'):click("Sim.control('A/T')")
         run(8)
         p.locator('[data-handoff]').wait_for(timeout=30000)
         click("Sim.control('SIM FLARE')")
@@ -111,6 +112,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     if manual:assert any(r['stick']>0 for r in ticks), 'No elevator input recorded'
     if manual:assert all(not r['ap'] and not r['at'] and not r['flare'] for r in ticks)
     else:assert any(r['flare'] for r in rows)
+    if lab:
+        active=[r for r in ticks if r['forces']['flareAT']]
+        if manual or os.getenv('NO_AT'):
+            assert not active and not hit['forces']['flareAT']
+            if os.getenv('NO_AT'):
+                assert all(not r['at'] for r in ticks)
+                assert all(r['engines'][i]['lever']==point['tq']['thrust'+str(i+1)] for i in (0,1) for r in ticks)
+        else:
+            assert active and any(r['forces']['retard'] for r in active)
+            for i in (0,1):
+                levers=[r['engines'][i]['lever'] for r in active+[hit]]
+                assert all(x>=y for x,y in zip(levers,levers[1:])) and levers[-1]==0
+            print('Retard height',next(r['fieldHeightFt'] for r in active if r['forces']['retard']))
     out=export()
     assert original['motion']==out['flights'][original['id']]['motion']
     assert all(x in out['practice']['points'] for x in bundle['practice']['points'])

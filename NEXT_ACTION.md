@@ -1,5 +1,6 @@
 # Resume
 Read AUTOMATION_STATUS.md and hold the exclusive lock. Check git status, git log and fetch origin main ground31. Preserve uncommitted work. Repo https://github.com/kousaikareema93-byte/b737-flight-trainer. Use ground31, fast-forward only. Read MASTER_TASKS.md, PROGRESS.md, BUG_TRACKER.md, TEST_RESULTS.md, REFERENCE_MATRIX.md and CHANGELOG.md before editing.
+DEV after 63eb392 • SIM FLARE experimental idle tested on VAW861 and VAW708 finals. Next repeat full connected flight on final build, resolve F40 trim and idle sensitivity. No release. Read TEST_RESULTS and ENGINEERING.
 DEV after 209acd2 • VAW708 full, FDR and 47 points verified. Next experimental explicit SIM FLARE retard only, F40 stability and matched wind/speed reference. No release.
 DEV after 53d047e • VAW488 assisted 1–16 completed with experimental rotation. Next capture paired fuel and contact FDR, resolve R068 F40. No main release.
 DEV after 4918bc4 • see tests/evidence/r068.csv, VAW546 OMAA OEJN rotation regression. Fix force continuity at liftoff first. Do not publish.
