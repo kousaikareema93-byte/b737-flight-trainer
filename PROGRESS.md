@@ -104,3 +104,6 @@ ab2aa21 after 5971760. VAW477 final connected regression 1–16, VAW332 earlier 
 
 ### v32.36 performance candidate after a488931
 Code baaaf37, isolated regression 3d7dc62. See TEST_RESULTS and RECURRING_ISSUES. No VAW861 in five available exports. #6 audited without modifying original. VAW773 and VAW667 not present for direct replay. Keep all previous requirements open as applicable. No main change.
+
+### v32.36 development · 1c9e345
+R056 ground correction, R057 stationary powered flaps and R063 paired comparison verified in their stated scopes. R055 actual VAW861 and R058 uncommanded retraction require missing original evidence. Additional R065 for synthetic ND label. No project acceptance increase. See TEST_RESULTS. Previous P0 and all 35 axes remain.

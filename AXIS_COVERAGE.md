@@ -69,3 +69,6 @@ v32.35 · Additional evidence for approach, checkpoint transfer and PM feedback.
 
 ### VAW861 gate
 35 axes retained. 95/200 (47.50%), 105 outstanding. No increment from partial R039–046 probes or two route scenarios. IN9 now has the #6 closure export and interval audit but lacks exact touchdown fuel and matched no-GA control. Android hardware still open.
+
+### 1c9e345 field report
+R056 and R057 confirmed for bounded test cases, not entire axis criteria. All 35 axes retained, 95/200 verified (47.50%), 105 outstanding. R055 and R058 require the actual report.

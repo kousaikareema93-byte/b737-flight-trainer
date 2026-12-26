@@ -97,3 +97,6 @@ A36.4 after 5971760. Final path guidance without flare had no intervention befor
 
 ### VAW861
 See RECURRING_ISSUES R039–046. ALT HOLD reverted to MCP following managed cruise capture. VNAV SPD demand did not use available thrust margin to accelerate. Candidate baaaf37 changes both. Retest intervention and resumed capture. High-altitude cap saturation and forecast residuals remain open. R038 file #6 is VAW483 only.
+
+### 1c9e345
+R055–064 in RECURRING_ISSUES. Baseline reproduction at 3.17°, not the original device. Keep unexplained ACT reset open. Full UI first GA run captured axis but failed ND SIM FINAL assertion because only imported corridors carried the label. Recheck synthetic leg with actual track within 3° and cross-track under .05 NM. No invented navigation data.

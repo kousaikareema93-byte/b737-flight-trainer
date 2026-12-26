@@ -90,3 +90,6 @@ Coupled final now pauses for explicit handover if flare assistance is unarmed. L
 
 ### v32.36 testing only · baaaf37 / 3d7dc62
 Optional SIM ENERGY data shared across briefing, tablet, CDU and dynamics. Managed climb thrust ceiling and speed schedule with captured cruise Mach. Added crossover regression and retry fuel audit. No stable build change.
+
+### v32.36 testing only · 1c9e345
+Low-power steering and braking recovery at stage 9, stationary SYSTEMS +1 at taxi/takeoff, alignment monitor, EFB speed preview and 4R transfer to MOD, synthetic final axis indication after missed approach. No main deployment.
