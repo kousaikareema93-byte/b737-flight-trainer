@@ -235,7 +235,11 @@ const Arrival=(()=>{
   const kg=f.loadsheet.zfw+fuelNow(f);
   const stall=Air.polar(kg,1.225,0,0,flaps,0,1).stall;
   const ref=Math.ceil(1.3*stall);
-  return {kg,ref,app:ref+5};
+  // Scenario wind only, steady state. No gust observations or certified additives.
+  const wind=stationWind(f,f.arr);
+  const head=wind?-Air.wind({plan:wind},Air.end(f).heading).along:0;
+  const add=Math.max(5,Math.min(15,Math.round(head/2)));
+  return {kg,ref,app:ref+add,head,add};
  }
  function summary(f){
   return [30,40].map(n=>{
@@ -280,7 +284,7 @@ const Arrival=(()=>{
   return `<section class="letter"><h3>Landing Performance / SIM</h3>
    <p dir="ltr">${f.arr} / ${f.plan.arrival} · LDW ${f.loadsheet.ldw} KG · REV ${f.packet.rev}</p>
    <p dir="ltr" data-ldg>SIM ONLY · GW ${Math.round(speeds(f,30).kg)} KG · FLAPS / VREF / VAPP KT<br>${summary(f)}</p>
-   <p>الوزن الحالي من وزن الطائرة دون وقود ZFW والوقود المتبقي. سرعة الهبوط المرجعية VREF تساوي 1.3 من سرعة الانهيار النظرية لنموذج الرفع في مستوى البحر، بالتقريب للأعلى. سرعة الاقتراب VAPP تزيد 5 عقد للتمرين. لا تشمل هبات الرياح أو مسافة التوقف. ليست بيانات Boeing. قارن مع APPROACH REF واضبط السرعة بنفسك.</p>
+   <p>الوزن الحالي من وزن الطائرة دون وقود ZFW والوقود المتبقي. سرعة الهبوط المرجعية VREF تساوي 1.3 من سرعة الانهيار النظرية لنموذج الرفع في مستوى البحر، بالتقريب للأعلى. تضاف نصف الرياح الأمامية التدريبية بالتقريب لأقرب عقدة ضمن 5–15 عقدة. مركبة الريح الأمامية على محور الوصول ${speeds(f,30).head.toFixed(1)} عقدة، والإضافة ${speeds(f,30).add}. أدخل الرفارف والسرعة المرجعية فقط في 4R بصيغة 30/${speeds(f,30).ref} أو 40/${speeds(f,40).ref} عند عدم اختيار ملف خارجي. لا تشمل هبات الرياح أو مسافة التوقف. ليست بيانات Boeing. قارن مع APPROACH REF واضبط السرعة بنفسك.</p>
    <p>استورد نتيجة خارجية مصرحاً بها للمراجعة فقط. يقارن التطبيق هوية الرحلة والمسافة والوزن المخطط. لا يتحقق من صلاحية الأداء أو الطقس الفعلي. لا يملأ CDU.</p>
    <details><summary>قالب JSON</summary><pre dir="ltr" style="white-space:pre-wrap">${escCdu(JSON.stringify(template(f),null,2))}</pre></details>
    <input type="file" id="arrivalFile" accept=".json" onchange="Arrival.read(this)">
@@ -288,15 +292,29 @@ const Arrival=(()=>{
    ${active(f)?'تمت مراجعة الملف. أدخل FLAPS/VREF يدوياً من INIT REF → APPROACH REF.':'<button onclick="Arrival.accept()">مراجعة النتيجة الخارجية واعتمادها للتمرين</button>'}`:'لا تتوفر نتيجة متطابقة.'}</section>`;
  }
  function entered(f){
-  const r=active(f);
-  return r&&f.landing.entry===r.flaps+'/'+r.vref?r:null;
+  const a=f.landing,r=active(f);
+  if(r)return a.entry===r.flaps+'/'+r.vref?r:null;
+  if(a?.report||!a?.sim||a.airport!==f.arr||a.runway!==f.plan?.arrival||a.rev!==f.packet?.rev)return null;
+  if(![30,40].includes(a.flaps))return null;
+  const v=speeds(f,a.flaps);
+  return a.entry===a.flaps+'/'+v.ref?{flaps:a.flaps,vref:v.ref,vapp:v.app,sim:true}:null;
  }
  function transfer(f){
   const r=active(f);
   if(!busPower(f.sys||{}))return 'AC BUS OFF';
-  if(!r)return 'CHECK LDG DATA';
-  if(UI.sp!==r.flaps+'/'+r.vref)return 'CHECK FLAPS/VREF';
-  f.landing.entry=UI.sp;UI.sp='';return '';
+  if(r){
+   if(UI.sp!==r.flaps+'/'+r.vref)return 'CHECK FLAPS/VREF';
+   f.landing.entry=UI.sp;
+  }else{
+   if(f.landing?.report)return valid(f,f.landing.report)?'REVIEW EFB LDG FILE':'STALE LDG FILE';
+   if(!f.plan?.arrival||!f.loadsheet?.ok)return 'CHECK RWY / LOAD';
+   const match=/^(30|40)\/(\d{3})$/.exec(UI.sp);
+   if(!match)return 'USE 30 OR 40 / VREF';
+   const flaps=+match[1],v=speeds(f,flaps);
+   if(+match[2]!==v.ref)return 'CHECK SIM VREF F'+flaps;
+   f.landing={sim:true,entry:UI.sp,flaps,airport:f.arr,runway:f.plan.arrival,rev:f.packet?.rev};
+  }
+  UI.sp='';return '';
  }
  return {speeds,summary,template,valid,active,entered,read,accept,view,transfer};
 })();

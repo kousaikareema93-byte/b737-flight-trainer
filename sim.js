@@ -699,15 +699,16 @@ const Sim=(()=>{
  function landingCoach(f){
   const d=f.motion;
   if(!d.air||d.ga||![12,13].includes(f.missionStep))return '';
-  const sel=f.tq.flaps,final=sel===40?40:30,v=Arrival.speeds(f,final);
-  const next=[1,2,5,10,15,25,30].find(x=>x>sel);
+  const sel=f.tq.flaps,entry=Arrival.entered(f),final=entry?.flaps??(sel===40?40:30),v=Arrival.speeds(f,final);
+  const next=[1,2,5,10,15,25,30,40].find(x=>x>sel&&x<=final);
   const limit=Motion.flapLimit({flapActual:next??sel}),margin=limit-5;
   const cue=d.flapActual!==sel?'انتظر تطابق ACT وSEL وراقب سرعة الرفارف.':
    next?(d.speed>margin?'انتظر التباطؤ قبل اختيار الدرجة التالية. اضبط IAS في MCP وتحقق من وضع السرعة الفعلي.':'من FLAPS SEL اختر الدرجة التالية وراقب ACT.'):
    'قارن السرعة الفعلية بسرعة الاقتراب، وتحقق من استقرار المسار.';
   return `<div data-arrival-speed><bdi>SIM F${final} · VREF ${v.ref} · VAPP ${v.app} KT · GW ${Math.round(v.kg)} KG</bdi>
+   <bdi>MCP IAS ${mcpState(f).ias} · ${mcpState(f).ias===v.app?'MATCH':'CHECK SPEED'} · ${entry?.sim?'CDU SIM':entry?'CDU FILE VREF '+entry.vref:f.landing?.sim?'RECHECK VREF':'CDU —'}</bdi>
    <br><bdi>IAS ${d.speed.toFixed(1)} · FLAPS ACT ${d.flapActual?.toFixed(1)??"—"} · ${next?'NEXT '+next:'FINAL'} · ${d.speed>margin?'CAUTION':'MARGIN OK'} ≤ ${margin} KT</bdi>
-   ${exam(f)?'':cue+' مرجع EFB التدريبي من الوزن الحالي والرفارف. سرعة الاقتراب VAPP تساوي السرعة المرجعية VREF + 5 عقد. هامش التمديد 5 عقد تحت حد النموذج.'}</div>`;
+   ${exam(f)?'':cue+' مرجع EFB التدريبي من الوزن الحالي والرفارف. سرعة الاقتراب VAPP تساوي السرعة المرجعية VREF + '+v.add+' عقد حسب الرياح التدريبية. هامش التمديد 5 عقد تحت حد النموذج.'}</div>`;
  }
  function status(f){
   const d=f.motion;

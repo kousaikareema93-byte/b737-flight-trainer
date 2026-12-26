@@ -107,3 +107,6 @@ Code baaaf37, isolated regression 3d7dc62. See TEST_RESULTS and RECURRING_ISSUES
 
 ### v32.36 development · 1c9e345
 R056 ground correction, R057 stationary powered flaps and R063 paired comparison verified in their stated scopes. R055 actual VAW861 and R058 uncommanded retraction require missing original evidence. Additional R065 for synthetic ND label. No project acceptance increase. See TEST_RESULTS. Previous P0 and all 35 axes remain.
+
+### Post 0f2fa5f
+FDR f729f8f and P1 manual landing speeds. Received VAW861 in export 7. T01–05 partial, T06–21 pending further evidence. See MASTER_21. Commercial development suspended.

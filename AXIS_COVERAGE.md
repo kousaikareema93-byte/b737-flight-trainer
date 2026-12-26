@@ -72,3 +72,5 @@ v32.35 · Additional evidence for approach, checkpoint transfer and PM feedback.
 
 ### 1c9e345 field report
 R056 and R057 confirmed for bounded test cases, not entire axis criteria. All 35 axes retained, 95/200 verified (47.50%), 105 outstanding. R055 and R058 require the actual report.
+
+P0/P1 after 0f2fa5f. 95/200 (47.50%) retained. MASTER_21 links axes and individual R evidence. The 30 arithmetic checks do not certify the model.

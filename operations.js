@@ -684,7 +684,7 @@ function clearSpeedEntries(f){
 }
 function speedStrip(f,y){
  const r=Arrival.entered(f);
- if(r&&f.missionStep>=11&&f.missionStep<=13)return `<text x="144" y="${y}" fill="#8df6c3">VREF ${r.vref} KT · F${r.flaps}</text>`;
+ if(r&&f.missionStep>=11&&f.missionStep<=13)return `<text x="144" y="${y}" fill="#8df6c3" style="font-size:10px">VREF ${r.vref} KT · F${r.flaps}${r.sim?' · SIM APP '+r.vapp:''}</text>`;
  if(!f.fmc?.to||!efbAccepted(f)||(f.missionStep||0)>8)return '';
  const e=f.efb.external;
  if(['v1','vr','v2'].some(k=>+f.fmc.v[k]!==e[k]))return '';

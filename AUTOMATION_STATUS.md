@@ -68,3 +68,5 @@ Held shared .git/trainer.lock for development. Existing automation peek returned
 
 ### 1c9e345
 Shared flock held, existing ID inaccessible to peek. No schedule created or changed. Development only. Backup origin/backup/hold-22250b7.
+
+Post 0f2fa5f. Shared lock retained across attachment delivery. No scheduled task added, commercial work paused, development only.

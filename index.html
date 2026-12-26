@@ -1040,7 +1040,10 @@ function cduView(f){
   put(1,'GW KG '+Math.round(f.loadsheet.zfw+fuelNow(f)),'RWY '+(f.plan?.arrival||'---'));
   put(2,'LDW KG '+f.loadsheet.ldw,Arrival.active(f)?'SIM FILE':'SIM ONLY');
   put(3,'SIM F/REF/APP',Arrival.summary(f));
-  put(4,'FLAPS/VREF',r?f.landing.entry:'□□/□□□');put(6,'<INDEX');
+  put(4,'FLAPS/VREF',r?f.landing.entry:'□□/□□□');
+  if(r?.sim)put(5,'SIM VAPP '+r.vapp,'MCP '+mcpState(f).ias);
+  else if(f.landing?.sim&&!r)put(5,'RECHECK VREF');
+  put(6,'<INDEX');
  }
  else if(pg==='PROG'){
   const d=f.motion;
@@ -1507,8 +1510,8 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${Training.last(f)}${StageRetry.panel(f)}${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)||!steps[i][2]()?'':`<div class="hint">تحققت حالة المرحلة. راجع استجابات الطاقم قبل الانتقال.</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${i===12&&!exam(f)?approachBoard(f):''}<p id="phaseReason" class="warn" role="status">${phaseReason(f,i,steps[i][2]())}</p>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
-<script src="./crew.js?build=v32.36" integrity="sha256-TCPRRju30qI5kPoABk0XtjFvnRpjmGBEteuJTGHle4Q="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-uKnMR19l9QqKlYHnPwzh75yFz1r/1GR32opasdsPnnw="></script>
+<script src="./crew.js?build=v32.36" integrity="sha256-KlC1p3N+Zj9YfgOsEukpPX0OdTbN16yaKBxjlcjqFDM="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-WRzrEbAguQrpjf+qJ8twKlVm86JKURtJJLc0seckbuA="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
@@ -1519,7 +1522,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./instruments.js?build=v32.36" integrity="sha256-26TmE+1Uo0/KDHjZuFQNU7/Sk+rtQkQKcv+OoMJokIY="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-+Fekk/MC1kf3Z6cIAfgEvwV5f/E4zwN0xFz5B/MuVjM="></script>
 <script src="./fdr.js?build=v32.36" integrity="sha256-xOevoC51VO5atachLUy+9NG3hcefR0tHrOu5TJCxFTs="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-VRB2tdz03JjOfZWX05ng1Er7687WCLvsO98Rz1RZpKQ="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-Z3n6mt20RuInvhPhShj/wgHBgfUjDAhdrZoXiYH/VTY="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
