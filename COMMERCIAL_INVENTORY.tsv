@@ -1,0 +1,398 @@
+path	bytes	sha256	scope	rights_review
+.gitignore	13	32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b	internal	verify authorship and third party content
+AUTOMATION_STATUS.md	8487	01b0fc4252e53c71485b7ea9b2d2b6f3f3dada5abb02d0ae463fe33de6c49e96	internal	verify authorship and third party content
+AXIS_COVERAGE.md	10480	9661452417195e4a30a7c751ff65bb421fccd06f9552329391a3d3228a9b0f3c	internal	verify authorship and third party content
+BUG_TRACKER.md	18240	a8bb43d3fa88fdaed40b279bc3fa593410444d3ce969cab3d69811ca87163ea5	internal	verify authorship and third party content
+CHANGELOG.md	11280	2260f25355f1eed3a01dc29b0c3b29889b947ad3d44fa857e909ab1e26a3d821	internal	verify authorship and third party content
+CLASSROOM.md	9287	b8bee0399a184d5520ef9682d5ec69bccb5252f3b085c6551690b50ae3f55787	internal	verify authorship and third party content
+CONTINUE_WORK.md	4534	93c9c6fd115c2fde70c53879733c82f7a89984a9f2a2b308d2ee9331a6ac67cf	internal	verify authorship and third party content
+DEVELOPMENT_BACKLOG.md	3928	ed30203c6bba0d755cf2e54d35a3b288fbbc5b8f0c30adb19165f385e3242084	internal	verify authorship and third party content
+DYNAMICS.md	12968	f72c31f218e136c8e31260f98f438df83e441162df3ba3bf0da6afb62b8e8a62	internal	verify authorship and third party content
+ENGINEERING.md	39175	7b29421b00dad7f90e79d5c3f8a68e2693ffa976baca0939560fef48b43379f6	internal	verify authorship and third party content
+FIELD28.md	5074	3354e846a222b953fbf69ffed45b93f01ab217bee95b4928706a1d03293acb11	internal	verify authorship and third party content
+MASTER_ISSUE_TRACKER.md	17091	e296b76ccba0cba0d9fc85eb10f27f621c8fcd80e139b4bc7ba92f412de3fe1f	internal	verify authorship and third party content
+MASTER_PLAN.md	3374	91e111f07af738b3f8f51349df30db99f7e1baa92dbb57e32a2e3c667e9ea151	internal	verify authorship and third party content
+MASTER_TASKS.md	41036	810ed0b89caef67da20ed55fc4a7ceb3f533f27a32a57012c43f6f02e7f53caa	internal	verify authorship and third party content
+NEXT_ACTION.md	15757	31390a40f99dd89b157e50fbfcaa8e78b6c38c1ea9dd65882aab3f7f06fc39ee	internal	verify authorship and third party content
+OPERATIONS32.md	2615	40abeba2d39f3771dc72c9a948687363c6db8205d33b782cb1dac5f6610234f8	internal	verify authorship and third party content
+OPERATIONS_AR.md	15051	caecd0e4af14e43bd2f9b405d8754640c170fa5395e9dd56d5478d19b3d78154	internal	verify authorship and third party content
+PROGRESS.md	13006	a0abe7ca3612b1ff6941961f2faff64415236b423f2740f90cb8657393325add	internal	verify authorship and third party content
+RECOVERY_3219.md	6308	52531952999bbf5de866098298d926fa74cbc3c2f60c97be28495273a22a5395	internal	verify authorship and third party content
+RECOVERY_33_AR.md	3167	ff4f70e47795c7af8031996a62b6e21b15769e08827376783445e4cb0d5e9f93	internal	verify authorship and third party content
+RECURRING_ISSUES.md	14011	6e83598a7931fdcd4578e1d2d82f0e19468e6e986d701234d29998a2c23237c7	internal	verify authorship and third party content
+REFERENCE_MATRIX.md	18021	77d3b87c84223158d603feea4edb23f24924bcab75adf70ea0b7c19105cd081b	internal	verify authorship and third party content
+TEST_RESULTS.md	76762	7d99661c1469e61fef10111be561e327f5906b892f97ae51fc7c64a87436fb2e	internal	verify authorship and third party content
+TRAINING.md	8873	5356ef4d8658f59ab9c89d22356b681d13c2052d1f3b10f5c660b81b60ffca31	internal	verify authorship and third party content
+VIRTUAL_SOP.md	4773	9a19bb52bd1de1fc286023b6e88c4685704f74770328a9be53e2dd0f0ec7d55b	internal	verify authorship and third party content
+airports.js	5557	6ff5c6a5b091b535e41c82a85f68330f7b98b78e0dc46539c4fb48adf8890861	runtime	OurAirports public domain, verify snapshot and disclaimer
+assessment.js	21227	1707b1c88bc2fa7ddc5a0854b434ff2bf64e48866afd17e6f000b77b0b906095	runtime	verify authorship and third party content
+briefing.css	4051	e10154e68117b9f83bc2aefbfb145440934a740c49e5a0588c888707ca60d762	runtime	verify authorship and third party content
+briefing.js	40303	173a20fd786b7def8144124d0e3fbdc6ccd1c7204063336f0094bf05931acf36	runtime	verify authorship and third party content
+coach.js	28810	b1e2e6f564ddb32512bb754635a8edf33e243e47282e695d4753bc890f44f73d	runtime	verify authorship and third party content
+crew.js	33257	4c23d1463bb7d2a23990fa00064d17b6316f9d1a63986044b5eb894c61e57b84	runtime	verify authorship and third party content
+deck.css	13971	caf2e8ccfeea51e4c6565c6a68d44064435c6c6ac3b012f7b7bade558567f4ea	runtime	verify authorship and third party content
+deck.js	11370	505225242082dbb60951d8256d78afb986173610d4e264abb084b2ed0d47cb67	runtime	verify authorship and third party content
+dispatch.js	28613	a6f8d2ba33df2c37057bae07d6a9b6ef574a953287983f0cf2de722f5de08b05	runtime	verify authorship and third party content
+docs/README.md	2435	536195c6c64bf8061df11111b1649a6e6a21ff892f71412c5f00ddcf2975ab47	evidence	verify authorship and third party content
+docs/briefing/EDIT.png	72736	39c3e46138f24eff385a5d9f8710bc19ae8a9d664dbd1febd0720c4124b328bc	evidence	hold for owner, embedded marks and privacy review
+docs/briefing/HOME.png	125900	8ace4ed260209750d0ea8e18265d73bec44bbca8d3681b98564fb2bad90bb47c	evidence	hold for owner, embedded marks and privacy review
+docs/briefing/MAIL.png	80062	71ff29059e210860239471f972aa59b84a3c5e1fd4bd57c42d9828ed3101c3cc	evidence	hold for owner, embedded marks and privacy review
+docs/briefing/OFP.png	76172	de78b691510c24aa97cbb9d142bf82959de0dd9fd6f4686f4cc3e07c66dff2ae	evidence	hold for owner, embedded marks and privacy review
+docs/briefing/README.md	5748	d7c2d5b870d581cc31bc289c9348a5d57475065507f91124d46b329b4cf2b868	evidence	verify authorship and third party content
+docs/desktop/cdu.png	93082	53fa32e4d7057471f289f41e9067fcd1d0514cba7e51f5736e299f095d613d32	evidence	hold for owner, embedded marks and privacy review
+docs/desktop/coach.png	12929	f9fa83d563c968afbb49334e3760f3475adf5498e6327e1d868b7667bd90a5b1	evidence	hold for owner, embedded marks and privacy review
+docs/desktop/cold.png	100586	5847b4772a200302e143311f197472494a24c08aa9a60d7ae6970188f50fefa5	evidence	hold for owner, embedded marks and privacy review
+docs/desktop/locate.png	158582	58cc12eaed5731b6083b62976d9ebcc5d24850aa2388dcc8eb84459d0627dab3	evidence	hold for owner, embedded marks and privacy review
+docs/desktop/overhead.png	155697	a2f0ec402c3981fcbd269e7955998a0551e7ca1acb83fcf091e23362726302f6	evidence	hold for owner, embedded marks and privacy review
+docs/desktop/panel.png	163634	808d50dbf01760b91a525d8185b44aa448c3155120dede095fad6697e5823741	evidence	hold for owner, embedded marks and privacy review
+docs/desktop/pedestal.png	100707	f160c76d70fc28b9b6b45c84179c32b5fd853c5848b6982b87cf0d783c17bf5f	evidence	hold for owner, embedded marks and privacy review
+docs/desktop/quadrant.png	109612	ddd930e35582e0d4c1605c5e7767e575b655fc8c3ffb5706d065afdced99eda7	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/atc.png	17840	d4164485b48de8a5b9793dc4cedfc9ed274bca70bec63a75cd8254606f3dd451	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/climb.mp4	223955	af3185f602491fa8c255a52136089f73ec8461098b7a9ffe85905927f268bbbb	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/climb.png	174475	8096f47dbda640272e6f3786fd74e5ecc6475ff35ab0658f433e2d506085f8cc	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/cruise.png	171783	264e7062db57ed09e2718c8208fd666aa43e7e4a342bda751ed0172cc19d1e3d	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/final.png	170066	4ef38346e58a2980cb5a379be46933841e7e30af954c44766afedc11679f3072	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/mobile/atc.png	17063	59b49fcb9a41b812aeed389856fdfd9b5bec0e39f941e2950fc72f4c03e3648e	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/mobile/climb.png	165327	2f734de0caf3688de339c2b5e1e0e16c748763d6e2a21166a7a72211cb57d4ea	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/mobile/cruise.png	165083	00610f6a6b7b29b8048f5389a8f8ec31b5d7984f606ebd236aaf44d8d5d59e59	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/mobile/final.png	163431	d55ed22441a7fbc930ea04d5af666572e840e5d0849211660eed86a94c298a63	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/mobile/modes.png	10783	6646b1f6d0520f67c06aa47bb28444697cfde649edb29dfd4a07a4b2cda6789a	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/mobile/status.png	22569	236f2f834d02a9178d32d5dd819ae0de5deb3886cd91bbc1d87db248949c5e3e	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/mobile/turn.png	167826	ac5a57dc2813ceba0ac1813aa4dcdc686a70720f51200cc236b1450d4ebecfc5	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/modes.png	9638	e57cea70214800f46b9487a4a7e763eca31eec979520598897cc162eaff7a102	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/status.png	21812	98b6ca53d38ff1b1dc360055d7e0b0231b6917e9bc610ae3e314dc271d4ed738	evidence	hold for owner, embedded marks and privacy review
+docs/dynamic/turn.png	174585	712c5e1a8b2d5c48fe46c71814c93eb3a99c9f07011f14a5f73b99165e3cbee5	evidence	hold for owner, embedded marks and privacy review
+docs/engineering/cruise.png	177114	4fbea51cd97efdbde09585648272c50a0cdc3d257a0cc7403aa88c5f4a1a8a95	evidence	hold for owner, embedded marks and privacy review
+docs/engineering/final.png	174286	301913cbcc66d522f84c67cae3539207f0ce3b012a7194cf16317d98e857dd17	evidence	hold for owner, embedded marks and privacy review
+docs/engineering/status.png	26218	7d8b8b1d84f3aec44380b9b94435eb2f3927d8bedf064daa5be009867cb30f17	evidence	hold for owner, embedded marks and privacy review
+docs/mobile/cdu.png	81575	82007f205477ea94e9ab9fb28bf17a499334e8c43136bd12d21b80a067833a94	evidence	hold for owner, embedded marks and privacy review
+docs/mobile/coach.png	12192	7e4ebac44fcbeb5c856ea3107c1946262929344163d9f47aa44f9da3fe218d01	evidence	hold for owner, embedded marks and privacy review
+docs/mobile/cold.png	104145	0ae4a8ff66a358b902c4aa21d733e7e346ac7328d3cbe8cb4a2b4b8f59c1bcc9	evidence	hold for owner, embedded marks and privacy review
+docs/mobile/locate.png	62833	443e623da65c6f5c109e5c801beefda48661c0125c92390cb1e7ecd9dcae327f	evidence	hold for owner, embedded marks and privacy review
+docs/mobile/overhead.png	62804	d2f88da08ce1ec9a242b31f21dca4435d18baf26ec63166603067995478ea662	evidence	hold for owner, embedded marks and privacy review
+docs/mobile/panel.png	155285	ab1912a62d8dcded86415df4eb0d7befeb4f06e417aa7ff5740461ebb10a7065	evidence	hold for owner, embedded marks and privacy review
+docs/mobile/pedestal.png	60010	5944453b11f384dd34533dd851101af342b9fb394c1a25f83a16772178f3c20c	evidence	hold for owner, embedded marks and privacy review
+docs/mobile/quadrant.png	81827	306a749228bd6a0c02d97a68d6ce9dc8483ad1a6d2a42504c4227e13a528f9dd	evidence	hold for owner, embedded marks and privacy review
+docs/reference-v17.md	6463	e838a734b79d875efd5dc345a20268d54e7687d0c0168e684d5f5c80e98fff92	evidence	verify authorship and third party content
+docs/report-v18.md	12310	68c8976db0efbc6663c61f244434cd01a483535be5c11576d386e83435cc28b6	evidence	verify authorship and third party content
+docs/stations/README.md	6202	0fa10dde55ae5ae45607c25b8eaef669be84d3cb9f2fc0de30b6d23e8c48c87c	evidence	verify authorship and third party content
+docs/stations/aft.png	80217	00b558c137157f2448706ef93717aac61da7ef0fb98bca04eac0d846ec2e73c1	evidence	hold for owner, embedded marks and privacy review
+docs/stations/captain.png	300663	7498bc00ed20a8f32faa705888e65d92cad5461e2f91bb8200fbcf6c7f0f8ead	evidence	hold for owner, embedded marks and privacy review
+docs/stations/cdu.png	435311	9b18525310bdecdc16c2de94420e98b938e7ac02790b7e5e9e597f70c135e688	evidence	hold for owner, embedded marks and privacy review
+docs/stations/center.png	204505	73a203a8b4e88e3175a7199487f820013ee259b88ead45b671c070e00cb6b5de	evidence	hold for owner, embedded marks and privacy review
+docs/stations/flight.png	334117	7303c675a34b440bb93bbd6466afcd4988e0971cf512f5c78e29cb5ca3a38225	evidence	hold for owner, embedded marks and privacy review
+docs/stations/forward.png	252935	7bedb4980672f79b89abf8dbf4075a2dbb665e3674d13be92956e9d3b8e54522	evidence	hold for owner, embedded marks and privacy review
+docs/stations/mcp.png	116424	b541c5562b045c3f0a2f4702b553bbae54e6153e595628b5c2e2bbe6eb303db7	evidence	hold for owner, embedded marks and privacy review
+docs/stations/officer.png	304184	4c5ec3fa563370f6fdad1faf171f791e53b140f32e262c3e1ca540983a800606	evidence	hold for owner, embedded marks and privacy review
+docs/stations/overview.png	377366	7f7730e2d13d618aa8287b7bd225acbf947428d10e5a2bb3dbd4a0dda8ed2ba7	evidence	hold for owner, embedded marks and privacy review
+docs/stations/pedestal.png	368086	be9b3696fd2b9bf8b94d18fe84cf78c3221e22eaa023e8a6fc047c28e5ad1108	evidence	hold for owner, embedded marks and privacy review
+docs/stations/phone-390.png	104901	d8324b746a2bf292f49e608c75fd10d7787bd65b10b936be07d5374379c7872b	evidence	hold for owner, embedded marks and privacy review
+docs/stations/phone-844.png	129151	a0cf860cfe51991438107293bcb8d7f90cf1feebb956c039012724decef5a3b4	evidence	hold for owner, embedded marks and privacy review
+docs/stations/throttle.png	290579	8356f7d7797cb9115f93c2a6a4ede7d58935977752a6b1f19b07e6d150de7172	evidence	hold for owner, embedded marks and privacy review
+docs/systems.md	5969	be308ff40d82136722db8262cd4bbfa1a5ca68c18b3966e22a4e102ff3f7e708	evidence	verify authorship and third party content
+docs/v19/README.md	16547	baade7582ed13dc7c3a8a211c495183b233f4d870d042295ebd54ad1edf1d1dc	evidence	verify authorship and third party content
+docs/v19/aft.png	125582	5a0b2ee4dc456a15b3713fc93892ab2846acaeea27868ecc255e877a4dfb5c7c	evidence	hold for owner, embedded marks and privacy review
+docs/v19/captain.png	264209	7d25cc5c9acc43512fe9b602fd1e54fef1c9ae0cd2176207d5525d7b68832537	evidence	hold for owner, embedded marks and privacy review
+docs/v19/cdu.png	432574	87b93c5783557bd3ac75157ab41af8ada6062a3969683bbb84507e965b7dfda5	evidence	hold for owner, embedded marks and privacy review
+docs/v19/center.png	386834	045174c6daab30859def838e1bce828f3d1668f70375dce051d5f6c3b50401be	evidence	hold for owner, embedded marks and privacy review
+docs/v19/flight.png	337802	fcc82c6de6740c6a90cbb7d5b6bc659ffb1df2d5b658c392772b4c0d58151d3c	evidence	hold for owner, embedded marks and privacy review
+docs/v19/forward.png	378068	da988b864e49d5b0f253ecfec58387eae9015947674b69de1684babebdd8dde2	evidence	hold for owner, embedded marks and privacy review
+docs/v19/mcp.png	162922	f2cda84fb251050a9e0a125068f4c676465538f4ca82a19c90ecfd9c9ac17fe5	evidence	hold for owner, embedded marks and privacy review
+docs/v19/officer.png	267811	1a189fb696cee4c0f2223e63bce897cd2f4cf6181d2d3f7943e99682c587f86c	evidence	hold for owner, embedded marks and privacy review
+docs/v19/overview.png	351633	f141225c37d9a43c1439a34715016f21581679742c20470e792fc0240ef99d0e	evidence	hold for owner, embedded marks and privacy review
+docs/v19/pedestal.png	379030	ddbb135a3fd1d4d80ddd4abf4f71fa7e8a52b5285aebef674205ce13af6e5e60	evidence	hold for owner, embedded marks and privacy review
+docs/v19/phases.jpg	378794	8c0911489885eeda2ac9463ebbe930eeb007f2604bc816102ef1c3aad9742291	evidence	hold for owner, embedded marks and privacy review
+docs/v19/phone-390.png	98776	e46ef9c04e32578dca97ac7b909dbab8622cf3cd3830b8f3c0878c50b8fdcfdb	evidence	hold for owner, embedded marks and privacy review
+docs/v19/phone-844.png	167368	ad19a2ae4e5666224b1bea891471c13cd948e127f7a2aea349817713b2ec105f	evidence	hold for owner, embedded marks and privacy review
+docs/v19/throttle.png	360533	89bac9290690afd8e83442c3aaa28906adb5d67b2400ed173ebdbb03a7576591	evidence	hold for owner, embedded marks and privacy review
+docs/v20/README.md	17310	af363e3b3208f57086ff590cb167e1c2d553a1b1b699ada67fcad526408df37c	evidence	verify authorship and third party content
+docs/v20/aft.png	125281	4dbcf5f7a7387eda9e278592b22564cea42b5355f192a1c4e2a3a24c0f75e5ce	evidence	hold for owner, embedded marks and privacy review
+docs/v20/approach-fma.png	175627	dcb91f0c8da804021c430bf434156e4a90562b7fbf200ca53099e047ac7efb4b	evidence	hold for owner, embedded marks and privacy review
+docs/v20/approach.png	93706	bffe235b604934adc7ebc97990555c7ccd996b7a7869b544bc62d63cb1e3ad0f	evidence	hold for owner, embedded marks and privacy review
+docs/v20/captain.png	264209	7d25cc5c9acc43512fe9b602fd1e54fef1c9ae0cd2176207d5525d7b68832537	evidence	hold for owner, embedded marks and privacy review
+docs/v20/cdu.png	432574	87b93c5783557bd3ac75157ab41af8ada6062a3969683bbb84507e965b7dfda5	evidence	hold for owner, embedded marks and privacy review
+docs/v20/center.png	388170	b43ac211efeb5becdd0f9e7cf72bb998933a7ab76011384902c650e322177709	evidence	hold for owner, embedded marks and privacy review
+docs/v20/flight.png	337802	fcc82c6de6740c6a90cbb7d5b6bc659ffb1df2d5b658c392772b4c0d58151d3c	evidence	hold for owner, embedded marks and privacy review
+docs/v20/forward.png	379237	8c9e7c0ed85bb436a79627c101af512e05493ed276c6c6ca3a17de3852039c33	evidence	hold for owner, embedded marks and privacy review
+docs/v20/mcp.png	162995	b18c892096f3b9efde763857d2c89bb9085df184fc2a293382448767d2a8ffd3	evidence	hold for owner, embedded marks and privacy review
+docs/v20/motoring.png	73932	8d0cf509a1b8a1e7a2a5a7fc7967c7919c838656c809f3a5f6ee4014d3b950b9	evidence	hold for owner, embedded marks and privacy review
+docs/v20/officer.png	267811	1a189fb696cee4c0f2223e63bce897cd2f4cf6181d2d3f7943e99682c587f86c	evidence	hold for owner, embedded marks and privacy review
+docs/v20/overview.png	351627	a0beedc9c923c5c0f55f82f033cfdb3ccbca3248aac513b7e71ff3f1c8a542b9	evidence	hold for owner, embedded marks and privacy review
+docs/v20/pedestal.png	376863	7226a29fca0dab86f56cbf53be134e81458eacea1069001034e9333a2dbadf61	evidence	hold for owner, embedded marks and privacy review
+docs/v20/phone-390.png	98772	3e1e103450503d729270764d15dca60d891176bcab94e1c790115d2731025885	evidence	hold for owner, embedded marks and privacy review
+docs/v20/phone-844.png	167366	3a49f0a8375f62d84d4d63fa0f8868c46aee80b7e2e98c7a83c083901563837d	evidence	hold for owner, embedded marks and privacy review
+docs/v20/running.png	115742	53cf310351e145e934c1fe4b4c92febc04f8cd5d97aef9903745dc7c70358fe8	evidence	hold for owner, embedded marks and privacy review
+docs/v20/throttle.png	361869	a890efd371181feac502dcb67f118ba84a4ab7631287f0d585cf665956192412	evidence	hold for owner, embedded marks and privacy review
+docs/v21/README.md	17506	75e7b4317741eb52e2c51f6b23b4d543fc950b01c3ae3ccbc90b66de4851570b	evidence	verify authorship and third party content
+docs/v21/aft.png	130382	da8e942cd84d672e64d0c89ce2f82230c1b2b11f421b950d985e480922d3fba5	evidence	hold for owner, embedded marks and privacy review
+docs/v21/captain.png	264209	7d25cc5c9acc43512fe9b602fd1e54fef1c9ae0cd2176207d5525d7b68832537	evidence	hold for owner, embedded marks and privacy review
+docs/v21/cdu.png	432574	87b93c5783557bd3ac75157ab41af8ada6062a3969683bbb84507e965b7dfda5	evidence	hold for owner, embedded marks and privacy review
+docs/v21/center.png	453124	1ad58ec6f2514a296a88d1f6bddffa98f7ffd974de9959ea5eb74d75df314e83	evidence	hold for owner, embedded marks and privacy review
+docs/v21/flight.png	337802	fcc82c6de6740c6a90cbb7d5b6bc659ffb1df2d5b658c392772b4c0d58151d3c	evidence	hold for owner, embedded marks and privacy review
+docs/v21/forward.png	377593	158466f989571444612af7146dc7ffea8c1fc0b56cc6c74a8fad357618dc4062	evidence	hold for owner, embedded marks and privacy review
+docs/v21/mcp.png	167689	87882b6551b3dfd3d159dd6b73b976c23b724b41b6dc31388b859fc028ef12f8	evidence	hold for owner, embedded marks and privacy review
+docs/v21/officer.png	267811	1a189fb696cee4c0f2223e63bce897cd2f4cf6181d2d3f7943e99682c587f86c	evidence	hold for owner, embedded marks and privacy review
+docs/v21/overview.png	287271	2bd0354774400fff397af799d85b9796be0e2794b0abc5077214fbf30b66bb93	evidence	hold for owner, embedded marks and privacy review
+docs/v21/pedestal.png	411066	a1299a489e63b4c114b09a4b443715116aadd12e6b9c5c007df0e12a769e1de6	evidence	hold for owner, embedded marks and privacy review
+docs/v21/phone-390.png	88247	7c85740d21557d656061bf2881165a7780304fd8775e03bad60387b770d232e6	evidence	hold for owner, embedded marks and privacy review
+docs/v21/phone-844.png	158462	7bc81aaed4b705a1e6524696b34caf416ea54d8751f392010e109a28dd0c8e4f	evidence	hold for owner, embedded marks and privacy review
+docs/v21/throttle.png	361869	a890efd371181feac502dcb67f118ba84a4ab7631287f0d585cf665956192412	evidence	hold for owner, embedded marks and privacy review
+docs/v22/atc.png	25903	baee8d283b884fb3b41f3e43d7537e6ac5796100db62e5c81c0940ceeb28fc25	evidence	hold for owner, embedded marks and privacy review
+docs/v22/axes-320.png	29103	0d6c1d8684b022c8adcc2403fbc51a28db252eb7da34d3bede72f251215ead74	evidence	hold for owner, embedded marks and privacy review
+docs/v22/axes-390.png	27120	becf7587935237d3092c037e9f6f53a9aea303d6f705eb698444871c575b3560	evidence	hold for owner, embedded marks and privacy review
+docs/v22/axes-844.png	28516	b04e23901133671eeefc3402d604238800ff3c123821f94a8f279c81586850ab	evidence	hold for owner, embedded marks and privacy review
+docs/v22/cdu.png	91976	ad94d176bb889f06ace3733e2e90ab2e98949cd9869fde572ddd9a7a255f4817	evidence	hold for owner, embedded marks and privacy review
+docs/v22/cold.png	100858	235e6954decdab9c26b4be8e15707983147644369b2045b8d8d22aca10cfe66b	evidence	hold for owner, embedded marks and privacy review
+docs/v22/final.png	176020	ec456177d4378552267f06685b146a97493bd60c42eaf6cbe47c51645664e044	evidence	hold for owner, embedded marks and privacy review
+docs/v23/axes-320.png	37538	7a63a43fb98aad35d122787f5e88b8144abc5ddfb92242b92dbd2c2379799276	evidence	hold for owner, embedded marks and privacy review
+docs/v23/axes-390.png	36384	7aa6468850b2c6968f1a47128fdc86c48c971b8f17d951001d3aa65d1de6cc71	evidence	hold for owner, embedded marks and privacy review
+docs/v23/axes-844.png	36519	2c86534189e66384db64bc5b08f4e0150455bb6df27f55e04aae4125ea00f2d4	evidence	hold for owner, embedded marks and privacy review
+docs/v25/README.md	5196	52d72373b0a350b9e0b2c8103e3792f4080c4ff6114cd805c901b640dccf7e2e	evidence	verify authorship and third party content
+docs/v25/fit320.png	69442	b5c358f5f3b5872ce30e61f70eef537b66fd56b53e0cdbc59391c0e6681bba90	evidence	hold for owner, embedded marks and privacy review
+docs/v25/fit360.png	90295	a9cfb9bcd00337abdfd384a536f29e374e7bbfe71b5212b75f743cf5b0ac76cc	evidence	hold for owner, embedded marks and privacy review
+docs/v25/fit390.png	104251	ebc29ea20ee141948d44aaaf20d5d293a8145d7cae63cb094040244889d4e7b1	evidence	hold for owner, embedded marks and privacy review
+docs/v25/fit412.png	109257	085bbc5615963626cf47f86d1034265b4068ed904bfb2ddcdf126ad30ad78368	evidence	hold for owner, embedded marks and privacy review
+docs/v25/fit740.png	108105	abc57b6238fcbc5a5bdbffdcf2b6d57e71f642c8a6acdc36c8641add02f22daa	evidence	hold for owner, embedded marks and privacy review
+docs/v25/fit844.png	133536	b44078182bfa897a85e17d8c6a050f65474caee026cb9028e25cd0dc5a058bf4	evidence	hold for owner, embedded marks and privacy review
+docs/v25/initial-landscape.png	128140	18abd3ad7138376ec71a8f9e92205e316c066a10c9f597691da54a821a258b24	evidence	hold for owner, embedded marks and privacy review
+docs/v26/README.md	6567	197635b3f2485e19fb922ad94711d464369c843a352b6720a59b72004fd49c70	evidence	verify authorship and third party content
+docs/v26/cg-rejected.png	98084	72e4dc2fc306ee968c77b774e9170b0e1b65dc33c2abf708674949a87c349db2	evidence	hold for owner, embedded marks and privacy review
+docs/v26/options26.png	80088	b466a261b1594d47c7c328caf97c28a81bc385a4d19fa9a5895a120d51f4411b	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/aft.png	134744	8cf946c0c784798514d186f99203b4d2f90e0c712214b2b34fd9dae5c9eff430	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/captain.png	265940	0e1150111f2d03cc065c4583b58e4b2735b94fd89ae659e5553d573d1684fc7b	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/cdu.png	433428	828f9675a0510f338510e1228b5550dc31050fbc6e28544cd92171cdd11db031	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/center.png	452148	be6b69b0582f344cdea97e6155b84c09bf2f4eea91f2f1f6a28016be2af9621a	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/flight.png	416726	7c38c89c838872a363ac2939de9c4324681baf1fd5e3b5ed8a8586366d846c70	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/forward.png	375390	164e933589332988a51670803d6f8fe24af84ef10bb17d55ea6ac81b88592137	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/mcp.png	167163	41b7894443edf30106c2714ccb0968af00c358b81579db1eae8b1ede93d3569c	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/officer.png	269543	10b5370d3a86aeb756eb5594664bc1009def1a941c5cc4b5a75fd3fb2df6279c	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/overview.png	287400	e32372808e85941289b61a78296b944ac898c5fe7c4d84dec7b0b56fad902d5f	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/pedestal.png	436007	407d13e72450ffafcd605fbe71de28a9967bcd6c943133635e0c7521dd4c98d1	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/phone-390.png	88219	83395ee58ae657a2a61189bd35d5a21146c1a34cf22127ff4edf3e3d5a5d0ac6	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/phone-844.png	158120	78ea3527c643b31a52db9edcd323bd3619fdb753633df8640c4367c59993c194	evidence	hold for owner, embedded marks and privacy review
+docs/v26/panels/throttle.png	502013	b725809dc230581bd178a4ffe7c24c6337977f307919b5dc44f606c0cf309507	evidence	hold for owner, embedded marks and privacy review
+docs/v26/trim320.png	89315	148a2cc66c3b0d06866ae87be471a42a97633cce0015ed9de7be5ff74811259c	evidence	hold for owner, embedded marks and privacy review
+docs/v26/trim844.png	131707	90abb6a0cf2e414f18b53e60182ab2197abcbd4464c81ca0d598170d6f6193fc	evidence	hold for owner, embedded marks and privacy review
+docs/v26/wheels.png	22683	4c038d8c2d1b3252618dad735e18c4d8caeecc6041947b4e59c09a74e31ff574	evidence	hold for owner, embedded marks and privacy review
+docs/v27/README.md	11368	189bc0cbf097d004b822bb3645819bccde9abcd6581e768d7850ae74701a22cf	evidence	verify authorship and third party content
+docs/v27/air.png	7254	950709286830c7722e26cb8da1ebffe971227292b4cb17519e35608e17084a24	evidence	hold for owner, embedded marks and privacy review
+docs/v27/comparison.png	73757	0f638db2082a9acac9418c067317a6d7785f11d611f1235048e8fe1bf966c27b	evidence	hold for owner, embedded marks and privacy review
+docs/v28/README.md	8575	7181acd009542ba806099029123e9092c33b6bf7c9929ca1291fef05f7a692fc	evidence	verify authorship and third party content
+docs/v28/legs.png	86575	7f99edc28f36c9b531a0ee5b76736fe050e0f750aa4ab31ba07d367ae5b9cad2	evidence	hold for owner, embedded marks and privacy review
+docs/v29/README.md	9090	196757822468d1b3e74800298dd115e86bf11fc65bed8aef347dc1fc781646fa	evidence	verify authorship and third party content
+docs/v29/takeoff2.png	83223	225f5c66f122ba8a370c837b87af087855a78f91946a9b73827d7feaa5ec6db2	evidence	hold for owner, embedded marks and privacy review
+docs/v30.1/README.md	2675	2cb994e5e40964081c4523715529f2546896ad76f25ef9d578cc3a8cdd4b4427	evidence	verify authorship and third party content
+docs/v30.1/both.png	13605	130a2ef40d962af23a6f4091ef5404df7703f705f4cb1bcef7261f2fd10e7215	evidence	hold for owner, embedded marks and privacy review
+docs/v30.1/cutout1.png	13780	f19a4ab50e678cdb97e40c3ec5bc884b52a03ab9ed5945b264865adc8ba5026a	evidence	hold for owner, embedded marks and privacy review
+docs/v30.1/motor1.png	14974	580332a9da4b38c1d955adfb08ead9f92c245ade32b115b17005b9d932a2ab62	evidence	hold for owner, embedded marks and privacy review
+docs/v30.1/motor2.png	12821	c26914589eac00cd57bbd77aebc5cf8840d998ec4202e7299e3c9e71bf91c58e	evidence	hold for owner, embedded marks and privacy review
+docs/v30/README.md	8914	cfcb63675851e401e51fd987af959523de25b42a8cd444a797b97e76a8bbd6d8	evidence	verify authorship and third party content
+docs/v30/aft.png	134973	227b5325c6e1a4b48df23483b6810d2b0c9368c7582941e76175fe40b3679219	evidence	hold for owner, embedded marks and privacy review
+docs/v30/captain.png	265940	0e1150111f2d03cc065c4583b58e4b2735b94fd89ae659e5553d573d1684fc7b	evidence	hold for owner, embedded marks and privacy review
+docs/v30/cdu.png	430675	b0de41fdd0bea552227a12c1b5755a21cd976df0ee2164abc11d2ea90a2dde92	evidence	hold for owner, embedded marks and privacy review
+docs/v30/center.png	452781	35059fdb8207a5762220f1d370a05d93d08dd4df940576a7278beeb6cc77f702	evidence	hold for owner, embedded marks and privacy review
+docs/v30/flight.png	416726	7c38c89c838872a363ac2939de9c4324681baf1fd5e3b5ed8a8586366d846c70	evidence	hold for owner, embedded marks and privacy review
+docs/v30/forward.png	375602	1108be615230850c53925d37211a5d891eaea310631f7d92770ecbee9e5e3661	evidence	hold for owner, embedded marks and privacy review
+docs/v30/intervention.png	164832	9103c5c29bf26b9fe7c6674ebbae75867ffd82e5b03ca548455868d12d790e1e	evidence	hold for owner, embedded marks and privacy review
+docs/v30/mcp.png	169351	ae8e03e24b0d72ceafe982db3bc91b8e489f1c1759030b461f0d5573a351145f	evidence	hold for owner, embedded marks and privacy review
+docs/v30/officer.png	269543	10b5370d3a86aeb756eb5594664bc1009def1a941c5cc4b5a75fd3fb2df6279c	evidence	hold for owner, embedded marks and privacy review
+docs/v30/overview.png	287435	283913cccebbb367799693ddeb58914e96744b20c6cbb6a7f9ec7fa7f420e66c	evidence	hold for owner, embedded marks and privacy review
+docs/v30/pedestal.png	436007	407d13e72450ffafcd605fbe71de28a9967bcd6c943133635e0c7521dd4c98d1	evidence	hold for owner, embedded marks and privacy review
+docs/v30/phone-390.png	88214	b92b32d7d60183683a9ffe57fcd4f8febf5e0ad7fa0d64e6fff24c3e0a278ab8	evidence	hold for owner, embedded marks and privacy review
+docs/v30/phone-844.png	158120	726338627822dfdfd9511dccb49b2ec78f6f954e0defaedeb85a3570e45980a1	evidence	hold for owner, embedded marks and privacy review
+docs/v30/throttle.png	502013	b725809dc230581bd178a4ffe7c24c6337977f307919b5dc44f606c0cf309507	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159.txt	2040	d925b281b39e19dbbf3500cbe67befd38ea41b9af31945edab09513faf7d1796	evidence	verify authorship and third party content
+docs/v31.2/VAW159/flight-07.png	32440	ac83f7f6395f799ef230a2e2de4402952557575b45d1ff32c23501ce5195e439	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/flight-09.png	32350	b34af5770e1d38a3030a8c1b6c83010c703f3d0b1c0533c0236e126f1fa4373c	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/flight-11.png	30681	8889ad00e3a88d1c3cf84444e15d6c42f5e096119a0248e5b265e78b15c37b81	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/flight-13.png	31163	72b0b1c7d95a0dbfefb0553ca0c0cf1652a953a938db64e99f73922ff992f907	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/flight-15.png	32073	e0c996df722885c4bf50d68089c108d1b4784829f802ca9413dd1572f1b375a9	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/flight-17.png	30273	1f64e5ab8f4c1bc0f51e121c360506568869f0e65a3bde36062803c2ba7a3179	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/flight-18.png	29510	9d67ea6fcb60a28b7f13b58936dd7ce288e3089ee15d0f74a3aa4c4f78369262	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-02.png	51257	617d48d83234a84cd9f667c4a2670c99875692e50459168d2e43143fae66a4dd	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-03.png	49340	e616265320a3d7612040f041e14ec967d44f744a1c7e54d37f26c83b725f63fa	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-04.png	53566	b23a5bfa933f113968c35998e913b459be83fcdc6d51e9de7ab1bd2914e1d3f7	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-05.png	51783	a8c9f103f6a296ae938147e8139b696d8eca787a28b8bc597ce35d207fd8a0a5	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-06.png	45173	77fe008890f380bf58fa9cc94d823622ba8919beb127f5b2a675ce11993de851	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-07.png	53329	6817e577876eea91e8c36e5b7a14b97a9dd972dee0a0c81e4faed66f037b5fb7	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-08.png	52959	3071da5fe228d4f68c14d1215da21214d81f4714de0f7750aa4b2595a892e926	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-09.png	50364	ef282ba9a37f19b05d24777cc216b40922e5dcf7e4b2c72158f4224e7c40311d	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-10.png	55700	5edd958ea0943b9f7dc4f92336752b548064d24a14cafb41fa6946b317e3914c	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-11.png	49995	8054e81a7425bfea2dbeff1384f3416698e18eee72d775dfb9d501e08b1a2e50	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-12.png	51662	e8d5f1cf392aa1629324808ae6b1ec522ccdab3d4f602c4f88ce6a480b06cdd5	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-13.png	54091	36b8534ecdb5718673c249c1b4ef479032ff21565d8e7a6298ac118ca83a6e04	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-14.png	49761	6d9623eee79f07268e6cbdb8ebfd15d6f096474da5d31068f3afeddfce6175fa	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-15.png	56675	587bd9a508859639ca44a35b2fd1a08596dc8bfbba49e32976e69c9ffdfebae5	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW159/stage-16.png	80627	2f7e3dd1d7fa1a588e6900948f13eee955b47005fd3c8ed27917cc6bd3fa2730	evidence	hold for owner, embedded marks and privacy review
+docs/v31.2/VAW677.txt	2040	4ef2d831b22ce1f710801cec8596c30a9f045dce77f76a2658dec2db56045a65	evidence	verify authorship and third party content
+docs/v31.2/VAW728.txt	2040	98f53f1067b555fc04e6e19227f049f54c974e8d5bc072255324c052b9116b91	evidence	verify authorship and third party content
+docs/v31.3/VAW872.txt	2040	aa5bcf4f3953321684ea9bcac243472865cbe166560a73464d0e235cf698012b	evidence	verify authorship and third party content
+docs/v31.3/flight-07.png	32371	6da28f0e1c7656053dd530cbe73130e9c599cf212daa2ee79a82f5f319161e3c	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/flight-09.png	32270	8fe763adf2fc55210f691ba2597c3ddc2a39d10a05e3f30f4fab232b56dbb82f	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/flight-11.png	30614	28a6527ff523f389bdd39dd2533150b1e819b36ca5f5e639f3444ca2d5522f3a	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/flight-13.png	31335	220c73c7ce2339e7810c112e7b23c53aaf0d3ada55bf1533b8b5a15a3623a0fe	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/flight-15.png	31917	0b71ef29fccfbeb08d3ca1e6d28df54c896ae8cd39775dda166dd4c60b8d99f4	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/flight-17.png	30252	40c6bbfccb1717039324bf883c003f2a56989989a75a9182a685506befa11de2	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/flight-18.png	29455	59eebb712ccd1eac827e8b0e33b02880ba06158f84000c7c016a1e01d49e1aa1	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/reason-320.png	50944	f08ce162878f4e9950ee322469b459b9571f9b82c12972bf638b23a279108eea	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/reason-360.png	57516	20cb4fcc81e60c92aa89fc085683e2104d5684ffb956122f33ed097a7ee40a1e	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/reason-780.png	30422	17dc834f1f463b9524672bb489461b1918dbe138fe67540cf940fe75dc281cf1	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-02.png	49222	9b5607dec680eec6e0fd488d5252662c398e60b6217e50c5ee14730705ca299d	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-03.png	48718	2f2c4ca0dedcf941c305fde37228a16c4096e62e4b847b43263cf85daf3e83d5	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-04.png	53766	b3d7aa0b669173e68596ecb504d7d08beb358938a2d8caabaff88c8765b33970	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-05.png	49032	3d2b838674eb81147767640d427dfc3f7e8e3c4dfdd0a729d4119b45450c79f3	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-06.png	53077	9bdbc6d350c1160ebc174ccbc75de0a4a6b24023a657508a87ad735d7205e2b2	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-07.png	51105	e546ba090d9f64ba4d21d749e486f60294ee644417305ba547ead1bcc35caf82	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-08.png	53048	eebeed51a17398df55ae524c01f0095f1790d80de215094a559fc8a1405c9aac	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-09.png	49847	75a5ece1b417a6848b12cad79ee8c71e8f40292b541b065f5d8c0240393560bf	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-10.png	54274	35f7ea5bed8c1c0755b7fd12b9c63eff7ba62f5ed88b514759abcafb7a348937	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-11.png	57173	3a019cda4ecdc44d69b2060e8dd150e13a194cfcc818781dabafd845cb3103a9	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-12.png	51240	8e4d587faa161f0f1e99247b79dba6256fe35d6789ab248aa9f904e5d1ad8fe0	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-13.png	53096	a4a31658d2912cfe652f8064e690a7af80f7adc1a93e19a4cd8f704220efb433	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-14.png	49783	edb99459b62353924d4ef99ab8ac16a9aeee15fb1173109fe729a94b38b68f40	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-15.png	54396	5f0bda9b1025d863380635b91a7766aa6ed2e9612888f21e12ca9e46c66e967e	evidence	hold for owner, embedded marks and privacy review
+docs/v31.3/stage-16.png	81887	3b99bc3f02b3b6c35c3dad26a32cf67befcb7f22236ccc73db0c9c87ec81d0fc	evidence	hold for owner, embedded marks and privacy review
+docs/v31/aft.png	134925	d8146eef9d86f665c5256dccb97d1f9855b556e6b32b4dae789061f93ecb7a7e	evidence	hold for owner, embedded marks and privacy review
+docs/v31/captain.png	266099	a25ad3972a85be8bd39b81746ab6dfad5efcdb917c13f351c25053bc41f3da47	evidence	hold for owner, embedded marks and privacy review
+docs/v31/cdu.png	430817	c79d4162088d7f12c81e8c0094856b5ec0e135882d28b94bdd18cb2454868280	evidence	hold for owner, embedded marks and privacy review
+docs/v31/center.png	456011	fd302ebe70b552c9094269dd3828dcf9474af6d4a6e0280524fc0b0af79152c6	evidence	hold for owner, embedded marks and privacy review
+docs/v31/flight.png	416456	05c3a03bc202e06e18a901f97cde4b8ba68286a98fa9e75c0ea6328db00ee3da	evidence	hold for owner, embedded marks and privacy review
+docs/v31/forward.png	488051	8fb884e5062145b054861cc41df1f1c8e7f0b62018577993306bd4e31c325d6a	evidence	hold for owner, embedded marks and privacy review
+docs/v31/mcp.png	169694	850ad937e886bb5b4e88a8f8face5609aeaedfbe7b9a7f573d900a97d62984c7	evidence	hold for owner, embedded marks and privacy review
+docs/v31/officer.png	269646	f7b395a51c781c25dced9dcdc7a00a9cee08a342a82e56ce85db2fc1b679dab4	evidence	hold for owner, embedded marks and privacy review
+docs/v31/overview.png	288256	45f5c83120c81792fc7a010883dd3a3c9ce25128a3843949dbf944bff642fb7b	evidence	hold for owner, embedded marks and privacy review
+docs/v31/pedestal.png	450251	830b00a5e3645ee21c23197a2f52e227556cefe9ca8c6b941ca281ba4f2df9d1	evidence	hold for owner, embedded marks and privacy review
+docs/v31/phone-390.png	88434	ed88157bd9bc08b394709e19d549bd8a334db3c0de1f4a33c325da5adef8f9d2	evidence	hold for owner, embedded marks and privacy review
+docs/v31/phone-844.png	158335	f4e2f17d42568ab9730fd70c521336bec55d9540162cd6fc65c3aa3f04d974bb	evidence	hold for owner, embedded marks and privacy review
+docs/v31/taxi773.png	27440	5d3e80db50a6ef038f614b4d137d2cb5f0bbed82cbff953389de8746b0fe6d61	evidence	hold for owner, embedded marks and privacy review
+docs/v31/throttle.png	502209	a21ce4ed9a1aa85ca66bc6ac3310c9d2494e3364e3af205348bc47f3050c90a6	evidence	hold for owner, embedded marks and privacy review
+docs/v32.1/company-active.png	5439	141fd50469a2bce81afc52c136a6826027b9a842582d62236b82fa11fda1ef78	evidence	hold for owner, embedded marks and privacy review
+docs/v32.10/README.md	1832	14c9f4019576075aa351df1dd7d21f341697e1375690b4814e9e63dfdbb70b3f	evidence	verify authorship and third party content
+docs/v32.4/README.md	2413	92d39c5c0da0ee172c98be946cfa8cf6708d374c640d9af2108e546fe0efec57	evidence	verify authorship and third party content
+docs/v32.5/README.md	1782	91101e1011f1f413df90b2bfad928d8cb2469f2cce81cd54766161f7ac751609	evidence	verify authorship and third party content
+docs/v32.7/README.md	2084	6afa9247ba4bc57ee504c2bdb652b467dfd4661053362d168ac043f2a632e0e9	evidence	verify authorship and third party content
+docs/v32.8/README.md	1495	ce15a97c781b55773167b8c960413f832b8bbeba498caae3f8d0062a07f08b23	evidence	verify authorship and third party content
+docs/v32.9/README.md	1188	46e705d91c5d4e5b3608ba266251d8af08dd96b7ea76a8a6a170caf224b845f8	evidence	verify authorship and third party content
+docs/v32/company-active.png	5889	5aaf55bb8c2a7e1c79b1a700ad3c7cd1384dba7698eb583d2f571a220e13e82f	evidence	hold for owner, embedded marks and privacy review
+docs/v32/flight-07.png	31951	5d51dac1ebdd2aaa1f6ab2df4eb3713ccdba5dbb8f150398f84cab0d560e7c57	evidence	hold for owner, embedded marks and privacy review
+docs/v32/flight-09.png	32337	c0a44a733e33e968ad4ba746b0d60b7daf417b86021ffe85411d617195be51b6	evidence	hold for owner, embedded marks and privacy review
+docs/v32/flight-11.png	30772	f98458d045dc8bf36adab4d036d79a31be9c69114767b7bf1df64b8c52848e35	evidence	hold for owner, embedded marks and privacy review
+docs/v32/flight-13.png	31088	e92472f5a01760be29f15924fea90bdd9ee4ce4ef2e32fab7826f0afa12030fa	evidence	hold for owner, embedded marks and privacy review
+docs/v32/flight-15.png	31515	2775789a6a5f355117172e3ba06d53036f76d358183da92e2a1c0be8c391ee8a	evidence	hold for owner, embedded marks and privacy review
+docs/v32/flight-17.png	30429	399879e090122ef0b58f692c57125de06b78bde9a45ccd60b6c142607be37083	evidence	hold for owner, embedded marks and privacy review
+docs/v32/flight-18.png	30294	9b2201d73671a137cfff886c4714b849333b2873b6c5f6da90a9ac6832eff0ab	evidence	hold for owner, embedded marks and privacy review
+docs/v32/gps-OKKK.png	8265	1751eae428d441ab075e26897f607e32a389d747c14bc5c3cdb0bd270c698c20	evidence	hold for owner, embedded marks and privacy review
+docs/v32/gps-OMDB.png	7610	d0291772b5e515cc05b6a67f22fb2ce36ea19167bc60f39649723fa8480cf651	evidence	hold for owner, embedded marks and privacy review
+docs/v32/init-OKKK.png	10530	8b971eb320953a8155d386f65896ebf31fdcf38d06d1132dbd722f378b3125d1	evidence	hold for owner, embedded marks and privacy review
+docs/v32/init-OMDB.png	9804	726eab74da195813136440918cedd79cad9de92d4b47ea9f3b4fa8e2e6f925cd	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-02.png	51745	d5be69213d4ee2a877ab3129f82256a3a7a2734fd2e7c1ff55aed8eb700a894f	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-03.png	50669	dda388d492e3a68d0c69858d18fd5e03eb1d1474b001434d40cdfbb6f8ef21fd	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-04.png	51172	ede029c208d95d873065d50de04f302633dc9e644e5240b24134ef1caaa72ad8	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-05.png	49884	5fced8c892305eb4ee2117573b63624d22f21cc09f9189ab97d570e58f8bde7b	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-06.png	52007	53848d83f281bfdeeb2592f33177bc68596648fe00b527010fdb01e440dec2df	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-07.png	54583	7749c479d1fe9de4ca928bc39ea90505d7f277dc14a8d5cb5db95b26dcc37036	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-08.png	53048	eebeed51a17398df55ae524c01f0095f1790d80de215094a559fc8a1405c9aac	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-09.png	47965	12844c7ba2568646ec762860dc6ebc2df03be511121de0b8d4cbb55806271cd6	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-10.png	51458	adc6844a2e430ff1b3acbcb9cf826acd7e331eed8b46cfebe0d4eb34a553dc4d	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-11.png	55526	59c126c3bf15222307d2f9767336a2c003cbb75cd78ee4df11e4cf380d91265e	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-12.png	49950	c3aa0ff1b33e2d84c27f7a647c426c33e3f5f8c8534f7a52dc4190106be132f0	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-13.png	51560	9fe251b4877ed800572cc7f413c1849259cdc3be77a7d1cd8a988f32955243b0	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-14.png	50222	0a294691e888865d8edf1d606eb4b482be2a48502b7993137d8884f712e0a5c6	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-15.png	53812	080f9cde92aaeb1b26b59168c377dcfd0fbd2652cfa5e1a20ab8ca099147518b	evidence	hold for owner, embedded marks and privacy review
+docs/v32/stage-16.png	81899	1fb6ce82223723927ae07b6f53b742ff4778514bc8585f69233a12129ef24535	evidence	hold for owner, embedded marks and privacy review
+docs/work-v18.md	802	090565a4e82df122e234d694ba5c96d9419b46d01888f0a961e16d11bb0e3972	evidence	verify authorship and third party content
+icon-192.png	1241	a71b5db1ace677df5cdb637d9cdae0df0d2e87a7c7f3301cabaa483c231385c2	runtime	hold for owner, embedded marks and privacy review
+icon-512.png	3649	fd54f89167a2a988303decf77ab75fab5b067a1dcc843fd76f43592dc59a482d	runtime	hold for owner, embedded marks and privacy review
+index.html	151673	7fb9328569fe0fc750c1a6304e405ef89d93566ff333f41171631e41c0e0f781	runtime	verify authorship and third party content
+instruments.js	7786	dba4e613ed54a34fca0c78d9b8540d53bfd293eaed42440a72ff8ea0c2689086	runtime	verify authorship and third party content
+manifest.webmanifest	342	eda81e804479c3de9d7159b583b63e75c801e9f76df08ff6ce76878a1faeb983	runtime	verify authorship and third party content
+motion.js	40665	6f292834d875dfc35a7bee6a861c9620c1076fb945cc3a3d97f34bc348c5f6f4	runtime	verify authorship and third party content
+operations.js	87260	f0f1c69fd624a82e45e57a5922b8464dab2064b149c830b9a2e4602ecd8eb7de	runtime	verify authorship and third party content
+physics.js	13594	f16ca6e309a9755dc738e86e2611ab765da2b4f9bfbfce5ac210ba90cba45f3a	runtime	verify authorship and third party content
+practice.js	16585	fa1c73418976f47b06ecc3df16bd4806b00b2527a92a26025829cb7aacea1526	runtime	verify authorship and third party content
+sim.js	70845	defd317900733936a36b3cc2de51411743c2db577e02b2d9a8f5b980520aaea6	runtime	verify authorship and third party content
+stations.css	17382	4b8bad3b11ff3245197fa752513095201d215076a0fc97a6a8227e0fd02a8113	runtime	verify authorship and third party content
+stations.js	29379	5887cfddf17b27545d4eb39ad04f14478cedf4b8af2ef8ef0e36dd873ea05fce	runtime	verify authorship and third party content
+sw.js	3676	e3832c54d5184e8db7ec98d766daff09354a6322c6e331079816186ab239e550	runtime	verify authorship and third party content
+systems.js	22651	2dd6a4d733b8b6981ac6ba4c1ecd5b36c9f6a157d335c29e6a93e3d00b400185	runtime	verify authorship and third party content
+taxi-in.js	6974	f857a493f302d647f767a70801f804bf05797ff138cf0374c45cf907f32e5633	runtime	verify authorship and third party content
+tests/alpha_ui.py	2513	01719abb7cf82c5fc92a5bd047737d7e417ab02de63b1f2cbb8a6aa88159dc85	test	verify authorship and third party content
+tests/approach35.py	13288	9e049d36809b21cb7f5eb74e5f60c54217633db160caddf217624c9c6a1922d3	test	verify authorship and third party content
+tests/arrival20.py	3623	8254df38b22d51e066d1f56e49789e005c1f4fc1501d14a6813005d1746b5d45	test	verify authorship and third party content
+tests/audit21.py	3869	d699041706cb25059733e072ae0d88d10d1e7a2b9c55d80b7ec2871c0477c1de	test	verify authorship and third party content
+tests/axes322.py	2152	eb17a5924c1686b5a0bf1e59534b5a3d77a32f4316f2b7ef3ef04415175324aa	test	verify authorship and third party content
+tests/briefing.py	5092	cf99d601966900328ff532b12390c5441a99764b20bc4f483fcfb5235a2c3e53	test	verify authorship and third party content
+tests/build_shell.py	968	7e134cebad6d5812b1f894898f3190a722e88bc6895d6f07eb1ae36104d486b6	test	verify authorship and third party content
+tests/buttons.py	2130	9296a56095791ca3a0cc4f7533ac8eeb0d09b73b5b9a413260abff0adc8fea76	test	verify authorship and third party content
+tests/cart27.py	2722	cd30c1bb19b57e6aa410fbf16472df605287f3b7032a710d50df53d744b652f2	test	verify authorship and third party content
+tests/cdu25.py	2639	eba3b0f0cbc61b75748497ef8f1de7a30217b1eced382a68e7a92d950ed02b6c	test	verify authorship and third party content
+tests/classroom23.py	3142	a4911794198a542ba9c0d141740fe2fdee0822767f9aafdbf095bc5655dcdf30	test	verify authorship and third party content
+tests/cold329.py	2171	81d62d6c66176efb84724f5daf6b0ab9707750de34d563c310b14a532a2677c4	test	verify authorship and third party content
+tests/company33.py	2259	b6f001c4389588f7e5e01b34a52ba81fed6db2f4833bdd85e51f9ddab4590653	test	verify authorship and third party content
+tests/compare_fuel36.py	1713	4e524528cdd0d6c610f8f5ca4fd5ce35d6f6dadf89ab37f3a20275da634d0b51	test	verify authorship and third party content
+tests/consistency.py	4838	9d344c79448f0989c3fc971afa235176cd95aeb5764e4f60a4967ba92691aecd	test	verify authorship and third party content
+tests/controls.py	3390	510d23f0d739a48f6b1db909829af3a40b8730286e6c808a9f21fdb03e22c32d	test	verify authorship and third party content
+tests/crew19.py	5962	f17f35afd2134f6d87dfd56c8d52a19ece0dd0d3a77c6be2b07101752d4ade2f	test	verify authorship and third party content
+tests/crossing29.py	4598	aaac2e8b0a36d0b72645077790437455c00e0485e41a502ba57f16102d140999	test	verify authorship and third party content
+tests/departure33.py	15756	bbdcb1edbd295e33bc52674d7e18b7146bbf590f0c905aecd857bd5795884e5c	test	verify authorship and third party content
+tests/deployed.py	2620	6250b3e226e5d8bca26be09f35a17cbd5cd30b9013f6008a306ba25e73c71516	test	verify authorship and third party content
+tests/dynamic_trip.py	10834	586ee54ffa79839210f59ae97284beb29c59021f09246a07259a930a5a85e077	test	verify authorship and third party content
+tests/energy3227.py	3839	34a46c4f5d9849a5d5636847e9b6ccdc60db684c5e8e13ff709d5cc861fbc52b	test	verify authorship and third party content
+tests/extract_airports.py	1696	36bb4bc5bdff7cc2ce1c3752e8c8ce7b16d8347f4d6342c2f9a16ae48dcc47ea	test	verify authorship and third party content
+tests/field24.py	3813	ef8724e0bf302faa8bf6e1597e0aa7abc9ec64bf8536b1862852823e494b0404	test	verify authorship and third party content
+tests/field_climb34.py	8842	e9c95e608bada17a261792d4371a691bcfb85a332e4b6aebd67b74f3e6e93cfe	test	verify authorship and third party content
+tests/field_hold33.py	11766	97ab48026da8b828357a910c97d21e3a3bc843a89ff69e3ccd1dd4c47ed68740	test	verify authorship and third party content
+tests/flap_limit34.js	504	f25cb59d714a2f03ba4e633d1fcb950298ea0756754a4784d5e939994b8dbe80	test	verify authorship and third party content
+tests/flight.py	19126	9ae4d6f6e976372fc9f43f0c8d2609f95150bc09546b8895dafe5ce63a7d9564	test	verify authorship and third party content
+tests/fuel_audit36.py	2255	08b157292fc1f68aa08d277742a13920615b3dd434a7bacc57417a6e7088e160	test	verify authorship and third party content
+tests/geo29.py	14599	bee5b3ebbc6982ba1e5390834500d9eab12c4720202ebc399d8d93e2045ac80b	test	verify authorship and third party content
+tests/ground22.py	9295	45587be7b098a11aa3040ea0e8dae09255bb9b023947dcc36aa6e220e2b06638	test	verify authorship and third party content
+tests/ground25.py	4273	3325aa7b080c10f9e025529c672d95cbd122e99746afc2cb80e1912156400ba0	test	verify authorship and third party content
+tests/integration.py	5157	fc38307bd94e782d4402b0c6b588c3a4884a9982c5ff5d4951a708629e92a336	test	verify authorship and third party content
+tests/landing30.py	2668	4aa9ddef5dc926092aa949a33c22c8405976360d4b628f76a47d6555f26e277a	test	verify authorship and third party content
+tests/link27.py	4132	de6cddc11f831e080235f33c6f877c716b9ad4640a17623a254894971a4b0e26	test	verify authorship and third party content
+tests/mapmetrics3222.py	765	a8a9bc1a0791353b4c76a5eba348f09fad687ff41809550b726b4232149ca067	test	verify authorship and third party content
+tests/mobile22.py	3015	b408ccbdd0d848231213218d125a4668874e40a161f878dd9eb9e96de3d1a8b2	test	verify authorship and third party content
+tests/motion_checks.js	5229	5a0ed48e208ac127f698451973717589939a89d1a865d6f42ebd7a4d9109fe8b	test	verify authorship and third party content
+tests/navigation.py	4310	1bcade3d7345f6cf2cfe39062b97380c6456ac892551553830fb2033e9370b56	test	verify authorship and third party content
+tests/network.js	4770	8febed7025d4d19e221dfc604658d4e420c3a73e621dcc6cf4d9db65b6cb1b22	test	verify authorship and third party content
+tests/office3212.py	4191	c2e32890dae8f9bce1e3a963e1a514e1ff46f61a8aed896c91ab686848390404	test	verify authorship and third party content
+tests/ops3211.py	2740	caa63f292f9f59d514308c88a0da84db343f93f6788f23c0771eb564689c07cb	test	verify authorship and third party content
+tests/packet.py	686	faf1e706cbd946eb9c75b4a5fa5f602b1d559a19d473df980b90a03f6e239a39	test	verify authorship and third party content
+tests/pages_hashes33.py	924	de48247f893932e2ee3d78e4dff9eeb5e2c191591181ab252a7d4b261938da91	test	verify authorship and third party content
+tests/performance36.py	3493	3989028fc5733d82da81f146fa63d295725a320b91b68efe090f0f02fc46bda9	test	verify authorship and third party content
+tests/plans.py	2718	8f064ba010b9bc10e1c47bd6d6527f232df1ca2d27f27e4ed2c0448176860655	test	verify authorship and third party content
+tests/positions32.py	6375	2a0f4c89ecec193ba7f9d32d5d784ee912ab69f2c4ee9915e54c50bfbbea3306	test	verify authorship and third party content
+tests/practice34.py	1946	d62e7c2a6721aff77bc7e576f8b5dbac9cd9a960ee3551f40748612491faa9b6	test	verify authorship and third party content
+tests/progress31.py	3335	cc1fe308624720687b2bd5c7f0c41c021dd4ecd3e600be38d610d2aaa3cbbc3b	test	verify authorship and third party content
+tests/public23.py	73877	9d81d78c786cfea2974dfe397eda4598fbbc3a85546406df2e62f2a01fe9122d	test	verify authorship and third party content
+tests/public_review19.py	1453	5003688dedb380ed8b46bab29f94d4767b3e53c9315f19cd1e7236efd49ae4aa	test	verify authorship and third party content
+tests/ramp31.py	4291	a260b36aa59dd21cab023721050cdf2df7e19d009aa0d3fd6fe94b177bcea8df	test	verify authorship and third party content
+tests/readback31.js	1239	3c16656d994ce196d55e3e105042fabf4e01b1098b09bcc7a9c3bdd22577e7e5	test	verify authorship and third party content
+tests/readiness22.py	3102	5e27d0387ed1d45f934b79ba76168d0bd4f326c2ca7b065548ba9d03f07d8e6b	test	verify authorship and third party content
+tests/reconcile3216.py	3730	e6fb28587c8452e886069404cfa91f1332c21fd42f2cf53ad90a4448d91e25b9	test	verify authorship and third party content
+tests/recovery3219.py	8625	fccb78b50e9e22e53808fdca8f64ef897e8ffc64bb54f8ea730b309fa5952f4e	test	verify authorship and third party content
+tests/reference28.py	3757	a492d3a61918e2a20dfaa9f05d819312a2d0172bc1959c1177c6a51d7d21c74a	test	verify authorship and third party content
+tests/references.py	3014	5b6757bfdca3688d633e562774d1d6fa4d5e59566424d3944a73ad98c60769ab	test	verify authorship and third party content
+tests/reissue3215.py	3696	6ee391294894fee97e77dd3d923927c61c31f4d4ab195c759e77b1e999f38c69	test	verify authorship and third party content
+tests/resources3212.py	2295	b7fe9f0482f0048d6e72871ae635def821e70ed088fcbcbf484025ca79dc9125	test	verify authorship and third party content
+tests/review18.py	5086	117c9d942189328a458ae720c2ca45b050fe657999d47e135857c76835d7a4c3	test	verify authorship and third party content
+tests/rollout32.py	3926	2b945ba3fffe6cdc789aec77c1f1cf0d385c5b70554795f3a462bca85eac29ef	test	verify authorship and third party content
+tests/route321.js	1889	78618319089ca59626bb7ae8feeed58d92d82efbac32745dd3d1fbaa72c12724	test	verify authorship and third party content
+tests/shell_update.py	3176	c50147df9b92cd650416a2f9ce0ffd87b1e1b9f17dbd159659adb5a5f859d452	test	verify authorship and third party content
+tests/stations.py	10178	8d50083a2937bf416d7a582b4266411b43b7471f2ac0045634a420d3f733af64	test	verify authorship and third party content
+tests/supplements20.py	2954	6ab05221dfa51d770603b5c3bbaec9316f99cbad31b4a0d7cf5ab1c13751f742	test	verify authorship and third party content
+tests/systems.py	5217	42e52c2037b4e24238e8d956b64460c1f96b6fda6f2548d35800d650aecbd3c7	test	verify authorship and third party content
+tests/systems20.py	4476	27dca86efbc87432084bcb0dfca1d47c3b60febc5b38f17ddc717cedee68bfb8	test	verify authorship and third party content
+tests/taxi_in36.py	3723	047ddd4f1d429d0cfe8520cd2275e239fca63998a3a5a6a50cbcf151ff0e04f6	test	verify authorship and third party content
+tests/touch.py	6103	4c23ff1459b91511477161ffcb337484469ae86cc4f138c32d5c31a67b8f5ae6	test	verify authorship and third party content
+tests/touch36.py	2203	8cd2826b8cbedcb6f2d443c8386c27dae8fdf07740c56e356d8d70364caf4e70	test	verify authorship and third party content
+tests/transfer3220.py	3130	2d746b058e590afcc708fb2f8fa476166a206b8a69e467db4ac99f03b1b282a3	test	verify authorship and third party content
+tests/trim26.py	6682	6e61ea6ec99e8ff427866ef4402d185a8b0c60ec22a09fd2929f2e232d52293a	test	verify authorship and third party content
+tests/tug22.py	2538	18d09dad202e4c4e8d40fce489cd8ba0718a3976e29edd29f91c6ed6738d7592	test	verify authorship and third party content
+tests/upgrade.py	2675	ff6148219a592905f070be803461e28d106056a9d7be2cd9653c951fef187bb5	test	verify authorship and third party content
+tests/upgrade_bundle33.py	2792	aea69a4ac8a0e4921decc0c631ab62e16e18421e5757809b32ec6bdc2bd60a8e	test	verify authorship and third party content
+tests/upgrade_deck.py	13340	91028773b7f9a5babdbe6c42e7eddc1566ffb2198eb86939598725f12a0250a3	test	verify authorship and third party content
+tests/wind32.js	1669	34ed444fa8ae6420132d1aecf032755c7150da9ba43c942cf4b6be693f2f8270	test	verify authorship and third party content
+tests/withdraw3217.py	2961	81e1d6d9b50becc4fe44a659a94ae689531ad44c29b2d681ff117a365546a95b	test	verify authorship and third party content
+tests/yoke31.py	3478	6a0d38ddb32ef14e894bc2d276835e5f43d9404ac936947c51e85673a4c13533	test	verify authorship and third party content
