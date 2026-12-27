@@ -79,3 +79,6 @@ R055 exact live mismatch 2.82°, different from reported 3.03°. R057 confirmed 
 |R067|P2|861 نسخة المرحلة 14|فقد سرعة أثناء التحكم اليدوي|خمول يدوي خفّض IAS بمقدار 11.423 عقدة خلال 10 ثوان مقارنة بثبات الذراع، تباين الملامسة قيد التحقيق|مفتوح|مقارنة فصل A/T وحده مقابل الخمول وأثر المقود|contact861|—|
 |R068|P2|861 تجربة فيزياء|تفاوت الملامسة اليدوية وتراجع SIM FLARE|حساسية التحكم وتوقيت الخمول قيد العزل|مفتوح|مقارنة توقيت السحب والخمول بصورة مستقلة وتكرارها|contact861 LAB وTEST_RESULTS|—|
 R068 remains open. See tests/evidence/r068.csv for the entire paired series. Balloon and idle drag losses isolated, F40 and sensitivity not accepted.
+
+### 72 · Post-beta · ground31
+[Acceptance and BETA-01 to BETA-17](POST_BETA.md). af8e345 and b199fe8, backup 9ad5626. Recovered VAW861 export 8 and [fresh assisted VAW797](tests/evidence/OMAA-OEJN-VAW797.txt). IN3 partial, 95/200 unchanged. No main release. Android retest pending. No matching scheduler visible in last lookup, no duplicate created. Next fuel attribution, ground map and M1/M2.

@@ -1,0 +1,55 @@
+FDR VAW797 9653 0 8255.0000000125
+stage 6 time 0 max IAS 7.87 max altitude 82 fuel samples 11917 11916.96
+stage 7 time 0 max IAS 7.87 max altitude 82 fuel samples 11916.93 11915.48
+stage 8 time 114.7 max IAS 19.05 max altitude 82 fuel samples 11915.48 11878.11
+stage 9 time 33.4 max IAS 178.35 max altitude 132.7 fuel samples 11878.11 11807.43
+stage 10 time 1305.2 max IAS 265.62 max altitude 34984.8 fuel samples 11807.43 9798.88
+stage 11 time 5310.4 max IAS 259.38 max altitude 35002.3 fuel samples 9798.88 5658.86
+stage 12 time 1101.5 max IAS 262.15 max altitude 35001.9 fuel samples 5658.86 5436.66
+stage 13 time 133.6 max IAS 251.36 max altitude 3008.7 fuel samples 5436.66 5359.87
+stage 14 time 256.2 max IAS 145.39 max altitude 3004.1 fuel samples 5359.87 5184.18
+10 ACT 0 max observed IAS 265.62
+10 ACT 1 max observed IAS 241.0
+10 ACT 2 max observed IAS 240.92
+10 ACT 5 max observed IAS 240.8
+13 ACT 0 max observed IAS 251.36
+13 ACT 1 max observed IAS 169.44
+13 ACT 2 max observed IAS 168.09
+13 ACT 5 max observed IAS 166.39
+13 ACT 10 max observed IAS 163.77
+13 ACT 15 max observed IAS 160.12
+13 ACT 25 max observed IAS 155.82
+13 ACT 30 max observed IAS 153.72
+14 ACT 0 max observed IAS 32.12
+14 ACT 30 max observed IAS 145.39
+LIFTOFF {'time': 144.1, 'ias': 163.764, 'gs': 155.95, 'pitch': 7.976, 'pathDeg': 0.009, 'aoaDeg': 7.967, 'fuel': 11816.179} N1 98.4 normal 0.13138440676405594 impact None
+CONTACT {'time': 8241.9, 'ias': 141.657, 'gs': 140.11, 'pitch': 3.371, 'pathDeg': -1.275, 'aoaDeg': 4.646, 'fuel': 5186.503} N1 20 normal 0.11135718018277707 impact 319.52643535589505
+ACT moves away from unchanged SEL 0
+SIM FLARE A/T samples 72 first idle request ft 13.01002426497952
+lever 1 first/last 15.33 0 increases 0
+lever 2 first/last 15.33 0 increases 0
+{'block': 11917, 'plannedTaxi': 300, 'plannedTrip': 6048, 'beforeLiftoff': 100.821, 'airborne': 6629.676, 'plannedLand': 5569, 'touchdown': 5186.503, 'variation': -382.497, 'roll': 2.32, 'taxiAndServices': 23.354, 'closure': 5160.828, 'maxResidual': 0}
+completed 1
+completed 2
+completed 3
+completed 4
+completed 5
+completed 6
+completed 7
+completed 8
+completed 9
+completed 10
+completed 11
+completed 12
+completed 13
+completed 14
+HDG Δ 89.2° / 90° · XTK -0.2 m · LEFT 50.3 m · GS 4.8 / 6 KT إيقاف مؤقت
+HDG Δ 89.8° / 90° · XTK -0.2 m · LEFT 49.6 m · GS 4.9 / 6 KT
+HDG Δ 89.8° / 90° · XTK -0.0 m · LEFT 6.9 m · GS 5.4 / 10 KT إيقاف مؤقت
+HDG Δ 89.8° / 90° · XTK 0.1 m · LEFT 43.8 m · GS 3.8 / 10 KT إيقاف مؤقت
+HDG Δ 89.8° / 90° · XTK 0.3 m · LEFT 4.7 m · GS 3.0 / 4 KT إيقاف مؤقت
+completed 15
+completed 16
+Full export 47 1830103
+Desktop import, mobile restart offline, all points and grades identical
+Final export DOCKED. Local x 15.301, y 130.520 m. Travel 138.979 m, landing ground roll 448.821 m. No findings recorded. This does not establish braking realism.

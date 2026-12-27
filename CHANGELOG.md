@@ -102,3 +102,6 @@ Engineering rotation matched to positive normal force. VAW488 OMAA–OEJN connec
 VAW708 matched fuel and 47-point upgrade check. 92 bounded cases in tests/evidence. R068 and R058 remain open, 95/200 unchanged.
 T07–10 assisted idle request on engineering flights. A/T-off independence verified on saved VAW861 final. R068 remains open. No release.
 VAW698 on 8c1ca82 • connected assisted 16/16. Ground roll and energy validation open. 95/200 unchanged.
+
+### 72 · Post-beta · ground31
+[Acceptance and BETA-01 to BETA-17](POST_BETA.md). af8e345 and b199fe8, backup 9ad5626. Recovered VAW861 export 8 and [fresh assisted VAW797](tests/evidence/OMAA-OEJN-VAW797.txt). IN3 partial, 95/200 unchanged. No main release. Android retest pending. No matching scheduler visible in last lookup, no duplicate created. Next fuel attribution, ground map and M1/M2.

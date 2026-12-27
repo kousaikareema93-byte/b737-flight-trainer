@@ -74,3 +74,6 @@ v32.35 · Additional evidence for approach, checkpoint transfer and PM feedback.
 R056 and R057 confirmed for bounded test cases, not entire axis criteria. All 35 axes retained, 95/200 verified (47.50%), 105 outstanding. R055 and R058 require the actual report.
 
 P0/P1 after 0f2fa5f. 95/200 (47.50%) retained. MASTER_21 links axes and individual R evidence. The 30 arithmetic checks do not certify the model.
+
+### 72 · Post-beta · ground31
+[Acceptance and BETA-01 to BETA-17](POST_BETA.md). af8e345 and b199fe8, backup 9ad5626. Recovered VAW861 export 8 and [fresh assisted VAW797](tests/evidence/OMAA-OEJN-VAW797.txt). IN3 partial, 95/200 unchanged. No main release. Android retest pending. No matching scheduler visible in last lookup, no duplicate created. Next fuel attribution, ground map and M1/M2.
