@@ -17,6 +17,7 @@ const Sim=(()=>{
  ];
  function instruction(f,r){
   const v=String(r[4](f)),a=r[0]===5?assignment(f):null;
+  if(r[0]===12&&f.motion.gaFlow&&f.motion.ga)return 'Going around runway '+f.plan.arrival+', maintain '+f.motion.gaFlow.alt+', expect approach at '+v;
   if(r[0]===5)return 'Cleared to '+v+(a?.code?', squawk '+a.code:'');
   if(r[0]===6)return 'Start approved';
   if(r[0]===7)return 'Taxi via Alpha, hold short runway '+v;
@@ -44,11 +45,75 @@ const Sim=(()=>{
   if(i===14)return !d.air&&d.touch&&d.gs<1;
   return !d.air&&(i!==7||f.sys.eng1==='run'&&f.sys.eng2==='run');
  }
+ // Local classroom circuit. Gate observed positions, never move a control here.
+ function gaSpeed(f){
+  const d=f.motion;
+  return Math.ceil(1.2*Air.polar(f.loadsheet.zfw+d.fuel,1.225,0,0,5,0).stall);
+ }
+ function gaStep(f){
+  const d=f.motion,g=d.gaFlow;
+  if(!g||g.done)return '';
+  if(!d.ga&&g.step<3)return 'MISSED';
+  if(g.step===0)return 'F15 OUT';
+  if(g.step===1)return 'GEAR UP';
+  if(g.step===2)return g.ready?'F5':'ACCEL';
+  if(g.step===3)return d.ga===1?'OUTBOUND':'F15 IN';
+  if(g.step===4)return 'GEAR DOWN';
+  if(g.step===5)return 'F25';
+  return 'F'+g.final;
+ }
+ function gaObserve(f){
+  const d=f.motion,g=d.gaFlow;
+  if(!g||g.done||f.missionStep!==12)return false;
+  const flap=n=>f.tq.flaps===n&&d.flapActual===n&&d.speed<=Motion.flapLimit({flapActual:n});
+  const gear=pos=>d.gearSel===pos&&Crew.gear(f)===(pos==='UP'?0:1);
+  const level=g.level&&Math.abs(d.alt-g.alt)<=100&&d.vs>=-100;
+  if(!g.level&&d.vs>0&&d.alt>g.startAlt&&d.gearSel!=='UP')g.positive=true;
+  if(g.step===2&&!g.ready&&d.ga===1&&gear('UP')&&flap(15)&&d.speed>=gaSpeed(f)&&d.alt>=g.accel){
+   g.ready=true;
+   FDR.sample(f,'GA ACCEL READY');
+   return !exam(f);
+  }
+  const ok=[
+   d.ga===1&&flap(15),
+   d.ga===1&&(level||g.positive)&&gear('UP')&&flap(15),
+   d.ga===1&&g.ready===true&&gear('UP')&&flap(5)&&d.alt>=g.accel&&d.speed>=gaSpeed(f),
+   d.ga!==1&&flap(15),
+   gear('DOWN')&&flap(15),
+   gear('DOWN')&&flap(25),
+   gear('DOWN')&&flap(g.final)
+  ][g.step];
+  if(ok){
+   Motion.record(d,'SIM GA '+d.attempts+' • '+gaStep(f)+' VERIFIED');
+   g.step++;
+   g.done=g.step===7;
+   FDR.sample(f,'GA STEP '+g.step);
+   return !exam(f)&&g.step!==3;
+  }
+  return false;
+ }
+ function gaAction(f){
+  const d=f.motion,g=d.gaFlow,k=gaStep(f);
+  if(!k)return '';
+  if(k==='MISSED')return 'لم تُسجّل تهيئة المغادرة كاملة. أعد المناورة من GO AROUND، أو أعد المرحلة من نقطة الحفظ.';
+  if(k==='OUTBOUND')return 'تابع LNAV إلى الانعطاف وراقب الوقود.';
+  if(k==='GEAR UP'&&!g.level&&!g.positive)return 'تحقق من صعود موجب على PFD قبل رفع العجلات. إذا رفعتها مبكراً أعد المناورة.';
+  if(k.startsWith('GEAR'))return 'LANDING GEAR · '+(k==='GEAR UP'?'اختر UP لتقليل السحب بعد '+(g.level?'الدخول المستوي عند ارتفاع الاعتراض (تمرين فقط)':'صعود موجب'):'اختر DOWN استعداداً للهبوط')+' · الحالي '+Crew.gearText(f)+' · راقب اكتمال الحركة مع RUN.';
+  if(k==='ACCEL'&&f.tq.flaps!==15)return 'أعد اختيار FLAPS 15 وانتظر اكتمال الحركة والتسارع قبل اختيار 5.';
+  if(k==='ACCEL'||k==='F5'&&(d.speed<gaSpeed(f)||d.alt<g.accel))return 'انتظر التسارع · IAS '+Math.round(d.speed)+' / '+gaSpeed(f)+' KT (1.2 × سرعة الانهيار التدريبية F5) · ALT '+Math.round(d.alt)+' / '+Math.round(g.accel)+' FT.';
+  const target=parseInt(k.slice(1)),limit=Motion.flapLimit({flapActual:target});
+  return 'FLAPS SEL · '+f.tq.flaps+' / ACT '+d.flapActual.toFixed(1)+' · '+(d.speed>limit-5?'خفّض السرعة إلى '+(limit-5)+' KT أو أقل قبل التمديد':f.tq.flaps===target?'شغّل الزمن حتى اكتمال الحركة':'اختر '+target+' من لوحة الدفع ثم RUN')+' · حد التمرين '+limit+' KT.';
+ }
  function goAround(){
   const f=f0(),d=f.motion;
   const missing=[!d.air&&'AIR',![12,13].includes(f.missionStep)&&'APPROACH / LANDING',d.ga&&'GA ACTIVE',!d.ap&&'CMD OFF',!d.at&&'A/T OFF',!MotionNav(f)&&'RTE / NAV',!f.fmc.perf&&'PERF INIT'].filter(Boolean);
   if(missing.length)return note('GA • '+missing.join(' / '));
   stop();delete d.autoStop;delete d.reverse;delete d.flareArm;delete d.flare;Motion.resetIntervention(d);d.armNav=false;d.app=false;d.ga=1;d.attempts++;d.lat='LNAV';d.vert='VNAV';d.checked=false;
+  const alt=intercept(f),level=Math.abs(d.alt-alt)<=100&&d.vs>=-100;
+  d.gaFlow={step:0,done:false,positive:false,level,startAlt:d.alt,alt,
+   accel:Math.min(alt-100,Air.end(f).elev+(d.accelCue||1000)),
+   final:f.tq.flaps===40?40:30};
+  FDR.sample(f,'SIM GO AROUND');
   Training.finish(f,'ga');f.missionStep=12;Training.begin(f);
   for(const i of [12,13]){
    delete f.checks['confirmed_'+i];
@@ -201,6 +266,7 @@ const Sim=(()=>{
     add(d.gearSel==='DOWN','GEAR SEL',d.gearSel??'—','DOWN','Center → LANDING GEAR');
     add(Crew.gear(f)===1,'GEAR ACT',Crew.gear(f)===1?'DOWN & LOCKED':Crew.gearText(f),'DOWN & LOCKED','HYD A / CLOCK');
    }
+   if(d.gaFlow)add(d.gaFlow.done,'GA CONFIG',gaStep(f)||'COMPLETE','7 / 7','SIM · '+gaAction(f));
    add(d.air&&!d.ga,'FINAL',d.ga?'GA':d.air?'AIR':'GROUND','AIR / NO GA','ND');
    add(d.along<f.nm&&nm<=9.6,'DIST',nm.toFixed(2),'≤ 9.6 NM / BEFORE RWY','ND');
    const required=finalDemand(f);
@@ -218,6 +284,7 @@ const Sim=(()=>{
  function approachTask(f){
   const d=f.motion,q=tqState(f);
   const at=(selector,label,why)=>({screen:'sim',selector,label,why});
+  if(gaStep(f))return at('#telemetry','GA · '+gaStep(f),gaAction(f));
   if(finalDemand(f)>1500||d.along>=f.nm)return at('[onclick="Sim.goAround()"]','GO AROUND · إعادة الاقتراب','المسافة لا تكفي عند السرعة الأرضية الحالية. معدل النزول المطلوب يتجاوز حد التوجيه الافتراضي أو تم تجاوز العتبة. راجع الوقود قبل إعادة الاقتراب ثم راقب OUTBOUND وطلب الاتصال الجديد.');
   if(d.speed>175)return at('#controls','IAS '+d.speed.toFixed(1)+' KT','راجع سرعة الاقتراب في EFB ثم اضبط MCP IAS. خفّض السرعة تدريجياً قبل تمديد الرفارف. بوابة التمرين تتطلب 175 عقدة أو أقل.');
   if(f.gearExercise&&d.gearSel!=='DOWN')return at("[onclick=\"Crew.selectGear('DOWN')\"]",'GEAR SEL '+(d.gearSel??'—')+' → DOWN','اختر DOWN في LANDING GEAR. وضع OFF يوقف الحركة حتى لو أظهر المؤشر DOWN & LOCKED. يتطلب التمرين تطابق الذراع والقفل.');
@@ -276,6 +343,7 @@ const Sim=(()=>{
   if(runwayIssue(f))return {screen:"sim",selector:"#radioBox",label:"ATC • RWY",why:runwayIssue(f)};
   if(call(f))return tuneTask(f)||{screen:'sim',selector:'#radioBox',label:'ATC • '+call(f)[1],why:'اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.'};
   if(TaxiIn.active(f)&&!physical(f,i))return {screen:'sim',selector:'#taxiIn',label:'TAXI IN · '+f.motion.inbound.phase,why:TaxiIn.guide(f)};
+  if(gaStep(f)&&!exam(f))return {screen:'sim',selector:'#telemetry',label:'GA · '+gaStep(f),why:gaAction(f)};
   if(f.motion.ga&&!exam(f))return {screen:"sim",selector:"#telemetry",label:Assessment.missed(f).label,why:gaHint(f)};
   if(i===7&&f.tq.parkingBrake&&!f.motion.atHold)return {screen:'cockpit',selector:"[onclick*=parkingBrake]",label:'PARKING BRAKE · SET',why:'راجع تصريح التحرك ومسار ALPHA وخلو المعدات الأرضية. حرر فرامل الوقوف من Throttle Quadrant فقط عندما تكون مستعداً.'};
   if(i===9&&f.motion.air){
@@ -640,7 +708,7 @@ const Sim=(()=>{
    <button class="btn" aria-pressed="${!!f.voiceRoll}" onclick="Sim.control('VOICE ROLL')">VOICE · ${f.voiceRoll?'ON':'OFF'}</button>
    <p dir="rtl">${takeoffN1Ready(f)?'ACT N1 '+f.fmc.v.n1to+'%':'للدفع الآلي راجع EFB ثم CDU → N1 LIMIT → 1L مرتين ثم EXEC'} · A/T للتسليح ثم TO/GA للدفع. ارفع المقدمة عند ROTATE.</p>`:''}
    ${f.missionStep===13&&d.air?'<button class="btn" aria-pressed="'+!!d.flareArm+'" onclick="Sim.control(\'SIM FLARE\')">SIM FLARE + ROLLOUT</button>':''}
-   ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">GO AROUND · CMD + A/T</button>':''}
+   ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">SIM TO/GA · GO AROUND · CMD + A/T</button>':''}
    ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','SPD INTV','ALT INTV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
    ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','PITCH',15)+slider('roll','ROLL',30)}
    ${f.missionStep===13&&(d.air||d.touch&&d.gs>=1)?`<button class="btn" data-stop-mode="autoStop" aria-pressed="${!!d.autoStop}" onclick="Sim.control('AUTO STOP')">SIM AUTOBRAKE</button>
@@ -741,6 +809,7 @@ const Sim=(()=>{
   ${missedFuel(f)}
   ${Assessment.landing(f)}
   ${d.air&&!running(f)&&alerts.includes('SIM GLIDE • NO THRUST')?'<p>الزمن متوقف والدفع مفقود. استأنف الساعة لمراقبة الانزلاق وفقد الارتفاع. افحص الوقود وتغذية المحركين.</p>':''}
+  ${gaStep(f)&&!exam(f)?'<p data-ga-step dir="rtl"><bdi>SIM GA · '+gaStep(f)+' · '+d.gaFlow.step+'/7</bdi> '+gaAction(f)+'</p>':''}
   ${d.ga&&!exam(f)?"<p data-ga>"+gaHint(f)+"</p>":""}
   ${d.armNav&&!exam(f)?'<p>LNAV مسلّح. راقب XTK في ND واضبط HDG SEL لاعتراض المقطع قبل النقطة التالية. تأكد من ظهور LNAV نشطاً على FMA.</p>':''}
   ${f.missionStep===12&&!exam(f)?approachBoard(f):''}
@@ -819,8 +888,12 @@ const Sim=(()=>{
    const beforeIAS=d.speed;
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
    const slot=Math.floor(d.time/300);
+   const legBefore=d.ga;
    const forces=Motion.tick(f,.1);carry-=.1;
    if(forces)FDR.sample(f,wasAir&&!d.air?'CONTACT':!wasAir&&d.air?'LIFTOFF':'',forces);
+   if(d.gaFlow&&(gaObserve(f)||(!exam(f)&&legBefore!==d.ga&&d.gaFlow.step<7))){
+    Motion.record(d,'SIM GA REVIEW • '+gaStep(f));pause();return;
+   }
    if(handoff(f)){pause();return}
    if(i===14&&TaxiIn.tick(f,.1)){
     pause();if(!d.gs)StageRetry.capture(f,'mid');return;

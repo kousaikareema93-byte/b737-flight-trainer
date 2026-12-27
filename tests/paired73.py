@@ -95,9 +95,36 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         for i in range(count+1):
             ack('Cleared to land runway '+f['plan']['arrival'])
             if i==count:break
+            if os.getenv('LOW_ENTRY'):
+                altitude(0)
+                click("Sim.control('VNAV')")
+                roll(4)
+                status.filter(has_text=re.compile(r'· 1[567]\d\d FT · -')).wait_for(timeout=55000)
+                p.locator('#clock').tap()
+                print('Descending entry',status.inner_text()[:180])
+                altitude(3000)
+            print('Estimate',p.inner_text('[data-ga-fuel]'))
             click('Sim.goAround()')
             assert 'GA OUTBOUND' in status.inner_text(),status.inner_text()
-            ack('Expect approach at '+f['arr'])
+            ack('Going around runway '+f['plan']['arrival']+', maintain 3000, expect approach at '+f['arr'])
+            def cue(label):
+                line=p.locator('[data-ga-step]').first.inner_text()
+                print(line)
+                assert label in line
+            if os.getenv('OMIT'):
+                advance(256)
+                cue('F15 OUT')
+                advance(256)
+                cue('MISSED')
+                go('mission')
+                reason=p.inner_text('#phaseReason')
+                print('Rejected',reason)
+                assert 'GA CONFIG' in reason and '13 / 16' in p.inner_text('#app')
+                assert p.locator('[onclick="missionAdvance()"]').first.is_disabled()
+                assert not errors
+                sys.exit(0)
+            from ga74 import configure
+            configure(p,click,advance)
             advance(256)
             assert 'SIM FINAL' in p.locator('[data-watch="nd"]').text_content()
             review()

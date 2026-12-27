@@ -1,3 +1,5 @@
+Batch 74 • see DEVELOPMENT_PROGRESS.md. Preserve fd21cd2 and 95c8397a74. New simulated GA gates and fuel evidence. AC-06 open.
+
 ## 73 · ground31 95c8397 · v32.36 BETA build 73 · main 22a1c2c unchanged
 Read POST_BETA.md first. VAW797 integrated through secure on b199fe8. VAW861 export 8 recovered on latest code with explicit training tow. Paired GA 0/1/2 reproduced BETA-04. Next controlled missed-approach configuration, flight energy and braking tests, manual M1/M2 and arrival route boundaries. Android AC-08 pending. No scheduler match found. Preserve 21 workstreams, 35 axes, 95/200, backup/pre-analysis-b199fe8. Prior entries below are historical.
 

@@ -1,0 +1,4 @@
+GA to axis 3004 2 400.3 535.335 1 30 max gap 0.1
+GA to axis 3004 2 400.3 388.547 0 5 max gap 0.1
+GA to axis 1787 -781 485.1 488.382 0 5 max gap 0.1
+First gear travel 1834 1733

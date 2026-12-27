@@ -11,9 +11,9 @@ This is the supplemental register. MASTER_21, AXIS_COVERAGE, TRACE_200, RECURRIN
 |---|---|---|---|---|
 |BETA-01|High|T16|Open|Stepwise flap extension, test gear and speed sequence|
 |BETA-02|High|T16|Partially Implemented|Show flap limits throughout approach|
-|BETA-03|High|T17|Open|Go around actions beyond path tracking|
-|BETA-04|High|T16|Open|Gear and flap sequence after missed approach|
-|BETA-05|High|T17|Open|Missed approach notification and new clearance|
+|BETA-03|High|T17|Partial 74|Go around actions beyond path tracking|
+|BETA-04|High|T16|Partial 74|Gear and flap sequence after missed approach|
+|BETA-05|High|T17|Partial 74|Missed approach notification and new clearance|
 |BETA-06|High|T10|Open|Compare predictions at identical timestamps|
 |BETA-07|High|T10|Partially Implemented|Reserve alert present, contingency guidance pending|
 |BETA-08|High|T14|New Requirement|Autobrake selector and briefing|

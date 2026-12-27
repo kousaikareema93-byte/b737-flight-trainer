@@ -164,7 +164,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert p.locator('[onclick="missionAdvance()"]').first.is_disabled()
         go('sim')
         click('Sim.goAround()')
-        ack('Expect approach at OSDI')
+        ack('Going around runway 05R, maintain 5000, expect approach at OSDI')
+        from ga74 import configure
+        configure(p,click,advance)
         advance(256)
     else:advance(2)
     review()
@@ -179,7 +181,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
                 dial('altitude',5000)
                 click('Sim.goAround()')
                 assert 'GA OUTBOUND' in status.inner_text()
-                ack('Expect approach at OSDI')
+                ack('Going around runway 05R, maintain 5000, expect approach at OSDI')
+                from ga74 import configure
+                configure(p,click,advance)
                 advance(256)
                 review()
                 click('missionAdvance()')

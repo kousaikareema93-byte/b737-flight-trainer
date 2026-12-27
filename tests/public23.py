@@ -1062,26 +1062,30 @@ with sync_playwright() as pw:
                             assert "GA OUTBOUND" in telemetry.inner_text()
                             assert "SIM GA" in p.locator('[data-watch="nd"]').text_content()
                             assert "cleared to land" not in p.inner_text(".clearance31").lower()
-                            exchange(7,"Expect approach at "+arr)
-                            if os.getenv("MAP_GA"):
-                                run(64)
+                            exchange(7,f"Going around runway {landing}, maintain {descent}, expect approach at {arr}")
+                            from ga74 import configure
+                            positions=[]
+                            def observe_leg(state):
+                                if not os.getenv("MAP_GA"):return
                                 go("efb");click("Bag.open('OFP')");click("Ops.flightMap()")
                                 live=p.locator('[data-flight-status]')
-                                p.locator('#flightMap button').first.tap()
-                                p.locator('[data-follow]').tap()
-                                positions=[]
-                                for state in ["SIM GA OUTBOUND","SIM GA INBOUND","SIM FINAL"]:
-                                    live.filter(has_text=state).wait_for(timeout=35000)
-                                    row=live.inner_text()
-                                    print("GA map",row)
-                                    assert "XTK" in row and "NaN" not in row
-                                    if "GA " in state:assert "DEST ARP" in row and "NEXT" not in row
-                                    positions.append(p.locator("[data-aircraft]").get_attribute("transform"))
-                                    assert "scale(1.4)" in p.locator('#flightMap svg > g').get_attribute('transform')
-                                assert len(set(positions))==3
-                                go("sim");stopped()
-                            else:
-                                advance(256)
+                                if not positions:
+                                    p.locator('#flightMap button').first.tap()
+                                    p.locator('[data-follow]').tap()
+                                live.filter(has_text=state).wait_for(timeout=35000)
+                                row=live.inner_text()
+                                print("GA map",row)
+                                assert "XTK" in row and "NaN" not in row
+                                if "GA " in state:assert "DEST ARP" in row and "NEXT" not in row
+                                assert "scale(1.4)" in p.locator('#flightMap svg > g').get_attribute('transform')
+                                positions.append(p.locator("[data-aircraft]").get_attribute("transform"))
+                                go("sim")
+                            observe_leg("SIM GA OUTBOUND")
+                            configure(p,click,advance)
+                            observe_leg("SIM GA INBOUND")
+                            advance(256)
+                            observe_leg("SIM FINAL")
+                            if positions:assert len(set(positions))==3
                             assert "SIM FINAL" in p.locator('[data-watch="nd"]').text_content()
                             stage(13)
                             exchange(8,"Cleared to land runway "+landing)

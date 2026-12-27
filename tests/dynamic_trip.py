@@ -47,6 +47,8 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
             assert state()["errors"] == 1 and state()["radio"] == 0
         no=E("f0().no")
         answers=['Cleared to '+str(value)+' squawk '+str(E("f0().ped.squawk")),'Start approved','Taxi via Alpha hold short '+str(value),'Cleared for takeoff '+str(value),'Climb to '+str(value),'Maintain '+str(value),str(value),'Expect approach at '+str(value),'Cleared to land runway '+str(value),'Parking approved at '+str(value)]
+        if before==7 and state()["ga"]:
+            answers[7]=f"Going around runway {runway}, maintain {intercept}, expect approach at {arr}"
         if before in (0,4):
             wrong = (answers[0][:-1]+str((int(answers[0][-1])+1)%8) if before==0 else 'Climb to FL'+str(int(value[2:])+1))+', '+no
             p.locator("#reply").fill(wrong)
@@ -264,6 +266,8 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
         assert state()["ga"] == 1
         assert state()["alt"] < intercept - 1000
         radio(arr)
+        from ga74 import configure
+        configure(p,click,run)
         run(256)
         assert abs(state()["alt"] - intercept) < 50
         assert state()["ga"] == 0 and state()["attempts"] == 1

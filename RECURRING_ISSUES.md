@@ -85,3 +85,5 @@ R068 remains open. See tests/evidence/r068.csv for the entire paired series. Bal
 
 ### 73 · ground31 · 95c8397
 [Post-beta evidence](POST_BETA.md) · T05/T10 altitude and fuel review, matched assisted GA [0/1/2](tests/evidence/paired73.csv). BETA-04 reproduced, R058 and R068 remain open. 95/200. No main update or matching automation confirmed.
+
+Batch 74 • BETA-03/04/05 partial, AC-06/07 open. See [procedure, tests and limitations](DEVELOPMENT_PROGRESS.md). No main release. No matching trainer schedule visible.

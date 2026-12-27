@@ -33,6 +33,11 @@ const Motion=(()=>{
   if(d.gearTravel!==undefined&&(!Number.isFinite(d.gearTravel)||d.gearTravel<0||d.gearTravel>1))return false;
   if(d.dr!==undefined&&(!Array.isArray(d.dr)||d.dr.length!==2||!d.dr.every(Number.isFinite)||Math.abs(d.dr[0])>90||Math.abs(d.dr[1])>180||!Number.isFinite(d.trackT)))return false;
   if(d.geo29!==undefined&&(typeof d.geo29!=="boolean"||d.geo29&&(!d.useImport||!Fields[f.dep]||!Fields[f.arr])))return false;
+  if(d.gaFlow!==undefined){
+   const g=d.gaFlow;
+   if(!g||!Number.isInteger(g.step)||g.step<0||g.step>7||g.done!==(g.step===7)||
+      typeof g.positive!=='boolean'||typeof g.level!=='boolean'||![g.alt,g.accel,g.startAlt].every(Number.isFinite)||![30,40].includes(g.final))return false;
+  }
   if(('reduceCue' in d||'accelCue' in d||'cueStep' in d)&&
      (!Number.isInteger(d.reduceCue)||!Number.isInteger(d.accelCue)||d.reduceCue<=50||d.reduceCue>=d.accelCue||
       !d.initialClear||d.accelCue>=d.initialClear||![undefined,1,2].includes(d.cueStep)))return false;
@@ -142,6 +147,11 @@ const Motion=(()=>{
   }
   if(econ&&f.missionStep===10&&d.ap&&d.vert==='ALT HOLD'&&d.econCapture)ias=399;
   if(econ&&coupled&&d.alt<10000)ias=Math.min(250,ias);
+  if(d.ga&&d.gaFlow&&d.ap&&d.at&&['VNAV','ALT HOLD'].includes(d.vert)){
+   const minimum=Math.ceil(1.2*Air.polar(f.loadsheet.zfw+d.fuel,1.225,0,0,5,0).stall);
+   const limit=flapLimit({flapActual:Math.max(d.flapActual,f.tq.flaps)})-5;
+   ias=Math.min(limit,d.ga===1?Math.max(165,minimum+3):m.ias);
+  }
   const path=d.ap&&d.vert==='VNAV'&&d.lat==='LNAV'&&!final?profile(f):null;
   if(path&&!path.issue){
    alt=path.alt;restricted=true;
