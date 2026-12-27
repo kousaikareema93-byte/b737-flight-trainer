@@ -1,3 +1,6 @@
+## 73 · ground31 95c8397 · v32.36 BETA build 73 · main 22a1c2c unchanged
+Read POST_BETA.md first. VAW797 integrated through secure on b199fe8. VAW861 export 8 recovered on latest code with explicit training tow. Paired GA 0/1/2 reproduced BETA-04. Next controlled missed-approach configuration, flight energy and braking tests, manual M1/M2 and arrival route boundaries. Android AC-08 pending. No scheduler match found. Preserve 21 workstreams, 35 axes, 95/200, backup/pre-analysis-b199fe8. Prior entries below are historical.
+
 # Resume
 Read AUTOMATION_STATUS.md and hold the exclusive lock. Check git status, git log and fetch origin main ground31. Preserve uncommitted work. Repo https://github.com/kousaikareema93-byte/b737-flight-trainer. Use ground31, fast-forward only. Read MASTER_TASKS.md, PROGRESS.md, BUG_TRACKER.md, TEST_RESULTS.md, REFERENCE_MATRIX.md and CHANGELOG.md before editing.
 VERIFIED development 8c1ca82 • VAW698 connected 16/16 with explicit SIM FLARE idle, 47 points identical. Next R068 F40 trim and fully manual approach, investigate 442 m stop and airborne burn. No main release.

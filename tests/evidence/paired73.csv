@@ -1,0 +1,4 @@
+go_arounds,seconds,burn_kg,extra_vs_direct_kg,added_vs_previous_kg,contact_fuel_kg,gs_kt,impact_fpm,samples,ga_flaps,ga_gear
+0,243.1,173.367,0.0,0.0,5186.503,140.11,319.526,971,-,-
+1,993.5,1159.274,985.907,985.907,4200.596,140.081,316.252,1724,30,1
+2,1743.7,2128.613,1955.246,969.339,3231.257,140.062,316.369,2478,30,1
