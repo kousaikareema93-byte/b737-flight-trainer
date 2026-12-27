@@ -1,0 +1,16 @@
+VAW861 early76-30 contact IAS GS impact pitch XTK(m) fuel 129.55 122.878 307.06 4.941 -1.829 2594.292
+CMD AT FLARE F False False False 30
+Assisted entry, manual segment only from 1056.7 ft AGL
+idle + stick 4 at 51.44 ft
+idle to last airborne tick J/kg {'case': 'early76-30', 'loss': 634.969, 'induced': 365.631, 'other_drag': 279.971, 'thrust': 9.727, 'residual': -0.906, 'seconds': 9.1}
+ias 142.487 142.9553
+vsFpm -734.2162 -685.4171
+crossNm -0.0004 -0.0002
+VAW861 early76-40 contact IAS GS impact pitch XTK(m) fuel 124.614 117.936 385.789 3.528 -1.003 2568.957
+CMD AT FLARE F False False False 40
+Assisted entry, manual segment only from 999.8 ft AGL
+idle + stick 4 at 52.53 ft
+idle to last airborne tick J/kg {'case': 'early76-40', 'loss': 517.043, 'induced': 310.094, 'other_drag': 219.915, 'thrust': 12.334, 'residual': -0.631, 'seconds': 7.2}
+ias 135.0187 135.1778
+vsFpm -697.2736 -664.4566
+crossNm -0.0002 -0.0001

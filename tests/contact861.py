@@ -79,6 +79,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     elif manual:
         if early:
             assert os.getenv('TRIM_CHECK')
+            if f['motion']['radio']==8:
+                box=p.locator('#radioBox')
+                freq=re.search(r'COM1 (\d{3}\.\d{3}) MHz',box.inner_text())[1]
+                go('cockpit')
+                standby=p.locator("""[onchange="pedSet('com1Standby',this.value)"]:visible""").first
+                if standby.locator('option').count():standby.select_option(freq)
+                else:standby.fill(freq);standby.blur()
+                click("pedSet('swap1')")
+                go('sim')
+                click("Sim.readback()")
+                p.fill('#reply','Cleared to land runway '+f['plan']['arrival']+' '+f['no'])
+                click("Sim.readback()")
+                assert '9/10' in box.inner_text(),box.inner_text()
             p.locator('.axisDeck select').select_option(os.environ['TOUCH_FLAP'])
             speed=re.search(r'VAPP (\d+) KT',p.inner_text('[data-arrival-speed]'))[1]
             go('cockpit')
@@ -89,6 +102,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             go('sim')
             click("Sim.control('VNAV')")
             run(16)
+            print(status.inner_text()[:200])
             status.filter(has_text=re.compile(r'· (?:9\d\d|10\d\d) FT · -')).wait_for(timeout=50000)
             p.locator('#clock').tap()
             print('Before transfer',status.inner_text()[:180])

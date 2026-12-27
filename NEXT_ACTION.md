@@ -1,3 +1,5 @@
+Batch 77 • runtime d1a15688a0. Read tests/evidence/early76.txt. Next vary idle onset separately from pitch input at matched approach and flap configuration. Retain failures, test fully manual from start, no artificial limits. AC-05 open.
+
 Batch 76 • see DEVELOPMENT_PROGRESS.md for VAW861 trim evidence. R068 remains open. Preserve previous requirements and old test failures.
 
 Batch 75 • code 394bc21c88, history and evidence in DEVELOPMENT_PROGRESS.md. Start with F40 destabilization before flare (VAW861 export 7). Match entry configuration before descent, trim, thrust and input height, then full manual M1/M2. Audit sustained configuration after GA milestones and full missed approach from departure. Preserve R058/R068, brake force calibration, off-route recovery without tow, 19 stages and all remaining POST_BETA gates. No release.
