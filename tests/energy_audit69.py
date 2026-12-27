@@ -5,6 +5,9 @@ from pathlib import Path
 def audit(file):
     with gzip.open(file) as g:
         samples=json.load(g)
+    return audit_samples(file,samples)
+
+def audit_samples(file,samples):
     onset=next(i for i,r in enumerate(samples) if r['engines'][0]['lever']==0)
     rows=samples[onset:]
     induced=parasite=thrust=0

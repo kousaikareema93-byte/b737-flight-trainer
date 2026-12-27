@@ -82,3 +82,5 @@ P0/P1 after 0f2fa5f. 95/200 (47.50%) retained. MASTER_21 links axes and individu
 [Post-beta evidence](POST_BETA.md) · T05/T10 altitude and fuel review, matched assisted GA [0/1/2](tests/evidence/paired73.csv). BETA-04 reproduced, R058 and R068 remain open. 95/200. No main update or matching automation confirmed.
 
 Batch 74 evidence supplement, T16/T17/T20. See DEVELOPMENT_PROGRESS.md and tests/evidence/{paired74.csv,axis74.txt}. Partial assisted GA and matched fuel contrast. No new verified row. tests/trace21.py 95/200.
+
+Batch 75 on 394bc21c88. tests/evidence/contact74.txt and OMAA-OEJN-VAW505.txt. M2 failure, B1 partial, integrated direct assisted path verified within scope. Retain 95/200.

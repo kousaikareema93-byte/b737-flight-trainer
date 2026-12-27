@@ -1,0 +1,30 @@
+VAW861 man74-30 contact IAS GS impact pitch XTK(m) fuel 132.148 125.475 238.312 4.815 0.059 2594.164
+CMD AT FLARE F False False False 30
+idle + stick 4 at 51.88 ft
+idle to last airborne tick J/kg {'case': 'man74-30', 'loss': 604.993, 'induced': 338.741, 'other_drag': 277.409, 'thrust': 9.936, 'residual': -1.221, 'seconds': 8.6}
+ias 143.741 145.0717
+vsFpm -785.0658 -640.7474
+crossNm 0.0001 0.0004
+VAW861 man74-40 contact IAS GS impact pitch XTK(m) fuel 128.871 122.199 919.736 0.978 -10.831 2588.872
+CMD AT FLARE F False False False 40
+idle + stick 4 at 37.08 ft
+idle to last airborne tick J/kg {'case': 'man74-40', 'loss': 149.536, 'induced': 91.85, 'other_drag': 66.835, 'thrust': 8.957, 'residual': -0.193, 'seconds': 2.2}
+ias 129.2078 138.9934
+vsFpm -1522.5989 -239.7408
+crossNm -0.0055 -0.0027
+VAW797 brake74-auto contact IAS GS impact pitch XTK(m) fuel 141.657 140.11 319.526 3.371 -0.31 5186.503
+CMD AT FLARE F True True True 30
+stop first sampled GS<1 28.7 s 1035.46 m mean decel 2.5 m/s2
+auto reverse spoilers True False True
+VAW797 brake74-rev contact IAS GS impact pitch XTK(m) fuel 141.657 140.11 319.526 3.371 -0.31 5186.503
+CMD AT FLARE F True True True 30
+stop first sampled GS<1 27.5 s 965.51 m mean decel 2.609 m/s2
+auto reverse spoilers True True True
+VAW797 brake74-full contact IAS GS impact pitch XTK(m) fuel 141.657 140.11 319.526 3.371 -0.31 5186.503
+CMD AT FLARE F True True True 30
+stop first sampled GS<1 12.5 s 423.22 m mean decel 5.741 m/s2
+auto reverse spoilers False False True
+VAW505 flight74.json.fdr contact IAS GS impact pitch XTK(m) fuel 142.645 141.099 318.937 3.242 -0.313 5199.627
+CMD AT FLARE F True True True 30
+stop first sampled GS<1 13.2 s 455.15 m mean decel 5.484 m/s2
+auto reverse spoilers False False False

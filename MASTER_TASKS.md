@@ -254,3 +254,5 @@ See ACCEPTANCE_71.md and tests/evidence/balance71.csv. M3 diagnostic, 95/200. Ne
 [Post-beta evidence](POST_BETA.md) · T05/T10 altitude and fuel review, matched assisted GA [0/1/2](tests/evidence/paired73.csv). BETA-04 reproduced, R058 and R068 remain open. 95/200. No main update or matching automation confirmed.
 
 Batch 74 • BETA-03/04/05 partial, AC-06/07 open. See [procedure, tests and limitations](DEVELOPMENT_PROGRESS.md). No main release. No matching trainer schedule visible.
+
+Batch 75 • 394bc21c88 Chromium regression, F40 intermediate retry failed M2. R068 open. See DEVELOPMENT_PROGRESS.md. AC-08 pending. No scheduler change.

@@ -1,0 +1,21 @@
+completed 1
+VAW505 OMAA OEJN 13R 4106 09010
+completed 2
+completed 3
+completed 4
+completed 5
+completed 6
+completed 7
+completed 8
+completed 9
+completed 10
+completed 11
+completed 12
+completed 13
+completed 14
+HDG Δ 89.7° / 90° · XTK 0.4 m · LEFT 4.8 m · GS 2.9 / 4 KT إيقاف مؤقت
+completed 15
+completed 16
+Matched fuel kg {'block': 11949, 'plannedTaxi': 300, 'plannedTrip': 6068, 'beforeLiftoff': 101.238, 'airborne': 6648.134, 'plannedLand': 5581, 'touchdown': 5199.627, 'variation': -381.373, 'roll': 2.338, 'taxiAndServices': 23.686, 'closure': 5173.603, 'maxResidual': 0}
+Full export 47 1830095
+Desktop import, mobile restart offline, all points and grades identical

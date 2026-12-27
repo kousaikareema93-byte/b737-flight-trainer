@@ -132,10 +132,29 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             assert '14 / 16' in p.inner_text('#app'),p.inner_text('#app')[:300]
         altitude(0)
         click("Sim.control('VNAV')")
+        brakes=os.getenv('BRAKING')
+        if brakes:
+            assert brakes in ('full','auto','rev')
+            click("Sim.control('PEDALS OFF')")
+            click("Sim.control('REV PAIR')")
+            assert 'REV OFF' in status.inner_text() and 'TOUCHDOWN REQUIRED' in p.inner_text('body')
+            if brakes!='full':
+                click("Sim.control('AUTO STOP')")
+                assert 'AB ARM' in status.inner_text()
         click("Sim.control('SIM FLARE')")
         assert 'FLARE ARMED' in status.inner_text(),status.inner_text()
         advance(32)
         assert 'GROUND' in status.inner_text()
+        if brakes:
+            p.locator('[data-axis=both]').press('Home')
+            if brakes=='full':p.locator('[data-axis=toes]').press('End')
+            if brakes=='rev':
+                click("Sim.control('REV PAIR')")
+                assert 'REV ON' in status.inner_text()
+            advance(8)
+            print('Roll',p.locator('[data-landing]').first.inner_text()[:210])
+            assert 'AB OFF' in status.inner_text() and 'REV OFF' in status.inner_text()
+            assert export()['flights'][f['id']]['motion']['stop']>0
     finally:
         go('sim')
         with p.expect_download() as dl:click('FDR.save()')

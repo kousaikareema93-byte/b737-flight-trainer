@@ -79,14 +79,32 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         click("Sim.control('CMD')")
         click("Sim.control('A/T')")
         assert 'CMD OFF' in status.inner_text()
+        touch=os.getenv('TOUCH_FLAP')
+        if touch:
+            assert touch in ('30','40')
+            p.locator('.axisDeck select').select_option(touch)
         run(2)
         status.filter(has_text=re.compile(r'· [56]\d FT ·')).wait_for(timeout=50000)
         p.locator('#clock').tap()
-        p.locator('[data-axis=both]').press('Home')
-        run(1)
-        p.get_by_label('PITCH',exact=True).focus()
-        for _ in range(int(os.getenv('PULL','1'))):
-            p.keyboard.down('ArrowRight')
+        if touch:
+            run(1)
+            yoke=p.get_by_label('PITCH',exact=True)
+            lever=p.locator('[data-axis=both]')
+            yoke.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+            def pos(el,u,n):
+                rect=el.bounding_box()
+                y=rect['y']+rect['height']/2
+                assert 0<y<780,rect
+                return dict(x=rect['x']+8+(rect['width']-16)*u,y=y,id=n)
+            session=p.context.new_cdp_session(p)
+            points=[pos(lever,0,1),pos(yoke,19/30,2)]
+            session.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=points))
+        else:
+            p.locator('[data-axis=both]').press('Home')
+            run(1)
+            p.get_by_label('PITCH',exact=True).focus()
+            for _ in range(int(os.getenv('PULL','1'))):
+                p.keyboard.down('ArrowRight')
     else:
         if os.getenv('NO_AT'):click("Sim.control('A/T')")
         run(8)
@@ -94,9 +112,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         click("Sim.control('SIM FLARE')")
         run(2)
     if not experiment:status.filter(has_text='GROUND').wait_for(timeout=30000)
-    if manual:p.keyboard.up('ArrowRight')
+    if manual and touch:session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    elif manual:p.keyboard.up('ArrowRight')
     click('FDR.toggle()')
     with p.expect_download() as dl:click('FDR.save()')
+    if os.getenv("SAVE_RECORD"):dl.value.save_as(os.environ["SAVE_RECORD"])
     rec=json.loads(dl.value.path().read_bytes())
     assert rec['id']==f['id']
     rows=[r for part in rec['parts'] for r in part['rows']]
@@ -118,6 +138,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     print('Contact',hit['ias'],hit['aoaDeg'],hit['pathDeg'],hit['engines'][0]['n1'])
     print('Mode',manual or 'assist',len(rows),'contact',hit['impactFpm'],hit['gs'],hit['pitch'],hit['fuel'])
     print('IAS',min(r['ias'] for r in ticks),max(r['ias'] for r in ticks),'pitch',ticks[0]['pitch'])
+    if manual and touch:
+        assert hit['flapAct']==int(touch)
+        assert any(r['stick']>0 and all(e['lever']==0 for e in r['engines']) for r in ticks)
     if manual:assert any(r['stick']>0 for r in ticks), 'No elevator input recorded'
     if manual:assert all(not r['ap'] and not r['at'] and not r['flare'] for r in ticks)
     else:assert any(r['flare'] for r in rows)

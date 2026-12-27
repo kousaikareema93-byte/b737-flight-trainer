@@ -38,10 +38,10 @@ Export 8 contains a retry. Planned landing 2966 vs contact 1689.96 kg gives −1
 |AC-01|Verified in Chromium|tests/hold72.py export 8, existing retry ID. Both PM reviews, contact and all prior points retained. SIM TOW is explicit recovery, not unassisted driving.|
 |AC-02|Partially Implemented|upgrade_bundle33.py. Stable shell to development 10 flights/82 points incl. assignment; old beta to build 72 7/50 plus four rejected conflicts with no replacement. Not every device or schema.|
 |AC-03|Partially Implemented|Failed before, touch release holds now. Refused RUN logged while VACATED. Other gates not exhausted.|
-|AC-04|Open|No new Cold & Dark through Secure run on this revision.|
-|AC-05|Open|No new M1/M2 evidence, R068 remains open.|
-|AC-06|Open|No integrated missed approach on revision 72.|
-|AC-07|Open|Fuel observations only. Brake distance not calibrated.|
+|AC-04|Verified in Chromium, direct assisted only|394bc21c88 VAW505 stages 1–16, DOCKED then secure, tests/evidence/OMAA-OEJN-VAW505.txt.|
+|AC-05|Open|Intermediate F40 failed M2 at 920 fpm. Full M1 outstanding. R068 open.|
+|AC-06|Open|Batch 74 VAW797 assisted retrials only. Full integrated GA procedure pending.|
+|AC-07|Open|Matched fuel and braking measurements in DEVELOPMENT_PROGRESS.md. No reference calibration.|
 |AC-08|Blocked|Requires physical phone. Emulation is not Android.|
 |AC-09|Partially Implemented|95/200. No new closed criterion. Per-row historical implementation attribution remains incomplete.|
 |AC-10|Verified for branch isolation|No main update. Release remains blocked.|
