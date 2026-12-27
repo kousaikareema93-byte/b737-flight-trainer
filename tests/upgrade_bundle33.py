@@ -33,7 +33,7 @@ with TemporaryDirectory() as folder,sync_playwright() as pw:
         return json.loads(dl.value.path().read_bytes())
     p.goto(f'http://127.0.0.1:{server.server_port}/')
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
-    old,new=('v32.36','v32.36.72') if 'BETA_OLD' in os.environ else ('v32.35','v32.36')
+    old,new=(os.getenv('OLD_BUILD','v32.36'),os.getenv('NEW_BUILD','v32.36.72')) if 'BETA_OLD' in os.environ else ('v32.35','v32.36')
     assert p.evaluate(f"caches.has('b737-trainer-{old}')")
     click("go('assign')")
     p.select_option('#origin','OMAA')

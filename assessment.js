@@ -258,7 +258,75 @@ const StageRetry=(()=>{
   });
   return complete;
  }
- return {capture,panel,list,backup,restore};
+ // Read only the active attempt. A retry inherits fuel history up to its
+ // snapshot, so its first measured amount is not the OFP block amount.
+ async function fuelReview(){
+  const f=f0(),out=document.getElementById('fuelReview');
+  if(!f?.motion||!out)return;
+  out.textContent='جارٍ قراءة نقاط الرحلة…';
+  try{
+   const store=(await open()).transaction('points').objectStore('points');
+   const points=await request(store.getAll(IDBKeyRange.bound([f.id,0],[f.id,16])));
+   if(!out.isConnected||f!==f0())return;
+   const d=f.motion,plan=f.ofp?.fuel||{},finite=Number.isFinite;
+   const kg=v=>finite(v)?v.toFixed(2)+' kg':'—';
+   const delta=(a,b)=>finite(a)&&finite(b)?a-b:null;
+   const retry=!!f.retryOf;
+   const timeline=[];
+   for(const p of points){
+    const m=p.snap?.motion;
+    if(p.snap?.id!==f.id||!m||!finite(m.time)||!finite(m.fuel)||m.time>d.time)continue;
+    const kind=p.kind==='ga'?'GO AROUND':p.kind==='retry'?'RETRY':p.kind==='mid'?'MID':'START';
+    timeline.push({label:kind+' · '+(p.stage+1),time:m.time,fuel:m.fuel,at:p.at});
+   }
+   timeline.sort((a,b)=>a.at-b.at);
+   const start=timeline.find(x=>x.label.startsWith('RETRY'));
+   const base=retry?start?.fuel:plan.block;
+   const hasContact=finite(d.contactTime)&&finite(d.contactFuel)&&d.contactTime<=d.time&&
+      (!retry||start&&d.contactTime>=start.time);
+   if(hasContact)timeline.push({label:'CONTACT',time:d.contactTime,fuel:d.contactFuel});
+   if(finite(d.time)&&finite(d.fuel))timeline.push({label:f.completed?'CLOSURE':'NOW',time:d.time,fuel:d.fuel});
+   timeline.sort((a,b)=>a.time-b.time);
+   const lines=[
+    f.no+' · '+f.id,
+    (retry?'RETRY':'BLOCK')+' → '+(f.completed?'CLOSURE':'NOW')+' · '+kg(base)+' → '+kg(d.fuel),
+    'BURN · '+kg(delta(base,d.fuel)),
+    'OFP LAND · '+kg(plan.land),
+    'CONTACT · '+kg(hasContact?d.contactFuel:null),
+    'CONTACT − OFP · '+kg(hasContact?delta(d.contactFuel,plan.land):null),
+    'POST CONTACT BURN · '+kg(hasContact?delta(d.contactFuel,d.fuel):null),
+    'FINAL RESERVE · '+kg(plan.fr),
+    'NOW − RESERVE · '+kg(delta(d.fuel,plan.fr))
+   ];
+   let previous=base,ga=null;
+   const table=document.createElement('table');
+   table.dir='ltr';
+   const row=values=>{
+    const tr=table.insertRow();
+    for(const v of values)tr.insertCell().textContent=v;
+   };
+   row(['EVENT','SIM s','KG','BURN kg']);
+   for(const item of timeline){
+    if(item.label.startsWith('GO AROUND'))ga=item;
+    else if(ga&&item.label==='START · 14'){
+     lines.push('GA → STAGE 14 · '+kg(delta(ga.fuel,item.fuel))+' / '+(item.time-ga.time).toFixed(1)+' s');
+     ga=null;
+    }
+    const burn=delta(previous,item.fuel);
+    row([item.label,item.time.toFixed(1),item.fuel.toFixed(2),burn===null?'—':burn<-.005?'⚠ +'+(-burn).toFixed(2):Math.abs(burn).toFixed(2)]);
+    previous=item.fuel;
+   }
+   const summary=document.createElement('div');
+   summary.dir='ltr';
+   summary.style.cssText='white-space:pre-line;overflow-wrap:anywhere';
+   summary.textContent=lines.join('\n');
+   if(d.fuel<plan.fr)summary.className='warn';
+   const help=document.createElement('p');
+   help.textContent='لقطة عند الطلب. الاستهلاك بين نقاط الحفظ لنفس المعرّف فقط. زمن الحركة لا يشمل ساعة الأنظمة المستقلة. فرق الملامسة عن الخطة يشمل تاريخ الرحلة قبل الإعادة. فترة إعادة الاقتراب تشمل العودة إلى المرحلة 14 ولا تقيس كلفتها الإضافية مقارنة برحلة مباشرة. الشرطـة تعني غياب القياس.';
+   out.replaceChildren(summary,help,table);
+  }catch{out.textContent='تعذرت قراءة نقاط الرحلة. لم تتغير البيانات المحفوظة.'}
+ }
+ return {capture,panel,list,backup,restore,fuelReview};
 })();
 
 // Rubric 1 evaluates observed actions only. A phase gate is a prerequisite.

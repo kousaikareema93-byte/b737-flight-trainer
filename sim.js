@@ -516,6 +516,7 @@ const Sim=(()=>{
   const m=mcpState(f);
   return `<div class="watch" dir="ltr"><div data-clearance>${clearanceBar(f)}</div>
    ${['pfd','nd'].map(id=>`<button type="button" aria-label="Zoom ${id}" onclick="this.classList.toggle('wide')" data-watch="${id}">${displayData(f,id,'L',id==='pfd'?motionPFD:motionND)||'NO AC'}</button>`).join('')}
+   <details dir="rtl" style="grid-column:1/-1"><summary>الارتفاع البنفسجي · PFD</summary>شاشة الطيران الأساسية (Primary Flight Display) تعرض الهدف بالقدم فوق مستوى البحر. SIM RWY هو ارتفاع عتبة المدرج في بيانات التمرين عند التوجيه النهائي، وليس ارتفاعك فوق الأرض أو إعداد لوحة التحكم MCP. HOLD هو ارتفاع التثبيت، وVNAV هدف الملاحة الرأسية.</details>
    <output id="quickEng">${quickEngine(f)}</output>
    ${['ias','heading','altitude','vs'].map(k=>`<label>MCP ${k.toUpperCase()}<input type="number" value="${m[k]}" onchange="return mcpSet('${k}',this.value)"></label>`).join('')}
    <button class="btn" onclick="document.getElementById('radioBox').scrollIntoView({block:'center'})">ATC · ${f.motion.radio}</button>

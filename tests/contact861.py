@@ -53,6 +53,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     if lab:assert 'REC' in p.locator('#fdrStatus').inner_text()
     else:click('FDR.toggle()')
     status=p.locator('#telemetry')
+    if os.getenv('PFD_SOURCE'):
+        assert original['arr']=='OTHH' and original['plan']['arrival']=='34R'
+        pfd=p.locator('[data-watch=pfd]')
+        assert pfd.locator('[data-alt-target]').text_content()=='12 FT'
+        assert pfd.locator('[data-alt-source]').text_content()=='SIM RWY'
+        p.get_by_text('الارتفاع البنفسجي · PFD',exact=True).tap()
+        assert 'عتبة المدرج' in p.locator('.watch details[open]').inner_text()
+        print('PFD 34R target and source verified')
+
     def run(rate):
         p.select_option('#rate',str(rate))
         p.locator('#clock').tap()
