@@ -10,6 +10,11 @@ for arg in sys.argv[1:]:
     print('CMD AT FLARE F',pre['ap'],pre['at'],pre['flare'],hit['flapAct'])
     if not pre['ap']:
         ticks=[r for r in rows if r['event']=='TICK' and r['air']]
+        if any(r['ap'] or r['at'] for r in ticks):
+            last=max(i for i,r in enumerate(ticks) if r['ap'] or r['at'])
+            ticks=ticks[last+1:]
+            print('Assisted entry, manual segment only from',round(ticks[0]['fieldHeightFt'],1),'ft AGL')
+            assert ticks[0]['fieldHeightFt']>700
         assert all(not r['ap'] and not r['at'] and not r['flare'] for r in ticks)
         inputs=next(r for r in ticks if r['stick'] and all(e['lever']==0 for e in r['engines']))
         print('idle + stick',inputs['stick'],'at',round(inputs['fieldHeightFt'],2),'ft')

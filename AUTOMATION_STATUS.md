@@ -86,3 +86,5 @@ See ACCEPTANCE_71.md and tests/evidence/balance71.csv. M3 diagnostic, 95/200. Ne
 Batch 74 • BETA-03/04/05 partial, AC-06/07 open. See [procedure, tests and limitations](DEVELOPMENT_PROGRESS.md). No main release. No matching trainer schedule visible.
 
 Batch 75 • 394bc21c88 Chromium regression, F40 intermediate retry failed M2. R068 open. See DEVELOPMENT_PROGRESS.md. AC-08 pending. No scheduler change.
+
+Batch 76 • airborne takeoff trim MATCH removed. R068 open, F40 failed M2. See DEVELOPMENT_PROGRESS.md and tests/evidence/contact76.txt. 95/200 unchanged. Scheduler not found. No main release.

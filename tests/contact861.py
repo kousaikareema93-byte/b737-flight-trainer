@@ -44,10 +44,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     click("activate('"+original['id']+"')")
     go('mission')
     click('StageRetry.list()')
-    p.locator('[data-retry="14"]').filter(has_text='Intermediate').first.tap()
+    early=os.getenv('EARLY_CONFIG')
+    p.locator('[data-retry="14"]').filter(has_text='Retry Entire Stage' if early else 'Intermediate').first.tap()
     library=export()
     f=library['flights'][library['active']]
-    point=next(x['snap'] for x in bundle['practice']['points'] if x['kind']=='mid' and x['stage']==13 and x['snap']['id']==original['id'])
+    point=next(x['snap'] for x in bundle['practice']['points'] if x['kind']==('start' if early else 'mid') and x['stage']==13 and x['snap']['id']==original['id'])
     assert f['id'] not in bundle['flights'] and point['motion']==f['motion']
     go('sim')
     if lab:assert 'REC' in p.locator('#fdrStatus').inner_text()
@@ -76,6 +77,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         status.filter(has_text=re.compile(r'· [34]\d\d FT ·')).wait_for(timeout=35000)
         p.locator('#clock').tap()
     elif manual:
+        if early:
+            assert os.getenv('TRIM_CHECK')
+            p.locator('.axisDeck select').select_option(os.environ['TOUCH_FLAP'])
+            speed=re.search(r'VAPP (\d+) KT',p.inner_text('[data-arrival-speed]'))[1]
+            go('cockpit')
+            for name,val in [('ias',speed),('altitude','0')]:
+                box=p.locator(f"""[onchange="mcpSet('{name}',this.value)"]:visible""").first
+                box.fill(val)
+                box.blur()
+            go('sim')
+            click("Sim.control('VNAV')")
+            run(16)
+            status.filter(has_text=re.compile(r'· (?:9\d\d|10\d\d) FT · -')).wait_for(timeout=50000)
+            p.locator('#clock').tap()
+            print('Before transfer',status.inner_text()[:180])
         click("Sim.control('CMD')")
         click("Sim.control('A/T')")
         assert 'CMD OFF' in status.inner_text()
@@ -83,6 +99,27 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         if touch:
             assert touch in ('30','40')
             p.locator('.axisDeck select').select_option(touch)
+        if os.getenv('TRIM_CHECK'):
+            balance=p.locator('[data-balance] bdi').inner_text()
+            print('Balance',balance)
+            go('cockpit')
+            print('Console',p.inner_text('#labTrim').splitlines()[-5:])
+            target=re.search(r'→ ([0-9.]+)',balance)[1]
+            assert 'SIM F'+touch+' · '+target in p.inner_text('#labTrim')
+            assert 'MATCH' not in p.inner_text('#labTrim')
+            delta=round((float(target)-f['tq']['labTrim'])*10)
+            for _ in range(abs(delta)):click('trimMove(1)' if delta>0 else 'trimMove(-1)')
+            assert 'ACT '+target in p.inner_text('#labTrim')
+            go('sim')
+            power=round(float(re.search(r'LEVERS ([0-9.]+)',balance)[1]))
+            lever=p.locator('[data-axis=both]')
+            lever.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+            rect=lever.bounding_box()
+            for offset in (0,1,-1):
+                p.touchscreen.tap(rect['x']+8+(rect['width']-16)*power/100+offset,rect['y']+rect['height']/2)
+                print('Power',power,lever.input_value(),rect)
+                if int(lever.input_value())==power:break
+            assert abs(int(lever.input_value())-power)<=1
         run(2)
         status.filter(has_text=re.compile(r'· [56]\d FT ·')).wait_for(timeout=50000)
         p.locator('#clock').tap()
@@ -142,6 +179,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert hit['flapAct']==int(touch)
         assert any(r['stick']>0 and all(e['lever']==0 for e in r['engines']) for r in ticks)
     if manual:assert any(r['stick']>0 for r in ticks), 'No elevator input recorded'
+    if manual and early:
+        assert any(r['ap'] for r in ticks)
+        ticks=ticks[next(i for i,r in enumerate(ticks) if not r['ap'] and not r['at']):]
+        assert ticks[0]['fieldHeightFt']>700 and ticks[0]['flapAct']==int(touch)
     if manual:assert all(not r['ap'] and not r['at'] and not r['flare'] for r in ticks)
     else:assert any(r['flare'] for r in rows)
     if lab:

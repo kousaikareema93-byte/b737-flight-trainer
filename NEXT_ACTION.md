@@ -1,3 +1,5 @@
+Batch 76 • see DEVELOPMENT_PROGRESS.md for VAW861 trim evidence. R068 remains open. Preserve previous requirements and old test failures.
+
 Batch 75 • code 394bc21c88, history and evidence in DEVELOPMENT_PROGRESS.md. Start with F40 destabilization before flare (VAW861 export 7). Match entry configuration before descent, trim, thrust and input height, then full manual M1/M2. Audit sustained configuration after GA milestones and full missed approach from departure. Preserve R058/R068, brake force calibration, off-route recovery without tow, 19 stages and all remaining POST_BETA gates. No release.
 
 Batch 74 • see DEVELOPMENT_PROGRESS.md. Preserve fd21cd2 and 95c8397a74. New simulated GA gates and fuel evidence. AC-06 open.

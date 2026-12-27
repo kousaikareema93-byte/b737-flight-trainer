@@ -1,0 +1,14 @@
+VAW861 f76-30 contact IAS GS impact pitch XTK(m) fuel 132.754 126.08 189.826 5.143 -1.177 2592.667
+CMD AT FLARE F False False False 30
+idle + stick 4 at 42.15 ft
+idle to last airborne tick J/kg {'case': 'f76-30', 'loss': 481.335, 'induced': 269.732, 'other_drag': 222.447, 'thrust': 9.698, 'residual': -1.146, 'seconds': 7.0}
+ias 142.2712 143.0882
+vsFpm -761.6784 -669.0502
+crossNm -0.0003 -0.0001
+VAW861 f76-40 contact IAS GS impact pitch XTK(m) fuel 131.259 124.586 726.076 1.435 -9.569 2579.867
+CMD AT FLARE F False False False 40
+idle + stick 4 at 45.94 ft
+idle to last airborne tick J/kg {'case': 'f76-40', 'loss': 223.013, 'induced': 134.951, 'other_drag': 100.878, 'thrust': 12.218, 'residual': -0.599, 'seconds': 3.1}
+ias 131.5568 139.85
+vsFpm -1311.9013 -227.1129
+crossNm -0.0048 -0.0022

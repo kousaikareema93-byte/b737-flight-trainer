@@ -1157,16 +1157,31 @@ function trimGrip(e){
  };
  node.onpointercancel=()=>node.onpointerup=null;
 }
+// Same advisory as the approach coach. Never write trim, thrust or FMC.
+function approachBalance(f){
+ const sel=f.tq.flaps,entry=Arrival.entered(f);
+ const final=entry?.flaps??(sel===40?40:30),v=Arrival.speeds(f,final);
+ const conflict=sel>final;
+ const ref=!conflict&&Motion.engineering(f)&&!exam(f)?Motion.balance(f,final,v.app):null;
+ return {entry,final,v,ref,conflict};
+}
 function trimConsole(f){
  const actual=f.tq?.labTrim,pos=actual??4,m=f.fmc;
  const target=labCard(f)&&efbAccepted(f)&&m?.to&&cgMatches(f,m.v.toCG)&&!cduPendingTo(m)?labTrimFor(+m.v.toCG):null;
  const wheel=side=>`<button type="button" aria-label="STAB TRIM ${side}" class="trimWheel" style="--turn:${Math.round(pos*100)}px" onpointerdown="trimGrip(event)" onclick="if(event.detail===0)trimMove(1)"></button>`;
+ const air=f.motion?.air;
+ const landing=air&&!f.motion.ga&&[12,13].includes(f.missionStep)?approachBalance(f):null;
+ const advice=landing?.ref;
+ const display=advice?'SIM F'+landing.final+' · '+advice.trim.toFixed(1):air?'AIR':'FMC '+(target?.toFixed(1)??'—');
+ const guidance=landing?.conflict?'CHECK APPROACH REF':advice?
+  (f.motion.flapActual!==landing.final||f.tq.flaps!==landing.final?'WAIT FLAPS · ':'')+
+  'SIM −3° · VAPP '+landing.v.app+' KT · LEVERS '+advice.lever.toFixed(1)+'% · تقدير للاتزان بعد الاستقرار، لا للتسوية':'TAKEOFF REF INACTIVE';
  return `<section id="labTrim" dir="ltr">${wheel('L')}<div><b>STAB TRIM · SIM</b>
  <div class="trimScale"><i style="left:${(pos-3)*25}%"></i></div>
  <div style="display:flex;justify-content:space-between">${[3,4,5,6,7].map(n=>'<span>'+n+'</span>').join('')}</div>
- <output>ACT ${pos.toFixed(1)} · FMC ${target?.toFixed(1)??'—'}</output>
+ <output>ACT ${pos.toFixed(1)} · ${display}</output>
  <div><button class="btn" onclick="trimMove(-1)">− 0.1</button> <button class="btn" onclick="trimMove(1)">+ 0.1</button></div>
- <strong class="${target&&actual===target?'ok':'warn'}">${target?(actual===target?'MATCH':'CHECK TRIM'):labCard(f)?'CHECK CDU CG':'NO LAB TARGET'}</strong>
+ <strong class="${!air&&target&&actual===target?'ok':'warn'}">${air?guidance:target?(actual===target?'MATCH':'CHECK TRIM'):labCard(f)?'CHECK CDU CG':'NO LAB TARGET'}</strong>
  </div>${wheel('R')}</section><p dir="rtl">اسحب إحدى العجلتين لأعلى أو أسفل. المجال الأخضر افتراضي، والمطابقة تتطلب ضبط القيمة المحسوبة بدقة.</p>`;
 }
 function cduPendingTo(m){return Object.values(FIELD['TAKEOFF REF']).some(k=>m.p?.[k]!==undefined)}

@@ -77,6 +77,20 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert str(flap)+'/'+str(ref) in screen and 'SIM VAPP' in screen
         app=int(re.search(r'SIM VAPP (\d+)',screen)[1])
         assert f'{flap} / {ref} / {app}' in report
+        if flap==30 and os.getenv('CHECK_CONFLICT'):
+            go('sim')
+            p.locator('.axisDeck select').select_option('40')
+            assert 'CHECK APPROACH REF' in p.inner_text('[data-arrival-speed]')
+            assert not p.locator('[data-balance]').count()
+            go('cockpit')
+            assert 'CHECK APPROACH REF' in p.inner_text('#labTrim')
+            go('sim')
+            p.locator('.axisDeck select').select_option('30')
+            assert 'CHECK APPROACH REF' not in p.inner_text('[data-arrival-speed]')
+            go('cdu')
+            click("cduKey('PAGE:INDEX')")
+            click("cduLsk('4R')")
+            print('Conflicting F40 selection flagged and cleared')
     go('sim')
     assert 'VREF '+str(ref)+' KT' in p.locator('[data-watch=pfd]').text_content()
     assert 'SIM F40' in p.inner_text('[data-arrival-speed]')
