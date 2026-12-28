@@ -414,3 +414,7 @@ Batch 75 • 394bc21c88 Chromium regression, F40 intermediate retry failed M2. R
 Batch 76 • airborne takeoff trim MATCH removed. R068 open, F40 failed M2. See DEVELOPMENT_PROGRESS.md and tests/evidence/contact76.txt. 95/200 unchanged. Scheduler not found. No main release.
 
 Batch 77 • VAW861 early setup, both M2 speed failures retained, R068 open. See tests/evidence/early76.txt. No score change, 95/200.
+
+## FMS 78–79 · 8c7b456ac0
+Chromium offline C and D passed through cruise and approach respectively. See tests/evidence/fms79.txt and FMS_TRACE.md. Upgrade from .76 to .79 preserved 11 flights and 82 checkpoints. Local pinned preview 25 files matched and reloaded offline. Android pending.
+8c7b456ac0 VAW574 OMAA–OEJN via tests/public23.py 16/16, SIM FLARE 316.19 fpm, stop 442.18 m uncalibrated. Fuel at touchdown 5207.73 kg vs 5537 planned. 46 points and grades retained offline. VAW242 reached 14/16 after pilot configuration. See tests/evidence/fms79.txt.

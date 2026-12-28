@@ -70,4 +70,74 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     assert end['missionStep']==11 and abs(d['alt']-3000)<20 and d['air']
     assert d['vert']=='VNAV' and d['vnavLevel']==3000
     assert end['nm']-d['along']>=9.6
+    status=p.locator('#telemetry')
+    def field(fn,k,v):
+        x=p.locator(f"""[onchange="{fn}('{k}',this.value)"]:visible""").first
+        if x.locator('option').count():x.select_option(str(v))
+        else:x.fill(str(v));x.blur()
+    def ack(msg):
+        go('sim')
+        box=p.locator('#radioBox')
+        freq=re.search(r'COM1 (\d{3}\.\d{3}) MHz',box.inner_text())[1]
+        go('cockpit')
+        field('pedSet','com1Standby',freq)
+        click("pedSet('swap1')")
+        go('sim')
+        print('Radio',box.inner_text()[:350])
+        click("Sim.readback()")
+        p.fill('#reply',msg+' '+original['no'])
+        click('Sim.readback()')
+        assert not p.locator('#reply').count(),box.inner_text()
+        print('ACK',msg)
+    def roll(rate):
+        p.select_option('#rate',str(rate))
+        p.locator('#clock').tap()
+    def review():
+        go('mission')
+        print('Review',p.inner_text('#phaseReason'))
+        for j in range(2):
+            item=p.locator('.review').nth(j)
+            if '□' in item.inner_text():item.tap()
+            assert item.get_attribute('aria-pressed')=='true',p.inner_text('#phaseReason')
+    def altitude(v):
+        go('cockpit')
+        field('mcpSet','altitude',v)
+        go('sim')
+    def advance(rate):
+        roll(rate)
+        status.filter(has_text='Ⅱ').wait_for(timeout=55000)
+        print(status.inner_text()[:270])
+    go('cockpit')
+    field('tqSet','speedBrake','DOWN')
+    review()
+    click('missionAdvance()')
+    assert '13 / 16' in p.inner_text('#app')
+    ack('Expect approach at OBBI')
+    approach=p.locator('[data-arrival-speed]')
+    print('Approach',approach.inner_text())
+    target=int(re.search(r'VAPP (\d+)',approach.inner_text())[1])
+    go('cockpit')
+    field('mcpSet','ias',target)
+    go('sim')
+    roll(8)
+    status.filter(has_text=re.compile(r'IAS 1[456]\d\.')).wait_for(timeout=30000)
+    p.locator('#clock').tap()
+    print('Slowed',status.inner_text()[:190])
+    click("Crew.selectGear('DOWN')")
+    for pos in [1,2,5,10,15,25,30]:
+        assert 'MARGIN OK' in approach.inner_text(),approach.inner_text()
+        p.locator('.axisDeck select').select_option(str(pos))
+        roll(4)
+        approach.filter(has_text=f'FLAPS ACT {pos}.0').wait_for()
+        p.locator('#clock').tap()
+    go('cockpit')
+    field('tqSet','speedBrake','ARMED')
+    go('sim')
+    advance(64)
+    review()
+    click('missionAdvance()')
+    assert '14 / 16' in p.inner_text('#app')
+    result=export()['flights'][fid]
+    assert result['missionStep']==13 and not errors and raw==source.read_bytes()
+    print('Approach accepted',target,result['nm']-result['motion']['along'])
     b.close()

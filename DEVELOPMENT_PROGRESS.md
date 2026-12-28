@@ -28,3 +28,7 @@ Use contact861.py with the batch 76 settings plus EARLY_CONFIG=1. First attempt 
 - F30 manual from 1056.7 ft AGL. 500–50 ft IAS 142.49–142.96, descent 685–734 fpm. Input 51.44 ft. Contact 307.06 fpm, IAS 129.55 below the provisional 133 minimum (138−5).
 - F40 manual from 999.8 ft AGL. 500–50 ft IAS 135.02–135.18, descent 664–697 fpm. Input 52.53 ft. Contact 385.79 fpm, IAS 124.61 below 125 (130−5). Failed 360 fpm gate. Pre-flare stability improved relative to late setup. Start time, AP entry and flare timing differ, so no single-factor inference. Neither passes M1/M2. No operational recommendation.
 - Pinned /d1a15688a0/ port 3000 checked 25 files on preview server and header from two older roots offline including 9 points from export 8. upgrade_bundle33.py beta 74→76 kept 10 flights and 82 points across restart. No actual Android, full connected rerun or certification claim. Existing preview storage shared across beta paths. Stable untouched.
+
+## FMS 78–79 · 8c7b456ac0
+NG SIM U13 target. See FMS_TRACE.md for reference scope, gaps, pilot drag and source display. Backup backup/pre-fms-1f0ff96. No publication to main.
+8c7b456ac0 VAW574 OMAA–OEJN via tests/public23.py 16/16, SIM FLARE 316.19 fpm, stop 442.18 m uncalibrated. Fuel at touchdown 5207.73 kg vs 5537 planned. 46 points and grades retained offline. VAW242 reached 14/16 after pilot configuration. See tests/evidence/fms79.txt.

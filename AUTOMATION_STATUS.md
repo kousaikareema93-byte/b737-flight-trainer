@@ -90,3 +90,6 @@ Batch 75 • 394bc21c88 Chromium regression, F40 intermediate retry failed M2. R
 Batch 76 • airborne takeoff trim MATCH removed. R068 open, F40 failed M2. See DEVELOPMENT_PROGRESS.md and tests/evidence/contact76.txt. 95/200 unchanged. Scheduler not found. No main release.
 
 Batch 77 • VAW861 early setup, both M2 speed failures retained, R068 open. See tests/evidence/early76.txt. No score change, 95/200.
+
+## FMS 78–79 · 8c7b456ac0
+Existing automation ID unavailable on lookup. No duplicate created. Manual ground31 batch only. Stable 22a1c2c.

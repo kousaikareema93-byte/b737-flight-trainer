@@ -1,0 +1,29 @@
+Baseline 1f0ff96 VAW242 without pilot drag. END altitude, GS, IAS, VS, vertical mode, signed remaining NM, kg, FDR rows
+END 3003.953324744049 247.49234330952837 244.5327865343618 -19.24902119662483 VNAV -5.211737300063476 2649.40822382737 870
+8c7b456ac0 VAW242 pilot FLIGHT DETENT, DOWN after capture, gear and flaps via UI
+SIM DES · REQ -3260 FPM · IDLE -1716 FPM · CMD -1716 FPM · GATE 20.8 NM
+After pilot action SIM DES · REQ -3260 FPM · IDLE -3555 FPM · CMD -3260 FPM · GATE 20.8 NM
+END 3003.963824589468 245.7804455239188 242.92566014028122 -11.874997614948425 VNAV 16.043476008235558 2531.440671990417 642
+ACK Expect approach at OBBI
+Slowed Ⅱ 0:47:02 · AIR · HDG °T HW 7.7 / X 1.9 FROM RIGHT KT · IAS 167.7 · TAS 175.1 · GS 167.4 KT · M 0.267 · 2998 FT · -4 FPM · 124°T · 12.1 NM TO GO · 2518.2 KG FUEL · 57935.2 KG GW · EST LAND 2
+Ⅱ 0:48:04 · AIR · HDG °T HW 7.7 / X 1.9 FROM RIGHT KT · IAS 142.4 · TAS 148.8 · GS 141.1 KT · M 0.227 · 3004 FT · 2 FPM · 124°T · 9.6 NM TO GO · 2457.9 KG FUEL · 57874.9 KG GW · EST LAND 2416 KG · INT 3000 FT ·
+Approach accepted 142 9.599693684677419
+retry VAW505 28454.942836532195 VNAV
+CDU CRZ MOD crzMach None
+CDU CRZ REJECT MACH OUTSIDE MODEL None
+CDU CRZ ERASE None
+CDU CRZ MOD crzMach None
+CDU CRZ EXEC .75
+FDR actual 34999.6956717736 0.7478892298075637 {'phase': 'CRZ', 'descent': None, 'mode': 'VNAV PTH', 'ias': 253.25339502201248, 'alt': 35000, 'mcpAlt': 35000, 'crzFL': '350', 'mach': '.75', 'level': 35000, 'speedIntervention': False, 'leg': 0}
+Offline upgrade preserved 11 flights and 82 points
+verified 25 files
+offline OK 9
+offline OK 9
+FORCE_LAB=1 CUE_REVIEW=1 LONG_ALPHA=1 ROLL_FLOW=1 STEP_CLIMB=1 TOGA=1 UI_TAXI=1 UI_CLIMB=1 UI_COMPLETE=1 DYNAMIC_GROUND=1 ORIGIN=OMAA SECOND_ROUTE=OEJN TRANSFER_ALL=1 python tests/public23.py
+VAW574 OMAA OEJN 13R 4106 09010
+completed 16
+Matched fuel kg {'block': 11830, 'plannedTaxi': 300, 'plannedTrip': 5993, 'beforeLiftoff': 99.61, 'airborne': 6522.663, 'plannedLand': 5537, 'touchdown': 5207.727, 'variation': -329.273, 'roll': 2.302, 'taxiAndServices': 22.927, 'closure': 5182.498, 'maxResidual': 0}
+Full export 46 1769288
+Desktop import, mobile restart offline, all points and grades identical
+Fresh UI-only dynamic flight complete
+Export motion.impact 316.1911 fpm, motion.stop 442.1806 m. Assisted flight, no manual validation.

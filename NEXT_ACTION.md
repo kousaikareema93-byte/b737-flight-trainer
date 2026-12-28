@@ -1,3 +1,5 @@
+Batch 79 runtime 8c7b456ac0. See FMS_TRACE.md and tests/evidence/fms79.txt. Next test automatic TOD with lower MCP and ATC ACK vs withheld, repeat VAW242 from climb if snapshot supplied, audit U13 LSK and manual APPROACH REF. Keep R068 and prior gates open.
+
 Batch 77 • runtime d1a15688a0. Read tests/evidence/early76.txt. Next vary idle onset separately from pitch input at matched approach and flap configuration. Retain failures, test fully manual from start, no artificial limits. AC-05 open.
 
 Batch 76 • see DEVELOPMENT_PROGRESS.md for VAW861 trim evidence. R068 remains open. Preserve previous requirements and old test failures.

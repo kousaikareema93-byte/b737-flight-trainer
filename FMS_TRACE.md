@@ -1,0 +1,122 @@
+# NG SIM · FMS extension · 8c7b456ac0
+
+Additional workstream alongside the original 21 tasks, 35 axes, TRACE_200 and AC-01…10. No change to denominators. Partial means only the specified behaviour was exercised. Open includes existing code pending validation.
+
+## Supplied references only
+- [U13.0](https://studylib.net/doc/27771341/b737ng-fmc-u13-reference-guide), GE RM1222 Dec 2016. Target NG option. CRZ ACT, TO T/D, descent with lower MCP, altitude intervention. No U10.8A fallback.
+- [FCOM](https://studylib.net/doc/28181020/b737-ng-flight-crew-operations-manual---vol-2---rev-29) D6-27370-7Q8-VOZ(Q8), 4.10.7–8, option 853–861, page dated Apr 28 2011. FMC level uses VNAV PTH, MCP restriction uses VNAV ALT. Only referenced pages reviewed. No claim of revision equivalence.
+- Supplied PMDG B737 FMC Guide ch 8 is a secondary screen reference. Exact U13 legends, individual aircraft options, performance tables and image comparisons remain open.
+
+## Scope by request ID
+1 Partial NG reference. 2 Partial CLB/CRZ/DES. 3 Partial keys. 4 Open pilot overwrite and transfer audit. 5 Partial CLB cap identification. 6 Partial climb targets and constraints. 7 Partial CRZ capture, optimum/max/step open. 8 Partial descent, forecast and winds open. 9–10 Open route edits, discontinuities and LNAV response. 11–12 Partial VNAV capture, intervention and mode arbitration still need flight cases. 13 Open manual APPROACH REF. 14 Partial live fuel and T/D, waypoint estimates open. 15–16 Partial ATC and source display, severity and interactive explanations open. 17 Partial matrix below. 18 Partial FDR. 19 Partial Chromium cases C and D. 20 Partial references. 21 Development branch only.
+
+## Logic and evidence
+C = tests/fms78.py with engineering export VAW505 OMAA–OEJN. D = tests/vaw242.py with untouched b737-flights-only.json. Both use Chromium controls and exported data. Do not publish flight inputs. D has no climb checkpoint. Saved history shows ALT HOLD 35000 at 1319 s, clearance and lower MCP at 1680 s, reselected VNAV at 1881 s. Old cruise capture released VNAV. Now retain VNAV PTH at FMC cruise and release for descent at T/D with lower MCP and acknowledged arrival. Automatic transition requires separate testing.
+
+D started at 28031 ft, IAS 242.92, 67.26 NM remaining, 2814.69 kg. Original level capture was 5.21 NM past threshold. Pilot drag is necessary in this test. Intermediate no-drag run missed by 5.30 NM. New SIM prediction uses projected closure, height and distance remaining to the existing 9.6 NM training gate, response time and a clean still-air deceleration allowance to 175 kt using (u²−v²)/(2 drag/mass) in SI at midpoint TAS. This is an estimate, no speed or brake override. Initial demand −3260 fpm exceeds clean idle capability. Pilot FLIGHT DETENT gives −3555 available. Captured 3003.96 ft before threshold by 16.04 NM, IAS 242.93, GS 245.78, VS −11.87, 2531.44 kg, 642 FDR rows. Still above approach check speed. Level capture alone does not demonstrate landing or fuel accuracy.
+
+C rejected .87, erased MOD, executed .75, held VNAV PTH at 34999.70 ft, measured Mach .748. No measured 67.6% cap in D. SIM CLB CAP estimates a ceiling from drag, mass, assumed climb and acceleration, CI and density-adjusted available thrust in physics.js EnergyPlan.schedule. Application in motion.js is conditional on training options and coupled climb. D shows OFF. Need original climb FDR to attribute that observation.
+
+## Functional matrix · initial inventory
+Open rows are test obligations. A dash marks unverified mapping. FIELD covers editable registry entries, not contextual LSK branches.
+
+Page|Button/field|Function|Input|Validation|Calculation|Output|Systems|Activation|FDR|Reference|Test|Status
+---|---|---|---|---|---|---|---|---|---|---|---|---
+CRZ|EXEC|commit Mach|MOD|.40–.82 SIM|Mach to IAS|active target|AP AT PFD|PERF and EXEC|CDU CRZ EXEC|U13 CRZ|C|Partial
+CRZ|ERASE|cancel|MOD|pending|discard|ACT|FMC|MOD|CDU CRZ ERASE|U13|C|Partial
+CRZ|level|retain VNAV|FMC FL|capture|level latch|VNAV PTH|FMA AP|VNAV at CRZ|VNAV CAPTURE 35000|FCOM 4.10|C|Partial
+DES|drag cue|required descent|state and MCP|arrival acknowledged|above|rate and warning|VNAV coach|coupled descent|fms.descent|SIM|D|Partial
+POS INIT|2L|posRef|scratchpad|audit cduLsk|—|FMC posRef|FMC|page + LSK|—|NG review|pending posRef|Open
+POS INIT|4R|irsPos|scratchpad|audit cduLsk|—|FMC irsPos|FMC|page + LSK|—|NG review|pending irsPos|Open
+RTE|1L|rteO|scratchpad|audit cduLsk|—|FMC rteO|FMC|page + LSK|—|NG review|pending rteO|Open
+RTE|1R|rteD|scratchpad|audit cduLsk|—|FMC rteD|FMC|page + LSK|—|NG review|pending rteD|Open
+RTE|2R|fltNo|scratchpad|audit cduLsk|—|FMC fltNo|FMC|page + LSK|—|NG review|pending fltNo|Open
+DEP/ARR|1L|rwy|scratchpad|audit cduLsk|—|FMC rwy|FMC|page + LSK|—|NG review|pending rwy|Open
+PERF INIT|1L|towGW|scratchpad|audit cduLsk|—|FMC towGW|FMC|page + LSK|—|NG review|pending towGW|Open
+PERF INIT|1R|crzFL|scratchpad|audit cduLsk|—|FMC crzFL|FMC|page + LSK|—|NG review|pending crzFL|Open
+PERF INIT|3L|zfw|scratchpad|audit cduLsk|—|FMC zfw|FMC|page + LSK|—|NG review|pending zfw|Open
+PERF INIT|4L|reserves|scratchpad|audit cduLsk|—|FMC reserves|FMC|page + LSK|—|NG review|pending reserves|Open
+PERF INIT|5L|ci|scratchpad|audit cduLsk|—|FMC ci|FMC|page + LSK|—|NG review|pending ci|Open
+N1 LIMIT|1L|n1to|scratchpad|audit cduLsk|—|FMC n1to|FMC|page + LSK|—|NG review|pending n1to|Open
+TAKEOFF REF|1L|flaps|scratchpad|audit cduLsk|—|FMC flaps|FMC|page + LSK|—|NG review|pending flaps|Open
+TAKEOFF REF|1R|v1|scratchpad|audit cduLsk|—|FMC v1|FMC|page + LSK|—|NG review|pending v1|Open
+TAKEOFF REF|2R|vr|scratchpad|audit cduLsk|—|FMC vr|FMC|page + LSK|—|NG review|pending vr|Open
+TAKEOFF REF|3R|v2|scratchpad|audit cduLsk|—|FMC v2|FMC|page + LSK|—|NG review|pending v2|Open
+TAKEOFF REF|3L|toCG|scratchpad|audit cduLsk|—|FMC toCG|FMC|page + LSK|—|NG review|pending toCG|Open
+ARRIVALS|1R|arrivalRwy|scratchpad|audit cduLsk|—|FMC arrivalRwy|FMC|page + LSK|—|NG review|pending arrivalRwy|Open
+CLB|1L|clbIAS|scratchpad|checkWorksheet|—|FMC clbIAS|VNAV|page + LSK|CDU MOD|NG review|pending clbIAS|Open
+CLB|2L|clbAlt|scratchpad|checkWorksheet|—|FMC clbAlt|VNAV|page + LSK|CDU MOD|NG review|pending clbAlt|Open
+CRZ|1L|targetFL|scratchpad|checkWorksheet|—|FMC targetFL|VNAV|page + LSK|CDU MOD|NG review|pending targetFL|Open
+CRZ|2L|crzMach|scratchpad|checkWorksheet|—|FMC crzMach|VNAV|page + LSK|CDU MOD|NG review|C|Partial
+DES|1L|desIAS|scratchpad|checkWorksheet|—|FMC desIAS|VNAV|page + LSK|CDU MOD|NG review|pending desIAS|Open
+DES|2L|desAlt|scratchpad|checkWorksheet|—|FMC desAlt|VNAV|page + LSK|CDU MOD|NG review|pending desAlt|Open
+HOLD|1L|holdFix|scratchpad|audit cduLsk|—|FMC holdFix|FMC|page + LSK|—|NG review|pending holdFix|Open
+HOLD|2L|holdCourse|scratchpad|audit cduLsk|—|FMC holdCourse|FMC|page + LSK|—|NG review|pending holdCourse|Open
+HOLD|3L|holdTurn|scratchpad|audit cduLsk|—|FMC holdTurn|FMC|page + LSK|—|NG review|pending holdTurn|Open
+HOLD|4L|holdTime|scratchpad|audit cduLsk|—|FMC holdTime|FMC|page + LSK|—|NG review|pending holdTime|Open
+FIX|1L|refFix|scratchpad|audit cduLsk|—|FMC refFix|FMC|page + LSK|—|NG review|pending refFix|Open
+FIX|2L|refRad|scratchpad|audit cduLsk|—|FMC refRad|FMC|page + LSK|—|NG review|pending refRad|Open
+FIX|3L|refDist|scratchpad|audit cduLsk|—|FMC refDist|FMC|page + LSK|—|NG review|pending refDist|Open
+FIX2|1L|refFix2|scratchpad|audit cduLsk|—|FMC refFix2|FMC|page + LSK|—|NG review|pending refFix2|Open
+FIX2|2L|refRad2|scratchpad|audit cduLsk|—|FMC refRad2|FMC|page + LSK|—|NG review|pending refRad2|Open
+FIX2|3L|refDist2|scratchpad|audit cduLsk|—|FMC refDist2|FMC|page + LSK|—|NG review|pending refDist2|Open
+CDU|CLR|cduKey|pilot|context|—|display|CDU|key|—|NG review|key CLR|Open
+CDU|DEL|cduKey|pilot|context|—|display|CDU|key|—|NG review|key DEL|Open
+CDU|NEXT|cduKey|pilot|context|—|display|CDU|key|—|NG review|key NEXT|Open
+CDU|PREV|cduKey|pilot|context|—|display|CDU|key|—|NG review|key PREV|Open
+CDU|SP|cduKey|pilot|context|—|display|CDU|key|—|NG review|key SP|Open
+CDU|+/-|cduKey|pilot|context|—|display|CDU|key|—|NG review|key +/-|Open
+CDU|MENU|cduKey|pilot|context|—|display|CDU|key|—|NG review|key MENU|Open
+CDU|ESC|cduKey|pilot|context|—|display|CDU|key|—|NG review|key ESC|Open
+CDU|HELP|cduKey|pilot|context|—|display|CDU|key|—|NG review|key HELP|Open
+CDU|A|cduKey|pilot|context|—|display|CDU|key|—|NG review|key A|Open
+CDU|B|cduKey|pilot|context|—|display|CDU|key|—|NG review|key B|Open
+CDU|C|cduKey|pilot|context|—|display|CDU|key|—|NG review|key C|Open
+CDU|D|cduKey|pilot|context|—|display|CDU|key|—|NG review|key D|Open
+CDU|E|cduKey|pilot|context|—|display|CDU|key|—|NG review|key E|Open
+CDU|F|cduKey|pilot|context|—|display|CDU|key|—|NG review|key F|Open
+CDU|G|cduKey|pilot|context|—|display|CDU|key|—|NG review|key G|Open
+CDU|H|cduKey|pilot|context|—|display|CDU|key|—|NG review|key H|Open
+CDU|I|cduKey|pilot|context|—|display|CDU|key|—|NG review|key I|Open
+CDU|J|cduKey|pilot|context|—|display|CDU|key|—|NG review|key J|Open
+CDU|K|cduKey|pilot|context|—|display|CDU|key|—|NG review|key K|Open
+CDU|L|cduKey|pilot|context|—|display|CDU|key|—|NG review|key L|Open
+CDU|M|cduKey|pilot|context|—|display|CDU|key|—|NG review|key M|Open
+CDU|N|cduKey|pilot|context|—|display|CDU|key|—|NG review|key N|Open
+CDU|O|cduKey|pilot|context|—|display|CDU|key|—|NG review|key O|Open
+CDU|P|cduKey|pilot|context|—|display|CDU|key|—|NG review|key P|Open
+CDU|Q|cduKey|pilot|context|—|display|CDU|key|—|NG review|key Q|Open
+CDU|R|cduKey|pilot|context|—|display|CDU|key|—|NG review|key R|Open
+CDU|S|cduKey|pilot|context|—|display|CDU|key|—|NG review|key S|Open
+CDU|T|cduKey|pilot|context|—|display|CDU|key|—|NG review|key T|Open
+CDU|U|cduKey|pilot|context|—|display|CDU|key|—|NG review|key U|Open
+CDU|V|cduKey|pilot|context|—|display|CDU|key|—|NG review|key V|Open
+CDU|W|cduKey|pilot|context|—|display|CDU|key|—|NG review|key W|Open
+CDU|X|cduKey|pilot|context|—|display|CDU|key|—|NG review|key X|Open
+CDU|Y|cduKey|pilot|context|—|display|CDU|key|—|NG review|key Y|Open
+CDU|Z|cduKey|pilot|context|—|display|CDU|key|—|NG review|key Z|Open
+CDU|0|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 0|Open
+CDU|1|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 1|Open
+CDU|2|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 2|Open
+CDU|3|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 3|Open
+CDU|4|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 4|Open
+CDU|5|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 5|Open
+CDU|6|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 6|Open
+CDU|7|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 7|Open
+CDU|8|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 8|Open
+CDU|9|cduKey|pilot|context|—|display|CDU|key|—|NG review|key 9|Open
+CDU|.|cduKey|pilot|context|—|display|CDU|key|—|NG review|key .|Open
+CDU|/|cduKey|pilot|context|—|display|CDU|key|—|NG review|key /|Open
+IDENT|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+POS REF|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+RTE LEGS|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+DEP/ARR INDEX|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+DEPARTURES|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+DES FORECAST|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+APPROACH REF|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+PROGRESS|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+RTE DATA|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+NAV DATA|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+INIT/REF INDEX|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
+
+D continuation after level capture. Returned speed brake to DOWN, completed PM review, acknowledged Expect approach at OBBI, set MCP IAS to current training VAPP 142, observed 167.7 kt at 12.1 NM. Selected gear DOWN, observed each actual flap stop 1/2/5/10/15/25/30 and armed speed brake. At 9.6 NM IAS 142.4, 3004 ft, VS +2 fpm. PM accepted, exported stage 14. No touchdown claim. This run includes pilot actions absent in the baseline, so the distance gain is not a controlled software-only delta.

@@ -88,3 +88,6 @@ Batch 75 on 394bc21c88. tests/evidence/contact74.txt and OMAA-OEJN-VAW505.txt. M
 Batch 76 • airborne takeoff trim MATCH removed. R068 open, F40 failed M2. See DEVELOPMENT_PROGRESS.md and tests/evidence/contact76.txt. 95/200 unchanged. Scheduler not found. No main release.
 
 Batch 77 • VAW861 early setup, both M2 speed failures retained, R068 open. See tests/evidence/early76.txt. No score change, 95/200.
+
+## FMS 78–79 · 8c7b456ac0
+95/200 (47.5%). C/D in FMS_TRACE.md are supplemental and partial. No original criterion closed.
