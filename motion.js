@@ -116,6 +116,39 @@ const Motion=(()=>{
  function resetIntervention(d){
   delete d.speedInt;delete d.vnavLevel;delete d.spdDescent;
  }
+ // SIM NG, VNAV ALT option. Derive cruise from capture, not checklist advancement.
+ function phase(f){
+  const d=f.motion,crz=Number(f.fmc?.v?.crzFL)*100;
+  if(!d?.air)return 'GND';
+  if(d.ga)return 'GA';
+  if(d.touch||f.missionStep>=12)return 'APP';
+  if(crz>0&&(d.vnavLevel===crz||Math.abs(d.alt-crz)<4&&Math.abs(d.vs)<150))return 'CRZ';
+  return d.peak>=crz-50&&d.alt<crz-50||d.vs< -150?'DES':'CLB';
+ }
+ // Local-axis training intercept, not an AIRAC constraint. Reserve distance for
+ // the existing 9.6 NM final, speed-loop settling and altitude capture.
+ function descentPlan(f,alt,ias){
+  const d=f.motion;
+  if(!d.air||!f.plan||d.ga||d.app||d.speedInt||d.spdDescent||d.radio!==7||
+     !(d.gs>0&&alt<d.alt&&alt===(f.ofp.intercept||3000)))return null;
+  const remaining=f.nm-d.along,closure=Math.max(0,d.gs*Math.cos(delta(d.trackT??d.heading,d.course)*rad));
+  if(!closure)return null;
+  // Existing SIM approach check (9.6 NM / 175 kt). Allow space for
+  // clean level idle deceleration using midpoint drag, still air estimate.
+  const gate=Air.atmosphere(alt),kg=f.loadsheet.zfw+d.fuel;
+  const u=Air.tas(ias,gate),v=Air.tas(Math.min(ias,175),gate);
+  const decel=Air.polar(kg,gate.rho,(u+v)/2,0,0,0).drag/kg;
+  const slowNm=(u*u-v*v)*knot*knot/(2*decel*1852);
+  const reserve=9.6+slowNm+closure*(3/speedGain+3*60/6)/3600;
+  const minutes=(remaining-reserve)*60/closure;
+  const need=minutes>0?(alt-d.alt)/minutes:null;
+  const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
+  const tas=Air.tas(ias,a),slope=(tas-Air.tas(ias,Air.atmosphere(d.alt-1)))*knot/ft;
+  const gradient=g/Math.max(30,d.tas*knot)+slope;
+  const idle=(-flightPolar(f,mass,a).drag/mass+(d.tas-tas)*knot*speedGain)/gradient*60/ft;
+  const vs=Math.min(0,Math.max(need??idle,idle));
+  return {remaining,reserve,need,vs,idle,drag:need===null||need<idle};
+ }
  function target(f){
   const d=f.motion,m=mcpState(f),v=f.fmc.v;
   const econ=EnergyPlan.active(f)&&f.missionStep>=9&&f.missionStep<=11&&!d.ga?EnergyPlan.schedule(f):null;
@@ -131,7 +164,7 @@ const Motion=(()=>{
    }else{
     alt=Math.min(alt,+v.crzFL*100,f.plan?f.ofp.fl*100:42000);
     ias=d.alt<(+v.clbAlt||10000)?+v.clbIAS||250:econ?.climb||270;
-    if(econ&&f.missionStep===10)ias=399;
+    if((econ||+v.crzMach)&&phase(f)==='CRZ')ias=399;
     if(econ&&d.alt-Air.end(f,false).elev<d.accelCue&&f.efb?.external?.v2)ias=Math.min(ias,+f.efb.external.v2+15);
    }
   }
@@ -157,13 +190,17 @@ const Motion=(()=>{
    alt=path.alt;restricted=true;
    if(path.speed)ias=Math.min(ias,path.speed);
   }
-  if(level){alt=d.vnavLevel;restricted=true}
+  if(level){
+   alt=d.vnavLevel;restricted=true;
+   if(alt===+v.crzFL*100&&(econ||+v.crzMach))ias=399;
+  }
   if(coupled&&(d.speedInt||level&&f.missionStep>=12))ias=m.ias;
-  const mode=!coupled?d.vert:level?'VNAV ALT':final?'VNAV PTH':
+  const descent=coupled&&!level&&!path&&!final?descentPlan(f,alt,ias):null;
+  const mode=!coupled?d.vert:level?(d.vnavLevel===+v.crzFL*100?'VNAV PTH':'VNAV ALT'):final?'VNAV PTH':
    !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue)&&
     (alt>d.alt||d.speedInt||d.spdDescent)?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
-  return {mode,path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
+  return {mode,descent,path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  // LNAV capture envelope for the local training leg (11.31.10).
  function captures(f){
@@ -302,6 +339,7 @@ const Motion=(()=>{
    }else{
     if(!Number.isFinite(d.vnavLevel))return 'ALT INTV • VNAV ALT REQUIRED';
     if(Math.abs(m.altitude-d.vnavLevel)<5||m.altitude>Number(f.fmc.v.crzFL)*100)return 'CHECK MCP ALT / CRZ';
+    record(d,'ALT INTV • RELEASE '+d.vnavLevel+' → '+m.altitude);
     delete d.vnavLevel;
    }
    return;
@@ -401,7 +439,10 @@ const Motion=(()=>{
   const d=f.motion,s=f.sys||sysDefault(),q=tqState(f),a=[];
   if(d.speed>flapLimit(d))a.push('FLAP OVERSPEED • MAX '+flapLimit(d)+' KT');
   if(!busPower(s))a.push('AC BUS OFF');
-  const conflict=target(f).path?.issue;
+  const plan=target(f);
+  if(plan.descent?.drag&&d.alt-plan.alt>100)a.push('SIM DRAG REQUIRED • CHECK SPEED BRAKE');
+  if(d.air&&!d.ga&&d.along>=f.nm&&f.missionStep===11)a.push('PAST THRESHOLD • REVIEW APPROACH');
+  const conflict=plan.path?.issue;
   if(conflict)a.push('SIM VNAV '+conflict);
   if(d.air&&!powered(s,d,1)&&!powered(s,d,2))a.push('SIM GLIDE • NO THRUST');
   if(d.fuel<=0)a.push('FUEL EMPTY');
@@ -517,7 +558,7 @@ const Motion=(()=>{
    }
    if(d.vert!=='PITCH'){
     const err=t.alt-d.alt;
-    let cmd=t.path?.vs??(d.vert==='V/S'?m.vs:err>0?2000:-1800);
+    let cmd=t.path?.vs??t.descent?.vs??(d.vert==='V/S'?m.vs:err>0?2000:-1800);
     // Energy feedback in training mode. Bias pitch to trade excess IAS for height.
     if(t.mode==='VNAV SPD')cmd=clip((err>0?2000:-1800)+(d.speed-t.ias)*60,-3200,3200);
     // Solve the zero-thrust acceleration balance for vertical speed.
@@ -547,7 +588,10 @@ const Motion=(()=>{
      }
      cmd=clip(cmd,-Math.abs(err)*6,Math.abs(err)*6);
      if(d.ap&&!t.restricted&&Math.abs(err)<4&&d.vert!=='ALT HOLD'){
-      if(d.vert==='VNAV'&&!d.ga&&t.alt===m.altitude&&t.alt<Number(f.fmc.v.crzFL)*100){
+      if(d.vert==='VNAV'&&!d.ga&&d.air&&t.alt===Number(f.fmc.v.crzFL)*100&&t.alt>0&&t.alt<=m.altitude){
+       d.vnavLevel=t.alt;delete d.spdDescent;
+       record(d,'VNAV CRZ CAPTURE • '+t.alt+' FT • VNAV PTH');
+      }else if(d.vert==='VNAV'&&!d.ga&&t.alt===m.altitude&&t.alt<Number(f.fmc.v.crzFL)*100){
        d.vnavLevel=t.alt;delete d.spdDescent;record(d,'VNAV ALT '+t.alt);
       }else{
        d.econCapture=!!(EnergyPlan.active(f)&&d.vert==='VNAV'&&!d.speedInt&&t.alt===f.ofp.fl*100);
@@ -620,6 +664,12 @@ const Motion=(()=>{
   if(d.takeoffPower&&(!d.at||!takeoffN1Ready(f)||f.missionStep>9||d.air&&d.ap&&['VNAV','LVL CHG'].includes(d.vert)&&(!EnergyPlan.active(f)||d.alt-Air.end(f,false).elev>=d.reduceCue))){
    delete d.takeoffPower;record(d,'SIM TAKEOFF POWER END • '+d.vert);
   }
+  if(d.air&&d.ap&&d.vert==='VNAV'&&d.vnavLevel===+f.fmc.v.crzFL*100&&
+     f.plan&&d.radio===7&&d.along>=f.ofp.tod&&mcpState(f).altitude<d.vnavLevel&&!d.ga){
+   delete d.vnavLevel;
+   record(d,'VNAV PTH • OFP T/D • LOWER MCP / ARRIVAL ACK');
+   FDR.sample(f,'VNAV DES T/D');
+  }
   const t=target(f),mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
   const w=Air.flightWind(f,d.course),vertical=d.vs*ft/60;
   const horizontal=()=>Math.sqrt(Math.max(0,d.tas**2-(vertical/knot)**2));
@@ -660,7 +710,7 @@ const Motion=(()=>{
   // energy rate for the training thrust command, without a certified thrust map.
   const nominalVS=clip((t.alt-d.alt)*6,-1800,2000)*ft/60;
   // Track the TAS change needed for constant indicated speed in denser air.
-  const drift=d.air&&d.vs<0&&t.path?.speed&&!d.speedInt&&t.ias===t.path.speed?
+  const drift=d.air&&d.vs<0&&(t.descent||t.path?.speed&&!d.speedInt&&t.ias===t.path.speed)?
    Air.tas(t.ias,Air.atmosphere(d.alt+d.vs/60))-Air.tas(t.ias,a):0;
   let acceleration=gravity+drift*knot+(Air.tas(t.ias,a)-d.tas)*knot*speedGain;
   if(t.mode==='VNAV SPD')acceleration=g*nominalVS/Math.max(30,d.tas*knot);
@@ -842,7 +892,7 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
-  return {flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
+  return {clbCapN1:climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {phase,balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

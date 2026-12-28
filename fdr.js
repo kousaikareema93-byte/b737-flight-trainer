@@ -48,7 +48,11 @@ const FDR=(()=>{
    const vs=forces?.preContact?.vsFpm??d.vs;
    const ratio=vs*.3048/60/(tas*1852/3600);
    const path=(d.air||forces?.preContact)&&Math.abs(ratio)<=1?Math.asin(ratio)*180/Math.PI:null;
-   return {pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
+   const t=d.air&&f.fmc?.v?Motion.target(f):null;
+   const fms=t?{phase:Motion.phase(f),descent:t.descent,mode:t.mode,ias:t.ias,alt:t.alt,mcpAlt:f.mcp?.altitude,
+    crzFL:f.fmc.v.crzFL,mach:f.fmc.v.crzMach??null,level:d.vnavLevel??null,restriction:t.path?.name,
+    speedIntervention:!!d.speedInt,leg:d.leg,fix:d.fixIndex,clbIAS:f.fmc.v.clbIAS,desIAS:f.fmc.v.desIAS}:null;
+   return {fms,pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
     elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
     air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,
     pitch:d.pitch,bank:d.bank,stick:d.stick,trim:q.labTrim,heading:d.heading,track:d.trackT,
@@ -67,7 +71,7 @@ const FDR=(()=>{
   try{
    const d=f.motion,q=f.tq,s=f.sys;
    const h=d.alt-Air.end(f,d.along>f.nm/2).elev;
-   const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
+   const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.vnavLevel,d.speedInt,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
    if(!event&&!d.ga&&!d.inbound&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
    const row=frame(f,event,forces);
    active.state=state;active.last=d.time;active.rows.push(row);active.count++;

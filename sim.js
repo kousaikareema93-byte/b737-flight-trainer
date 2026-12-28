@@ -304,7 +304,7 @@ const Sim=(()=>{
    case 9:return q.flaps===0&&d.flapActual===0&&(!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
    case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
-   case 11:return (d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
+   case 11:return d.along<f.nm&&(d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
    case 12:return approachRows(f).every(row=>row.ok);
    case 13:return d.touch&&!d.air&&d.gs<1;
    case 14:if(TaxiIn.active(f)&&TaxiIn.shutdown(f))return false;
@@ -562,6 +562,7 @@ const Sim=(()=>{
   }else if(k==='brake'){releaseBrake();d.brake=!d.brake;d.toeL=d.toeR=0;}
   else{
    const error=Motion.select(f,k);
+   FDR.sample(f,error?'MODE REJECT '+error:'MODE SELECT '+k);
    if(!error)Motion.record(d,k+" • "+d.lat+" / "+d.vert+" CMD "+(+d.ap)+" AT "+(+d.at));
    if(error){d.stats.modes++;d.errors++;Motion.record(d,error);examFault(f,error);saveF(f);return note(error)}
   }
@@ -720,6 +721,12 @@ const Sim=(()=>{
   </section>`;
  }
  function gatePreview(f){
+  const plan=f.motion.air&&Motion.target(f).descent;
+  if(plan&&!exam(f)){
+   const cue=plan.need===null?'تجاوزت مسافة التجهيز. راجع إمكان إعادة الاقتراب.':
+    plan.drag?(f.tq.speedBrake==='DOWN'?'راجع SPEED BRAKE في لوحة الدفع واستخدم FLIGHT DETENT إذا لزم. راقب السرعة.':'السحب المطلوب أكبر من المتاح. راجع المسار والسرعة.'):'راقب المسار والسرعة وأعد ذراع مكابح الهواء إلى DOWN عند انتفاء الحاجة.';
+   return `<div data-sim-des dir="ltr">SIM DES · REQ ${plan.need===null?'—':Math.round(plan.need)} FPM · IDLE ${Math.round(plan.idle)} FPM · CMD ${Math.round(plan.vs)} FPM · GATE ${plan.reserve.toFixed(1)} NM<br><span dir="rtl">فرق الارتفاع ÷ الدقائق إلى نقطة التجهيز التدريبية. ${cue}</span></div>`;
+  }
   const d=f.motion;
   if(exam(f)||!d.air||!d.geo29||!d.ap||d.vert!=='VNAV'||d.lat!=='LNAV')return '';
   const t=Motion.target(f),path=t.path;
@@ -793,7 +800,7 @@ const Sim=(()=>{
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
-  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${(d.touch?0:Math.hypot(f.nm-d.along,d.cross)).toFixed(1)} NM ${d.ga?"DIRECT":"TO GO"} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.touch?'ARRIVED':d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan&&d.along<f.ofp.tod?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
+  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${(d.touch?0:Math.hypot(f.nm-d.along,d.cross)).toFixed(1)} NM ${d.ga?'DIRECT':d.air&&d.along>f.nm?'PAST SIM THRESHOLD':'TO GO'} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.touch?'ARRIVED':d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan&&d.along<f.ofp.tod?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${Motion.thrustHold(d)?'THR HLD':d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
   ${Motion.thrustHold(d)?'<div>SIM THR HLD · أذرع الدفع تحت تحكمك الآن. N1 حد تدريبي، راقب المحركين.</div>':''}
@@ -841,6 +848,16 @@ const Sim=(()=>{
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول وريـاح تدريبية • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
  function update(f){
+  const infoFms=document.querySelector('[data-fms-values]');
+  if(infoFms&&f.motion.air){
+   if(infoFms.parentElement.open)infoFms.textContent=fmsValues(f);
+   if(['CLB','CRZ','DES','PROG','N1 LIMIT','APPROACH REF'].includes(UI.cduPage)){
+    const tmp=document.createElement('template');
+    tmp.innerHTML=cduView(f);
+    const screen=tmp.content.querySelector('.cdu-display');
+    if(screen)document.querySelector('.cdu-display').innerHTML=screen.innerHTML;
+   }
+  }
   FDR.show();FlightDeck.live(f);FlightDeck.syncYoke(f.motion);refreshMeters(f);
   if(f.motion.at){
    const q=f.tq;
@@ -888,7 +905,10 @@ const Sim=(()=>{
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
    const slot=Math.floor(d.time/300);
    const legBefore=d.ga;
+   const held=d.vnavLevel,vertical=d.vert;
    const forces=Motion.tick(f,.1);carry-=.1;
+   if(vertical==='VNAV'&&d.vert!=='VNAV')FDR.sample(f,'VNAV EXIT '+d.vert+' '+(d.events.at(-1)||'UNKNOWN'));
+   else if(d.vert==='VNAV'&&held!==d.vnavLevel&&Number.isFinite(d.vnavLevel))FDR.sample(f,'VNAV CAPTURE '+d.vnavLevel);
    if(forces)FDR.sample(f,wasAir&&!d.air?'CONTACT':!wasAir&&d.air?'LIFTOFF':'',forces);
    if(d.gaFlow&&(gaObserve(f)||(!exam(f)&&legBefore!==d.ga&&d.gaFlow.step<7))){
     Motion.record(d,'SIM GA REVIEW • '+gaStep(f));pause();return;

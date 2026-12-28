@@ -227,5 +227,5 @@ const EnergyPlan=(()=>{
   return p?'SIM CI '+p.ci+' · CLB '+p.climb+' KT / M'+p.mach+' · CRZ M'+p.mach+' · DES M'+p.mach+' / '+p.descent+' KT · XOVER CLB/DES '+crossover(p.climb,p.mach)+'/'+crossover(p.descent,p.mach)+' FT · RED / ACC '+p.red+' / '+p.acc+' FT AGL':'NO MODEL';
  }
  function active(f){return f.fmc?.energy===1&&+f.fmc.v.ci===planCI(f)&&+f.fmc.v.crzFL===f.ofp.fl}
- return {schedule,label,active};
+ return {schedule,label,active,crossover};
 })();
