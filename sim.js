@@ -731,7 +731,10 @@ const Sim=(()=>{
    if(lower&&f.missionStep===10&&!Motion.cruisePreselect(f))next.push('راجع ارتفاع الاعتراض في OFP. الحد الأدنى للاختيار المسبق '+intercept(f)+' FT.');
    if(!lower)next.push('بعد التصريح، اضبط ALTITUDE على لوحة MCP إلى الارتفاع المصرح به.');
    if(ready)next.push('شغّل الزمن وتحقق من بدء النزول على مؤشر السرعة الرأسية.');
-   return `<div data-tod-release dir="ltr">SIM VNAV · T/D ${toGo>0?toGo.toFixed(1)+' NM':'REACHED'} · ARRIVAL ${ack?'ACK':'PENDING'} · MCP ${mcp} FT · ${ready?'DES READY':'CRZ HOLD'}<br><span dir="rtl">${next.join(' ')}</span></div>`;
+   // Show the route forecast without releasing the cruise latch before tick.
+   const forecast=ready&&f.motion.lat==='LNAV'?Motion.profile(f):null;
+   const preview=forecast?.gates?`<div data-gates dir="ltr">SIM LEGS PREVIEW · ${forecast.gates.slice(0,2).map(g=>escCdu(g.name)+' · '+escCdu(g.raw)).join(' → ')} · ${forecast.issue?escCdu(forecast.issue):Math.round(forecast.vs)+' FPM'}</div>`:'';
+   return `<div data-tod-release dir="ltr">SIM VNAV · T/D ${toGo>0?toGo.toFixed(1)+' NM':'REACHED'} · ARRIVAL ${ack?'ACK':'PENDING'} · MCP ${mcp} FT · ${ready?'DES READY':'CRZ HOLD'}<br><span dir="rtl">${next.join(' ')}</span></div>${preview}`;
   }
   const plan=f.motion.air&&Motion.target(f).descent;
   if(plan&&!exam(f)){

@@ -990,6 +990,12 @@ with sync_playwright() as pw:
                         mcp("altitude",descent)
                         click("Sim.control('VNAV')")
                         if os.getenv("DESC_PAIR"):
+                            print("Gates telemetry",telemetry.inner_text()[:900])
+                            if os.getenv('GEO_EXPORT'):
+                                go('io')
+                                with p.expect_download() as d:click('exportAll()')
+                                d.value.save_as(os.environ['KEEP_PACKAGE']+'.des.json')
+                                go('sim')
                             gates=p.locator("[data-gates]").inner_text()
                             print("Preview",gates)
                             assert "SYN2" in gates and "SYN3" in gates
