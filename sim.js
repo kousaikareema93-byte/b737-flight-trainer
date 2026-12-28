@@ -721,6 +721,16 @@ const Sim=(()=>{
   </section>`;
  }
  function gatePreview(f){
+  const release=Motion.descentRelease(f);
+  if(release&&!exam(f)){
+   const {toGo,mcp,ack,lower,ready}=release;
+   const next=[];
+   if(toGo>0)next.push('تابع التحليق إلى نقطة النزول المحسوبة في OFP.');
+   if(!ack)next.push(call(f)?.[1]==='Arrival'?'من ATC راجع تصريح Arrival وأكّد القراءة قبل النزول.':'انتظر تصريح النزول من Arrival.');
+   if(!lower)next.push('بعد التصريح، اضبط ALTITUDE على لوحة MCP إلى الارتفاع المصرح به.');
+   if(ready)next.push('شغّل الزمن وتحقق من بدء النزول على مؤشر السرعة الرأسية.');
+   return `<div data-tod-release dir="ltr">SIM VNAV · T/D ${toGo>0?toGo.toFixed(1)+' NM':'REACHED'} · ARRIVAL ${ack?'ACK':'PENDING'} · MCP ${mcp} FT · ${ready?'DES READY':'CRZ HOLD'}<br><span dir="rtl">${next.join(' ')}</span></div>`;
+  }
   const plan=f.motion.air&&Motion.target(f).descent;
   if(plan&&!exam(f)){
    const cue=plan.need===null?'تجاوزت مسافة التجهيز. راجع إمكان إعادة الاقتراب.':

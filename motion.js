@@ -117,6 +117,15 @@ const Motion=(()=>{
   delete d.speedInt;delete d.vnavLevel;delete d.spdDescent;
  }
  // SIM NG, VNAV ALT option. Derive cruise from capture, not checklist advancement.
+ // Training scenario: clearance is a separate interlock from the FMC path.
+ function descentRelease(f){
+  const d=f.motion;
+  if(!d?.air||!d.ap||d.vert!=='VNAV'||d.ga||!f.plan||
+     d.vnavLevel!==Number(f.fmc.v.crzFL)*100||!Number.isFinite(f.ofp.tod))return null;
+  const toGo=f.ofp.tod-d.along,mcp=mcpState(f).altitude;
+  const ack=d.radio===7,lower=mcp<d.vnavLevel;
+  return {toGo,mcp,ack,lower,ready:ack&&lower&&toGo<=0};
+ }
  function phase(f){
   const d=f.motion,crz=Number(f.fmc?.v?.crzFL)*100;
   if(!d?.air)return 'GND';
@@ -664,8 +673,7 @@ const Motion=(()=>{
   if(d.takeoffPower&&(!d.at||!takeoffN1Ready(f)||f.missionStep>9||d.air&&d.ap&&['VNAV','LVL CHG'].includes(d.vert)&&(!EnergyPlan.active(f)||d.alt-Air.end(f,false).elev>=d.reduceCue))){
    delete d.takeoffPower;record(d,'SIM TAKEOFF POWER END • '+d.vert);
   }
-  if(d.air&&d.ap&&d.vert==='VNAV'&&d.vnavLevel===+f.fmc.v.crzFL*100&&
-     f.plan&&d.radio===7&&d.along>=f.ofp.tod&&mcpState(f).altitude<d.vnavLevel&&!d.ga){
+  if(descentRelease(f)?.ready){
    delete d.vnavLevel;
    record(d,'VNAV PTH • OFP T/D • LOWER MCP / ARRIVAL ACK');
    FDR.sample(f,'VNAV DES T/D');
@@ -894,5 +902,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {clbCapN1:climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {phase,balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {descentRelease,phase,balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

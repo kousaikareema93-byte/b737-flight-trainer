@@ -1079,7 +1079,7 @@ function cduView(f){
  else if(pg==='APPROACH REF'){
   const r=Arrival.entered(f);
   put(1,'GW KG '+Math.round(f.loadsheet.zfw+fuelNow(f)),'RWY '+(f.plan?.arrival||'---'));
-  put(2,'LDW KG '+f.loadsheet.ldw,Arrival.active(f)?'SIM FILE':'SIM ONLY');
+  put(2,'PLAN LDW KG '+f.loadsheet.ldw,Arrival.active(f)?'SIM FILE':'SIM ONLY');
   put(3,'SIM F/REF/APP',Arrival.summary(f));
   put(4,'FLAPS/VREF',r?f.landing.entry:'□□/□□□');
   if(r?.sim)put(5,'SIM VAPP '+r.vapp,'MCP '+mcpState(f).ias);
@@ -1197,7 +1197,10 @@ function cduLsk(id){
    else if(!runwaysFor(f.dep,f).includes(UI.sp))UI.cduError='RUNWAY NOT IN AIRPORT DATA';
    else {m.p.routeRW=UI.sp;UI.sp='';UI.routeActivate=false}
   }else if(pg==='APPROACH REF'&&id==='4R'){
-   UI.cduError=Arrival.transfer(f);if(UI.cduError)examFault(f,'CDU • '+UI.cduError);
+   UI.cduError=Arrival.transfer(f);
+   const selected=Arrival.entered(f);
+   fmsTrace(f,UI.cduError?'REJECT '+UI.cduError:'4R '+f.landing.entry+' VAPP '+selected?.vapp);
+   if(UI.cduError)examFault(f,'CDU • '+UI.cduError);
   }else if(['APPROACH REF','PROG'].includes(pg)&&id==='6L')UI.cduPage='INDEX';
   else if(worksheets[pg]&&id==='6R'&&cduPending(f)){
     for(const k of Object.values(FIELD[pg]))delete m.p[k];fmsTrace(f,"ERASE");
@@ -1562,11 +1565,11 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./physics.js?build=v32.36" integrity="sha256-fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-2j32Q7QSB4YYCh2lbUCc3i8MNsgXPWZAd2zYpoe83BI="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-d+xR9VmkBZ49TkDVaBLrCwrP0+/JFchcFKh/MbSHy9I="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-zT8CzZIU7/bIJ5hn9/o4A061XGAcxAPGxXKnWRxi7Qg="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-WKFcIXlYEIvwmTJt8yYwG0DG58w87O+voznzj8OEWck="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
-<script src="./fdr.js?build=v32.36" integrity="sha256-NoUOlHFwBJesVIgLmNOMBwrwVYM2GCsFAjdXw48S9gQ="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-KcQ0y9ZymCMNQQ/FmRXjpy1eRYT0WteKjuauYM5Eg4c="></script>
+<script src="./fdr.js?build=v32.36" integrity="sha256-ZkY2xEB4rTm6LP+hCs9nWp+Czu65S+D7yAXzHnkwUMI="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-7r4ptUE/QSonS7I/ojyODDtDQXAVZYjcJHqsOp9wGDQ="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
