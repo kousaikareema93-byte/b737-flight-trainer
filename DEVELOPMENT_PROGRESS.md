@@ -47,3 +47,4 @@ Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise pres
 88 · eccd5bf. Compute drag cue from preview of the same VNAV speed selection, including Mach and ECON. Retested saved descent to approach acceptance and T/D regression, verified isolated preview. Full flight evidence applies to 87. No main release.
 89 · VAW757 matched touch rotation comparison and FDR diagnosis in PITCH89.md. Short release unsafe, no closure.
 Batch 90 • VAW757 manual rotation, thrust hold and course diagnostics. See PITCH89.md and tests/evidence/hold90.txt. Acceptance open.
+Preview /8a40a516ed/ validated locally (TEST_RESULTS.md). Next manual release through climb, then early TO/GA and active geographic legs. No acceptance closure.

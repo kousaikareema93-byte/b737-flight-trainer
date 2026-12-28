@@ -426,3 +426,4 @@ Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise pres
 82 · 412452d MCP climb capture under a higher ceiling. 83 · 2d59a50 delayed deletion protection. FMS_TRACE.md, tests/evidence/legs82.txt and legs83.txt. VAW574 SIM axis only. No new AC or engineering closure (95/200).
 
 84–88 · see DEVELOPMENT_PROGRESS.md, FMS_TRACE.md and tests/evidence/{band84,partial85,geo86,drag87,flight87}.txt. Partial FMS integration and assisted regression. Unchanged 95/200. Android, raw speed tolerance and fuel calibration open.
+Batch 90 • 8a40a516ed. See PITCH89.md and tests/evidence/hold90.txt. node tests/route321.js passed. Preview server byte match 25 files. Chromium upgrades from aace430196 and 95c8397a74 to pinned 8a40a516ed, offline re-export equality flights, active and practice including 9 points per fixture. tests/evidence/upgrade90.txt. No connected flight or physical Android in these tests. 95/200 unchanged.

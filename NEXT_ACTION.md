@@ -1,3 +1,5 @@
+Batch 90 · runtime 8a40a516ed, backup pre89-78d1e33. See PITCH89.md. Next follow manual release and negative command beyond 50 ft on VAW757, compare earlier TO/GA with late hold, verify reduction with and without CMD. Continue geographic departure via active legs, then AC matrix. No main.
+
 Batch 88 · runtime eccd5bfe1e. Next compare earlier stow times on the same VAW598 descent export, capture stage 13 blockers precisely, early descent clearance and U13 reference audit. Recheck connected flight after preview change. Preserve R068 and AC gates.
 Batch 83 runtime 2d59a50643. See FMS_TRACE.md. Next test two-sided and geographic constraints, early descent with clearance and U13 LSK. Preserve prior R068 and AC gates. Android pending.
 
