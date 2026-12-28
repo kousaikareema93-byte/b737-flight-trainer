@@ -71,7 +71,27 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         p.locator('#clock').tap()
         print(status.inner_text()[:192])
     key('PAGE:LEGS')
-    limit='230/290A320B' if os.getenv('BAND84') else '230/FL320B'
+    if os.getenv('NEGATIVE85'):
+        def reject(value,msg):
+            enter(value)
+            print(value,p.inner_text('.cdu-scratch'))
+            assert msg in p.inner_text('.cdu-scratch')
+            key('CLR')
+            for _ in value:key('CLR')
+        reject('230/','ENTER ALT FIRST')
+        enter('240/FL310B')
+        key('EXEC')
+        reject('400/','CHECK SPD/ALT')
+        reject('/FL350','CHECK SPD/ALT')
+        reject('/320A290B','CHECK SPD/ALT')
+        assert 'MOD' not in display() and '240/FL310B' in display()
+        saved=export()['flights'][f['id']]
+        assert saved['fmc']['limits']['0']=='240/FL310B'
+        assert raw==source.read_bytes() and not errors
+        print('Rejected edits kept active limit')
+        b.close()
+        raise SystemExit(0)
+    limit='230/290A320B' if os.getenv('BAND84') or os.getenv('PARTIAL85') else '230/FL320B'
     enter(limit)
     print(display())
     assert 'MOD' in display()

@@ -145,3 +145,13 @@ LEGS|EXEC|activate limit|MOD|check passed fixes including deletions|compare unio
 CLB|ALT INTV|resume after MCP stop|35000|coupled VNAV ALT|keep ceiling and speed|cross TDX01|AP and AT|after 30000 capture|MODE SELECT, legLimit|FCOM 4.10 mode distinction, training logic|legs82.py|Partial
 
 Reproduce with python tests/legs82.py and the batch 79 trip export. The intermediate MCP selection is a pilot exercise under existing climb clearance. The SIM test preserves an executed LEGS ceiling on intervention. No claim that all U13 options behave identically. Require VNAV ALT within 5 ft before 174.2 NM, unchanged ACT during pending DELETE, crossing at or below 32000 ft and 230 kt at display precision, continued climb after sequencing. A delayed EXEC must reject changes to a fix already passed. Training axis only. Geographic restrictions, early descent clearance, exact U13 layout and Android remain open.
+
+## 84–85 · climb bands and component edits
+Page|Button/field|Function|Input|Validation|Calculation|Output|Systems|Activation|FDR|Reference|Test|Status
+---|---|---|---|---|---|---|---|---|---|---|---|---
+CLB|MCP ALT|intermediate capture|30000|inside feasible climb interval|VNAV speed until selected level|VNAV ALT|AP, AT|before TDX01|legLimit, mode|FCOM mode distinction and training model|BAND84|Partial
+LEGS|1R|replace speed|230/|requires stored or pending altitude|merge with MOD first|230/FL310B|VNAV|EXEC|MOD, EXEC|PMDG FMC guide 8-28|PARTIAL85|Partial
+LEGS|1R|replace altitude|/290A320B|ordered and below cruise|retain displayed speed|240/290A320B|VNAV|EXEC|MOD, EXEC|PMDG 8-28 slash notation, SIM band|PARTIAL85|Partial
+LEGS|1R|reject input|scratchpad|no altitude, out of range, reversed band|unchanged|error|FMC|before MOD|REJECT|existing SIM ranges|NEGATIVE85|Partial
+
+Run tests/legs82.py with VAW574 export and each environment switch set to 1 separately (PARTIAL85 with BAND84). 2658108, 21ac653. Reference PMDG B737 FMC Guide, revision 1.4, 23 April 2004, page 8-28 is a secondary simulator source only. Kept existing speed range and below-cruise restriction. No claim of exact U13 entry rules. For BAND84 require 30000 capture within 100 simulation seconds of the specific snapshot, before the fix, within 5 ft. Use display precision for 29000–32000 and 230 maximum at crossing. The PARTIAL85 sample was 230.046 kt, above 230 by 0.046 before rounding. No strict raw-speed compliance claim. Original input unchanged.
