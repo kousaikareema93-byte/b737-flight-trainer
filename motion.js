@@ -143,8 +143,6 @@ const Motion=(()=>{
   if(crz>0&&(d.vnavLevel===crz||Math.abs(d.alt-crz)<4&&Math.abs(d.vs)<150))return 'CRZ';
   return d.peak>=crz-50&&d.alt<crz-50||d.vs< -150?'DES':'CLB';
  }
- // Local-axis training intercept, not an AIRAC constraint. Reserve distance for
- // the existing 9.6 NM final, speed-loop settling and altitude capture.
  function idleRate(f,ias){
   const d=f.motion;
   const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
@@ -152,6 +150,8 @@ const Motion=(()=>{
   const gradient=g/Math.max(30,d.tas*knot)+slope;
   return (-flightPolar(f,mass,a).drag/mass+(d.tas-tas)*knot*speedGain)/gradient*60/ft;
  }
+ // Local-axis training intercept, not an AIRAC constraint. Reserve distance for
+ // the existing 9.6 NM final, speed-loop settling and altitude capture.
  function descentPlan(f,alt,ias){
   const d=f.motion;
   if(!d.air||!f.plan||d.ga||d.app||d.speedInt||d.spdDescent||d.radio!==7||
@@ -171,10 +171,10 @@ const Motion=(()=>{
   const vs=Math.min(0,Math.max(need??idle,idle));
   return {remaining,reserve,need,vs,idle,drag:need===null||need<idle};
  }
- function target(f){
+ function target(f,previewRelease=false){
   const d=f.motion,m=mcpState(f),v=f.fmc.v;
   const econ=EnergyPlan.active(f)&&f.missionStep>=9&&f.missionStep<=11&&!d.ga?EnergyPlan.schedule(f):null;
-  const coupled=d.ap&&d.vert==='VNAV',level=coupled&&Number.isFinite(d.vnavLevel);
+  const coupled=d.ap&&d.vert==='VNAV',level=coupled&&!previewRelease&&Number.isFinite(d.vnavLevel);
   const final=!level&&f.missionStep===13&&!d.ga&&m.altitude<=Air.end(f).elev;
   let alt=m.altitude,ias=m.ias,restricted=false;
   if(d.ap&&d.vert==='VNAV'){
