@@ -616,7 +616,7 @@ const Sim=(()=>{
  function readings(f){
   const d=f.motion;
   const l=d.longitudinal;
-  const trim=l?` · SIM CG ${l.cg}% · TRIM ${f.tq.labTrim} · ELEV ${l.elevator.toFixed(1)} · M REL ${l.moment.toFixed(2)} · PITCH ${d.pitch.toFixed(1)}°`:'';
+  const trim=l?` · SIM CG ${l.cg}% · TRIM ${f.tq.labTrim} · YOKE ${Math.round(d.stick/15*100)}% · ELEV ${l.elevator.toFixed(1)}° · PITCH ${d.pitch.toFixed(1)}° · RATE ${l.rate.toFixed(2)}°/s · ${d.forceModel?'ACCEL °/s²':'M REL'} ${l.moment.toFixed(2)}`:'';
   return `GS ${d.gs.toFixed(1)} · IAS ${Math.round(d.speed)} KT · HDG ${Math.round(d.heading)}°T · N1 ${Math.round(engineData(f,1).n1)}/${Math.round(engineData(f,2).n1)}% · FLAPS ACT ${(d.flapActual??0).toFixed(1)}${trim}`;
  }
  function axis(el,commit=false){

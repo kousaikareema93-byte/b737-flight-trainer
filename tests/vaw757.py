@@ -1,0 +1,88 @@
+"""Touch rotation from supplied VAW757 original roll. Read-only FDR diagnosis of its separate retry."""
+import json,re,sys,os,math
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+source=next(Path(x) for x in sys.argv[1:] if "flights" in x)
+raw=source.read_bytes()
+bundle=json.loads(raw)
+original=bundle["flights"]["F1798468856071-72bqfa"]
+rec=json.loads(next(Path(x) for x in sys.argv[1:] if "FDR" in x).read_bytes())
+rows=[x for part in rec["parts"] for x in part["rows"]]
+assert rec["id"]==bundle["active"] and original["no"]==rec["flight"]=="VAW757"
+print("Recorded retry",rec["build"],len(rows),[max(x[k] or 0 for x in rows) for k in ("pitch","vsFpm","pitchRate")])
+with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_playwright() as pw:
+    Thread(target=srv.serve_forever,daemon=True).start()
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    p=b.new_page(is_mobile=True,has_touch=True,viewport=dict(width=int(os.getenv('WIDTH',360)),height=780))
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('dialog',lambda d:d.accept())
+    p.set_default_timeout(8000)
+    lab=True
+    p.goto(os.getenv('TRAINER_URL',f'http://127.0.0.1:{srv.server_port}/'+('?engineering=1' if lab else '')))
+    p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
+    p.context.set_offline(True)
+    assert p.evaluate("caches.has('b737-trainer-"+('v32.34' if os.getenv('BASE') else 'v32.36')+"')")
+    p.reload()
+    def click(k):
+        p.locator(f'[onclick="{k}"]:visible').first.tap()
+        assert not errors,errors
+    def go(k):
+        click(f"go('{k}')")
+        if k=='cockpit':click("FlightDeck.open('all')")
+    def export():
+        go('io')
+        with p.expect_download() as dl:click('exportAll()')
+        return json.loads(dl.value.path().read_bytes())
+    go('io')
+    p.locator('[onchange="importFile(this)"]').set_input_files(source)
+    p.get_by_text('تم دمج الرحلات',exact=False).first.wait_for()
+    before=export()
+    assert set(bundle['flights'])<=set(before['flights'])
+    fid=original['id']
+    assert before['flights'][fid]['motion']==original['motion']
+    go('menu')
+    click("activate('"+fid+"')")
+    go('sim')
+    if 'REC' not in p.inner_text('#fdrStatus'):click('FDR.toggle()')
+    status=p.locator('#telemetry')
+    print('START',status.inner_text()[:330])
+    both=p.locator('[data-axis=both]').first
+    both.press('End')
+    for i in range(4):both.press('ArrowLeft')
+    click("Sim.control('TO/GA')")
+    p.select_option('#rate',os.getenv('RATE','1'))
+    p.locator('#clock').tap()
+    yoke=p.locator('#controls input[aria-label=PITCH]').first
+    yoke.scroll_into_view_if_needed()
+    box=yoke.bounding_box()
+    client=p.context.new_cdp_session(p)
+    def pull(v):
+        pt=dict(x=box['x']+box['width']/2+v*(box['width']-16)/30,y=box['y']+box['height']/2)
+        client.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[pt]))
+        print('Pull',yoke.input_value(),status.inner_text()[:93])
+    status.filter(has_text=re.compile(r'IAS 15[4-9]\.')).wait_for(timeout=18000)
+    pull(int(os.getenv("PULL",3)))
+    status.filter(has_text='· AIR ·').wait_for(timeout=25000)
+    print('AIR',status.inner_text()[:185])
+    if os.getenv("CLIMB"):status.filter(has_text="Ⅱ").wait_for(timeout=30000)
+    if os.getenv("HOLD"):p.wait_for_timeout(int(os.environ["HOLD"]))
+    client.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    p.wait_for_timeout(1000)
+    if '▶' in status.inner_text():p.locator('#clock').tap()
+    print('STOP',status.inner_text()[:180])
+    with p.expect_download() as dl:click('FDR.save()')
+    out=json.loads(dl.value.path().read_bytes())
+    data=[x for part in out['parts'] for x in part['rows']]
+    print('RESULT',[(round(x['time'],1),round(x['ias'],2),x['stick'],round(x['pitch'],2),x['at'],x['engines'][0]['n1']) for x in data if x['event']=='LIFTOFF'])
+    print("PEAK",[(k,max(x[k] or 0 for x in data if x["air"])) for k in ["pitch","vsFpm","pitchRate"]])
+    assert any(x['event']=='LIFTOFF' and not x['ap'] for x in data)
+    if os.getenv("CLIMB"):
+        assert data[-1]["air"] and data[-1]["altFt"]>=61 and data[-1]["vsFpm"]>0 and not data[-1]["ap"]
+        print("CLIMB",data[-1]["time"],data[-1]["altFt"],data[-1]["stick"])
+    assert not errors and raw==source.read_bytes()
+    if os.getenv('OUTPUT'):Path(os.environ['OUTPUT']).write_text(json.dumps(out))
+    b.close()

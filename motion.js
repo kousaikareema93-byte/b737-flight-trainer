@@ -493,21 +493,38 @@ const Motion=(()=>{
  // Dimensionless classroom balance. Scale is not stabilizer degrees or a Boeing derivative.
  function longitudinal(f,h,command){
   const d=f.motion,r=f.efb?.external;
-  if(d.air&&d.forceModel===1){
+  const rolling=!d.air&&!d.touch&&f.missionStep===8&&!d.rto&&engineering(f)&&d.gs>0;
+  if(rolling&&labCard(f)&&Number.isFinite(f.tq.labTrim)||d.air&&d.forceModel===1){
    const available=loads(f.sys).controls,auto=d.ap&&d.vert!=='PITCH';
    const cg=labCard(f)&&Number.isFinite(f.tq.labTrim)?classroomLoad({...f.loadsheet,tow:f.loadsheet.zfw+d.fuel},r.model==='LAB2'&&!!f.plan?.wxModel,tanks(f)[1]).cg:null;
    const neutral=cg===null?null:labTrimFor(cg)+.018*(d.flapActual-Number(r.inputs.flaps));
    const trim=cg===null?0:f.tq.labTrim-neutral;
-   const aoa=d.pitch-gamma(d)/rad;
+   const aoa=rolling?d.pitch:d.pitch-gamma(d)/rad;
    const rate=d.longitudinal?.rate||0;
    const restoring=4+trim-aoa;
    // Half linear, half cubic. Maintain full authority at either stop.
    const u=clip(command/15,-1,1);
    const target=auto?1.8*(command-d.pitch)-restoring:7.5*u*(1+u*u);
    const elevator=approach(d.longitudinal?.elevator||0,available?clip(target,-15,15):0,20*h);
-   const moment=(elevator+restoring)*3*clip((d.speed/150)**2,.1,3)-3*rate;
-   const next=rate+h*moment;
+   // SIM pitch acceleration in deg/s². Dynamic pressure scales static
+   // moments, pitch damping scales as qbar / TAS. See PITCH89.md.
+   const speed=d.speed/150,pressure=clip(speed*speed,.1,3);
+   const damping=3*pressure*150/Math.max(30,d.tas);
+   let drive=(elevator+restoring)*3*pressure;
+   if(rolling){
+    const mass=f.loadsheet.zfw+d.fuel;
+    const wing=flightPolar(f,mass,Air.atmosphere(d.alt),aoa);
+    const supported=Math.max(0,1-wing.lift/(mass*g));
+    // Main wheels form a pivot. Unload the nose as lift builds.
+    // The ground reaction disappears at separation. Keep the aerodynamic
+    // torque continuous across the last wheel-loaded tick.
+    drive-=3*4*supported;
+    if(d.pitch<=0&&command<=0)drive=Math.min(0,drive);
+   }
+   const moment=drive-damping*rate;
+   let next=rate+h*moment;
    d.pitch=clip(d.pitch+h*next,-45,45);
+   if(rolling&&d.pitch<=0){d.pitch=0;next=0}
    d.longitudinal={cg,neutral,trim,elevator,moment,rate:next};
    return;
   }

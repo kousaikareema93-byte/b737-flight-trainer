@@ -52,7 +52,7 @@ const FDR=(()=>{
    const fms=t?{phase:Motion.phase(f),release:Motion.descentRelease(f)??undefined,descent:t.descent,mode:t.mode,ias:t.ias,alt:t.alt,mcpAlt:f.mcp?.altitude,
     crzFL:f.fmc.v.crzFL,mach:f.fmc.v.crzMach??null,level:d.vnavLevel??null,restriction:t.limit?.name,legLimit:t.limit?.raw,constraintIssue:t.path?.issue,
     speedIntervention:!!d.speedInt,leg:d.leg,fix:d.fixIndex,clbIAS:f.fmc.v.clbIAS,desIAS:f.fmc.v.desIAS}:null;
-   return {fms,pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
+   return {fms,atArmed:!!d.atArm,takeoffPower:!!d.takeoffPower,thrustHold:Motion.thrustHold(d),n1Limit:f.fmc?.n1?+f.fmc.v.n1to:null,pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
     elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
     air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,
     pitch:d.pitch,bank:d.bank,stick:d.stick,trim:q.labTrim,heading:d.heading,track:d.trackT,
@@ -72,7 +72,7 @@ const FDR=(()=>{
    const d=f.motion,q=f.tq,s=f.sys;
    const h=d.alt-Air.end(f,d.along>f.nm/2).elev;
    const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.vnavLevel,d.speedInt,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
-   if(!event&&!d.ga&&!d.inbound&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
+   if(!event&&!(Motion.engineering(f)&&[8,9].includes(f.missionStep))&&!d.ga&&!d.inbound&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
    const row=frame(f,event,forces);
    active.state=state;active.last=d.time;active.rows.push(row);active.count++;
    if(active.rows.length>=64||event==='CONTACT')flush();

@@ -1,0 +1,12 @@
+Build v32.36.73 rows 435 flights 3 checkpoints 0
+VR 154 N1 ACT True 98.4
+Liftoff 164.09999999999496 216.92172385168115 CG 24.95 trim 5 N1 95.26400000000001
+AP samples through peak 0
+pitch 25.53201862635915 190.8
+vsFpm 9711.342608027608 190.8
+pitchRate 4.986147796166763 180.4
+167.4 170.9 sticks [0] pitch 10.1 13.11 path 5.42 9.63
+170.9 173.9 sticks [-2] pitch 13.16 14.45 path 9.75 11.75
+179.9 189.8 sticks [0] pitch 5.98 24.43 path 5.2 21.11
+First observed AT (139.9, 96.3, 96)
+First positive roll input (154.9, 175.1, 3)

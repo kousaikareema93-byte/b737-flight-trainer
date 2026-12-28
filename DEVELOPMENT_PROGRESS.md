@@ -45,3 +45,4 @@ Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise pres
 86 · 7e2cf4d. GEO preview restored. tests/evidence/geo86.txt. VAW598 stage 13 blocked, retained failure.
 87 · 16a53ce. tests/evidence/drag87.txt and flight87.txt. Pilot drag restored approach readiness from the same export, with additional burn. Separate VAW788 connected assisted OKKK–OJAI 16/16, 39 points and grades matched on offline migration. Pilot inputs include keyboard and touch. No Android result.
 88 · eccd5bf. Compute drag cue from preview of the same VNAV speed selection, including Mach and ECON. Retested saved descent to approach acceptance and T/D regression, verified isolated preview. Full flight evidence applies to 87. No main release.
+89 · VAW757 matched touch rotation comparison and FDR diagnosis in PITCH89.md. Short release unsafe, no closure.

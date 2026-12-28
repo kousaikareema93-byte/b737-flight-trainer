@@ -269,3 +269,6 @@ Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise pres
 82 · 412452d MCP climb capture under a higher ceiling. 83 · 2d59a50 delayed deletion protection. FMS_TRACE.md, tests/evidence/legs82.txt and legs83.txt. VAW574 SIM axis only. No new AC or engineering closure (95/200).
 
 84–88 · see DEVELOPMENT_PROGRESS.md, FMS_TRACE.md and tests/evidence/{band84,partial85,geo86,drag87,flight87}.txt. Partial FMS integration and assisted regression. Unchanged 95/200. Android, raw speed tolerance and fuel calibration open.
+
+## Post-88 extension · additive to all prior gates
+P0 VAW242/757 pitch, roll-to-flight continuity, manual response, TO/GA, accepted N1, spool, THR HLD, reduction and acceleration, VR/V2 and readiness. P1 geographic route and ND, pilot departure turn guidance, SID/STAR options, vectors and ATC voice/readback, manual F30/40, R068, assisted comparisons and braking. P2 controlled energy, fuel by phase, descent and GA, FMC ACT/MOD validation, instructor sequencing, severity and scoring. P3 Android, telemetry, braking, time display, short routes, migration. Retain 14 requested validation scenarios, 35 axes, 21 tasks, 200 criteria and all AC gates. Record unresolved cases in PITCH89.md and progress log.
