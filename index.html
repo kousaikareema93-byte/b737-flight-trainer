@@ -955,15 +955,25 @@ function legLimit(text,fl){
  if(n.length===4&&Number(n)>9994||!(feet>0&&feet<Number(fl)*100)||r[1]&&(speed<100||speed>399))return null;
  return {speed,feet,type:r[3]};
 }
+// PMDG FMC guide 8-28: keep the other component of a slash edit.
+// Start with the displayed MOD value when present. EXEC still validates it.
+function mergedLimit(entry,old){
+ const prior=String(old||'').split('/');
+ if(/^\d{3}\/$/.test(entry))return entry+prior.at(-1);
+ if(entry.startsWith('/')&&prior.length===2)return prior[0]+entry;
+ return entry;
+}
 function legEdit(f,m,id){
  const i=Number(id[0])-1;
  if(!m.rte||f.motion?.useImport||f.motion?.ga||!id.endsWith('R')||i>=4||i<(f.motion?.leg||0))return 'NOT IN TRAINING RTE';
  const old=(m.legMod||m.limits||{})[i];
  if(!UI.sp){UI.sp=old||'';return old?'':'NO DATA'}
  if(UI.sp==='DELETE'&&!old)return 'INVALID DELETE';
- if(UI.sp!=='DELETE'&&!legLimit(UI.sp,m.v.crzFL))return !m.v.crzFL?'SET CRZ ALT FIRST':legLimit(UI.sp,9999)?'CHECK SPD/ALT BELOW CRZ':'CHECK SPD/ALT FORMAT';
+ if(/^\d{3}\/$/.test(UI.sp)&&!old)return 'ENTER ALT FIRST';
+ const value=mergedLimit(UI.sp,old);
+ if(UI.sp!=='DELETE'&&!legLimit(value,m.v.crzFL))return !m.v.crzFL?'SET CRZ ALT FIRST':legLimit(value,9999)?'CHECK SPD/ALT BELOW CRZ':'CHECK SPD/ALT FORMAT';
  m.legMod??={...m.limits};
- if(UI.sp==='DELETE')delete m.legMod[i];else m.legMod[i]=UI.sp;
+ if(UI.sp==='DELETE')delete m.legMod[i];else m.legMod[i]=value;
  UI.sp='';return '';
 }
 let clearTimer;
@@ -974,9 +984,10 @@ function clearHold(){
 function refAdvice(pg){
  if(pg==='N1 LIMIT')return '11.32.2–4 · يحسب FMC الحقيقي مرجع الدفع. هنا نراجع N1 من بطاقة EFB يدوياً لأغراض التدريب. TO-1 وTO-2 تصنيفان مخفّضان ثابتان. SEL TEMP حرارة مفترضة أعلى من الفعلية وتتطلب بيانات أداء مناسبة. لا تستنتج CLB N1 من هدف الإقلاع، إذ يتغير مع الارتفاع والتخفيض المختار.';
  if(pg==='TAKEOFF REF 2')return '11.40.58 · أدخل رياح السطح DDD/KT والميل الموثق U أو D ثم النسبة. بدّل حالة السطح من 1R. حقول مراجعة مستقلة عن حساب CLASSROOM ولا تعتمد الأداء.';
- if(pg==='LEGS'&&f0()?.motion?.geo29)return '11.42.9 · أدخل القيد على يمين نقطة وسيطة ثم EXEC. راقب معدل العبور على LEGS. أثناء الطيران انسخ اسم نقطة لاحقة بمفتاحها الأيسر ثم 1L. راجع DIRECT قبل EXEC أو تراجع عبر ERASE. يقفز المسار فوق النقاط المتوسطة. لا يدعم التمرين اعتراض مسار محدد.';
+ const partial='لقيد موجود فقط، لتعديل السرعة اكتب 230/ أو الارتفاع /FL180 ثم المفتاح الأيمن وراجع MOD قبل EXEC. أمثلة تدريبية. ';
+ if(pg==='LEGS'&&f0()?.motion?.geo29)return partial+'11.42.9 · أدخل القيد على يمين نقطة وسيطة ثم EXEC. راقب معدل العبور على LEGS. أثناء الطيران انسخ اسم نقطة لاحقة بمفتاحها الأيسر ثم 1L. راجع DIRECT قبل EXEC أو تراجع عبر ERASE. يقفز المسار فوق النقاط المتوسطة. لا يدعم التمرين اعتراض مسار محدد.';
  if(pg==='POS REF')return 'SIM DR تقدير من إحداثيات المطار عند بدء الطيران، يتراكم من السرعة الأرضية والاتجاه فوق الأرض. لا تستخدمه كموقع GPS أو كإحداثيات للموقف.';
- if(pg==='LEGS')return '11.31.17 · بعد تحديد ارتفاع الرحلة أدخل على يمين نقطة TDX ارتفاعاً أدنى من ارتفاع الرحلة، مثلاً 240/FL180. السرعة سقف بالعقد. A حد أدنى وB حد أعلى. مثال على نافذة ارتفاع 220A240B. راجع MOD ثم EXEC. يراجع النموذج القيود المتتالية بسرعة أرضية ثابتة. RATE CONFLICT يعني أن الزمن بين القيدين لا يسمح بتغيير الارتفاع ضمن معدلات التمرين. MCP LIMIT يعني أن الارتفاع المحدد لا يتيح العبور. راجع التصريح قبل أي تعديل. للحذف DEL ثم مفتاح السطر ثم EXEC.';
+ if(pg==='LEGS')return partial+'11.31.17 · بعد تحديد ارتفاع الرحلة أدخل على يمين نقطة TDX ارتفاعاً أدنى من ارتفاع الرحلة، مثلاً 240/FL180. السرعة سقف بالعقد. A حد أدنى وB حد أعلى. مثال على نافذة ارتفاع 220A240B. راجع MOD ثم EXEC. يراجع النموذج القيود المتتالية بسرعة أرضية ثابتة. RATE CONFLICT يعني أن الزمن بين القيدين لا يسمح بتغيير الارتفاع ضمن معدلات التمرين. MCP LIMIT يعني أن الارتفاع المحدد لا يتيح العبور. راجع التصريح قبل أي تعديل. للحذف DEL ثم مفتاح السطر ثم EXEC.';
  if(pg==='RTE')return '11.10.9 · انقل المطارات ورقم الرحلة من OFP. راجع المدرج مع الخطة. لا تتوفر قاعدة مسارات الشركة. ACTIVATE يجهّز المسار الأول، ثم EXEC يفعّله. تحقق من ACT قبل المتابعة.';
  return '11.10.8 · CLR يمسح الرسالة أو آخر حرف، والضغط المطوّل يفرغ السطر. راجع التعديل قبل EXEC. اعتماد الحقول خارج المسار تدريبي، توجد فروق عن 11.40 في اعتماد الأداء.';
 }
@@ -1167,13 +1178,16 @@ function cduLsk(id){
    if(id==='6L'&&cduPending(f)){delete m.legMod;delete m.directMod;delete m.geoMod;fmsTrace(f,'ERASE')}
    else if(cue?.geo&&/^[1-5]R$/.test(id)){
     const i=cue.next+Number(id[0])-1,old=(m.geoMod?.data||m.geoLimits)?.[i];
+    const value=mergedLimit(UI.sp,old);
     if(m.directMod||i>=cue.list.length-1)UI.cduError='INVALID ENTRY';
     else if(!UI.sp)UI.sp=old||'';
     else if(UI.sp==='DELETE'&&!old)UI.cduError='INVALID DELETE';
-    else if(UI.sp!=='DELETE'&&!legLimit(UI.sp,m.v.crzFL))UI.cduError='CHECK SPD/ALT OR CRZ';
+    else if(/^\d{3}\/$/.test(UI.sp)&&!old)UI.cduError='ENTER ALT FIRST';
+    else if(UI.sp!=='DELETE'&&!legLimit(value,m.v.crzFL))UI.cduError='CHECK SPD/ALT OR CRZ';
     else {
      m.geoMod??={next:cue.next,data:{...m.geoLimits}};
-     if(UI.sp==='DELETE')delete m.geoMod.data[i];else m.geoMod.data[i]=UI.sp;
+     if(UI.sp==='DELETE')delete m.geoMod.data[i];else m.geoMod.data[i]=value;
+     fmsTrace(f,'MOD '+id+' '+UI.sp);
      UI.sp='';
     }
    }

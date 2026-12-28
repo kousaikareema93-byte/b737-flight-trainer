@@ -40,3 +40,4 @@ Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise pres
 82 · 412452d MCP climb capture under a higher ceiling. 83 · 2d59a50 delayed deletion protection. FMS_TRACE.md, tests/evidence/legs82.txt and legs83.txt. VAW574 SIM axis only. No new AC or engineering closure (95/200).
 
 84 · VAW574 band 230/290A320B, MCP 28800 conflict and 30000 capture before TDX01, followed by ALT INTV to 35000. See tests/evidence/band84.txt and BAND84=1 tests/legs82.py. No increase to 95/200.
+85 · PMDG B737 FMC Guide, FMC User’s Manual 8-28, secondary simulation reference only. PARTIAL85=1 BAND84=1 tests/legs82.py. See tests/evidence/partial85.txt.

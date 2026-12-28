@@ -77,7 +77,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     assert 'MOD' in display()
     lsk('6L')
     assert limit not in display()
-    enter(limit)
+    if os.getenv('PARTIAL85'):
+        enter('240/FL310B')
+        key('EXEC')
+        enter('230/')
+        print('Speed edit',display().replace('\n',' '))
+        assert '230/FL310B' in display()
+        enter('/290A320B')
+        assert '230/290A320B' in display()
+        lsk('6L')
+        assert '240/FL310B' in display()
+        enter('/290A320B')
+        assert '240/290A320B' in display()
+        enter('230/')
+    else:
+        enter(limit)
     key('EXEC')
     assert limit in display() and 'MOD' not in display()
     if os.getenv('BAND84'):
@@ -117,10 +131,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     rows=[r for part in json.loads(dl.value.path().read_bytes())['parts'] for r in part['rows']]
     edits=[r for r in rows if r['event'].startswith('CDU LEGS')]
     print('ACT/MOD',[(r['event'],r['fms'].get('legLimit')) for r in edits])
-    assert [r['event'] for r in edits[:4]]==['CDU LEGS MOD 1R '+limit,'CDU LEGS ERASE','CDU LEGS MOD 1R '+limit,'CDU LEGS EXEC']
-    assert all(not r['fms'].get('legLimit') for r in edits[:3])
-    assert [r['event'] for r in edits[4:]]==['CDU LEGS MOD 1R DELETE','CDU LEGS REJECT RECHECK ACTIVE LEG','CDU LEGS ERASE']
-    assert edits[3]['fms']['legLimit']==limit
+    if os.getenv('PARTIAL85'):
+        assert all(r['fms'].get('legLimit')=='240/FL310B' for r in edits[3:9])
+        assert edits[9]['event']=='CDU LEGS EXEC' and edits[9]['fms']['legLimit']==limit
+    else:
+        assert [r['event'] for r in edits[:4]]==['CDU LEGS MOD 1R '+limit,'CDU LEGS ERASE','CDU LEGS MOD 1R '+limit,'CDU LEGS EXEC']
+        assert all(not r['fms'].get('legLimit') for r in edits[:3])
+        assert [r['event'] for r in edits[4:]]==['CDU LEGS MOD 1R DELETE','CDU LEGS REJECT RECHECK ACTIVE LEG','CDU LEGS ERASE']
+        assert edits[3]['fms']['legLimit']==limit
     held=next(r for r in rows if r['fms']['mode']=='VNAV ALT')
     assert abs(held['altFt']-30000)<5 and held['alongNm']<f['nm']/5
     assert any(r['event']=='MODE SELECT ALT INTV' and r['fms'].get('legLimit')==limit for r in rows)
