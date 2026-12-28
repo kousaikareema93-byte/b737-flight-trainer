@@ -418,3 +418,5 @@ Batch 77 • VAW861 early setup, both M2 speed failures retained, R068 open. See
 ## FMS 78–79 · 8c7b456ac0
 Chromium offline C and D passed through cruise and approach respectively. See tests/evidence/fms79.txt and FMS_TRACE.md. Upgrade from .76 to .79 preserved 11 flights and 82 checkpoints. Local pinned preview 25 files matched and reloaded offline. Android pending.
 8c7b456ac0 VAW574 OMAA–OEJN via tests/public23.py 16/16, SIM FLARE 316.19 fpm, stop 442.18 m uncalibrated. Fuel at touchdown 5207.73 kg vs 5537 planned. 46 points and grades retained offline. VAW242 reached 14/16 after pilot configuration. See tests/evidence/fms79.txt.
+
+Batch 80 · 2da9a2620b · FMS_TRACE.md and tests/evidence/fms80.txt. Partial T/D release and manual APPROACH REF tests. Frozen 95/200. No AC closure.

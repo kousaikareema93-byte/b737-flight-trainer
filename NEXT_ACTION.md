@@ -1,3 +1,5 @@
+Batch 80 · runtime 2da9a2620b. See FMS_TRACE.md. Next test pre-T/D MCP preselection vs cruise gate and altitude intervention, then active restrictions and U13 LSK audit. Android pending.
+
 Batch 79 runtime 8c7b456ac0. See FMS_TRACE.md and tests/evidence/fms79.txt. Next test automatic TOD with lower MCP and ATC ACK vs withheld, repeat VAW242 from climb if snapshot supplied, audit U13 LSK and manual APPROACH REF. Keep R068 and prior gates open.
 
 Batch 77 • runtime d1a15688a0. Read tests/evidence/early76.txt. Next vary idle onset separately from pitch input at matched approach and flap configuration. Retain failures, test fully manual from start, no artificial limits. AC-05 open.

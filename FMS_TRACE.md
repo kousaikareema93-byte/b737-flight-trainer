@@ -120,3 +120,11 @@ NAV DATA|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pendin
 INIT/REF INDEX|contextual LSK|page audit|—|—|—|—|FMC|—|—|U13 review|pending|Open
 
 D continuation after level capture. Returned speed brake to DOWN, completed PM review, acknowledged Expect approach at OBBI, set MCP IAS to current training VAPP 142, observed 167.7 kt at 12.1 NM. Selected gear DOWN, observed each actual flap stop 1/2/5/10/15/25/30 and armed speed brake. At 9.6 NM IAS 142.4, 3004 ft, VS +2 fpm. PM accepted, exported stage 14. No touchdown claim. This run includes pilot actions absent in the baseline, so the distance gain is not a controlled software-only delta.
+
+## 80 · 2da9a2620b · tests/evidence/fms80.txt
+Page|Button/field|Function|Input|Validation|Calculation|Output|Systems|Activation|FDR|Reference|Test|Status
+---|---|---|---|---|---|---|---|---|---|---|---|---
+DES|T/D release|show blockers|OFP, radio, MCP|active VNAV at cruise|T/D minus along|CRZ HOLD or DES READY|AP, coach|cruise latch|fms.release and VNAV DES T/D|U13 and FCOM above, ACK is SIM training policy|tests/tod80.py VAW574 export from 79|Partial
+APPROACH REF|4R|manual FLAPS/VREF|scratchpad|match SIM EFB|existing Arrival.speeds|stored entry and VAPP|CDU, recorder|AC power, current plan and load|CDU APPROACH REF REJECT or 4R|SIM validation only|tests/ref80.py VAW242|Partial
+
+T/D retry starts just beyond calculated T/D. Withheld ACK blocks clock, not evidence of moving flight without clearance. With ACK and unchanged MCP require level within 5 ft, then actual descent below 34800 with negative VS and exactly one release after selecting 3000. No VNAV re-selection. Pre-T/D arming and intervention remain open. For 4R require rejection at reference minus one, acceptance at displayed value and unchanged motion, throttle quadrant and MCP. No independent VREF calibration.

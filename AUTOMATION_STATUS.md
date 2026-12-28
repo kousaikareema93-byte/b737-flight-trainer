@@ -93,3 +93,4 @@ Batch 77 • VAW861 early setup, both M2 speed failures retained, R068 open. See
 
 ## FMS 78–79 · 8c7b456ac0
 Existing automation ID unavailable on lookup. No duplicate created. Manual ground31 batch only. Stable 22a1c2c.
+Batch 80 · scheduler ID inaccessible, no duplicate. Backup backup/fms-e0c15f8. Stable main untouched.
