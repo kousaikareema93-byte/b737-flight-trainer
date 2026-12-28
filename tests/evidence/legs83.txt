@@ -1,0 +1,16 @@
+Before 412452d
+Stale deletion LEGS TDX01 174.2NM ---/----- ▶ TDX02 174.2NM ---/----- TDX03 174.2NM ---/----- TDX04 174.2NM ---/----- OEJN 174.2 NM SIM AXIS 340°T  
+After 2d59a50
+Ⅱ 0:20:59 · AIR · HDG °T TW 2.7 / X 9.3 FROM RIGHT KT · IAS 242.3 · TAS 382.4 · GS 385.2 KT · M 0.649 · 29999 FT · 8 FPM · 341°T · 774.3 NM TO GO · 10008.7 KG FUEL · 64187.7 KG GW · EST LAND 5
+Level SIM LEGS · TDX01 · 230/FL320B · VNAV ALT · 30000 FT
+Ⅱ 0:35:34 · AIR · HDG °T TW 2.2 / X 9.1 FROM RIGHT KT · IAS 260.9 · TAS 437.1 · GS 439.2 KT · M 0.755 · 34012 FT · 1473 FPM · 341°T · 682.1 NM TO GO · 9216.5 KG FUEL · 63395.5 KG GW · EST LAND
+Stale deletion LEGS MOD TDX01 174.2NM ---/----- ▶ TDX02 174.2NM ---/----- TDX03 174.2NM ---/----- TDX04 174.2NM ---/----- OEJN 174.2 NM <ERASE 340°T RECHECK ACTIVE LEG
+ACT/MOD [('CDU LEGS MOD 1R 230/FL320B', None), ('CDU LEGS ERASE', None), ('CDU LEGS MOD 1R 230/FL320B', None), ('CDU LEGS EXEC', '230/FL320B'), ('CDU LEGS MOD 1R DELETE', '230/FL320B'), ('CDU LEGS REJECT RECHECK ACTIVE LEG', None), ('CDU LEGS ERASE', None)]
+TDX01 31998.366517539762 229.87547517015227 174.20407724046578
+verified 25 files
+نسخة اختبار مستقلة · v32.36 BETA · aace430196 · تفاصيل الاختبار
+نسخة اختبار مستقلة · v32.36 BETA · 2d59a50643 · تفاصيل الاختبار
+offline OK 9
+نسخة اختبار مستقلة · v32.36 BETA · 95c8397a74 · تفاصيل الاختبار
+نسخة اختبار مستقلة · v32.36 BETA · 2d59a50643 · تفاصيل الاختبار
+offline OK 9

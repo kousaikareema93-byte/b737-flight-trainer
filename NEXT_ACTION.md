@@ -1,3 +1,5 @@
+Batch 83 runtime 2d59a50643. See FMS_TRACE.md. Next test two-sided and geographic constraints, early descent with clearance and U13 LSK. Preserve prior R068 and AC gates. Android pending.
+
 Batch 81 · ce03ce55a7. Next audit active LEGS constraints, ALT INTV at intermediate limits, early descent clearance and U13 LSK. Check intermittent preview readiness. Keep R068 and AC gates open.
 
 Batch 80 · runtime 2da9a2620b. See FMS_TRACE.md. Next test pre-T/D MCP preselection vs cruise gate and altitude intervention, then active restrictions and U13 LSK audit. Android pending.

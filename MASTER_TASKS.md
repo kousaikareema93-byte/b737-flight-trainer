@@ -265,3 +265,5 @@ Integrate NG FMC/CDU requirements 1–21 tracked in [FMS_TRACE.md](FMS_TRACE.md)
 Batch 80 · 2da9a2620b · FMS_TRACE.md and tests/evidence/fms80.txt. Partial T/D release and manual APPROACH REF tests. Frozen 95/200. No AC closure.
 
 Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise preselection, ALT INTV rejection and T/D regression passed on VAW574. 95/200 unchanged. Android pending.
+
+82 · 412452d MCP climb capture under a higher ceiling. 83 · 2d59a50 delayed deletion protection. FMS_TRACE.md, tests/evidence/legs82.txt and legs83.txt. VAW574 SIM axis only. No new AC or engineering closure (95/200).

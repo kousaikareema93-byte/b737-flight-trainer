@@ -136,3 +136,12 @@ CRZ|MCP ALT|preselect|pilot|locked FMC cruise, selected altitude at least OFP in
 CRZ|ALT INTV and VNAV reselect|protect level|MCP|Arrival ACK pending|retain latch|reject with reason|AP|coupled cruise lower MCP|MODE REJECT|SIM clearance policy, not aircraft interlock|preselect81|Partial
 
 Run tests/preselect81.py with the 79 VAW574 export. Last intermediate cruise point, 24.8 NM to T/D. Require both premature releases rejected, less than 5 ft deviation through T/D, unchanged PM and fuel checks, exactly one release on ACK and negative VS below 34800 ft. No early descent clearance scenario validated. No operational authorization implied.
+
+## 82–83 · local SIM axis · VAW574 OMAA–OEJN
+Page|Button/field|Function|Input|Validation|Calculation|Output|Systems|Activation|FDR|Reference|Test|Status
+---|---|---|---|---|---|---|---|---|---|---|---|---
+LEGS|1R and 6L|stage and cancel|230/FL320B|local active fix|legLimit|pending only|CDU|before EXEC|MOD and ERASE|existing SIM subset|legs82.py|Partial
+LEGS|EXEC|activate limit|MOD|check passed fixes including deletions|compare union of keys|ACT or reject|FMC VNAV|EXEC|EXEC or REJECT|SIM data integrity|legs82.py|Partial
+CLB|ALT INTV|resume after MCP stop|35000|coupled VNAV ALT|keep ceiling and speed|cross TDX01|AP and AT|after 30000 capture|MODE SELECT, legLimit|FCOM 4.10 mode distinction, training logic|legs82.py|Partial
+
+Reproduce with python tests/legs82.py and the batch 79 trip export. The intermediate MCP selection is a pilot exercise under existing climb clearance. The SIM test preserves an executed LEGS ceiling on intervention. No claim that all U13 options behave identically. Require VNAV ALT within 5 ft before 174.2 NM, unchanged ACT during pending DELETE, crossing at or below 32000 ft and 230 kt at display precision, continued climb after sequencing. A delayed EXEC must reject changes to a fix already passed. Training axis only. Geographic restrictions, early descent clearance, exact U13 layout and Android remain open.
