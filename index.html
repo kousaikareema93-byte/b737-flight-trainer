@@ -1282,7 +1282,11 @@ function fmcExec(f){
    if(!c?.geo||!d.air||!d.dr||!Number.isInteger(index)||index<c.next||c.list[index]?.name!==name)err='RECHECK ACTIVE LEG';
    else {d.direct29={index,pos:[...d.dr]};d.fixIndex=index-1;delete m.directMod}
   }else if(pg==='LEGS'){
-   if(!m.rte||f.motion?.useImport||f.motion?.ga||Object.entries(m.legMod).some(([i,x])=>!legLimit(x,m.v.crzFL)||(+i<(f.motion?.leg||0)&&x!==m.limits?.[i])))err='RECHECK ACTIVE LEG';
+   // Pending deletes have no key in legMod. Compare both sides at EXEC.
+   const passed=Object.keys({...m.limits,...m.legMod}).some(i=>
+     Number(i)<(f.motion?.leg||0)&&m.legMod[i]!==m.limits?.[i]);
+   if(!m.rte||f.motion?.useImport||f.motion?.ga||passed||
+      Object.values(m.legMod).some(x=>!legLimit(x,m.v.crzFL)))err='RECHECK ACTIVE LEG';
    else {m.limits=m.legMod;delete m.legMod}
   }else if(pg==='RTE REF')err=routeSheetExec(f,m);
   else if(pg==='ARRIVALS'){if(!m.rte)err='ACTIVATE RTE FIRST';else if(!f.plan||g('arrivalRwy')!==f.plan.arrival)err='CHECK ARR RWY / OFP';}

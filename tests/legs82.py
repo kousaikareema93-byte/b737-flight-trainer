@@ -90,16 +90,32 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     assert 'VNAV ALT' in p.locator('[data-watch=pfd]').text_content()
     altitude(35000)
     click("Sim.control('ALT INTV')")
+    go('cdu')
+    key('PAGE:LEGS')
+    key('DEL')
+    lsk('1R')
+    assert 'MOD' in display() and '230/FL320B' not in display()
+    go('sim')
     roll(256)
     status.filter(has_text=re.compile(r' · 33\d{3} FT ·')).wait_for(timeout=30000)
     stop()
+    go('cdu')
+    key('PAGE:LEGS')
+    key('EXEC')
+    print('Stale deletion',display().replace('\n',' '))
+    assert 'RECHECK ACTIVE LEG' in display()
+    key('CLR')
+    lsk('6L')
+    assert '230/FL320B' in display() and 'MOD' not in display()
+    go('sim')
     with p.expect_download() as dl:click('FDR.save()')
     rows=[r for part in json.loads(dl.value.path().read_bytes())['parts'] for r in part['rows']]
     edits=[r for r in rows if r['event'].startswith('CDU LEGS')]
     print('ACT/MOD',[(r['event'],r['fms'].get('legLimit')) for r in edits])
-    assert [r['event'] for r in edits]==['CDU LEGS MOD 1R 230/FL320B','CDU LEGS ERASE','CDU LEGS MOD 1R 230/FL320B','CDU LEGS EXEC']
-    assert all(not r['fms'].get('legLimit') for r in edits[:-1])
-    assert edits[-1]['fms']['legLimit']=='230/FL320B'
+    assert [r['event'] for r in edits[:4]]==['CDU LEGS MOD 1R 230/FL320B','CDU LEGS ERASE','CDU LEGS MOD 1R 230/FL320B','CDU LEGS EXEC']
+    assert all(not r['fms'].get('legLimit') for r in edits[:3])
+    assert [r['event'] for r in edits[4:]]==['CDU LEGS MOD 1R DELETE','CDU LEGS REJECT RECHECK ACTIVE LEG','CDU LEGS ERASE']
+    assert edits[3]['fms']['legLimit']=='230/FL320B'
     held=next(r for r in rows if r['fms']['mode']=='VNAV ALT')
     assert abs(held['altFt']-30000)<5 and held['alongNm']<f['nm']/5
     assert any(r['event']=='MODE SELECT ALT INTV' and r['fms'].get('legLimit')=='230/FL320B' for r in rows)
