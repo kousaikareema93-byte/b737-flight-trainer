@@ -25,5 +25,5 @@ html=html.replace('<head>',"""<head><script>
 {const u=new URL(location.href);u.searchParams.set('engineering','1');history.replaceState(null,'',u);}
 </script>""",1)
 p.write_text(html)
-sp.run([sys.executable,'-c',git('show',rev+':tests/build_shell.py').decode(),'v32.36.81'],cwd=dest,check=True)
+sp.run([sys.executable,'-c',git('show',rev+':tests/build_shell.py').decode(),'v32.36.82'],cwd=dest,check=True)
 print(rev)

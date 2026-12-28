@@ -111,7 +111,11 @@ const Motion=(()=>{
    if(gate.min*60>3/speedGain)break;
    if(gate.speed&&(!speed||gate.speed<speed)){speed=gate.speed;speedFix=gate.name}
   }
-  return {alt,vs,min:g.min,name:g.name,speed,speedFix,gates};
+  // A higher ceiling at a future fix does not schedule a lower MCP stop
+  // at that fix. Keep the speed limit while climbing to the selector.
+  const mcpStop=f.missionStep===9&&m<Number(f.fmc.v.crzFL)*100&&
+   m>=d.alt-4&&m<g.hi&&g.lo===-Infinity;
+  return {alt:mcpStop?m:alt,vs:mcpStop?null:vs,mcpStop,min:g.min,name:g.name,speed,speedFix,gates};
  }
  function resetIntervention(d){
   delete d.speedInt;delete d.vnavLevel;delete d.spdDescent;
@@ -201,7 +205,7 @@ const Motion=(()=>{
   }
   const path=d.ap&&d.vert==='VNAV'&&d.lat==='LNAV'&&!final?profile(f):null;
   if(path&&!path.issue){
-   alt=path.alt;restricted=true;
+   alt=path.alt;restricted=!path.mcpStop;
    if(path.speed)ias=Math.min(ias,path.speed);
   }
   if(level){
@@ -211,10 +215,10 @@ const Motion=(()=>{
   if(coupled&&(d.speedInt||level&&f.missionStep>=12))ias=m.ias;
   const descent=coupled&&!level&&!path&&!final?descentPlan(f,alt,ias):null;
   const mode=!coupled?d.vert:level?(d.vnavLevel===+v.crzFL*100?'VNAV PTH':'VNAV ALT'):final?'VNAV PTH':
-   !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue)&&
+   !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue||path.mcpStop)&&
     (alt>d.alt||d.speedInt||d.spdDescent)?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
-  return {mode,descent,path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
+  return {mode,descent,limit:path?.gates?.[0],path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  // LNAV capture envelope for the local training leg (11.31.10).
  function captures(f){

@@ -740,11 +740,12 @@ const Sim=(()=>{
    return `<div data-sim-des dir="ltr">SIM DES · REQ ${plan.need===null?'—':Math.round(plan.need)} FPM · IDLE ${Math.round(plan.idle)} FPM · CMD ${Math.round(plan.vs)} FPM · GATE ${plan.reserve.toFixed(1)} NM<br><span dir="rtl">فرق الارتفاع ÷ الدقائق إلى نقطة التجهيز التدريبية. ${cue}</span></div>`;
   }
   const d=f.motion;
-  if(exam(f)||!d.air||!d.geo29||!d.ap||d.vert!=='VNAV'||d.lat!=='LNAV')return '';
+  if(exam(f)||!d.air||!d.ap||d.vert!=='VNAV'||d.lat!=='LNAV')return '';
   const t=Motion.target(f),path=t.path;
+  if(!path&&t.limit&&t.mode==='VNAV ALT'&&f.missionStep===9)return `<div data-gates dir="ltr">SIM LEGS · ${escCdu(t.limit.name)} · ${escCdu(t.limit.raw)} · ${t.mode} · ${t.alt} FT<br><span dir="rtl">يبقى القيد مسجلاً في LEGS. راجع تصريح الصعود وارتفاع MCP قبل استخدام ALT INTV.</span></div>`;
   if(!path||path.issue)return '';
   const rows=path.gates.slice(0,2).map(g=>escCdu(g.name)+' · '+Math.ceil(g.min*60)+' s · '+escCdu(g.raw));
-  return `<div data-gates dir="ltr">SIM LEGS · ${rows.join(' → ')}<br>PATH ${Math.round(path.alt)} FT · ${Math.round(path.vs)} FPM · IAS TGT ${Math.round(t.ias)} KT · ${d.speedInt?'MCP': 'VNAV'}</div><small>الوقت تقديري حتى كل نقطة. قارن السرعة والارتفاع الفعليين بقيود LEGS. يشير A إلى حد أدنى وB إلى حد أعلى.</small>`;
+  return `<div data-gates dir="ltr">SIM LEGS · ${rows.join(' → ')}<br>${path.mcpStop?"MCP":"PATH"} ${Math.round(path.alt)} FT · ${path.mcpStop?"VNAV SPD":Math.round(path.vs)+" FPM"} · IAS TGT ${Math.round(t.ias)} KT · ${d.speedInt?'MCP': 'VNAV'}</div><small>الوقت تقديري حتى كل نقطة. قارن السرعة والارتفاع الفعليين بقيود LEGS. يشير A إلى حد أدنى وB إلى حد أعلى.</small>`;
  }
  function departureGuide(f){
   const d=f.motion,m=mcpState(f),leg=routeCue(f);

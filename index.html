@@ -993,7 +993,7 @@ function fmsValues(f){
   'IAS '+d.speed.toFixed(1)+' → '+Math.round(t.ias)+' KT · M '+d.mach.toFixed(3),
   'ALT '+Math.round(d.alt)+' → '+Math.round(t.alt)+' FT · MCP '+m.altitude+' · CRZ FL'+(v.crzFL||'—'),
   'ATC ACK · '+(atc?.text||'—'),
-  'LEG · '+(t.path?.issue||t.path?.name||'—')+' · SPD LIMIT '+(t.path?.speed||'—'),
+  'LEG · '+(t.path?.issue||t.limit?.name||'—')+' · SPD LIMIT '+(t.path?.speed||t.limit?.speed||'—'),
   'N1 ACT '+[1,2].map(i=>engineData(f,i).n1.toFixed(1)).join('/')+'% · SIM CLB CAP '+(perf?perf.n1+'%':'OFF'),
   'FUEL '+Math.round(d.fuel)+' KG · EST LAND '+arrivalFuel(f)+' KG · PLAN '+(f.ofp.fuel?.land??'—')+' KG'
  ];
@@ -1055,10 +1055,10 @@ function cduView(f){
     put(i+1,(i?'':'▶ ')+pt.name,(cue.geo&&(m.geoMod?.data||m.geoLimits)?.[cue.next+i])||(cue.geo?(i?sphereLeg(prev.pos,pt.pos,prev.pos).length:cue.dist):Math.hypot(pt.x-prev.x,pt.y-prev.y)).toFixed(1)+' NM');
    });
    if(m.directMod)put(1,'DIRECT '+m.directMod.name,'MOD');const path=cue.geo&&Motion.profile(f);
-   put(6,cduPending(f)?'<ERASE':'SIM IMPORT',path?.issue||(path?Math.round(path.vs)+' FPM':cue.geo?'GEO NM':'LOCAL NM'));
+   put(6,cduPending(f)?'<ERASE':'SIM IMPORT',path?.issue||(path?.mcpStop?'MCP ALT':path?Math.round(path.vs)+' FPM':cue.geo?'GEO NM':'LOCAL NM'));
   }else if(f.motion?.useImport&&!f.motion.ga)put(1,'ROUTE DISCONTINUITY');
   else if(m.rte){DWPS.forEach((w,i)=>put(i+1,(i===f.motion?.leg?'▶ ':'')+w+' '+(f.nm/5).toFixed(1)+'NM',(m.legMod||m.limits||{})[i]||'---/-----'));put(5,f.arr,(f.nm/5).toFixed(1)+' NM');const path=f.motion&&Motion.profile(f);
-   put(6,m.legMod?'<ERASE':path?.issue?'UNABLE':path?.name||'SIM AXIS',path?.issue||(path?Math.round(path.vs)+' FPM':f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK'));}else put(1,'NO ACTIVE ROUTE');}
+   put(6,m.legMod?'<ERASE':path?.issue?'UNABLE':path?.name||'SIM AXIS',path?.issue||(path?.mcpStop?'MCP ALT':path?Math.round(path.vs)+' FPM':f.motion?Math.round(f.motion.course)+'°T':'NO NAV TRACK'));}else put(1,'NO ACTIVE ROUTE');}
  else if(worksheets[pg]){
    if(['CLB','CRZ','DES'].includes(pg)){
     const d=f.motion,perf=EnergyPlan.active(f)?EnergyPlan.schedule(f):null;
@@ -1164,7 +1164,7 @@ function cduLsk(id){
    }
   }else if(pg==='LEGS'){
    const cue=routeCue(f);
-   if(id==='6L'&&cduPending(f)){delete m.legMod;delete m.directMod;delete m.geoMod}
+   if(id==='6L'&&cduPending(f)){delete m.legMod;delete m.directMod;delete m.geoMod;fmsTrace(f,'ERASE')}
    else if(cue?.geo&&/^[1-5]R$/.test(id)){
     const i=cue.next+Number(id[0])-1,old=(m.geoMod?.data||m.geoLimits)?.[i];
     if(m.directMod||i>=cue.list.length-1)UI.cduError='INVALID ENTRY';
@@ -1186,7 +1186,12 @@ function cduLsk(id){
      else {m.directMod={name:UI.sp,index:cue.list.indexOf(matches[0])};UI.sp=''}
     }
    }
-   else {UI.cduError=legEdit(f,m,id);if(UI.cduError)examFault(f,UI.cduError)}
+   else {
+    const entry=UI.sp;
+    UI.cduError=legEdit(f,m,id);
+    if(UI.cduError){fmsTrace(f,'REJECT '+UI.cduError);examFault(f,UI.cduError)}
+    else if(entry)fmsTrace(f,'MOD '+id+' '+entry);
+   }
   }else if(pg==='RTE'&&id==='2L'){
    UI.cduError=recallCompany(f,m);
   }else if(pg==='RTE'&&id==='6L'&&cduPending(f)){
@@ -1565,11 +1570,11 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./physics.js?build=v32.36" integrity="sha256-fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-2j32Q7QSB4YYCh2lbUCc3i8MNsgXPWZAd2zYpoe83BI="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-fuLhaX4HHuee4GZURnp1+rkJ8TsvxiEJKQM653GZM/o="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-7+KYosBVfbkxSKgfgn0lou5al1oBRTY9c5COWh/0d3Y="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-WKFcIXlYEIvwmTJt8yYwG0DG58w87O+voznzj8OEWck="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
-<script src="./fdr.js?build=v32.36" integrity="sha256-ZkY2xEB4rTm6LP+hCs9nWp+Czu65S+D7yAXzHnkwUMI="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-1b1kd2OIzJtD8NgS7VOE7MLJ5w8OF4bAQ3GVRmHA7kM="></script>
+<script src="./fdr.js?build=v32.36" integrity="sha256-A8ugTGBYyLE38eG2iXWn0ZqZ22jd9wSw6OvpRZ0AA+g="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-uKesCpxvobUEEpz3nkdKfZpvkSLyUy6F+qo5L9ouo2g="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
