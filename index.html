@@ -1538,7 +1538,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
 ['Taxi','تحقق من المحركين ووضع المراقبة، وحرّر فرامل الوقوف عند الاستعداد للحركة',()=>!gpuBlocked(s)&&!s.cart&&tugClear(f)&&busPower(s)&&s.eng1==='run'&&s.eng2==='run'&&!tqState(f).parkingBrake&&['ALT ON','TA ONLY','TA/RA'].includes(pedState(f).xpdr)],
 ['Takeoff','تحقق من تهيئة الإقلاع والرفارف والفرامل قبل تطبيق الدفع التدريبي',()=>busPower(s)&&m.to&&configReady(f)&&s.eng1==='run'&&s.eng2==='run'&&tqState(f).flaps===Number(efbInputs(f).flaps)&&f.disp?.status==='accepted'&&f.loadsheet.ok&&!tqState(f).parkingBrake&&tqState(f).thrust1>0&&tqState(f).thrust2>0],
 ['Climb','راجع تصريح الصعود وحركة العجلات وسرعة التهيئة قبل سحب الرفارف تدريجياً',()=>mcpState(f).altitude>=10000&&tqState(f).flaps===0],
-['Cruise','حافظ على ارتفاع الصعود وراجع الوقود المتوقع عند الوصول وأدخل قيمته بالكيلوغرام',()=>mcpState(f).altitude>=10000&&Number.isFinite(f.missionFuel)&&f.missionFuel===(f.ofp.fuel||fuelOf(f)).land],
+['Cruise','حافظ على ارتفاع الصعود وراجع الوقود المتوقع عند الوصول وأدخل قيمته بالكيلوغرام',()=>(mcpState(f).altitude>=10000||Motion.cruisePreselect(f))&&Number.isFinite(f.missionFuel)&&f.missionFuel===(f.ofp.fuel||fuelOf(f)).land],
 ['Descent','اضبط ارتفاع نزول تدريبي أقل من ارتفاع الرحلة المسجل',()=>mcpState(f).altitude>0&&mcpState(f).altitude<(f.missionCruiseAlt||cruiseFL(f)*100)],
 ['Approach','اضبط Flaps 30 أو 40 وSpeed Brake ARMED',()=>[30,40].includes(tqState(f).flaps)&&tqState(f).speedBrake==='ARMED'],
 ['Landing','بعد الهبوط الافتراضي أعد الدفع إلى الصفر وFlaps إلى 0 وSpeed Brake DOWN',()=>tqState(f).thrust1===0&&tqState(f).thrust2===0&&tqState(f).flaps===0&&(!f.motion||f.motion.flapActual===0)&&tqState(f).speedBrake==='DOWN'],
@@ -1565,15 +1565,15 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./physics.js?build=v32.36" integrity="sha256-fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-2j32Q7QSB4YYCh2lbUCc3i8MNsgXPWZAd2zYpoe83BI="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-zT8CzZIU7/bIJ5hn9/o4A061XGAcxAPGxXKnWRxi7Qg="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-fuLhaX4HHuee4GZURnp1+rkJ8TsvxiEJKQM653GZM/o="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-WKFcIXlYEIvwmTJt8yYwG0DG58w87O+voznzj8OEWck="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
 <script src="./fdr.js?build=v32.36" integrity="sha256-ZkY2xEB4rTm6LP+hCs9nWp+Czu65S+D7yAXzHnkwUMI="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-7r4ptUE/QSonS7I/ojyODDtDQXAVZYjcJHqsOp9wGDQ="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-1b1kd2OIzJtD8NgS7VOE7MLJ5w8OF4bAQ3GVRmHA7kM="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
-<script src="./coach.js?build=v32.36" integrity="sha256-seLm9WTdsyUSu3VGNajt8z4kPkcoLmldR1O8iQ9E9z0="></script>
+<script src="./coach.js?build=v32.36" integrity="sha256-kWgm9nPK9qOiJMVcFIMS6cQFuY5qGwpqA8Y2L+tOx4E="></script>
 <script>
 /* ===================== INIT ===================== */
 document.getElementById('app').addEventListener('click',deviceGuide,true);

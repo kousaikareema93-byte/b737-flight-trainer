@@ -302,7 +302,7 @@ const Sim=(()=>{
    case 7:return d.gs===0&&!holdIssues(f).length;
    case 8:return d.rollVerified&&d.air&&d.speed>=f.efb?.external?.v2&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
    case 9:return q.flaps===0&&d.flapActual===0&&(!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
-   case 10:return d.air&&m.altitude===cruise(f)&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
+   case 10:return d.air&&(m.altitude===cruise(f)||Motion.cruisePreselect(f))&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
    case 11:return d.along<f.nm&&(d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
    case 12:return approachRows(f).every(row=>row.ok);
@@ -727,6 +727,8 @@ const Sim=(()=>{
    const next=[];
    if(toGo>0)next.push('تابع التحليق إلى نقطة النزول المحسوبة في OFP.');
    if(!ack)next.push(call(f)?.[1]==='Arrival'?'من ATC راجع تصريح Arrival وأكّد القراءة قبل النزول.':'انتظر تصريح النزول من Arrival.');
+   if(lower&&!ack)next.push('اختيار ارتفاع أدنى مسبقاً لا يمنح تصريح النزول.');
+   if(lower&&f.missionStep===10&&!Motion.cruisePreselect(f))next.push('راجع ارتفاع الاعتراض في OFP. الحد الأدنى للاختيار المسبق '+intercept(f)+' FT.');
    if(!lower)next.push('بعد التصريح، اضبط ALTITUDE على لوحة MCP إلى الارتفاع المصرح به.');
    if(ready)next.push('شغّل الزمن وتحقق من بدء النزول على مؤشر السرعة الرأسية.');
    return `<div data-tod-release dir="ltr">SIM VNAV · T/D ${toGo>0?toGo.toFixed(1)+' NM':'REACHED'} · ARRIVAL ${ack?'ACK':'PENDING'} · MCP ${mcp} FT · ${ready?'DES READY':'CRZ HOLD'}<br><span dir="rtl">${next.join(' ')}</span></div>`;

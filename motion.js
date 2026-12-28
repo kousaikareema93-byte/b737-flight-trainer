@@ -126,6 +126,11 @@ const Motion=(()=>{
   const ack=d.radio===7,lower=mcp<d.vnavLevel;
   return {toGo,mcp,ack,lower,ready:ack&&lower&&toGo<=0};
  }
+ function cruisePreselect(f){
+  if(!f.motion||f.missionStep!==10)return false;
+  const r=descentRelease(f);
+  return !!r&&r.lower&&r.mcp>=(f.ofp.intercept||3000)&&f.motion.vnavLevel===f.ofp.fl*100;
+ }
  function phase(f){
   const d=f.motion,crz=Number(f.fmc?.v?.crzFL)*100;
   if(!d?.air)return 'GND';
@@ -167,7 +172,7 @@ const Motion=(()=>{
   if(d.ap&&d.vert==='VNAV'){
    if(d.ga){alt=f.ofp.intercept||3000;ias=165}
    else if(final){alt=Air.end(f).elev;ias=m.ias}
-   else if(alt<d.alt-5){
+   else if(alt<d.alt-5&&!(level&&d.vnavLevel===+v.crzFL*100)){
     alt=Math.max(alt,+v.desAlt||0);
     ias=+v.desIAS||econ?.descent||ias;
    }else{
@@ -348,6 +353,8 @@ const Motion=(()=>{
    }else{
     if(!Number.isFinite(d.vnavLevel))return 'ALT INTV • VNAV ALT REQUIRED';
     if(Math.abs(m.altitude-d.vnavLevel)<5||m.altitude>Number(f.fmc.v.crzFL)*100)return 'CHECK MCP ALT / CRZ';
+    const release=descentRelease(f);
+    if(release?.lower&&!release.ack)return 'ALT INTV • SIM ARRIVAL ACK REQUIRED · انتظر تصريح النزول وأكّد القراءة في ATC';
     record(d,'ALT INTV • RELEASE '+d.vnavLevel+' → '+m.altitude);
     delete d.vnavLevel;
    }
@@ -396,6 +403,12 @@ const Motion=(()=>{
     if(missing.length)return 'LVL CHG • '+missing.join(' / ');
    }
    if(k==='VNAV'&&(!f.fmc.perf||!+f.fmc.v.crzFL))return 'VNAV • PERF INIT REQUIRED';
+   // Reselecting active VNAV must not clear the cruise latch before release.
+   if(k==='VNAV'){
+    const release=descentRelease(f);
+    if(release?.lower&&!release.ready)return 'VNAV • SIM CRZ HOLD · راجع تصريح Arrival ونقطة النزول';
+    if(release)return; // Keep the latch. Only tick records the automatic T/D transition.
+   }
    if(k==='V/S'&&(!m.vs||Math.sign(m.vs)!==Math.sign(m.altitude-d.alt)))return 'V/S • CHECK SIGN AND ALTITUDE';
    if(k==='ALT HOLD'){
     if(!d.air)return 'ALT HOLD • AIRBORNE ONLY';
@@ -902,5 +915,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {clbCapN1:climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {descentRelease,phase,balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

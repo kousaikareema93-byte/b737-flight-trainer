@@ -165,7 +165,7 @@ function nextTask(f){
   if(q.flaps!==Number(inputs.flaps))return field('flaps','طابق اختيار الإقلاع مع EFB المعتمد.');
   return field(!q.thrust1?'thrust1':'thrust2','حرّك الذراع في التمرين بعد مراجعة بيانات الإقلاع.');
  }
- if(i===9||i===10&&(f.mcp?.altitude||0)<10000||i===11){
+ if(i===9||i===10&&(f.mcp?.altitude||0)<10000&&!Motion.cruisePreselect(f)||i===11){
   if(i===9&&f.mcp?.altitude>=10000)return field('flaps','راجع وضع الرفارف بعد الصعود الافتراضي.');
   return field('altitude',steps[i][1]+' راجع تصريح ATC التدريبي قبل ضبط MCP يدوياً. مستوى OFP للتخطيط ولا يمثّل تصريحاً.');
  }
