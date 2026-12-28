@@ -1,3 +1,4 @@
+Batch 88 · runtime eccd5bfe1e. Next compare earlier stow times on the same VAW598 descent export, capture stage 13 blockers precisely, early descent clearance and U13 reference audit. Recheck connected flight after preview change. Preserve R068 and AC gates.
 Batch 83 runtime 2d59a50643. See FMS_TRACE.md. Next test two-sided and geographic constraints, early descent with clearance and U13 LSK. Preserve prior R068 and AC gates. Android pending.
 
 Batch 81 · ce03ce55a7. Next audit active LEGS constraints, ALT INTV at intermediate limits, early descent clearance and U13 LSK. Check intermittent preview readiness. Keep R068 and AC gates open.

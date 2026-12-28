@@ -1,0 +1,28 @@
+16a53ce VAW788 assisted, separate new flight. PAIR_DRAG=1 TRANSFER_ALL=1 GEO_EXPORT=1 DESC_PAIR=1 FLY_TURNS=1 ORIGIN=OKKK UI_COMPLETE=1 UI_CLIMB=1 UI_TAXI=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OJAI KEEP_PACKAGE=/tmp/trip87.json python -u tests/public23.py
+VAW788 OKKK OJAI 16 4580 09010
+Preview SIM LEGS PREVIEW · SYN2 · 250/FL150A → SYN3 · 230/FL100A · -1800 FPM
+Crossings ['5039 s • SIM CROSS SYN2 · 20487 FT 250 KT · IN ALT / MAX 250 KT · ≥15000 FT · XTK 0.00 NM', '5359 s • SIM CROSS SYN3 · 11099 FT 230 KT · IN ALT / MAX 230 KT · ≥10000 FT · XTK 0.00 NM']
+Handoff Ⅱ 1:38:14 · AIR · HDG °T TW 3.8 / X 15.5 FROM RIGHT KT · IAS 143.4 · TAS 148.7 · GS 153.0 KT · M 0.227 · 2460 FT · -811 FPM · 286°T · 0.1 NM TO GO · 2812.0 KG FUEL · 58323.0 KG GW · EST LAND 2812 KG · INT 5400 FT ·
+HDG Δ 89.6° / 90° · XTK -0.2 m · LEFT 50.2 m · GS 4.6 / 6 KT إيقاف مؤقت
+HDG Δ 89.6° / 90° · XTK -0.2 m · LEFT 50.2 m · GS 4.6 / 6 KT
+HDG Δ 89.6° / 90° · XTK 0.1 m · LEFT 6.9 m · GS 4.7 / 10 KT إيقاف مؤقت
+HDG Δ 89.6° / 90° · XTK 0.4 m · LEFT 43.6 m · GS 3.3 / 10 KT إيقاف مؤقت
+HDG Δ 89.6° / 90° · XTK 0.7 m · LEFT 4.9 m · GS 1.7 / 4 KT إيقاف مؤقت
+completed 16
+Postflight pair restored
+Full export 39 1409620
+Desktop import, mobile restart offline, all points and grades identical
+Fresh UI-only dynamic flight complete
+Export DOCKED, impact 256.972 FPM stop 542.801 m plan 3256 kg at landing, contactFuel 2805.095 kg closure 2776.277 kg
+eccd5bf projected target retest on VAW598 plus VAW574
+Demand SIM DRAG REQUIRED · 250 KT · REQ -1800 / IDLE 371 FPM Ⅱ 1:15:52 · AIR · HDG °T TW 5.6 / X 13.0 FROM RIGHT KT · IAS 264.4 · TAS 449.6 · GS 455.4 KT · M 0.780 · 35000 FT · 0 FPM · 283°T · 110.0 NM TO GO · 3747.3 KG FUEL · 6036
+Approach accepted 144 9.595944886283064
+Descent Ⅱ 1:48:53 · AIR · HDG °T HW 0.9 / X 8.1 FROM RIGHT KT · IAS 252.4 · TAS 428.2 · GS 427.0 KT · M 0.741 · 34595 FT · -1691 FPM · 341°T · 115.1 NM TO GO · 5691.8 KG FUEL · 59870.
+PASS 44
+verified 25 files
+نسخة اختبار مستقلة · v32.36 BETA · aace430196 · تفاصيل الاختبار
+نسخة اختبار مستقلة · v32.36 BETA · eccd5bfe1e · تفاصيل الاختبار
+offline OK 9
+نسخة اختبار مستقلة · v32.36 BETA · 95c8397a74 · تفاصيل الاختبار
+نسخة اختبار مستقلة · v32.36 BETA · eccd5bfe1e · تفاصيل الاختبار
+offline OK 9
