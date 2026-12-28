@@ -263,3 +263,5 @@ Batch 76 • airborne takeoff trim MATCH removed. R068 open, F40 failed M2. See 
 Integrate NG FMC/CDU requirements 1–21 tracked in [FMS_TRACE.md](FMS_TRACE.md) in addition to existing axes and gates. Continue flight controls, R068, ATC, dispatch and ground work. Preserve stable main.
 
 Batch 80 · 2da9a2620b · FMS_TRACE.md and tests/evidence/fms80.txt. Partial T/D release and manual APPROACH REF tests. Frozen 95/200. No AC closure.
+
+Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise preselection, ALT INTV rejection and T/D regression passed on VAW574. 95/200 unchanged. Android pending.

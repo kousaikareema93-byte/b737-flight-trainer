@@ -93,3 +93,5 @@ Batch 77 • VAW861 early setup, both M2 speed failures retained, R068 open. See
 95/200 (47.5%). C/D in FMS_TRACE.md are supplemental and partial. No original criterion closed.
 
 Batch 80 · 2da9a2620b · FMS_TRACE.md and tests/evidence/fms80.txt. Partial T/D release and manual APPROACH REF tests. Frozen 95/200. No AC closure.
+
+Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise preselection, ALT INTV rejection and T/D regression passed on VAW574. 95/200 unchanged. Android pending.

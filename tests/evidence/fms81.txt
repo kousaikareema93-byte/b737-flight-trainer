@@ -1,0 +1,27 @@
+Before 6c46f2a, lower MCP + ALT INTV then RUN 8x
+retry VAW574 35001.47227691442 VNAV
+After ALT INTV 0
+Ⅱ 1:45:32 · AIR · HDG °T HW 0.8 / X 8.1 FROM RIGHT KT · IAS 258.6 · TAS 434.2 · GS 433.2 KT · M 0.750 · 34102 FT · -1793 FPM · 341°T · 140.2 NM TO GO · 5851.8 KG FUEL · 60030.8 KG GW · EST LAND 5
+After ce03ce55a7
+retry VAW574 35001.47227691442 VNAV
+SIM VNAV · T/D 24.8 NM · ARRIVAL PENDING · MCP 35000 FT · CRZ HOLD
+SIM VNAV · T/D 24.8 NM · ARRIVAL PENDING · MCP 3000 FT · CRZ HOLD
+After ALT INTV 1
+SIM VNAV · T/D 24.8 NM · ARRIVAL PENDING · MCP 3000 FT · CRZ HOLD
+At TOD Ⅱ 1:48:19 · AIR · HDG °T HW 0.9 / X 8.1 FROM RIGHT KT · IAS 264.4 · TAS 449.6 · GS 448.8 KT · M 0.780 · 35001 FT · 0 FPM · 341°T · 119.3 NM TO GO · 5702.5 KG FUEL · 59881.5 KG GW ·
+SIM VNAV · T/D REACHED · ARRIVAL PENDING · MCP 3000 FT · CRZ HOLD
+ACK Descend to 3000 feet
+SIM VNAV · T/D REACHED · ARRIVAL ACK · MCP 3000 FT · DES READY
+Descent Ⅱ 1:48:48 · AIR · HDG °T HW 0.9 / X 8.1 FROM RIGHT KT · IAS 252.3 · TAS 427.7 · GS 426.5 KT · M 0.741 · 34564 FT · -1724 FPM · 341°T · 115.8 NM TO GO · 5696.7 KG FUEL · 59875.
+Held samples 204 max error ft 1.472276914420945
+PASS 238
+tod80 regression
+PASS 36
+Preview first localhost:3000 readiness timed out at 10s. Clean rerun with 22s timeout:
+verified 25 files
+نسخة اختبار مستقلة · v32.36 BETA · aace430196 · تفاصيل الاختبار
+نسخة اختبار مستقلة · v32.36 BETA · ce03ce55a7 · تفاصيل الاختبار
+offline OK 9
+نسخة اختبار مستقلة · v32.36 BETA · 95c8397a74 · تفاصيل الاختبار
+نسخة اختبار مستقلة · v32.36 BETA · ce03ce55a7 · تفاصيل الاختبار
+offline OK 9

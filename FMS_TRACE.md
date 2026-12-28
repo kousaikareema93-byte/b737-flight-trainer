@@ -128,3 +128,11 @@ DES|T/D release|show blockers|OFP, radio, MCP|active VNAV at cruise|T/D minus al
 APPROACH REF|4R|manual FLAPS/VREF|scratchpad|match SIM EFB|existing Arrival.speeds|stored entry and VAPP|CDU, recorder|AC power, current plan and load|CDU APPROACH REF REJECT or 4R|SIM validation only|tests/ref80.py VAW242|Partial
 
 T/D retry starts just beyond calculated T/D. Withheld ACK blocks clock, not evidence of moving flight without clearance. With ACK and unchanged MCP require level within 5 ft, then actual descent below 34800 with negative VS and exactly one release after selecting 3000. No VNAV re-selection. Pre-T/D arming and intervention remain open. For 4R require rejection at reference minus one, acceptance at displayed value and unchanged motion, throttle quadrant and MCP. No independent VREF calibration.
+
+## 81 · ce03ce55a7 · tests/evidence/fms81.txt
+Page|Button/field|Function|Input|Validation|Calculation|Output|Systems|Activation|FDR|Reference|Test|Status
+---|---|---|---|---|---|---|---|---|---|---|---|---
+CRZ|MCP ALT|preselect|pilot|locked FMC cruise, selected altitude at least OFP intercept and below cruise|preserve level and cruise speed source|T/D review|coach, PM, VNAV|stage 11|fms.release|FCOM 4.10 and SIM gate|preselect81|Partial
+CRZ|ALT INTV and VNAV reselect|protect level|MCP|Arrival ACK pending|retain latch|reject with reason|AP|coupled cruise lower MCP|MODE REJECT|SIM clearance policy, not aircraft interlock|preselect81|Partial
+
+Run tests/preselect81.py with the 79 VAW574 export. Last intermediate cruise point, 24.8 NM to T/D. Require both premature releases rejected, less than 5 ft deviation through T/D, unchanged PM and fuel checks, exactly one release on ACK and negative VS below 34800 ft. No early descent clearance scenario validated. No operational authorization implied.
