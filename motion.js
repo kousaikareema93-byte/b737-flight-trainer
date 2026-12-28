@@ -453,6 +453,9 @@ const Motion=(()=>{
   const a=alpha(d),m=d.taxi*1852;
   return a.ready&&m>=a.start-1e-6&&m<=a.end+1e-6;
  }
+ function takeoffDemand(f,i){
+  return Air.spoolTarget(f.tq['thrust'+i]/100*clip((+f.fmc.v.n1to-20)/80,0,1));
+ }
  function thrustHold(d){
   // Exercise cue, not a certified transition speed.
   return !!(d.takeoffPower&&d.at&&d.rollCalls?.includes('80 KNOTS'));
@@ -494,7 +497,7 @@ const Motion=(()=>{
  function longitudinal(f,h,command){
   const d=f.motion,r=f.efb?.external;
   const rolling=!d.air&&!d.touch&&f.missionStep===8&&!d.rto&&engineering(f)&&d.gs>0;
-  if(rolling&&labCard(f)&&Number.isFinite(f.tq.labTrim)||d.air&&d.forceModel===1){
+  if((rolling&&labCard(f)&&Number.isFinite(f.tq.labTrim))||(d.air&&d.forceModel===1)){
    const available=loads(f.sys).controls,auto=d.ap&&d.vert!=='PITCH';
    const cg=labCard(f)&&Number.isFinite(f.tq.labTrim)?classroomLoad({...f.loadsheet,tow:f.loadsheet.zfw+d.fuel},r.model==='LAB2'&&!!f.plan?.wxModel,tanks(f)[1]).cg:null;
    const neutral=cg===null?null:labTrimFor(cg)+.018*(d.flapActual-Number(r.inputs.flaps));
@@ -509,7 +512,7 @@ const Motion=(()=>{
    // SIM pitch acceleration in deg/s². Dynamic pressure scales static
    // moments, pitch damping scales as qbar / TAS. See PITCH89.md.
    const speed=d.speed/150,pressure=clip(speed*speed,.1,3);
-   const damping=3*pressure*150/Math.max(30,d.tas);
+   const damping=auto?3:3*pressure*150/Math.max(30,d.tas);
    let drive=(elevator+restoring)*3*pressure;
    if(rolling){
     const mass=f.loadsheet.zfw+d.fuel;
@@ -784,9 +787,10 @@ const Motion=(()=>{
    const current=q['thrust'+i]/100;
    const requested=retard?0:flareAT?Math.min(current,command):command;
    const lever=d.at&&!thrustHold(d)?approach(current,run?requested:0,h*Air.spoolRate/80):current,n='n'+i;
-   const thrustScale=d.takeoffPower?clip((+f.fmc.v.n1to-20)/80,0,1):roll&&f.efb?.external?.model==='LAB2'?ratingLever(f.efb.external.inputs):1;
+   const thrustScale=roll&&f.efb?.external?.model==='LAB2'?ratingLever(f.efb.external.inputs):1;
    if(d.at)q['thrust'+i]=Math.round(10000*lever)/100;
-   d[n]=approach(d[n],run?Air.spoolTarget(d.reverse ? .35 : d.revDecay ? 0 : lever*thrustScale):0,h*Air.spoolRate);
+   const demand=d.takeoffPower&&!d.reverse&&!d.revDecay?takeoffDemand(f,i):Air.spoolTarget(d.reverse ? .35 : d.revDecay ? 0 : lever*thrustScale);
+   d[n]=approach(d[n],run?demand:0,h*Air.spoolRate);
    const force=run?Math.max(1,Air.netThrust(a.rho,d[n])/2):0;
    thrust+=d.reverse?-force:d.revDecay?0:force;d['ff'+i]=roll&&d.ltoGround?Air.rollFlow(force,f):Air.flow(force,f);
   }
@@ -937,5 +941,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {clbCapN1:climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

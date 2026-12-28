@@ -52,7 +52,7 @@ const FDR=(()=>{
    const fms=t?{phase:Motion.phase(f),release:Motion.descentRelease(f)??undefined,descent:t.descent,mode:t.mode,ias:t.ias,alt:t.alt,mcpAlt:f.mcp?.altitude,
     crzFL:f.fmc.v.crzFL,mach:f.fmc.v.crzMach??null,level:d.vnavLevel??null,restriction:t.limit?.name,legLimit:t.limit?.raw,constraintIssue:t.path?.issue,
     speedIntervention:!!d.speedInt,leg:d.leg,fix:d.fixIndex,clbIAS:f.fmc.v.clbIAS,desIAS:f.fmc.v.desIAS}:null;
-   return {fms,atArmed:!!d.atArm,takeoffPower:!!d.takeoffPower,thrustHold:Motion.thrustHold(d),n1Limit:f.fmc?.n1?+f.fmc.v.n1to:null,pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
+   return {fms,leverN1:d.takeoffPower?[1,2].map(i=>Motion.takeoffDemand(f,i)):null,atArmed:!!d.atArm,takeoffPower:!!d.takeoffPower,thrustHold:Motion.thrustHold(d),n1Limit:f.fmc?.n1?+f.fmc.v.n1to:null,pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
     elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
     air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,
     pitch:d.pitch,bank:d.bank,stick:d.stick,trim:q.labTrim,heading:d.heading,track:d.trackT,

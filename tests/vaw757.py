@@ -50,10 +50,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     if 'REC' not in p.inner_text('#fdrStatus'):click('FDR.toggle()')
     status=p.locator('#telemetry')
     print('START',status.inner_text()[:330])
+    if os.getenv("LOW"):
+        frame=status.locator("[data-departure-frame]").inner_text()
+        print("FRAME",frame.splitlines()[0])
+        assert "121°T" in frame and "340°T" in frame and "OMDB–OEJN" in frame
     both=p.locator('[data-axis=both]').first
+    if os.getenv('LOW'):
+        click("Sim.control('TO/GA')")
+        assert 'SIM THR HLD' in status.inner_text()
+        p.locator('#clock').tap()
+        p.wait_for_timeout(1700)
+        p.locator('#clock').tap()
+        print("HOLD",status.inner_text()[205:440])
+        assert "LEVERS 43.0/43.0%" in status.inner_text() and "LEVER DEMAND 53.7/53.7%" in status.inner_text()
     both.press('End')
     for i in range(4):both.press('ArrowLeft')
-    click("Sim.control('TO/GA')")
+    if not os.getenv('LOW'):click("Sim.control('TO/GA')")
     p.select_option('#rate',os.getenv('RATE','1'))
     p.locator('#clock').tap()
     yoke=p.locator('#controls input[aria-label=PITCH]').first
@@ -83,6 +95,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     if os.getenv("CLIMB"):
         assert data[-1]["air"] and data[-1]["altFt"]>=61 and data[-1]["vsFpm"]>0 and not data[-1]["ap"]
         print("CLIMB",data[-1]["time"],data[-1]["altFt"],data[-1]["stick"])
+    if os.getenv('LOW'):
+        assert data[-1]['event']=='YOKE RELEASE stick' and data[-1]['stick']==0
+        assert max(b['time']-a['time'] for a,b in zip(data,data[1:]))<.1001
+        selected=next(x for x in data if x['event']=='MODE SELECT TO/GA THR HLD')
+        assert selected['thrustHold'] and selected['n1Limit']==98.4
+        assert all(abs(v-53.712)<.001 for v in selected['leverN1'])
+        assert all(abs(e['n1']-95.264)<.001 for e in data[-1]['engines'])
+        print('PASS RELEASE + HOLD + 10Hz',len(data))
     assert not errors and raw==source.read_bytes()
     if os.getenv('OUTPUT'):Path(os.environ['OUTPUT']).write_text(json.dumps(out))
     b.close()

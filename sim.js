@@ -499,6 +499,7 @@ const Sim=(()=>{
   if(!d||UI.inspect)return;
   if(k==='TO/GA'||k==='A/T'&&!d.air){
    const reason=Motion.select(f,k);
+   FDR.sample(f,reason?'MODE REJECT '+reason:'MODE SELECT '+k+(Motion.thrustHold(d)?' THR HLD':' ' + (d.takeoffPower?'N1':d.atArm?'ARM':'OFF')));
    if(reason)return note(reason);
    Motion.record(d,d.takeoffPower?'SIM N1':d.atArm?'A/T ARM':'A/T OFF');
    saveF(f);render();return;
@@ -695,7 +696,12 @@ const Sim=(()=>{
   if(!f0()?.motion)return;
   el.value=0;
   if(el.dataset.axis)axis(el,true);
-  else {control(el.ariaLabel==='PITCH'?'stick':'roll',0,true);el.previousElementSibling.value=0;saveF(f0())}
+  else {
+   const key=el.ariaLabel==='PITCH'?'stick':'roll',f=f0(),changed=!!f.motion[key];
+   control(key,0,true);el.previousElementSibling.value=0;
+   if(changed)FDR.sample(f,'YOKE RELEASE '+key);
+   saveF(f);
+  }
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture','keyup','focusout'])document.addEventListener(type,center,true);
  function controls(f,area="all"){
@@ -759,6 +765,13 @@ const Sim=(()=>{
   if(!path||path.issue)return '';
   const rows=path.gates.slice(0,2).map(g=>escCdu(g.name)+' · '+Math.ceil(g.min*60)+' s · '+escCdu(g.raw));
   return `${pathEnergy(f,path,t.ias)}<div data-gates dir="ltr">SIM LEGS · ${rows.join(' → ')}<br>${path.mcpStop?"MCP":"PATH"} ${Math.round(path.alt)} FT · ${path.mcpStop?"VNAV SPD":Math.round(path.vs)+" FPM"} · IAS TGT ${Math.round(t.ias)} KT · ${d.speedInt?'MCP': 'VNAV'}</div><small>الوقت تقديري حتى كل نقطة. قارن السرعة والارتفاع الفعليين بقيود LEGS. يشير A إلى حد أدنى وB إلى حد أعلى.</small>`;
+ }
+ function departureFrame(f){
+  const d=f.motion,a=Fields[f.dep]?.coords,b=Fields[f.arr]?.coords;
+  if(!a||!b||d.useImport||![8,9].includes(f.missionStep)||d.rto)return '';
+  const g=sphereLeg(a,b,a);
+  if(!g.length)return '';
+  return `<div data-departure-frame dir="rtl"><bdi>RWY ${Air.end(f,false).heading}°T · SIM AXIS ${Air.end(f).heading}°T · DCT ${escCdu(f.dep)}–${escCdu(f.arr)} ${g.bearing.toFixed(1)}°T / ${g.length.toFixed(1)} NM</bdi><br>المحور التدريبي يتبع اتجاه مدرج الوصول. الاتجاه المباشر محسوب بين إحداثيات المطارين للمقارنة فقط. لا تستخدمه كتصريح انعطاف أو إجراء مغادرة.</div>`;
  }
  function departureGuide(f){
   const d=f.motion,m=mcpState(f),leg=routeCue(f);
@@ -829,7 +842,9 @@ const Sim=(()=>{
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${(d.touch?0:Math.hypot(f.nm-d.along,d.cross)).toFixed(1)} NM ${d.ga?'DIRECT':d.air&&d.along>f.nm?'PAST SIM THRESHOLD':'TO GO'} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.touch?'ARRIVED':d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan&&d.along<f.ofp.tod?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${Motion.thrustHold(d)?'THR HLD':d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
-  ${Motion.thrustHold(d)?'<div>SIM THR HLD · أذرع الدفع تحت تحكمك الآن. N1 حد تدريبي، راقب المحركين.</div>':''}
+  ${departureFrame(f)}
+  ${d.takeoffPower?`<div dir="ltr">SIM N1 LIMIT ${f.fmc.v.n1to}% · LEVER DEMAND ${[1,2].map(i=>Motion.takeoffDemand(f,i).toFixed(1)).join('/')}%</div>`:''}
+  ${Motion.thrustHold(d)?'<div>SIM THR HLD · بعد نداء 80 عقدة لا يحرّك TO/GA الذراعين. راقب N1 الفعلي لكل محرك وقارن الطلب بالحد. التحكم بالذراعين يدوي.</div>':f.missionStep===8&&d.atArm?'<div>A/T ARM · التسليح وحده لا يزيد الدفع. '+(d.rollCalls?.includes('80 KNOTS')?'اختيار TO/GA الآن يثبّت موضع الذراعين.':'للدفع الآلي اختر TO/GA في لوحة التحكم قبل التسارع وتحقق من ارتفاع N1.')+'</div>':''}
   ${d.rto||f.missionStep!==9||!d.air||exam(f)?'':departureGuide(f)}
   ${d.initialClear&&[8,9].includes(f.missionStep)?`<div dir="ltr">TOWER ${d.radio<4?'PLANNED':'INITIAL'} ${d.initialClear} FT · MCP ${mcpState(f).altitude} FT · OFP FL${f.ofp.fl} · ${d.radio>4?'CLIMB CLEARED':d.initialReached?'CONTACT DEPARTURE':'INITIAL ONLY'}</div>`:''}
   ${d.rto?'<strong>RTO · الدفع إلى الخمول. استخدم BRAKES يدوياً حتى التوقف ثم ثبّت فرامل الوقوف.</strong>':''}
