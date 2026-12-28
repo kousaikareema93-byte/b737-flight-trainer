@@ -99,7 +99,7 @@ const Motion=(()=>{
   }
   const g=gates[0],m=clip(mcpState(f).altitude,0,Number(f.fmc.v.crzFL)*100);
   const lo=Math.max(g.lo,Math.min(m,d.alt)),hi=Math.min(g.hi,Math.max(m,d.alt));
-  if(lo>hi)return {issue:g.name+' MCP LIMIT'};
+  if(lo>hi)return {issue:g.name+' MCP LIMIT',gates,speed:g.speed};
   const required=(clip(d.alt,lo,hi)-d.alt)/g.min;
   if(required>2000.01||required< -1800.01)return {issue:g.name+' RATE '+Math.round(required)+' FPM'};
   // A one-sided restriction need not reach the MCP altitude at the fix.
@@ -111,10 +111,10 @@ const Motion=(()=>{
    if(gate.min*60>3/speedGain)break;
    if(gate.speed&&(!speed||gate.speed<speed)){speed=gate.speed;speedFix=gate.name}
   }
-  // A higher ceiling at a future fix does not schedule a lower MCP stop
-  // at that fix. Keep the speed limit while climbing to the selector.
+  // A selected stop inside the feasible window can be reached before
+  // the fix. Keep mandatory AT crossings and the upper boundary on path.
   const mcpStop=f.missionStep===9&&m<Number(f.fmc.v.crzFL)*100&&
-   m>=d.alt-4&&m<g.hi&&g.lo===-Infinity;
+   m>=d.alt-4&&m<g.hi&&m>=g.lo;
   return {alt:mcpStop?m:alt,vs:mcpStop?null:vs,mcpStop,min:g.min,name:g.name,speed,speedFix,gates};
  }
  function resetIntervention(d){
@@ -206,8 +206,9 @@ const Motion=(()=>{
   const path=d.ap&&d.vert==='VNAV'&&d.lat==='LNAV'&&!final?profile(f):null;
   if(path&&!path.issue){
    alt=path.alt;restricted=!path.mcpStop;
-   if(path.speed)ias=Math.min(ias,path.speed);
   }
+  // A vertical conflict does not invalidate an independent speed constraint.
+  if(path?.speed)ias=Math.min(ias,path.speed);
   if(level){
    alt=d.vnavLevel;restricted=true;
    if(alt===+v.crzFL*100&&(econ||+v.crzMach))ias=399;

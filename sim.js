@@ -743,6 +743,7 @@ const Sim=(()=>{
   if(exam(f)||!d.air||!d.ap||d.vert!=='VNAV'||d.lat!=='LNAV')return '';
   const t=Motion.target(f),path=t.path;
   if(!path&&t.limit&&t.mode==='VNAV ALT'&&f.missionStep===9)return `<div data-gates dir="ltr">SIM LEGS · ${escCdu(t.limit.name)} · ${escCdu(t.limit.raw)} · ${t.mode} · ${t.alt} FT<br><span dir="rtl">يبقى القيد مسجلاً في LEGS. راجع تصريح الصعود وارتفاع MCP قبل استخدام ALT INTV.</span></div>`;
+  if(path?.issue&&t.limit)return `<div data-gates dir="ltr">SIM · ${escCdu(path.issue)} · ${escCdu(t.limit.raw)} · MCP ${mcpState(f).altitude} FT<br><span dir="rtl">لا يمكن تحقيق قيد الارتفاع ضمن اختيار MCP الحالي. راجع LEGS وتصريح ATC قبل تعديل الارتفاع. يبقى قيد السرعة مستقلاً.</span></div>`;
   if(!path||path.issue)return '';
   const rows=path.gates.slice(0,2).map(g=>escCdu(g.name)+' · '+Math.ceil(g.min*60)+' s · '+escCdu(g.raw));
   return `<div data-gates dir="ltr">SIM LEGS · ${rows.join(' → ')}<br>${path.mcpStop?"MCP":"PATH"} ${Math.round(path.alt)} FT · ${path.mcpStop?"VNAV SPD":Math.round(path.vs)+" FPM"} · IAS TGT ${Math.round(t.ias)} KT · ${d.speedInt?'MCP': 'VNAV'}</div><small>الوقت تقديري حتى كل نقطة. قارن السرعة والارتفاع الفعليين بقيود LEGS. يشير A إلى حد أدنى وB إلى حد أعلى.</small>`;

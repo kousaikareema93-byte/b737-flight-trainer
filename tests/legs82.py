@@ -71,14 +71,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         p.locator('#clock').tap()
         print(status.inner_text()[:192])
     key('PAGE:LEGS')
-    enter('230/FL320B')
+    limit='230/290A320B' if os.getenv('BAND84') else '230/FL320B'
+    enter(limit)
     print(display())
     assert 'MOD' in display()
     lsk('6L')
-    assert '230/FL320B' not in display()
-    enter('230/FL320B')
+    assert limit not in display()
+    enter(limit)
     key('EXEC')
-    assert '230/FL320B' in display() and 'MOD' not in display()
+    assert limit in display() and 'MOD' not in display()
+    if os.getenv('BAND84'):
+        altitude(28800)
+        print('Conflict',p.inner_text('[data-gates]').splitlines()[0])
+        assert 'TDX01 MCP LIMIT' in p.inner_text('[data-gates]')
     altitude(30000)
     status=p.locator('#telemetry')
     roll(16)
@@ -86,7 +91,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     p.wait_for_timeout(350)
     stop()
     print('Level',p.inner_text('[data-gates]'))
-    assert '230/FL320B' in p.inner_text('[data-gates]')
+    assert limit in p.inner_text('[data-gates]')
     assert 'VNAV ALT' in p.locator('[data-watch=pfd]').text_content()
     altitude(35000)
     click("Sim.control('ALT INTV')")
@@ -94,7 +99,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     key('PAGE:LEGS')
     key('DEL')
     lsk('1R')
-    assert 'MOD' in display() and '230/FL320B' not in display()
+    assert 'MOD' in display() and limit not in display()
     go('sim')
     roll(256)
     status.filter(has_text=re.compile(r' · 33\d{3} FT ·')).wait_for(timeout=30000)
@@ -106,21 +111,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     assert 'RECHECK ACTIVE LEG' in display()
     key('CLR')
     lsk('6L')
-    assert '230/FL320B' in display() and 'MOD' not in display()
+    assert limit in display() and 'MOD' not in display()
     go('sim')
     with p.expect_download() as dl:click('FDR.save()')
     rows=[r for part in json.loads(dl.value.path().read_bytes())['parts'] for r in part['rows']]
     edits=[r for r in rows if r['event'].startswith('CDU LEGS')]
     print('ACT/MOD',[(r['event'],r['fms'].get('legLimit')) for r in edits])
-    assert [r['event'] for r in edits[:4]]==['CDU LEGS MOD 1R 230/FL320B','CDU LEGS ERASE','CDU LEGS MOD 1R 230/FL320B','CDU LEGS EXEC']
+    assert [r['event'] for r in edits[:4]]==['CDU LEGS MOD 1R '+limit,'CDU LEGS ERASE','CDU LEGS MOD 1R '+limit,'CDU LEGS EXEC']
     assert all(not r['fms'].get('legLimit') for r in edits[:3])
     assert [r['event'] for r in edits[4:]]==['CDU LEGS MOD 1R DELETE','CDU LEGS REJECT RECHECK ACTIVE LEG','CDU LEGS ERASE']
-    assert edits[3]['fms']['legLimit']=='230/FL320B'
+    assert edits[3]['fms']['legLimit']==limit
     held=next(r for r in rows if r['fms']['mode']=='VNAV ALT')
     assert abs(held['altFt']-30000)<5 and held['alongNm']<f['nm']/5
-    assert any(r['event']=='MODE SELECT ALT INTV' and r['fms'].get('legLimit')=='230/FL320B' for r in rows)
+    assert any(r['event']=='MODE SELECT ALT INTV' and r['fms'].get('legLimit')==limit for r in rows)
     cross=next(r for r in rows if r['alongNm']>=f['nm']/5)
     print('TDX01',cross['altFt'],cross['ias'],cross['alongNm'])
+    if os.getenv('BAND84'):
+        assert round(cross['altFt'])>=29000
+        assert held['time']-d['time']<100
+        print('Capture after',held['time']-d['time'],'s')
     assert round(cross['altFt'])<=32000 and round(cross['ias'])<=230
     assert not errors and source.read_bytes()==raw
     b.close()
