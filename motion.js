@@ -145,6 +145,13 @@ const Motion=(()=>{
  }
  // Local-axis training intercept, not an AIRAC constraint. Reserve distance for
  // the existing 9.6 NM final, speed-loop settling and altitude capture.
+ function idleRate(f,ias){
+  const d=f.motion;
+  const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
+  const tas=Air.tas(ias,a),slope=(tas-Air.tas(ias,Air.atmosphere(d.alt-1)))*knot/ft;
+  const gradient=g/Math.max(30,d.tas*knot)+slope;
+  return (-flightPolar(f,mass,a).drag/mass+(d.tas-tas)*knot*speedGain)/gradient*60/ft;
+ }
  function descentPlan(f,alt,ias){
   const d=f.motion;
   if(!d.air||!f.plan||d.ga||d.app||d.speedInt||d.spdDescent||d.radio!==7||
@@ -160,10 +167,7 @@ const Motion=(()=>{
   const reserve=9.6+slowNm+closure*(3/speedGain+3*60/6)/3600;
   const minutes=(remaining-reserve)*60/closure;
   const need=minutes>0?(alt-d.alt)/minutes:null;
-  const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
-  const tas=Air.tas(ias,a),slope=(tas-Air.tas(ias,Air.atmosphere(d.alt-1)))*knot/ft;
-  const gradient=g/Math.max(30,d.tas*knot)+slope;
-  const idle=(-flightPolar(f,mass,a).drag/mass+(d.tas-tas)*knot*speedGain)/gradient*60/ft;
+  const idle=idleRate(f,ias);
   const vs=Math.min(0,Math.max(need??idle,idle));
   return {remaining,reserve,need,vs,idle,drag:need===null||need<idle};
  }
@@ -591,11 +595,7 @@ const Motion=(()=>{
     // Solve the zero-thrust acceleration balance for vertical speed.
     // IAS targeting requires a TAS gradient with height, even at constant IAS.
     if(cmd<0&&d.at&&!d.speedInt&&t.path?.speed&&t.ias===t.path.speed){
-     const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
-     const tas=Air.tas(t.ias,a),slope=(tas-Air.tas(t.ias,Air.atmosphere(d.alt-1)))*knot/ft;
-     const gradient=g/Math.max(30,d.tas*knot)+slope;
-     const idle=(-flightPolar(f,mass,a).drag/mass+(d.tas-tas)*knot*speedGain)/gradient;
-     cmd=Math.min(0,Math.max(cmd,idle*60/ft));
+     cmd=Math.min(0,Math.max(cmd,idleRate(f,t.ias)));
     }
     if(d.vert==='LVL CHG')cmd=clip((err>0?1800:-1400)+(d.speed-t.ias)*80,-3500,3500);
     // Classroom acceleration segment. When climb energy is available, spend
@@ -920,5 +920,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {clbCapN1:climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

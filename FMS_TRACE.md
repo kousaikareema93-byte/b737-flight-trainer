@@ -155,3 +155,18 @@ LEGS|1R|replace altitude|/290A320B|ordered and below cruise|retain displayed spe
 LEGS|1R|reject input|scratchpad|no altitude, out of range, reversed band|unchanged|error|FMC|before MOD|REJECT|existing SIM ranges|NEGATIVE85|Partial
 
 Run tests/legs82.py with VAW574 export and each environment switch set to 1 separately (PARTIAL85 with BAND84). 2658108, 21ac653. Reference PMDG B737 FMC Guide, revision 1.4, 23 April 2004, page 8-28 is a secondary simulator source only. Kept existing speed range and below-cruise restriction. No claim of exact U13 entry rules. For BAND84 require 30000 capture within 100 simulation seconds of the specific snapshot, before the fix, within 5 ft. Use display precision for 29000–32000 and 230 maximum at crossing. The PARTIAL85 sample was 230.046 kt, above 230 by 0.046 before rounding. No strict raw-speed compliance claim. Original input unchanged.
+
+## 86 · 7e2cf4d · geographic simulation
+Page|Button/field|Function|Input|Validation|Calculation|Output|Systems|Activation|FDR|Reference|Test|Status
+---|---|---|---|---|---|---|---|---|---|---|---|---
+DES|T/D review|show upcoming limits before tick|ACT fixes|LNAV, ACK, lower MCP|existing profile|SYN2 and SYN3|trainer|release ready|T/D release|SIM forecast|public23 DESC_PAIR|Partial
+LEGS|1R|update SYN2 speed then altitude|245/ and /FL145A|MOD not in exported ACT|prior component|245/FL145A|VNAV and AT|EXEC|MOD and EXEC|PMDG 8-28, simulation geometry|geolegs86|Partial
+
+See tests/evidence/geo86.txt. VAW598 reached stage 13 but could not complete it. No bypass. Reused its unmodified descent export in geolegs86.py. Same conditions until the edit, except browser session and recording. SYN2 changed from 250 to 245 knots, both above their respective minimum altitudes. SYN3 retained 230 knots. Changing both inputs is not an isolated altitude sensitivity test. The imported points are synthetic, not AIRAC.
+
+## 87 · idle margin
+Page|Button/field|Function|Input|Validation|Calculation|Output|Systems|Activation|FDR|Reference|Test|Status
+---|---|---|---|---|---|---|---|---|---|---|---|---
+DES|SIM DRAG REQUIRED|identify infeasible idle rate|ACT limit, target IAS, mass, drag, atmosphere|coupled descent with AT, no SPD INTV|Motion.idleRate shared with pitch controller|manual guidance|trainer|negative constrained path, active target at limit|flight samples only|existing SIM model|arrival87.py|Partial
+
+Positive idle estimate during deceleration is the theoretical vertical speed needed to achieve the commanded speed change with idle thrust. Descent control does not command a climb to obtain that change. A transient warning is not a command to leave the lever extended. The trial intentionally held FLIGHT DETENT to intercept, then selected DOWN. At 5404 ft and 250 IAS VAW598 had 3521.6 kg clean at 8.7 NM vs 3062.5 kg at 17.3 NM with additional drag. Different times and positions prevent attributing the entire 459.1 kg delta to spoilers alone. The clean attempt could not advance stage 13. Actual PM blocker was not captured. Repeat from the same saved state with varied stow times. No certified speed or fuel calibration.

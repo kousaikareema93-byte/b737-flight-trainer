@@ -720,6 +720,13 @@ const Sim=(()=>{
    <button class="btn" data-brake-lock aria-pressed="${d.brake}" onclick="Sim.control('brake')">BRAKE LOCK · SIM</button>`}
   </section>`;
  }
+ function pathEnergy(f,path,ias){
+  if(!(path?.vs<0&&path.speed&&f.motion.at&&!f.motion.speedInt&&ias===path.speed))return '';
+  const idle=Motion.idleRate(f,ias);
+  if(path.vs>=idle)return '';
+  const cue=f.tq.speedBrake==='DOWN'?'راجع SPEED BRAKE على لوحة الدفع، واستخدم FLIGHT DETENT عند الحاجة ثم أعد الذراع إلى DOWN عند زوال الحاجة.':'راقب تباطؤ الطائرة والمسافة المتبقية. قد يتعذر تحقيق المسار بالتهيئة الحالية.';
+  return `<div data-path-energy dir="ltr">SIM DRAG REQUIRED · ${ias} KT · REQ ${Math.round(path.vs)} / IDLE ${Math.round(idle)} FPM<br><span dir="rtl">معدل النزول المطلوب يتجاوز المتاح عند الدفع الخامل مع استهداف السرعة. ${cue}</span></div>`;
+ }
  function gatePreview(f){
   const release=Motion.descentRelease(f);
   if(release&&!exam(f)){
@@ -734,7 +741,8 @@ const Sim=(()=>{
    // Show the route forecast without releasing the cruise latch before tick.
    const forecast=ready&&f.motion.lat==='LNAV'?Motion.profile(f):null;
    const preview=forecast?.gates?`<div data-gates dir="ltr">SIM LEGS PREVIEW · ${forecast.gates.slice(0,2).map(g=>escCdu(g.name)+' · '+escCdu(g.raw)).join(' → ')} · ${forecast.issue?escCdu(forecast.issue):Math.round(forecast.vs)+' FPM'}</div>`:'';
-   return `<div data-tod-release dir="ltr">SIM VNAV · T/D ${toGo>0?toGo.toFixed(1)+' NM':'REACHED'} · ARRIVAL ${ack?'ACK':'PENDING'} · MCP ${mcp} FT · ${ready?'DES READY':'CRZ HOLD'}<br><span dir="rtl">${next.join(' ')}</span></div>${preview}`;
+   const energy=forecast?.speed?pathEnergy(f,forecast,Math.min(forecast.speed,+f.fmc.v.desIAS||mcpState(f).ias)):'';
+   return `<div data-tod-release dir="ltr">SIM VNAV · T/D ${toGo>0?toGo.toFixed(1)+' NM':'REACHED'} · ARRIVAL ${ack?'ACK':'PENDING'} · MCP ${mcp} FT · ${ready?'DES READY':'CRZ HOLD'}<br><span dir="rtl">${next.join(' ')}</span></div>${preview}${energy}`;
   }
   const plan=f.motion.air&&Motion.target(f).descent;
   if(plan&&!exam(f)){
@@ -749,7 +757,7 @@ const Sim=(()=>{
   if(path?.issue&&t.limit)return `<div data-gates dir="ltr">SIM · ${escCdu(path.issue)} · ${escCdu(t.limit.raw)} · MCP ${mcpState(f).altitude} FT<br><span dir="rtl">لا يمكن تحقيق قيد الارتفاع ضمن اختيار MCP الحالي. راجع LEGS وتصريح ATC قبل تعديل الارتفاع. يبقى قيد السرعة مستقلاً.</span></div>`;
   if(!path||path.issue)return '';
   const rows=path.gates.slice(0,2).map(g=>escCdu(g.name)+' · '+Math.ceil(g.min*60)+' s · '+escCdu(g.raw));
-  return `<div data-gates dir="ltr">SIM LEGS · ${rows.join(' → ')}<br>${path.mcpStop?"MCP":"PATH"} ${Math.round(path.alt)} FT · ${path.mcpStop?"VNAV SPD":Math.round(path.vs)+" FPM"} · IAS TGT ${Math.round(t.ias)} KT · ${d.speedInt?'MCP': 'VNAV'}</div><small>الوقت تقديري حتى كل نقطة. قارن السرعة والارتفاع الفعليين بقيود LEGS. يشير A إلى حد أدنى وB إلى حد أعلى.</small>`;
+  return `${pathEnergy(f,path,t.ias)}<div data-gates dir="ltr">SIM LEGS · ${rows.join(' → ')}<br>${path.mcpStop?"MCP":"PATH"} ${Math.round(path.alt)} FT · ${path.mcpStop?"VNAV SPD":Math.round(path.vs)+" FPM"} · IAS TGT ${Math.round(t.ias)} KT · ${d.speedInt?'MCP': 'VNAV'}</div><small>الوقت تقديري حتى كل نقطة. قارن السرعة والارتفاع الفعليين بقيود LEGS. يشير A إلى حد أدنى وB إلى حد أعلى.</small>`;
  }
  function departureGuide(f){
   const d=f.motion,m=mcpState(f),leg=routeCue(f);

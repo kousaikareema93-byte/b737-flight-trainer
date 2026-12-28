@@ -1033,6 +1033,10 @@ with sync_playwright() as pw:
                             assert len(reports)==2
                             for line,fix,cap in zip(reports,["SYN2","SYN3"],[250,230]):
                                 assert fix in line and "IN ALT" in line and f"MAX {cap} KT" in line and "OVER" not in line,line
+                        if os.getenv('PAIR_DRAG'):
+                            go('cockpit')
+                            field('tqSet','speedBrake','DOWN')
+                            go('sim')
                         stage(12)
                         exchange(7,"Expect approach at "+arr)
                         approach=p.locator('[data-arrival-speed]')
