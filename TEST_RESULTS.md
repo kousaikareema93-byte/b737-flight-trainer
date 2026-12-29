@@ -430,3 +430,7 @@ Batch 90 • 8a40a516ed. See PITCH89.md and tests/evidence/hold90.txt. node test
 Batch 93 · a96490acf0. VAW482 16 stages, 47 points and grades, offline comparison. AC-02/03/04 partial, AC-05/06/07/08/09 open. AC-01 prior scope preserved. AC-10 main protected. See DEPARTURE92.md.
 94 · da0f4cccdd · ACK and LNAV intercept tested on VAW482. tests/evidence/vector94.txt and offline94.txt. No change to main.
 95–96 · See ANDROID95.md, user Android v90 only. VAW757 manual power review available for eligible legacy saves. Engineering 95/200 unchanged.
+
+### Batch 97 · ec4518dc89
+Chromium VAW861 export 7, tests/contact861.py with LAB=1 TRIM_CHECK=1 EARLY_CONFIG=1 and FROM_TOP=1 for full manual descent. Audit downloaded FDR via tests/gates97.py (fixture-specific training card, partial ACCEPTANCE_71 M1/M2). tests/evidence/landing97.txt includes both prior assisted entries and both manual entries. AP, AT and flare off throughout sampled manual finals. F30 132.22 kt below 133 minimum. F40 cross −65.45 m and along 2235.19 m, misses pavement and first third. Neither passes. Rollout and further weights pending. No inference of aircraft fidelity from work balance.
+tests/evidence/center96.txt records HDG SEL to LNAV rejoin on VAW482. tests/evidence/offline96.txt records pinned legacy and new builds, 9 checkpoints and separate three-flight offline tests. No Android hardware verification of ec4518dc89.

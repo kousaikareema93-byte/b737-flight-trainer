@@ -100,12 +100,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
                 box.fill(val)
                 box.blur()
             go('sim')
-            click("Sim.control('VNAV')")
-            run(16)
-            print(status.inner_text()[:200])
-            status.filter(has_text=re.compile(r'· (?:9\d\d|10\d\d) FT · -')).wait_for(timeout=50000)
-            p.locator('#clock').tap()
-            print('Before transfer',status.inner_text()[:180])
+            if not os.getenv('FROM_TOP'):
+                click("Sim.control('VNAV')")
+                run(16)
+                print(status.inner_text()[:200])
+                status.filter(has_text=re.compile(r'· (?:9\d\d|10\d\d) FT · -')).wait_for(timeout=50000)
+                p.locator('#clock').tap()
+                print('Before transfer',status.inner_text()[:180])
         click("Sim.control('CMD')")
         click("Sim.control('A/T')")
         assert 'CMD OFF' in status.inner_text()
@@ -134,6 +135,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
                 print('Power',power,lever.input_value(),rect)
                 if int(lever.input_value())==power:break
             assert abs(int(lever.input_value())-power)<=1
+        if os.getenv('FROM_TOP'):
+            assert early and touch
+            run(8)
+            try:
+                status.filter(has_text=re.compile(r'· [12]\d\d FT ·')).wait_for(timeout=65000)
+            except Exception:
+                print('Descent interrupted',status.inner_text()[:250])
+                if '▶' in status.inner_text():p.locator('#clock').tap()
+                with p.expect_download() as dl:click('FDR.save()')
+                dl.value.save_as(os.environ['SAVE_RECORD'])
+                raise
+            p.locator('#clock').tap()
+            print('Manual gate',status.inner_text()[:185])
         run(2)
         status.filter(has_text=re.compile(r'· [56]\d FT ·')).wait_for(timeout=50000)
         p.locator('#clock').tap()
@@ -193,7 +207,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert hit['flapAct']==int(touch)
         assert any(r['stick']>0 and all(e['lever']==0 for e in r['engines']) for r in ticks)
     if manual:assert any(r['stick']>0 for r in ticks), 'No elevator input recorded'
-    if manual and early:
+    if manual and os.getenv('FROM_TOP'):
+        assert early and ticks[0]['fieldHeightFt']>2900
+        assert all(not r['ap'] and not r['at'] and not r['flare'] for r in ticks)
+    elif manual and early:
         assert any(r['ap'] for r in ticks)
         ticks=ticks[next(i for i,r in enumerate(ticks) if not r['ap'] and not r['at']):]
         assert ticks[0]['fieldHeightFt']>700 and ticks[0]['flapAct']==int(touch)

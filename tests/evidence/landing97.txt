@@ -1,0 +1,16 @@
+f96-30 entry 2987.1 manual from start False
+contact IAS, pitch, FPM, along m, cross m 133.8 5.08 183.62 716.88 -1.29
+{'case': 'f96-30', 'loss': 466.323, 'induced': 260.855, 'other_drag': 216.431, 'thrust': 9.726, 'residual': -1.236, 'seconds': 6.7}
+failed checks [] rollout not assessed
+f96-40 entry 2987.3 manual from start False
+contact IAS, pitch, FPM, along m, cross m 125.34 3.55 366.74 493.32 -0.94
+{'case': 'f96-40', 'loss': 488.519, 'induced': 291.989, 'other_drag': 209.54, 'thrust': 12.332, 'residual': -0.678, 'seconds': 6.8}
+failed checks ['sink'] rollout not assessed
+f97-30 entry 2988.0 manual from start True
+contact IAS, pitch, FPM, along m, cross m 132.22 4.97 244.53 956.45 -23.4
+{'case': 'f97-30', 'loss': 543.131, 'induced': 309.786, 'other_drag': 244.227, 'thrust': 9.722, 'residual': -1.16, 'seconds': 7.7}
+failed checks ['speed'] rollout not assessed
+f97-40 entry 2988.2 manual from start True
+contact IAS, pitch, FPM, along m, cross m 125.04 3.75 340.33 2235.19 -65.45
+{'case': 'f97-40', 'loss': 474.569, 'induced': 284.326, 'other_drag': 205.057, 'thrust': 14.123, 'residual': -0.69, 'seconds': 6.7}
+failed checks ['alignment', 'pavement'] rollout not assessed

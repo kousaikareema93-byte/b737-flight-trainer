@@ -102,3 +102,5 @@ Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise pres
 Batch 89–90 · c994286 / 8a40a516ed · Diagnostic scope only. VAW757 rotation, demand, held levers and offline preview tests documented in PITCH89.md and tests/evidence/{rotation89,hold90,upgrade90}.txt. Stable unchanged. Android pending.
 A15-P2 A16-P1 A19-P1 remain open. Diagnostic coverage T06–08/T11 via ea3d689, c6b8c8f and a96490a. tests/evidence/release91.txt, energy93.txt, path93.txt and offline93.txt. 95/200 unchanged.
 94 · da0f4cccdd. Center vector and intercept on SIM DCT only. A19-P1 remains open. 95/200.
+
+Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain prior status. See TEST_RESULTS.md and tests/evidence/{landing97,center96,offline96}.txt. AC-05 failed manual final samples, AC-08 pending new Android test. No new credit.
