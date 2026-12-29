@@ -1,3 +1,4 @@
+Batch 93 · a96490acf0. See DEPARTURE92.md. Next calibrate TAS vs net thrust and phugoid after release, verify manual to CMD and HDG SEL recapture, develop runway-aligned geographic arrival. 254° contact vs 34C in SIM DCT. No main.
 Batch 90 · runtime 8a40a516ed, backup pre89-78d1e33. See PITCH89.md. Next follow manual release and negative command beyond 50 ft on VAW757, compare earlier TO/GA with late hold, verify reduction with and without CMD. Continue geographic departure via active legs, then AC matrix. No main.
 
 Batch 88 · runtime eccd5bfe1e. Next compare earlier stow times on the same VAW598 descent export, capture stage 13 blockers precisely, early descent clearance and U13 reference audit. Recheck connected flight after preview change. Preserve R068 and AC gates.

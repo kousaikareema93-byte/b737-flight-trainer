@@ -1,0 +1,38 @@
+VAW482 tower 1811 first release 1812.8102865604944
+ft HDG_T course_T XTK_nm lat lon
+103.314 120.876 259.842 -0.173 25.247506 55.374938
+950.338 120.986 259.849 -0.809 25.239105 55.389525
+1812.81 120.998 259.855 -1.418 25.231058 55.40351
+3000.636 224.755 259.855 -4.381 25.181185 55.40504
+5000.689 298.312 259.809 -1.851 25.206482 55.297122
+10000.696 259.378 259.715 0.002 25.201558 55.075175
+20003.08 259.227 259.474 0.001 25.107214 54.507702
+34980.164 258.869 259.042 0.001 24.931762 53.487082
+max departure XTK 4.75305009004001
+contact 324.29468025604376 254.0671749644605 5500.788381557621
+completed 1
+VAW482 OMDB OEJN 12L 4351 09010
+completed 2
+completed 3
+completed 4
+completed 5
+completed 6
+completed 7
+completed 8
+Tower geographic VAW482, Runway 12L, cleared for takeoff, climb to 5000, maintain heading 121 true until 1811 feet then turn right intercept SIM DCT OEJN
+completed 9
+Actual flap verified 2
+Actual flap verified 1
+Actual flap verified 0
+Initial level Ⅱ 0:05:22 · AIR · HDG °T TW 8.7 / X 4.8 FROM RIGHT KT · IAS 249.1 · TAS 267.4 · GS 276.2 KT · M 0.411 · 4996 FT · 38 FPM · 299°T · 913.6 NM TO GO · 11904.8 KG FUEL · 67688.8 KG GW · EST LAND 5574 KG · INT 3000 FT · FL350 · TOD IN 794.3 NM
+completed 10
+completed 11
+completed 12
+completed 13
+Flight recorder 19435 324.29468025604376 5500.788381557621
+completed 14
+completed 15
+completed 16
+Matched fuel kg {'block': 12321, 'plannedTaxi': 300, 'plannedTrip': 6401, 'beforeLiftoff': 102.777, 'airborne': 6717.434, 'plannedLand': 5620, 'touchdown': 5500.788, 'variation': -119.212, 'roll': 2.515, 'taxiAndServices': 23.305, 'closure': 5474.968, 'maxResidual': 0}
+Full export 47 1838823
+Desktop import, mobile restart offline, all points and grades identical

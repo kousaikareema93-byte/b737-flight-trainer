@@ -1,0 +1,11 @@
+verified 25 files
+نسخة اختبار مستقلة · v32.36 BETA · aace430196 · تفاصيل الاختبار
+نسخة اختبار مستقلة · v32.36 BETA · a96490acf0 · تفاصيل الاختبار
+offline OK 9
+نسخة اختبار مستقلة · v32.36 BETA · 95c8397a74 · تفاصيل الاختبار
+نسخة اختبار مستقلة · v32.36 BETA · a96490acf0 · تفاصيل الاختبار
+offline OK 9
+320 720 a96490acf0 offline unchanged 3
+320 720 8a40a516ed offline unchanged 3
+844 390 a96490acf0 offline unchanged 3
+844 390 8a40a516ed offline unchanged 3

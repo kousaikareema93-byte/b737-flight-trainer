@@ -100,3 +100,4 @@ Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise pres
 
 84–88 · see DEVELOPMENT_PROGRESS.md, FMS_TRACE.md and tests/evidence/{band84,partial85,geo86,drag87,flight87}.txt. Partial FMS integration and assisted regression. Unchanged 95/200. Android, raw speed tolerance and fuel calibration open.
 Batch 89–90 · c994286 / 8a40a516ed · Diagnostic scope only. VAW757 rotation, demand, held levers and offline preview tests documented in PITCH89.md and tests/evidence/{rotation89,hold90,upgrade90}.txt. Stable unchanged. Android pending.
+A15-P2 A16-P1 A19-P1 remain open. Diagnostic coverage T06–08/T11 via ea3d689, c6b8c8f and a96490a. tests/evidence/release91.txt, energy93.txt, path93.txt and offline93.txt. 95/200 unchanged.
