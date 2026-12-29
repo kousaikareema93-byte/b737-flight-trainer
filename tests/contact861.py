@@ -202,6 +202,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     if not experiment:status.filter(has_text='GROUND').wait_for(timeout=30000)
     if manual and touch:session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     elif manual:p.keyboard.up('ArrowRight')
+    if os.getenv('BRAKE_TEST'):
+        assert not manual
+        p.locator('[data-axis=both]').press('Home')
+        pedals=p.locator('[data-axis=toes]')
+        if os.getenv('HALF'):
+            pedals.press('Home')
+            for _ in range(5):pedals.press('PageUp')
+            assert pedals.input_value()=='50',pedals.input_value()
+        else:pedals.press('End')
+        run(4)
+        status.filter(has_text=re.compile(r'GS 0\.\d KT')).wait_for(timeout=15000)
+        if '▶' in status.inner_text():p.locator('#clock').tap()
     click('FDR.toggle()')
     with p.expect_download() as dl:click('FDR.save()')
     if os.getenv("SAVE_RECORD"):dl.value.save_as(os.environ["SAVE_RECORD"])
@@ -220,7 +232,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         raise SystemExit
     hit,=[r for r in rows if r['event']=='CONTACT']
     assert hit['forces']['preContact']['vsFpm']==-hit['impactFpm']
-    ticks=[r for r in rows if r['event']=='TICK']
+    if os.getenv('BRAKE_TEST'):
+        braking=[x for x in rows if x['time']>hit['time'] and x['event']=='TICK']
+        gaps=[b['time']-a['time'] for a,b in zip([hit]+braking,braking)]
+        print('Roll ticks, max gap, end GS, distance m',len(gaps),max(gaps),braking[-1]['gs'],(braking[-1]['alongNm']-hit['alongNm'])*1852)
+        assert len(gaps)>50 and all(abs(t-.1)<1e-6 for t in gaps)
+        assert braking[-1]['gs']<2 and all(x['forces']['braking']>0 for x in braking)
+    ticks=[r for r in rows if r['event']=='TICK' and r['air']]
     assert ticks and all(r['forces']['dragN']>0 for r in ticks)
     if manual:print('Inputs',[(r['fieldHeightFt'],r['stick'],r['engines'][0]['lever']) for r,last in zip(rows[1:],rows) if r['air'] and (last['stick']!=r['stick'] or last['engines'][0]['lever']!=r['engines'][0]['lever'])][-8:])
     print('Contact',hit['ias'],hit['aoaDeg'],hit['pathDeg'],hit['engines'][0]['n1'])

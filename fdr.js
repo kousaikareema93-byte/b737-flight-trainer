@@ -74,7 +74,10 @@ const FDR=(()=>{
    const d=f.motion,q=f.tq,s=f.sys;
    const h=d.alt-Air.end(f,d.along>f.nm/2).elev;
    const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.vnavLevel,d.speedInt,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
-   if(!event&&!(Motion.engineering(f)&&[8,9].includes(f.missionStep))&&!d.ga&&!d.inbound&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
+   // Preserve every 100 ms physics tick on the ground after contact,
+   // including an off-pavement miss and the final low-speed brake sample.
+   const landingRoll=!d.air&&f.missionStep===13&&(d.touch||d.miss);
+   if(!event&&!landingRoll&&!(Motion.engineering(f)&&[8,9].includes(f.missionStep))&&!d.ga&&!d.inbound&&active.state===state&&!(d.air&&h<1000)&&d.time-active.last<.99999)return;
    const row=frame(f,event,forces);
    active.state=state;active.last=d.time;active.rows.push(row);active.count++;
    if(active.rows.length>=64||event==='CONTACT')flush();
