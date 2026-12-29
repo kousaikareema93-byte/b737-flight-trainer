@@ -1,0 +1,10 @@
+# Batch 92 · SIM DCT, no AIRAC
+
+Opt in before Tower at rest in stage 9. Load SIM Energy after PERF INIT, enter the scenario's initial clearance, select SIM DCT and confirm Staged climb. The simulator reuses the selected acceleration height as the runway-heading release condition, adding field elevation to obtain feet MSL. This is a training simplification. Tower text and readback require heading, altitude, turn side and destination. Earlier readbacks and imported NAVLOG retain their own logic.
+
+Using database airport coordinates and the existing spherical direct/inverse utilities, ground velocity advances DR, and the local tangent and cross-track displacement feed LNAV and the FD each tick. Along-track scaled to OFP length keeps existing speed gates. First command follows true runway heading. After the gate, LNAV captures the great circle with existing cross-track and wind corrections. No magnetic data, SID or real final alignment. The synthetic final is on the geodesic, not necessarily the runway bearing. Runway offsets, vectors and transition to actual runway geometry remain open.
+
+For takeoff with accepted schedule, A/T, both engines, manual pitch and climb clearance remaining, release THR HLD at the reduction height. A/T targets SIM schedule N1 through existing lever and spool rates. Under CMD VNAV/LVL CHG it remains a ceiling. Manual N1 mode ends on loss of eligibility. The schedule is an energy exercise, not a manufacturer rating. Original VAW757 late roll lacks this schedule.
+
+Chromium tests, UI only. Run GEO_DEP=1 STEP_CLIMB=1 LONG_ALPHA=1 TOGA=1 ROLL_FLOW=1 python tests/hand92.py <batch79 VAW574 archive> <out.json>. VAW574, release at 50 ft, manual pitch, AP off. 98.4 to 78.2% both running, 6952 FPM at 1963 ft remains excessive. No climb handling acceptance. See tests/evidence/hand92.txt.
+Run FORCE_LAB=1 CUE_REVIEW=1 LONG_ALPHA=1 ROLL_FLOW=1 STEP_CLIMB=1 TOGA=1 UI_TAXI=1 UI_CLIMB=1 UI_COMPLETE=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OEJN TRANSFER_ALL=1 KEEP_PACKAGE=/tmp/trip92.json GEO_DEP=1 ENERGY=1 python tests/public23.py. VAW559 through Center: shorter Tower reply rejected, full reply accepted. See tests/evidence/geo92.txt.

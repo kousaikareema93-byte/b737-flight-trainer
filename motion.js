@@ -226,8 +226,16 @@ const Motion=(()=>{
   return {mode,descent,limit:path?.gates?.[0],path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  // LNAV capture envelope for the local training leg (11.31.10).
+ function departure(f){
+  const d=f.motion,a=Fields[f.dep]?.coords,b=Fields[f.arr]?.coords;
+  if(!d?.geoDeparture||d.useImport||!a||!b||!d.accelCue)return null;
+  const rw=Air.end(f,false),g=sphereLeg(a,b,a);
+  const turn=delta(g.bearing,rw.heading);
+  return {heading:rw.heading,bearing:g.bearing,side:turn<0?'left':'right',turnAt:rw.elev+d.accelCue};
+ }
  function captures(f){
   const d=f.motion,c=routeCue(f),s=c?.slope||0;
+  if(d.geoDeparture&&!d.geoTurn&&departure(f))return true;
   if(c?.geo){
    const g=c.geo;
    if(Math.abs(g.cross)<=3)return true;
@@ -394,7 +402,7 @@ const Motion=(()=>{
     if(f.missionStep!==8)return 'SIM A/T • ARM AT TAKEOFF';
     d.atArm=!d.atArm;return;
    }
-   delete d.atArm;delete d.takeoffPower;d.at=!d.at;
+   delete d.atArm;delete d.takeoffPower;delete d.manualClb;d.at=!d.at;
   }else if(lateral.includes(k)){
    if(k==='LNAV'&&!navReady(f))return 'LNAV • RTE / IRS REQUIRED';
    if(d.app)cancelApp(d);
@@ -455,6 +463,13 @@ const Motion=(()=>{
  }
  function takeoffDemand(f,i){
   return Air.spoolTarget(f.tq['thrust'+i]/100*clip((+f.fmc.v.n1to-20)/80,0,1));
+ }
+ function manualCap(f){
+  const d=f.motion;
+  if(!d.manualClb||!d.at||d.ap||!d.air||d.ga||f.missionStep!==9||
+     !EnergyPlan.active(f)||d.alt>=mcpState(f).altitude-4||
+     ![1,2].every(i=>powered(f.sys,d,i)))return null;
+  return EnergyPlan.schedule(f);
  }
  function thrustHold(d){
   // Exercise cue, not a certified transition speed.
@@ -594,8 +609,11 @@ const Motion=(()=>{
     const d=f.motion;
     // Final synthetic corridor uses the same great circle as touchdown scoring.
     // Never skip an intermediate fix or claim an instrument procedure.
+    if(!d.ga&&d.geoDeparture&&!d.geoTurn&&departure(f))return Air.end(f,false).heading;
     const corridor=leg?.corridor;
     const intercept=clip(Math.atan2(leg?leg.error:d.cross,Math.max(.7,v/95))/rad,-45,45);
+    // Enter the published training turn before applying large XTK corrections.
+    if(d.geoTurn&&!d.ga&&f.missionStep===9&&Math.abs(delta(d.course,d.heading))>90)return d.course;
     const track=leg&&!corridor?Math.atan(leg.slope)/rad:0;
     const crab=Math.asin(clip(-w.cross/Math.max(1,v),-.5,.5))/rad;
     const correction=leg?.geo?Math.asin(clip(-Air.flightWind(f,leg.geo.bearing).cross/Math.max(1,v),-1,1))/rad:0;
@@ -712,8 +730,22 @@ const Motion=(()=>{
    if(issues.length&&!correcting){d.rollStop=issues.join(' / ');d.rollVerified=false;return}
    d.rollStop='';
   }
+  const dep=departure(f);
+  if(dep&&d.air&&!d.geoTurn&&d.alt>=dep.turnAt&&d.radio>=4){
+   d.geoTurn=true;
+   record(d,'SIM DEPARTURE • '+dep.side+' • INTERCEPT '+dep.bearing.toFixed(1)+' T');
+  }
   sync(f);capture(f);
   if(s.units&&!s.irsAligned&&d.gs>0)alignUnits(f);
+  if(d.takeoffPower&&d.air&&!d.ap&&d.at&&f.missionStep===9&&
+     d.alt-Air.end(f,false).elev>=d.reduceCue&&takeoffN1Ready(f)){
+   d.manualClb=true;
+   if(manualCap(f)){
+    delete d.takeoffPower;
+    record(d,'THR HLD → SIM CLB N1 • MANUAL PITCH');
+   }else delete d.manualClb;
+  }
+  if(d.manualClb&&!manualCap(f)){delete d.manualClb;record(d,'SIM CLB N1 END')}
   if(d.takeoffPower&&(!d.at||!takeoffN1Ready(f)||f.missionStep>9||d.air&&d.ap&&['VNAV','LVL CHG'].includes(d.vert)&&(!EnergyPlan.active(f)||d.alt-Air.end(f,false).elev>=d.reduceCue))){
    delete d.takeoffPower;record(d,'SIM TAKEOFF POWER END • '+d.vert);
   }
@@ -779,11 +811,12 @@ const Motion=(()=>{
   // demand is a fraction of combined thrust. One available engine is
   // limited to its own half of the combined model, even with A/T engaged.
   const count=Number(powered(s,d,1))+Number(powered(s,d,2));
+  const handPlan=manualCap(f);
   const climbPlan=EnergyPlan.active(f)&&d.air&&d.ap&&d.at&&!d.ga&&f.missionStep===9&&count===2&&
    ['VNAV','LVL CHG'].includes(d.vert)&&t.alt>d.alt+4&&d.alt-Air.end(f,false).elev>=d.reduceCue?EnergyPlan.schedule(f):null;
   // Use remaining climb power for acceleration only below the speed target.
   const assist=climbPlan&&t.mode==='VNAV SPD'?mass*Math.max(0,Air.tas(t.ias,a)-d.tas)*knot*speedGain/max:0;
-  const command=d.takeoffPower?1:count===1?Math.min(1,2*demand):climbPlan?Math.min(demand+assist,(climbPlan.n1-20)/80):demand;
+  const command=d.takeoffPower?1:handPlan?(handPlan.n1-20)/80:count===1?Math.min(1,2*demand):climbPlan?Math.min(demand+assist,(climbPlan.n1-20)/80):demand;
   // Explicit two-engine SIM FLARE aid. Never move a manual lever.
   const flareAT=!!(dynamic&&d.ap&&d.at&&d.flareArm&&d.flare&&!d.ga&&count===2);
   const retard=flareAT&&d.vs<0&&d.alt-Air.end(f).elev<=-2*d.vs/60;
@@ -863,7 +896,7 @@ const Motion=(()=>{
    if(!d.inbound.tow)d.inbound.x+=d.gs*knot*Math.cos(angle)*h;
    if(!d.inbound.tow)d.inbound.y+=(d.inbound.left?-1:1)*d.gs*knot*Math.sin(angle)*h;
   }else{advance(f,vx,vy,h);
-   if(d.geo29&&d.useImport&&d.dr&&d.air){
+   if(((d.geo29&&d.useImport)||departure(f))&&d.dr&&d.air){
     const frame=geoFrame(f,d.dr);
     d.along=frame.x;d.cross=frame.y;d.course=frame.bearing;
    }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}}
@@ -874,7 +907,7 @@ const Motion=(()=>{
     d.forceModel=1;
     separating=true;
    }
-   record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=d.geo29&&d.useImport?geoFrame(f,Fields[f.dep].coords).bearing:Air.end(f).heading;
+   record(d,'AIR • '+Math.round(d.speed)+' KT');d.air=true;d.course=(d.geo29&&d.useImport)||departure(f)?geoFrame(f,Fields[f.dep].coords).bearing:Air.end(f).heading;
   }
   let preContact=null;
   if(d.air){
@@ -945,7 +978,7 @@ const Motion=(()=>{
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
-  return {clbCapN1:climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
+  return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

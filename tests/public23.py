@@ -490,6 +490,13 @@ with sync_playwright() as pw:
             click("pedSet('swap1')")
             go("sim")
             click("Sim.readback()")
+            if index==3 and os.getenv('GEO_DEP'):
+                clearance=box.locator('div[dir=ltr]').filter(has_text='intercept SIM DCT').first.inner_text()
+                print('Tower geographic',clearance)
+                p.fill('#reply',reply+", "+flight)
+                click('Sim.readback()')
+                assert '3/10' in box.inner_text()
+                reply=clearance.split(', ',1)[1]
             if index==6:
                 assigned=re.search(r'Descend to (\d+)',box.inner_text())[1]
                 reply="Descend to "+assigned+" feet"
@@ -687,6 +694,7 @@ with sync_playwright() as pw:
                             p.locator('summary').filter(has_text='توقفات الصعود').tap()
                             p.fill('#reduceSIM','700')
                             p.fill('#accelSIM','1300')
+                        if os.getenv('GEO_DEP'):p.locator('#geoDeparture').check()
                         click("Sim.control('STEP CLIMB')")
                     exchange(3,"Runway "+rwy+" cleared for takeoff"+(" climb to "+initial if os.getenv("STEP_CLIMB") else ""))
                     p.locator("[data-axis=toes]").press("Home")

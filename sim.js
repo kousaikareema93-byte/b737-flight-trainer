@@ -21,6 +21,11 @@ const Sim=(()=>{
   if(r[0]===5)return 'Cleared to '+v+(a?.code?', squawk '+a.code:'');
   if(r[0]===6)return 'Start approved';
   if(r[0]===7)return 'Taxi via Alpha, hold short runway '+v;
+  if(r[0]===8&&Motion.departure(f)){
+   const dep=Motion.departure(f);
+   return 'Runway '+v+', cleared for takeoff, climb to '+f.motion.initialClear+
+    ', maintain heading '+dep.heading+' true until '+dep.turnAt+' feet then turn '+dep.side+' intercept SIM DCT '+f.arr;
+  }
   if(r[0]===8)return 'Runway '+v+', cleared for takeoff'+(f.motion.initialClear?', climb to '+f.motion.initialClear:'');
   return r[2]+' '+v;
  }
@@ -29,7 +34,7 @@ const Sim=(()=>{
   if(i===5&&assignment(f)?.code)options.push('squawk '+assignment(f).code+' cleared to '+v);
   if(i===6)options.push('approved to start','approved start');
   if(i===7)for(const via of ['via Alpha','Alpha'])for(const hold of ['hold short','hold short of'])options.push('taxi '+via+' '+hold+' runway '+v);
-  if(i===8)options.push('cleared for takeoff runway '+v+(f.motion.initialClear?' climb to '+f.motion.initialClear:''));
+  if(i===8&&!Motion.departure(f))options.push('cleared for takeoff runway '+v+(f.motion.initialClear?' climb to '+f.motion.initialClear:''));
   if((i===9||i===10)&&Number(v)%100===0)options.push(r[2]+' FL'+Number(v)/100);
   if(i===13)options.push('runway '+v+' cleared to land');
   if([7,8,13].includes(i))options.push(...options.map(x=>x.replace(/runway /i,'')));
@@ -243,9 +248,10 @@ const Sim=(()=>{
   ارتفاعات تدريبية يحددها المتدرب فوق مطار المغادرة، وليست قيماً معتمدة. يتوقف الزمن للمراجعة دون تحريك أدوات التحكم.
   <label>Thrust Reduction · مراجعة خفض الدفع (ft)<input type="number" id="reduceSIM" value="${d.reduceCue||''}"></label>
   <label>Acceleration · بدء التسارع (ft)<input type="number" id="accelSIM" value="${d.accelCue||''}"></label></details>
+  ${!d.useImport&&Fields[f.dep]&&Fields[f.arr]&&f.nm>100?`<label><input id="geoDeparture" type="checkbox" ${d.geoDeparture?'checked':''}> SIM DCT · مسار جغرافي تدريبي. اختر ارتفاع التسارع ثم اعتمد Staged climb. يحافظ LNAV على اتجاه المدرج حتى ارتفاع الانعطاف.</label>`:''}
   <button class="btn" onclick="Sim.control('STEP CLIMB')">Staged climb</button>`:''}
   ${!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
-  ${r?`${d.requested?`<div dir="ltr">${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="85" aria-label="ATC readback" autocomplete="off">`:''}
+  ${r?`${d.requested?`<div dir="ltr">${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="180" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   <span class="warn">${escCdu(d.issue)}</span>
   <div dir="ltr">${d.requested?'READBACK REQUIRED':r?available(f,r[0])?'REQUEST · '+r[1]:'PENDING · CHECK AIRCRAFT / GROUND CREW':'NO PENDING READBACK'}</div>
@@ -517,11 +523,15 @@ const Sim=(()=>{
    const alt=Number(document.querySelector('#initialSIM').value);
    if(!Number.isInteger(alt)||alt%100||alt<=Air.end(f,false).elev+50||alt>=cruise(f))return note('SIM • 100 FT STEPS ABOVE FIELD + 50 AND BELOW CRUISE');
    const red=Number(document.querySelector('#reduceSIM').value),acc=Number(document.querySelector('#accelSIM').value);
+   const geo=!!document.getElementById('geoDeparture')?.checked;
+   if(geo&&(!red||!acc||d.gs||d.useImport||!f.fmc.rte))return note('SIM DCT • STOP / RTE ACT / RED + ACCEL');
    if(red||acc){
     if(!Number.isInteger(red)||!Number.isInteger(acc)||red<=50||red>=acc||acc>=alt-Air.end(f,false).elev-4)return note('SIM • 50 FT < REDUCTION < ACCELERATION < INITIAL ABOVE FIELD');
     d.reduceCue=red;d.accelCue=acc;
    }else{delete f.fmc.energy;delete d.reduceCue;delete d.accelCue}
    delete d.cueStep;
+   if(geo)d.geoDeparture=true;else delete d.geoDeparture;
+   delete d.geoTurn;
    d.initialClear=alt;delete d.initialReached;saveF(f);render();return;
   }
   if(k==='ALPHA'&&f.missionStep===7&&!d.gs&&!d.taxi&&!running(f)){
@@ -769,6 +779,8 @@ const Sim=(()=>{
  function departureFrame(f){
   const d=f.motion,a=Fields[f.dep]?.coords,b=Fields[f.arr]?.coords;
   if(!a||!b||d.useImport||![8,9].includes(f.missionStep)||d.rto)return '';
+  const dep=Motion.departure(f);
+  if(dep)return `<div data-departure-frame dir="ltr">SIM DCT · NO SID · ${d.geoTurn?'INTERCEPT '+d.course.toFixed(1)+'°T · XTK '+d.cross.toFixed(2)+' NM':'HDG '+dep.heading+'°T UNTIL '+dep.turnAt+' FT → '+dep.side+' '+dep.bearing.toFixed(1)+'°T'} · ${d.radio<4?'AWAIT TOWER':d.lat==='LNAV'?'LNAV':'MANUAL / CHECK FMA'}</div>`;
   const g=sphereLeg(a,b,a);
   if(!g.length)return '';
   return `<div data-departure-frame dir="rtl"><bdi>RWY ${Air.end(f,false).heading}°T · SIM AXIS ${Air.end(f).heading}°T · DCT ${escCdu(f.dep)}–${escCdu(f.arr)} ${g.bearing.toFixed(1)}°T / ${g.length.toFixed(1)} NM</bdi><br>المحور التدريبي يتبع اتجاه مدرج الوصول. الاتجاه المباشر محسوب بين إحداثيات المطارين للمقارنة فقط. لا تستخدمه كتصريح انعطاف أو إجراء مغادرة.</div>`;
@@ -843,6 +855,7 @@ const Sim=(()=>{
   <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${Motion.thrustHold(d)?'THR HLD':d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
   ${departureFrame(f)}
+  ${Motion.manualCap(f)?`<div dir="ltr">SIM CLB N1 ${Motion.manualCap(f).n1}% · A/T ACTIVE · MANUAL PITCH · CHECK IAS</div>`:''}
   ${d.takeoffPower?`<div dir="ltr">SIM N1 LIMIT ${f.fmc.v.n1to}% · LEVER DEMAND ${[1,2].map(i=>Motion.takeoffDemand(f,i).toFixed(1)).join('/')}%</div>`:''}
   ${Motion.thrustHold(d)?'<div>SIM THR HLD · بعد نداء 80 عقدة لا يحرّك TO/GA الذراعين. راقب N1 الفعلي لكل محرك وقارن الطلب بالحد. التحكم بالذراعين يدوي.</div>':f.missionStep===8&&d.atArm?'<div>A/T ARM · التسليح وحده لا يزيد الدفع. '+(d.rollCalls?.includes('80 KNOTS')?'اختيار TO/GA الآن يثبّت موضع الذراعين.':'للدفع الآلي اختر TO/GA في لوحة التحكم قبل التسارع وتحقق من ارتفاع N1.')+'</div>':''}
   ${d.rto||f.missionStep!==9||!d.air||exam(f)?'':departureGuide(f)}
