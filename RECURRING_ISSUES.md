@@ -93,3 +93,4 @@ Batch 75 • 394bc21c88 Chromium regression, F40 intermediate retry failed M2. R
 Batch 76 • airborne takeoff trim MATCH removed. R068 open, F40 failed M2. See DEVELOPMENT_PROGRESS.md and tests/evidence/contact76.txt. 95/200 unchanged. Scheduler not found. No main release.
 Post-88 P0 VAW757 pitch and late TO/GA remain PARTIAL. See PITCH89.md. Neutral sink and overspeed need matched traces through sustained climb. SIM AXIS geographic departure open. R058/R068 unchanged.
 VAW757/574 manual energy open · 7033 fpm despite neutral yoke, earlier reduction changes peak. VAW559 Tower export regression retested VAW482 47 points a96490a. Geographic final mismatch remains open. R068/R058 not closed.
+VAW757 Android v90 evidence ANDROID95.md. Positive pitch and high VS still open. Extra logging and opt-in legacy CLB exercise do not certify the performance model.

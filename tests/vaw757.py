@@ -93,7 +93,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         go("sim")
         if os.getenv('REDUCE'):
             for _ in range(int(os.environ['REDUCE'])):both.press('ArrowLeft')
+        if os.getenv('REVIEW'):
+            click("Sim.control('REVIEW CLB')")
+            assert not p.locator("[onclick*=REVIEW][onclick*=CLB]").count()
+            accepted=export()['flights'][fid]
+            assert accepted['fmc']['energy']==1
+            assert accepted['fmc']['v']==original['fmc']['v']
+            print("CUES",accepted['motion']['reduceCue'],accepted['motion']['accelCue'])
+            go('sim')
+            p.select_option('#rate','4')
         p.locator('#clock').tap()
+        if os.getenv("REVIEW"):
+            status.filter(has_text='THR REVIEW').wait_for(timeout=18000)
+            print('RED',status.inner_text()[:260])
+            assert 'SIM CLB N1' in status.inner_text() and 'Ⅱ' in status.inner_text()
+            p.locator('#clock').tap()
+            status.filter(has_text='ACCEL REVIEW').wait_for(timeout=18000)
         if os.getenv('PUSH_MS'):
             yoke.scroll_into_view_if_needed()
             box=yoke.bounding_box()
@@ -110,6 +125,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     print('RESULT',[(round(x['time'],1),round(x['ias'],2),x['stick'],round(x['pitch'],2),x['at'],x['engines'][0]['n1']) for x in data if x['event']=='LIFTOFF'])
     print("PEAK",[(k,max(x[k] or 0 for x in data if x["air"])) for k in ["pitch","vsFpm","pitchRate"]])
     assert any(x['event']=='LIFTOFF' and not x['ap'] for x in data)
+    if os.getenv('REVIEW'):
+        clb=[x for x in data if x.get('manualClb') and x.get('forces')]
+        assert clb and all(x['at'] and not x['ap'] and not x['thrustHold'] for x in clb)
+        for x in [clb[0],clb[-1]]:
+            print("CLB",x['time'],x['altFt'],x['pitch'],x['vsFpm'],x['engines'][0]['n1'],x['forces'].get('clbCapN1'))
+        assert clb[-1]['engines'][0]['n1']<98.4
     if os.getenv('PUSH_MS'):
         push=[x for x in data if x['stick']==-2 and x['event']=='TICK']
         assert len(push)>4 and all(not x['ap'] for x in push)

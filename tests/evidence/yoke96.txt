@@ -1,0 +1,5 @@
+320 780 [1684, 0, 0, 0] [1684, 1, 9, 12] translate(0 9) rotate(24)
+844 390 [958, 2, 0, 0] [958, 3, 15, 30] translate(0 15) rotate(60)
+390 844 [1500, 4, 0, 0] [1500, 5, 7, 9] translate(0 7) rotate(18)
+412 875 [1451, 6, 0, 0] [1451, 7, 7, 9] translate(0 7) rotate(18)
+Yoke hold, drag, slider coupling, two touches and release passed

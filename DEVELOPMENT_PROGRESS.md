@@ -56,3 +56,4 @@ a96490a confirmed VAW482 connected 16 stages, 47 checkpoints, grades and offline
 94 · VAW482 Center UI exercise and FDR armed state passed. See DEPARTURE92.md. 95/200.
 94 · da0f4cccdd pin. Offline Chromium upgrades, 25 assets and old/new switches 320×720 and 844×390 with 3 supplied flights. No Android device. See tests/evidence/offline94.txt.
 95 · Android report, residual and sensitivity in ANDROID95.md. YOKE INPUT, integrated surface travel and FDR fields. High pitch unresolved.
+96 · VAW757 legacy recovery and matched power test in tests/evidence/power96.txt. 95/200 unchanged.

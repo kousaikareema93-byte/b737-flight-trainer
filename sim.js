@@ -561,6 +561,14 @@ const Sim=(()=>{
   clockEvent(f,'RUN');
   owner=f.id;last=checkpoint=performance.now();carry=0;render();
  }
+ // Legacy saves can have an acknowledged initial altitude without the later
+ // optional energy schedule. Never infer a past action or overwrite a cue.
+ function canReviewEnergy(f){
+  const d=f.motion;
+  return !!(f.plan?.version===3&&d.radio===4&&d.initialClear&&!d.rto&&!d.ga&&
+   !d.reduceCue&&!d.accelCue&&!d.cueStep&&!d.initialReached&&!d.touch&&
+   ((f.missionStep===8&&!d.air)||(f.missionStep===9&&d.air&&d.takeoffPower)));
+ }
  function control(k,v,drag=false){
   const f=f0(),d=f?.motion;
   if(!d||UI.inspect)return;
@@ -574,11 +582,25 @@ const Sim=(()=>{
   if(k==='ROLL FLOW'&&f.missionStep===8&&!d.air&&!d.runwayMetres&&!d.gs&&!running(f)){
    d.ltoGround=!d.ltoGround;saveF(f);render();return;
   }
-  if(k==='ENERGY'&&d.radio===3&&!d.requested&&f.missionStep===8&&!d.air&&!d.gs){
+  const review=k==='REVIEW CLB';
+  if(review){
+   if(!canReviewEnergy(f)||running(f))return note('PAUSE • CHECK INITIAL CLEARANCE / EXISTING CUES');
+   if(!takeoffN1Ready(f))return note('CHECK ACT N1 / EXEC');
+  }
+  if(review||k==='ENERGY'&&d.radio===3&&!d.requested&&f.missionStep===8&&!d.air&&!d.gs){
    const p=EnergyPlan.schedule(f);
    if(!p||!f.fmc.perf||+f.fmc.v.ci!==p.ci||+f.fmc.v.crzFL!==p.fl||p.red<=50||p.acc<=p.red)return note('CHECK PERF INIT / CI / FL');
+   if(review){
+    const field=Air.end(f,false).elev;
+    if(p.acc+field>=d.initialClear-4||d.alt-field>=p.red)return note('CHECK INITIAL ALT / RED ALREADY PASSED • لا يُعاد تطبيق خفض الدفع بأثر رجعي');
+   }
    if(!confirm(EnergyPlan.label(f)+' · تطبيق نموذج التمرين؟ تبقى قيود FMC المدخلة يدوياً مقدّمة.'))return;
-   f.fmc.energy=1;d.reduceCue=p.red;d.accelCue=p.acc;delete d.cueStep;saveF(f);render();return;
+   f.fmc.energy=1;d.reduceCue=p.red;d.accelCue=p.acc;delete d.cueStep;
+   if(review){
+    Motion.record(d,'SIM ENERGY APPROVED • RED '+p.red+' ACC '+p.acc);
+    FDR.sample(f,'SIM ENERGY APPROVED');
+   }
+   saveF(f);render();return;
   }
   if(k==='STEP CLIMB'&&d.radio===3&&!d.requested&&f.missionStep===8&&!d.air){
    const alt=Number(document.querySelector('#initialSIM').value);
@@ -780,6 +802,8 @@ const Sim=(()=>{
   const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at||d.atArm:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>${k==='stick'?'/15':'°'}<input ${k==='stick'?'data-yoke':''} aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
+   ${canReviewEnergy(f)?`<div dir="rtl">لا يوجد جدول خفض دفع في هذا الحفظ. عند THR HLD يبقى الدفع تحت تحكمك. أوقف الزمن قبل مراجعة التمرين.
+   <button class="btn" onclick="Sim.control('REVIEW CLB')">Review SIM CLB · ${EnergyPlan.label(f)}</button></div>`:''}
    ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+axes(f))+FlightDeck.column(d)+slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30):''}
    ${f.missionStep===8&&!d.air?`<button class="btn pri" aria-pressed="${!!d.takeoffPower}" onclick="Sim.control('TO/GA')">TO/GA · SIM N1</button><button class="btn" onclick="Sim.control('RTO')">REJECT TAKEOFF · IDLE</button>
    ${!d.runwayMetres&&!d.gs&&!running(f)?`<button class="btn" onclick="Sim.control('ROLL FLOW')" aria-pressed="${!!d.ltoGround}">FF · ${d.ltoGround?'SIM LTO':'LEGACY'} · ROLL ONLY</button>`:''}
