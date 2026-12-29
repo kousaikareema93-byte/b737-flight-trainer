@@ -68,3 +68,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 99 · Connected 98 VAW311, manual bank and SIM trend trials in TEST_RESULTS.md. Real runway frame not yet flown. Next rollout recorder and braking audit.
 
 100 · FDR stage 14 ground recording and paired braking regression. See TEST_RESULTS.md. Next verify assisted geographic final transition and manual power/trim sensitivity across weights. No commercial changes.
+
+101 · SIM DCT arrival, VAW153 connected UI, historical VAW757 descent fuel audit. See ARRIVAL101.md. Next reconcile VNAV release latch, stop at gate with alternate power and verify restored retry.

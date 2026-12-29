@@ -110,3 +110,5 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 99 · 95/200 retained. AC-04 connected evidence tests/evidence/trip98.txt for 5e967f9, SIM axis limitation. AC-05 failed on speed, sink and first third despite lateral correction.
 
 100 · AC-07 partial only. tests/evidence/brake100.txt demonstrates braking sensitivity and recording cadence in simulated time. No operational calibration. 95/200 unchanged.
+
+101 · 95/200 retained. AC-04 evidence VAW153, AC-07 accounting only, AC-05 and AC-08 open. No credit for real procedure fidelity.

@@ -1,0 +1,25 @@
+VAW153 OMDB OEJN 19841 rows 48 points
+ATC SIM ARRIVAL seconds, along, FT, IAS, course, fuel 6735.2 793.988 35001.619 258.804 254.145 5876.665
+VNAV DES T/D seconds, along, FT, IAS, course, fuel 6955.4 798.686 35001.607 258.801 242.581 5706.742
+VNAV CAPTURE 3000 seconds, along, FT, IAS, course, fuel 8093.9 902.284 3003.954 240.821 340.035 5487.448
+CONTACT seconds, along, FT, IAS, course, fuel 8456.6 918.325 26 140.635 339.999 5251.294
+impact 316.38391771379577 assisted True stop 442.2335458831021
+completed 1
+completed 2
+completed 3
+completed 4
+completed 5
+completed 6
+completed 7
+completed 8
+completed 9
+completed 10
+completed 11
+completed 12
+completed 13
+completed 14
+completed 15
+completed 16
+Matched fuel kg {'block': 12140, 'plannedTaxi': 300, 'plannedTrip': 6287, 'beforeLiftoff': 99.544, 'airborne': 6789.162, 'plannedLand': 5553, 'touchdown': 5251.294, 'variation': -301.706, 'roll': 2.302, 'taxiAndServices': 22.983, 'closure': 5226.009, 'maxResidual': 0}
+Full export 48 1912422
+Desktop import, mobile restart offline, all points and grades identical

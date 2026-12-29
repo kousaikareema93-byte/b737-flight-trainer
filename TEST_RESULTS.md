@@ -444,3 +444,5 @@ VAW861 manual setup as 98. Add CENTER_ROLL=1 to tap ROLL at disconnect. Inherite
 
 ### 100 · matched braking
 tests/contact861.py with export 7, LAB=1 BRAKE_TEST=1 SAVE_RECORD=<file>, repeat HALF=1. Run tests/brake100.py with full and half exports. Original single tap on toes returned 0 after release outside Taxi In by design. Comparison uses keyboard on real UI (End vs Home and five PageUp), not Android. Unchanged SIM FLARE contact 311.845 fpm and 133.0896 kt GS, matched recorded mass, wind, position, fuel, engines and configuration. No reverse or autobrake. tests/evidence/brake100.txt: 118/207 ticks, 0.1 simulated s each within 1e-6 s from contact until GS below 1 kt. Distances along local axis. Previously non-airborne stage 14 lost critical-rate sampling immediately after contact. Recorder now retains every roll tick for successful touchdown or miss. No brake coefficient changes or aircraft calibration. No 10 Hz wall-clock or device storage guarantee.
+
+101 · tests/evidence/trip101.txt, descent101.txt. VAW153 assisted contact 340°T and 316.38 FPM. VAW757 initial retry reached dock, cutoff blocked without APU GEN. No grading bypass.

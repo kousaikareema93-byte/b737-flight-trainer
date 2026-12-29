@@ -1099,7 +1099,7 @@ function cduView(f){
  }
  else if(pg==='PROG'){
   const d=f.motion;
-  const next=d?.touch?'END':d?.ga?(d.ga===1?'GA TURN':'GA AXIS'):routeCue(f)?.b.name||
+  const next=d?.touch?'END':d?.ga?(d.ga===1?'GA TURN':'GA AXIS'):(d?.arrStep!=null&&Motion.arrivalPlan(f)?.name)||routeCue(f)?.b.name||
    (m.rte&&!d?.useImport?(DWPS[d?.leg??0]||f.arr):'---');
   put(1,'RTE '+(m.rte?'ACT':'---'),'TO '+next);
   put(2,'FUEL KG '+Math.round(fuelNow(f)),'DEST '+f.arr);
@@ -1588,11 +1588,11 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./physics.js?build=v32.36" integrity="sha256-fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-2j32Q7QSB4YYCh2lbUCc3i8MNsgXPWZAd2zYpoe83BI="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-oWAa1FXUsBgu0gDOBbKw6WDVBbwLNCLeu/uzFxgqTCw="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-S1Kb1iUsWSeY2s1K4UvsAtWlGoXRJGFlHYiW16Sq1H8="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-PkvNp5WkOrNiIxvNPcQVDO8qP1QGsqERxc99GgvpN2Y="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
 <script src="./fdr.js?build=v32.36" integrity="sha256-qkexIaRJaHE3hsyyjR2HwrRfbauLuwlhbfp+OqsXerQ="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-7Diy+Vyr6sjf+4ELqyxXm+seQ4zwuGJrW+gpH/TCE5o="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-G4oOamh2a2G4D5ArzBeOfFd2VjjUkivDx76nRtVKnH4="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>

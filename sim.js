@@ -185,7 +185,9 @@ const Sim=(()=>{
    if(d.clearanceHistory.length>100)d.clearanceHistory.shift();
    delete d.pendingCall;
    // The motion history is compact. clearanceHistory and crewLog keep the complete readback.
-   Motion.record(d,r[1]+' • '+(answer.length>105?'ACK • '+f.no+' • ATC LOG':answer));logCrew(f,'ATC',r[1]+' • '+answer);delete d.draft;const arrival=TaxiIn.ack(f);if(!arrival)d.radio++;d.requested=false;d.issue='';if(arrival)StageRetry.capture(f,'mid');
+   Motion.record(d,r[1]+' • '+(answer.length>105?'ACK • '+f.no+' • ATC LOG':answer));logCrew(f,'ATC',r[1]+' • '+answer);delete d.draft;const arrival=TaxiIn.ack(f);if(!arrival)d.radio++;
+   if(Motion.startArrival(f))FDR.sample(f,'ATC SIM ARRIVAL');
+   d.requested=false;d.issue='';if(arrival)StageRetry.capture(f,'mid');
   }else{d.stats.radio++;d.errors++;Motion.record(d,'ATC • READBACK ERROR');d.issue=replyError(f,r,answer)}
   saveF(f);render();
  }
@@ -370,8 +372,8 @@ const Sim=(()=>{
    case 8:return d.rollVerified&&d.air&&d.speed>=f.efb?.external?.v2&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
    case 9:return q.flaps===0&&d.flapActual===0&&(!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
    case 10:return !d.vector&&d.air&&(m.altitude===cruise(f)||Motion.cruisePreselect(f))&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
-    (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
-   case 11:return d.along<f.nm&&(d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
+    (f.plan?d.along>=Motion.tod(f):f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
+   case 11:return (d.arrStep==null||d.arrStep===2&&Math.abs(d.cross)<.3&&Math.abs(((d.trackT-d.course+540)%360)-180)<5)&&d.along<f.nm&&(d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
    case 12:return approachRows(f).every(row=>row.ok);
    case 13:return d.touch&&!d.air&&d.gs<1;
    case 14:if(TaxiIn.active(f)&&TaxiIn.shutdown(f))return false;
@@ -572,6 +574,10 @@ const Sim=(()=>{
  function control(k,v,drag=false){
   const f=f0(),d=f?.motion;
   if(!d||UI.inspect)return;
+  if(k==='REJOIN'){
+   if(running(f)||d.along<f.nm||!Motion.startArrival(f))return note('SIM REJOIN • PAUSE / DESCENT ATC / PAST RWY');
+   FDR.sample(f,'ATC SIM REJOIN');saveF(f);render();return;
+  }
   if(k==='TO/GA'||k==='A/T'&&!d.air){
    const reason=Motion.select(f,k);
    FDR.sample(f,reason?'MODE REJECT '+reason:'MODE SELECT '+k+(Motion.thrustHold(d)?' THR HLD':' ' + (d.takeoffPower?'N1':d.atArm?'ARM':'OFF')));
@@ -933,6 +939,16 @@ const Sim=(()=>{
    ${ref?`<p data-balance>تقدير اتزان تدريبي لمسار هوائي −3° عند VAPP مع العجلات منخفضة ومحركين وجناحين مستويين. يعتمد على الوزن والكثافة والرفع والسحب خارج تأثير الأرض. قارن بعد استقرار السرعة، واضبط يدوياً من لوحة الدفع وعجلة الاتزان. لا يُستخدم للتسوية.<br><bdi>SIM F${final} · PITCH ${ref.pitch.toFixed(1)}° · AOA ${ref.alpha.toFixed(1)}° · TRIM ${f.tq.labTrim??'—'} → ${ref.trim.toFixed(1)} · LEVERS ${ref.lever.toFixed(1)}% · VS ${Math.round(ref.vs)} FPM</bdi></p>`:''}
    ${exam(f)?'':cue+' مرجع EFB التدريبي من الوزن الحالي والرفارف. سرعة الاقتراب VAPP تساوي السرعة المرجعية VREF + '+v.add+' عقد حسب الرياح التدريبية. هامش التمديد 5 عقد تحت حد النموذج.'}</div>`;
  }
+ function arrivalHint(f){
+  const d=f.motion;
+  if(f.missionStep<11||f.missionStep>13)return '';
+  const p=Motion.arrivalPlan(f);
+  if(!p)return '';
+  if(d.arrStep==null)return d.along>=f.nm&&d.radio===7?
+    `<button class="btn" onclick="Sim.control('REJOIN')">ATC SIM REJOIN · RWY ${escCdu(f.plan.arrival)}</button> أوقف الزمن ثم اطلب توجيه العودة. حافظ على الارتفاع المصرح به وراقب LNAV ثم شغّل الزمن.`:'';
+  return `<div data-sim-arrival dir="ltr">ATC SIM · NO AIRAC · ${p.name} ${p.leg.dist.toFixed(1)} NM · CRS ${(p.step===2?p.line.tangent:p.leg.bearing).toFixed(1)}°T → RWY ${escCdu(f.plan.arrival)} ${Air.end(f).heading}°T · PATH ${p.remaining.toFixed(1)} NM</div>
+  ${f.missionStep===11&&!exam(f)?'راقب LNAV على FMA. اضبط MCP ALT وفق تصريح النزول '+intercept(f)+' FT. انتظر اعتراض المحور والتقاط الارتفاع قبل تأكيد المرحلة. راجع سرعة VAPP في EFB ثم جهّز الرفارف تدريجياً والعجلات في الاقتراب.':''}`;
+ }
  function finalHint(f){
   if(exam(f))return '';
   const p=Motion.finalTrend(f);
@@ -946,11 +962,11 @@ const Sim=(()=>{
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
-  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${(d.touch?0:Math.hypot(f.nm-d.along,d.cross)).toFixed(1)} NM ${d.ga?'DIRECT':d.air&&d.along>f.nm?'PAST SIM THRESHOLD':'TO GO'} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.touch?'ARRIVED':d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan&&d.along<f.ofp.tod?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
+  return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${(d.touch?0:Math.hypot(f.nm-d.along,d.cross)).toFixed(1)} NM ${d.ga?'DIRECT':d.air&&d.along>f.nm?'PAST SIM THRESHOLD':'TO GO'} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.touch?'ARRIVED':d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan&&d.along<Motion.tod(f)?'FL'+f.ofp.fl+' · TOD IN '+(Motion.tod(f)-d.along).toFixed(1)+' NM':''}</div>
   <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${Motion.thrustHold(d)?'THR HLD':d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
   ${d.vector?`<div data-vector-state>SIM CENTER · ${d.vector.phase==='active'?`MCP HDG ${mcpState(f).heading}° → ${d.vector.heading}°T · ${d.lat==='HDG SEL'?'HDG SEL':'اختر HDG SEL'} · ACT ${d.heading.toFixed(1)}°T · اطلب العودة من ATC قبل النزول`:'أكّد التصريح عبر Center readback في ATC'} · XTK ${d.cross.toFixed(2)} NM</div>`:''}
-  ${departureFrame(f)}${finalHint(f)}
+  ${arrivalHint(f)}${departureFrame(f)}${finalHint(f)}
   ${Motion.manualCap(f)?`<div dir="ltr">SIM CLB N1 ${Motion.manualCap(f).n1}% · A/T ACTIVE · MANUAL PITCH · CHECK IAS</div>`:''}
   ${d.takeoffPower?`<div dir="ltr">SIM N1 LIMIT ${f.fmc.v.n1to}% · LEVER DEMAND ${[1,2].map(i=>Motion.takeoffDemand(f,i).toFixed(1)).join('/')}%</div>`:''}
   ${Motion.thrustHold(d)?'<div>SIM THR HLD · بعد نداء 80 عقدة لا يحرّك TO/GA الذراعين. راقب N1 الفعلي لكل محرك وقارن الطلب بالحد. التحكم بالذراعين يدوي.</div>':f.missionStep===8&&d.atArm?'<div>A/T ARM · التسليح وحده لا يزيد الدفع. '+(d.rollCalls?.includes('80 KNOTS')?'اختيار TO/GA الآن يثبّت موضع الذراعين.':'للدفع الآلي اختر TO/GA في لوحة التحكم قبل التسارع وتحقق من ارتفاع N1.')+'</div>':''}

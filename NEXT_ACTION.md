@@ -1,3 +1,4 @@
+Batch 101 · ARRIVAL101.md. Next reconcile active T/D release, APU burn reporting and VAW757 secure.
 Batch 100 · resume via git log -1 -- NEXT_ACTION.md. Ground31 only. Read TEST_RESULTS.md 98–100. Next runway oriented geographic final, VAW861 F40 late touchdown/energy, braking references, full latest regression. No main.
 Batch 99 · VAW311 connected run and VAW861 drift trials. See TEST_RESULTS.md. Next high-rate rollout recorder and geographic runway transition.
 Batch 98 · see ANDROID95.md and TEST_RESULTS.md. Next isolate residual bank after CMD disconnect and approach drift. Preserve 95/200.

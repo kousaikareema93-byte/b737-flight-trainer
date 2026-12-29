@@ -55,6 +55,7 @@ const Motion=(()=>{
   if(d.fixIndex!==undefined&&(!Number.isInteger(d.fixIndex)||d.fixIndex<0||d.fixIndex>401))return false;
   if(d.longitudinal&&!['cg','neutral','trim','elevator','moment','rate'].every(k=>Number.isFinite(d.longitudinal[k])||(d.forceModel===1&&['cg','neutral'].includes(k)&&d.longitudinal[k]===null)))return false;
   if(d.director&&(!Number.isFinite(d.director.pitch)||!Number.isFinite(d.director.bank)))return false;
+  if(d.arrStep!=null&&(![0,1,2].includes(d.arrStep)||![-1,1].includes(d.arrSide)||!d.geoDeparture||d.useImport))return false;
   const defaults=initial(f);
   if(!f.sys||!f.fmc?.v||!f.mcp||!f.tq||!Array.isArray(d.events)||
      d.events.length>32||!d.events.every(a=>typeof a==='string'&&(a.length<150||
@@ -69,6 +70,63 @@ const Motion=(()=>{
  // Reachability intervals propagated backwards from each crossing.
  // Rates are the simulator's nominal guide commands, not aircraft limits.
  const speedGain=.065; // simulated A/T speed feedback (1/s)
+ // SIM-only, airport reference point as threshold proxy. No published fixes.
+ function pointAt([lat,lon],bearing,nm){
+  const a=lat*rad,t=bearing*rad,l=nm/3440.065;
+  const b=Math.asin(Math.sin(a)*Math.cos(l)+Math.cos(a)*Math.sin(l)*Math.cos(t));
+  return [b/rad,wrap(lon+Math.atan2(Math.sin(t)*Math.sin(l)*Math.cos(a),Math.cos(l)-Math.sin(a)*Math.sin(b))/rad+180)-180];
+ }
+ function arrivalPlan(f){
+  const d=f.motion;
+  if(!d?.air||!d.dr||!departure(f)||!f.plan||d.ga)return null;
+  const end=Fields[f.arr].coords,hdg=Air.end(f).heading;
+  const join=pointAt(end,hdg+180,22);
+  const line=sphereLeg(join,end,d.dr);
+  const side=d.arrSide??(Math.abs(line.cross)>4?Math.sign(line.cross):Math.sign(Math.sin((d.heading-hdg)*rad))||1);
+  const base=pointAt(join,lineAtJoin()+side*90,16);
+  function lineAtJoin(){return sphereLeg(join,end,join).bearing}
+  const step=d.arrStep??0;
+  const leg=step===0?sphereLeg(d.dr,base,d.dr):step===1?sphereLeg(base,join,d.dr):line;
+  const remaining=step===0?leg.dist+38:step===1?leg.dist+22:line.remaining;
+  const next=step===0?sphereLeg(base,join,base).bearing:lineAtJoin();
+  const radius=(d.gs*knot)**2/(g*Math.tan(25*rad))/1852;
+  const lead=clip(radius*Math.tan(Math.min(120,Math.abs(delta(next,leg.tangent)))*rad/2),.35,5);
+  return {side,step,leg,line,remaining,lead,name:['SIM BASE','SIM JOIN','SIM FINAL'][step]};
+ }
+ function startArrival(f){
+  const d=f.motion,p=arrivalPlan(f);
+  if(!p||d.radio!==7||f.missionStep!==11||d.arrStep!=null)return false;
+  d.arrStep=0;d.arrSide=p.side;
+  record(d,'ATC SIM VECTOR • BASE → JOIN → RWY '+f.plan.arrival);
+  return true;
+ }
+ function arrivalFrame(f){
+  const d=f.motion;
+  let p=arrivalPlan(f);
+  if(!p||d.arrStep==null)return false;
+  if(p.step<2&&p.leg.dist<=p.lead){
+   d.arrStep++;
+   p=arrivalPlan(f);
+   record(d,p.name+' • RWY '+f.plan.arrival);
+  }
+  d.along=f.nm-p.remaining;
+  d.cross=p.step===2?p.line.cross:0;
+  d.course=p.step===2?p.line.tangent:p.leg.bearing;
+  return true;
+ }
+ function tod(f){
+  const d=f.motion,planned=f.ofp.tod;
+  if(f.missionStep!==10||!departure(f)||!d.air||!d.dr||!f.plan)return planned;
+  const p=arrivalPlan(f);
+  if(!p)return planned;
+  // Distance to level capture plus a turn and idle deceleration budget.
+  const gate=Air.atmosphere(f.ofp.intercept||3000),mass=f.loadsheet.zfw+d.fuel;
+  const u=Air.tas(+f.fmc.v.desIAS||d.speed,gate),v=Air.tas(175,gate);
+  const drag=Air.polar(mass,gate.rho,(u+v)/2,0,0,0).drag/mass;
+  const slow=Math.max(0,(u*u-v*v)*knot*knot/(2*drag*1852));
+  const extra=p.remaining-(f.nm-d.along);
+  return Math.min(planned,planned+extra-22-slow-2*p.lead);
+ }
  function profile(f){
   const d=f.motion,limits=d.geo29?f.fmc?.geoLimits:f.fmc?.limits;
   if(!limits||!Object.keys(limits).length||d.ga||d.useImport&&!d.geo29||!d.air||!(d.gs>0))return null;
@@ -132,7 +190,7 @@ const Motion=(()=>{
   const d=f.motion;
   if(!d?.air||!d.ap||d.vert!=='VNAV'||d.ga||!f.plan||
      d.vnavLevel!==Number(f.fmc.v.crzFL)*100||!Number.isFinite(f.ofp.tod))return null;
-  const toGo=f.ofp.tod-d.along,mcp=mcpState(f).altitude;
+  const toGo=tod(f)-d.along,mcp=mcpState(f).altitude;
   const ack=d.radio===7,lower=mcp<d.vnavLevel;
   return {toGo,mcp,ack,lower,ready:ack&&lower&&toGo<=0};
  }
@@ -160,7 +218,7 @@ const Motion=(()=>{
  // the existing 9.6 NM final, speed-loop settling and altitude capture.
  function descentPlan(f,alt,ias){
   const d=f.motion;
-  if(!d.air||!f.plan||d.ga||d.app||d.speedInt||d.spdDescent||d.radio!==7||
+  if(!d.air||!f.plan||d.ga||d.app||((d.speedInt||d.spdDescent)&&d.arrStep==null)||d.radio!==7||
      !(d.gs>0&&alt<d.alt&&alt===(f.ofp.intercept||3000)))return null;
   const remaining=f.nm-d.along,closure=Math.max(0,d.gs*Math.cos(delta(d.trackT??d.heading,d.course)*rad));
   if(!closure)return null;
@@ -170,7 +228,7 @@ const Motion=(()=>{
   const u=Air.tas(ias,gate),v=Air.tas(Math.min(ias,175),gate);
   const decel=Air.polar(kg,gate.rho,(u+v)/2,0,0,0).drag/kg;
   const slowNm=(u*u-v*v)*knot*knot/(2*decel*1852);
-  const reserve=9.6+slowNm+closure*(3/speedGain+3*60/6)/3600;
+  const reserve=(d.arrStep!=null?22:9.6)+slowNm+closure*(3/speedGain+3*60/6)/3600;
   const minutes=(remaining-reserve)*60/closure;
   const need=minutes>0?(alt-d.alt)/minutes:null;
   const idle=idleRate(f,ias);
@@ -227,7 +285,7 @@ const Motion=(()=>{
   const descent=coupled&&!level&&!path&&!final?descentPlan(f,alt,ias):null;
   const mode=!coupled?d.vert:level?(d.vnavLevel===+v.crzFL*100?'VNAV PTH':'VNAV ALT'):final?'VNAV PTH':
    !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue||path.mcpStop)&&
-    (alt>d.alt||d.speedInt||d.spdDescent)?'VNAV SPD':'VNAV PTH';
+    (alt>d.alt||!descent&&(d.speedInt||d.spdDescent))?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
   return {mode,descent,limit:path?.gates?.[0],path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
  }
@@ -241,6 +299,7 @@ const Motion=(()=>{
  }
  function captures(f){
   const d=f.motion,c=routeCue(f),s=c?.slope||0;
+  if(d.arrStep<2&&!d.ga)return true;
   if(d.geoDeparture&&!d.geoTurn&&departure(f))return true;
   if(c?.geo){
    const g=c.geo;
@@ -391,6 +450,7 @@ const Motion=(()=>{
    if(!d.air)return 'APP • ON GROUND';
    if(!f.sys.irsAligned)return 'APP • IRS NO NAV';
    if(!grid(f.sys).any)return 'APP • AC OFF';
+   if(d.arrStep<2)return 'APP • WAIT SIM FINAL';
    if(!Crew.deviations(f))return 'APP • FINAL AXIS 0–10 NM · NOW '+(f.nm-d.along).toFixed(1)+' NM';
    d.armNav=false;d.app=true;return;
   }
@@ -950,8 +1010,8 @@ const Motion=(()=>{
    if(!d.inbound.tow)d.inbound.y+=(d.inbound.left?-1:1)*d.gs*knot*Math.sin(angle)*h;
   }else{advance(f,vx,vy,h);
    if(((d.geo29&&d.useImport)||departure(f))&&d.dr&&d.air){
-    const frame=geoFrame(f,d.dr);
-    d.along=frame.x;d.cross=frame.y;d.course=frame.bearing;
+    if(!arrivalFrame(f)){const frame=geoFrame(f,d.dr);
+    d.along=frame.x;d.cross=frame.y;d.course=frame.bearing;}
    }else{d.along+=vx*h/3600;d.cross+=vy*h/3600}}
   let separating=false;
   if((!rotating||normal>0)&&!correcting&&!taxi&&!d.rto&&!d.air&&!d.touch&&!d.miss&&polar.limit>1.08&&d.pitch>2&&!braking&&(!roll||d.speed>=f.efb.external.vr)){
@@ -1035,5 +1095,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();
