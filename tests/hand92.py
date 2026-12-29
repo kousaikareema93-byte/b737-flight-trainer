@@ -91,6 +91,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     clock=p.locator('#clock')
     click("Sim.control('ENERGY')")
     p.fill('#initialSIM',initial)
+    if os.getenv('RED_FT'):
+        p.locator('summary').filter(has_text='توقفات الصعود').tap()
+        p.fill('#reduceSIM',os.environ['RED_FT'])
     p.locator('#geoDeparture').check()
     click("Sim.control('STEP CLIMB')")
     exchange(3,"Runway "+rwy+" cleared for takeoff"+(" climb to "+initial if os.getenv("STEP_CLIMB") else ""))
@@ -170,14 +173,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     run(4)
     stopped()
     print('THR',telemetry.inner_text()[:780])
+    assert 'SIM CLB N1' in telemetry.inner_text()
     run(4)
     stopped()
     with p.expect_download() as dl:click('FDR.save()')
     dl.value.save_as(sys.argv[2])
     rows=[x for part in json.loads(Path(sys.argv[2]).read_bytes())['parts'] for x in part['rows']]
     caps=[x for x in rows if (x.get('forces') or {}).get('clbCapN1')]
+    assert rows[-1]['geoTurn']
     assert caps and all(x['at'] and not x['ap'] and not x['takeoffPower'] for x in caps)
     for x in [caps[0],caps[-1]]:
         print('CAP',x['time'],x['altFt'],x['forces']['clbCapN1'],x['engines'][0]['n1'],x['heading'],x['course'])
+    bundle2=export()
+    points=bundle2['practice']['points']
+    assert all(x in points for x in before['practice']['points'])
+    new=[x for x in points if x['snap']['id'] not in before['flights'] and x['stage']==9]
+    assert new and 'intercept SIM DCT' in new[0]['snap']['motion']['clearanceHistory'][-1]['answer']
+    print('Full transfer',len(points),len(new))
     assert not errors and raw==source.read_bytes()
     b.close()

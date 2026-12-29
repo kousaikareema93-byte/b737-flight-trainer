@@ -184,7 +184,8 @@ const Sim=(()=>{
    (d.clearanceHistory??=[]).push(entry);
    if(d.clearanceHistory.length>100)d.clearanceHistory.shift();
    delete d.pendingCall;
-   Motion.record(d,r[1]+' • '+answer);logCrew(f,'ATC',r[1]+' • '+answer);delete d.draft;const arrival=TaxiIn.ack(f);if(!arrival)d.radio++;d.requested=false;d.issue='';if(arrival)StageRetry.capture(f,'mid');
+   // The motion history is compact. clearanceHistory and crewLog keep the complete readback.
+   Motion.record(d,r[1]+' • '+(answer.length>105?'ACK • '+f.no+' • ATC LOG':answer));logCrew(f,'ATC',r[1]+' • '+answer);delete d.draft;const arrival=TaxiIn.ack(f);if(!arrival)d.radio++;d.requested=false;d.issue='';if(arrival)StageRetry.capture(f,'mid');
   }else{d.stats.radio++;d.errors++;Motion.record(d,'ATC • READBACK ERROR');d.issue=replyError(f,r,answer)}
   saveF(f);render();
  }
@@ -797,7 +798,7 @@ const Sim=(()=>{
   const fd=m.fdL||m.fdR?'Flight Director · مؤشرات التوجيه مفعّلة ولا تحرّك الطائرة وحدها':'Flight Director · مؤشرات التوجيه متوقفة';
   const q=tqState(f),next=[30,25,15,10,5,2,1,0].find(x=>x<q.flaps);
   const review=!d.reduceCue?'':`SIM · ${Math.round(d.alt-Air.end(f,false).elev)} FT فوق المغادرة · THR RED ${d.reduceCue} / ACCEL ${d.accelCue} FT · ${!d.cueStep?'راقب الصعود حتى مراجعة الدفع':d.cueStep===1?
-    'THR REVIEW · تحقق من وضع الدفع على FMA وقارن N1 ببطاقة التمرين. لا يوجد حد دفع صعود معتمد.':
+    (EnergyPlan.active(f)?'THR REVIEW · SIM CLB N1 '+EnergyPlan.schedule(f).n1+'% · من الوزن والارتفاع والسرعة ومؤشر التكلفة. '+(Motion.manualCap(f)?'هدف الدفع الآلي. تحكم بالميل يدوياً وراقب السرعة.':'حد تدريبي للصعود الموجّه، راقب N1 الفعلي ووضع الدفع.'):'THR REVIEW · لم تُعتمد بطاقة SIM ENERGY. تحقق من وضع الدفع على FMA وقارن N1 ببطاقة التمرين.'):
     'ACCEL REVIEW · راجع سرعة MCP حسب التمرين. '+(d.flapActual!==q.flaps?'انتظر تطابق الموضع الفعلي مع المطلوب':!q.flaps?'FLAPS UP':!hydraulic(f.sys,'B').press?'تحقق من الضغط الهيدروليكي B':d.speed<Number(f.fmc.v.v2)||d.vs<=0?'تحقق من سرعة V2 ومعدل الصعود':'بعد التحقق من سرعة السحب المناسبة للتمرين، الدرجة التالية على FLAPS SEL هي '+next+'، ولا يكفي تجاوز V2 لتحديد سرعة السحب.')}`;
   const gear=Crew.gear(f),rate=d.vs>0?'POSITIVE RATE':'CHECK RATE';
   const step=!f.gearExercise?'تحقق من التهيئة':!gear?'GEAR UP · راقب السرعة والارتفاع قبل تغيير الرفارف':
@@ -815,7 +816,7 @@ const Sim=(()=>{
    (m.altitude===cruise(f)?'بعد التحقق من تصريح الصعود اضغط ALT INTV في MCP لتحرير VNAV ALT.':'طابق ارتفاع MCP مع تصريح Departure قبل ALT INTV.'):
    d.armNav?'LNAV ARM · اضبط HDG SEL لاعتراض المسار وتحقق من تناقص XTK.':
    d.ap?'راقب الوضع النشط على FMA.':'إذا سمح التمرين بالانعطاف راقب فرق الاتجاه والانحراف، ولا تعتمد على محور التدريب كإجراء مغادرة.';
-  return `<div data-climb>${protection}${deviation}<br><bdi>${rate} · Vertical Speed · معدل الصعود ${Math.round(d.vs)} ft/min</bdi> · ${step}<br>${review}<br><bdi>${bars}</bdi><br><bdi>${leg?.geo?'GEO':'SIM AXIS'} · LEG ${((target+360)%360).toFixed(1)}° · Δ ${diff.toFixed(1)}° · XTK ${error.toFixed(2)} NM · GEAR ${Crew.gearText(f)}</bdi><br>SIM INTERCEPT ${aim.toFixed(1)}° · من المسار والانحراف والرياح في نموذج التدريب، وليس تصريحاً أو إجراء مغادرة منشوراً.<br>${steering} · ${d.ap?'':turn+' · '+fd} · ${action}</div>`;
+  return `<div data-climb>${protection}${deviation}<br><bdi>${rate} · Vertical Speed · معدل الصعود ${Math.round(d.vs)} ft/min</bdi> · ${step}<br>${review}<br><bdi>${bars}</bdi><br><bdi>${leg?.geo?'GEO':d.geoDeparture?'SIM DCT':'SIM AXIS'} · LEG ${((target+360)%360).toFixed(1)}° · Δ ${diff.toFixed(1)}° · XTK ${error.toFixed(2)} NM · GEAR ${Crew.gearText(f)}</bdi><br>SIM INTERCEPT ${aim.toFixed(1)}° · من المسار والانحراف والرياح في نموذج التدريب، وليس تصريحاً أو إجراء مغادرة منشوراً.<br>${steering} · ${d.ap?'':turn+' · '+fd} · ${action}</div>`;
  }
  function missedFuel(f){
   const d=f.motion,flow=d.ff1+d.ff2,reserve=f.ofp?.fuel?.fr;

@@ -90,6 +90,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         click("missionAdvance()")
         go("sim")
         p.locator('#clock').tap()
+        if os.getenv('PUSH_MS'):
+            yoke.scroll_into_view_if_needed()
+            box=yoke.bounding_box()
+            pull(-2)
+            p.wait_for_timeout(int(os.environ["PUSH_MS"]))
+            client.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
         p.wait_for_timeout(int(os.environ["COAST"]))
         if '▶' in status.inner_text():p.locator('#clock').tap()
     print('STOP',status.inner_text()[:180])
@@ -100,6 +106,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     print('RESULT',[(round(x['time'],1),round(x['ias'],2),x['stick'],round(x['pitch'],2),x['at'],x['engines'][0]['n1']) for x in data if x['event']=='LIFTOFF'])
     print("PEAK",[(k,max(x[k] or 0 for x in data if x["air"])) for k in ["pitch","vsFpm","pitchRate"]])
     assert any(x['event']=='LIFTOFF' and not x['ap'] for x in data)
+    if os.getenv('PUSH_MS'):
+        push=[x for x in data if x['stick']==-2 and x['event']=='TICK']
+        assert len(push)>4 and all(not x['ap'] for x in push)
+        print('PUSH',len(push),[(x['time'],x['pitch'],x['pitchRate'],x['vsFpm']) for x in (push[0],push[3],push[-1])])
+        assert push[-1]['pitchRate']<0 and data[-1]['stick']==0
     if os.getenv("CLIMB"):
         assert data[-1]["air"] and data[-1]["altFt"]>=61 and data[-1]["vsFpm"]>0 and not data[-1]["ap"]
         print("CLIMB",data[-1]["time"],data[-1]["altFt"],data[-1]["stick"])

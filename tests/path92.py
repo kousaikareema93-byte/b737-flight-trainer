@@ -1,0 +1,21 @@
+"""VAW559 UI export. Check true heading, turn direction, XTK and course drift."""
+import json,sys
+from pathlib import Path
+f=json.loads(Path(sys.argv[1]).read_bytes())
+rows=[x for part in f['parts'] for x in part['rows']]
+assert any(x['event']=='LIFTOFF' for x in rows)
+nav=[x for x in rows if x['stage']==10 and x.get('geoDeparture') and x['lat']=='LNAV' and x['ap']]
+assert nav and all(x['position'] for x in nav)
+start=next(x for x in nav if x['geoTurn'])
+assert abs(start['altFt']-1881)<12
+assert max(abs(x['heading']-121) for x in nav if not x['geoTurn'])<1
+print('ft HDG_T course_T XTK_nm lat lon')
+for alt in (100,950,1882,3000,5000,10000,20000,34984):
+ x=next(x for x in nav if x['altFt']>=alt)
+ print(*[round(x[k],3) for k in ('altFt','heading','course','crossNm')],*[round(n,6) for n in x['position']])
+ if alt==3000:assert 121<x['heading']<260
+ if alt>=10000:assert abs(x['crossNm'])<.1
+assert abs(nav[-1]['course']-start['course'])>.5
+print('max departure XTK',max(abs(x['crossNm']) for x in nav))
+for x in rows:
+ if x['event']=='CONTACT':print('contact',x['impactFpm'],x['heading'],x['fuel'])

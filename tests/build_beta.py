@@ -17,6 +17,7 @@ p=dest/'index.html'
 banner=f"""<details style="width:100%;overflow-wrap:anywhere;color:#ffe29b">
 <summary style="cursor:pointer;padding:6px 0">نسخة اختبار مستقلة · <b dir="ltr">v32.36 BETA · {rev[:10]}</b> · تفاصيل الاختبار</summary>
 <div dir="ltr">ground31 · {rev}</div>
+<p>تمرين المغادرة الجغرافية قبل طلب تصريح البرج عند التوقف. اختر LOAD SIM ENERGY وارتفاع التصريح الأولي وSIM DCT ثم Staged climb. راجع نص البرج كاملاً. المسار تدريبي بلا SID، والمحور النهائي لا يطابق بالضرورة اتجاه المدرج. الصعود اليدوي العالي قيد التحقيق.</p>
 <p>لاستعادة VAW861 افتح المحاكاة ثم GROUND. أثناء التاكسي بعد الهبوط تبقى منزلقات الفرامل على آخر قيمة حتى تحررها بنفسك. SIM TOW مساعدة تدريبية فقط. ابدأ رحلة جديدة أو استورد نسخة احتياطية ثم أنشئ محاولة مستقلة من نقطة حفظ لتجربة نموذج الحركة ومسجل الرحلة FDR. هذه مساحة مستقلة عن النسخة المستقرة. صدّر نتائجك قبل مغادرتها.</p>
 <p>تمرين SIM GA المساعد فقط · تابع تعليمات SIM GA عند كل توقف، وتحقق من الحركة الفعلية للرفارف والعجلات. ليس إجراء مغادرة منشوراً.</p>
 <p>للاختبار فقط · قارن التحكم اليدوي بمساعدة SIM FLARE. ما زالت طاقة التسوية مع رفارف 40 ومسافة الكبح وسرعات الهبوط قيد التحقق. بيانات تدريبية غير معتمدة.</p></details>"""
@@ -25,5 +26,13 @@ html=html.replace('<head>',"""<head><script>
 {const u=new URL(location.href);u.searchParams.set('engineering','1');history.replaceState(null,'',u);}
 </script>""",1)
 p.write_text(html)
-sp.run([sys.executable,'-c',git('show',rev+':tests/build_shell.py').decode(),'v32.36.90'],cwd=dest,check=True)
+sp.run([sys.executable,'-c',git('show',rev+':tests/build_shell.py').decode(),'v32.36.93'],cwd=dest,check=True)
+# CacheStorage is origin-wide. Pinned siblings must not purge one another.
+sw=dest/'sw.js'
+worker=sw.read_text()
+start=worker.index(' for(const key of await caches.keys())')
+end=worker.index('})()));',start)
+worker=worker[:start]+worker[end:]
+assert "const CACHE='b737-trainer-'" in worker
+sw.write_text(worker.replace("const CACHE='b737-trainer-'", "const CACHE='pinned-"+rev[:10]+"-'"))
 print(rev)
