@@ -61,3 +61,6 @@ a96490a confirmed VAW482 connected 16 stages, 47 checkpoints, grades and offline
 ### 95–97 · independent evidence
 071ccf5 integrates actuator travel during manual pitch updates. ANDROID95.md documents v90 Android release reconstruction and its limitations. ec4518dc89 adds explicit schedule review for eligible older saves. Matching release tests in tests/evidence/power96.txt isolate power policy, not stability certification. Simulated early power reduction is a diagnostic perturbation only. Operational N1 calibration remains open.
 97 adds full manual final testing from the existing stage 14 checkpoint, including failed attempts. No production changes after ec4518dc89. Continue with lateral control and flare energy before acceptance, runway-aligned geographic arrival, clearance and full flight verification. Preserve prior roadmap and gates.
+
+### 98 · manual incidence integration
+Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two VAW861 manual descents tested. No new credit. Continue with manual lateral authority, geographic arrival and rollout.

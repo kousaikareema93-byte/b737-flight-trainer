@@ -522,11 +522,18 @@ const Motion=(()=>{
   let q=rate,rotation=0;
   function segment(dt,surface,slope){
    if(!dt)return;
-   const response=-Math.expm1(-damping*dt)/damping;
-   const ramp=(dt-response)/damping;
-   const a=k*(surface+restoring)-damping*q;
-   rotation+=q*dt+a*ramp+k*slope*(dt*dt/2-ramp)/damping;
-   q+=a*response+k*slope*ramp;
+   // At frozen flight path, delta alpha = delta pitch. Re-evaluate
+   // restoring acceleration throughout both the ramp and hold.
+   const n=Math.ceil(dt*Math.max(Math.sqrt(k),damping)/.01),t=dt/n;
+   for(let i=0;i<n;i++){
+    const drive=surface+restoring+i*t*slope-rotation;
+    const a=k*drive-damping*q;
+    const v2=q+t*a/2,b=k*(drive+t*(slope-q)/2)-damping*v2;
+    const v3=q+t*b/2,c=k*(drive+t*(slope-v2)/2)-damping*v3;
+    const v4=q+t*c,d=k*(drive+t*(slope-v3))-damping*v4;
+    rotation+=t*(q+2*v2+2*v3+v4)/6;
+    q+=t*(a+2*b+2*c+d)/6;
+   }
   }
   segment(moving,from,Math.sign(to-from)*slew);
   segment(h-moving,to,0);

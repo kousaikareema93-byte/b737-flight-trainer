@@ -104,3 +104,5 @@ A15-P2 A16-P1 A19-P1 remain open. Diagnostic coverage T06–08/T11 via ea3d689, 
 94 · da0f4cccdd. Center vector and intercept on SIM DCT only. A19-P1 remains open. 95/200.
 
 Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain prior status. See TEST_RESULTS.md and tests/evidence/{landing97,center96,offline96}.txt. AC-05 failed manual final samples, AC-08 pending new Android test. No new credit.
+
+98 · 95/200 retained. AC-05 open, F40 fails. AC-07 open. Numerical evidence only for longitudinal integration, see TEST_RESULTS.md.

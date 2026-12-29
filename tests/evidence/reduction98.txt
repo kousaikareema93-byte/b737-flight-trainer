@@ -1,0 +1,6 @@
+act96 liftoff IAS 186.385 release 124.8 RED AGL 920.48 end N1 79.7
+act98 liftoff IAS 186.403 release 124.8 RED AGL 920.47 end N1 79.6
+kg delta -4.848698154091835e-08
+fuel delta -4.8485162551514804e-08
+seconds 22.7 peak after release [('pitch', 23.38784), ('pitchRate', 0.93264), ('vsFpm', 6985.97163)]
+seconds 22.7 peak after release [('pitch', 23.27307), ('pitchRate', 0.91636), ('vsFpm', 6972.91974)]
