@@ -34,6 +34,9 @@ const Motion=(()=>{
   if(d.dr!==undefined&&(!Array.isArray(d.dr)||d.dr.length!==2||!d.dr.every(Number.isFinite)||Math.abs(d.dr[0])>90||Math.abs(d.dr[1])>180||!Number.isFinite(d.trackT)))return false;
   if(d.geoDeparture&&(!d.initialClear||!departure(f)))return false;
   if(d.geoTurn&&!d.geoDeparture)return false;
+  if(d.vector!==undefined&&(!d.vector||!d.geoTurn||f.missionStep!==10||d.radio!==6||
+     !['issue','active','return'].includes(d.vector.phase)||!['left','right'].includes(d.vector.side)||
+     !Number.isInteger(d.vector.heading)||d.vector.heading<0||d.vector.heading>359))return false;
   if(d.geo29!==undefined&&(typeof d.geo29!=="boolean"||d.geo29&&(!d.useImport||!Fields[f.dep]||!Fields[f.arr])))return false;
   if(d.gaFlow!==undefined){
    const g=d.gaFlow;

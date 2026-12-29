@@ -53,3 +53,4 @@ Batch 91 · VAW757 manual release. Compare 8a40a516ed with this runtime using CO
 Batch 92 • DEPARTURE92.md. Geographic Tower/LNAV and CLB N1 on ground31. VAW574 high VS unresolved. VAW559 climb through Center observed.
 Batch 93 · See DEPARTURE92.md. VAW559 backup failure, bounded motion log with linked full Tower ACK. VAW574 48 points and early reduction sensitivity. VAW757 touch push. No acceptance closure.
 a96490a confirmed VAW482 connected 16 stages, 47 checkpoints, grades and offline import. tests/evidence/path93.txt. 95/200 unchanged.
+94 · VAW482 Center UI exercise and FDR armed state passed. See DEPARTURE92.md. 95/200.

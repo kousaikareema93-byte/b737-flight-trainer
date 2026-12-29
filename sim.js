@@ -238,6 +238,65 @@ const Sim=(()=>{
    ${!issue&&taxi&&!d.atHold?`<div dir="rtl">${f.tq.parkingBrake?'فرامل الوقوف مثبتة. راجع الجاهزية قبل تحريرها.':'اتبع ALPHA وتوقف داخل المنطقة الخضراء قبل الخط الأصفر.'}</div>`:''}
   </article>`;
  }
+ // Optional Center exercise, distinct from the sequential clearance cursor.
+ function vectorStation(f){
+  const d=f.motion,c=clearance(f);
+  return d.geoTurn&&d.air&&f.missionStep===10&&d.radio===6&&c?.index===5&&
+   c.station==='Center'&&c.callsign===f.no&&c.frequency?c:null;
+ }
+ function vectorText(v){
+  return v.phase==='return'?'Resume own navigation, intercept SIM DCT':
+   'Turn '+v.side+' heading '+String(v.heading).padStart(3,'0')+' true';
+ }
+ function vectorPanel(f){
+  const d=f.motion,c=vectorStation(f),v=d.vector;
+  if(!c&&!v)return '';
+  const pending=v&&v.phase!=='active';
+  return `<div data-vector><bdi>SIM Center · ${escCdu(c?.frequency||'CHECK COM1')} · TRUE</bdi>
+   ${!v?`<label>تمرين توجيه اختياري قبل النزول · اختر اتجاه التمرين الحقيقي بالدرجات
+   <input id="vectorHeading" type="number" min="0" max="359"></label>
+   <button class="btn" onclick="Sim.vector('request')">Request vector</button>`:
+   `<bdi>${escCdu(f.no)} · ${vectorText(v)}</bdi>
+   ${pending?`<input id="vectorRead" aria-label="Center readback" maxlength="150">
+    <button class="btn" onclick="Sim.vector('ack')">Center readback</button>`:
+   `<button class="btn" onclick="Sim.vector('resume')">Request own navigation</button>`}
+   <button class="btn" onclick="Sim.vector('cancel')">Cancel SIM exercise</button>`}
+  </div>`;
+ }
+ function vector(action){
+  const f=f0(),d=f?.motion;
+  if(!d||UI.inspect)return;
+  const c=vectorStation(f),v=d.vector;
+  const reject=why=>{
+   Motion.record(d,'VECTOR REJECT '+why);FDR.sample(f,'VECTOR REJECT '+why);saveF(f);note(why);
+  };
+  let event;
+  if(action==='cancel'&&v){
+   delete d.vector;event='SIM VECTOR CANCELLED';
+  }else{
+   if(!c)return;
+   if(!busPower(f.sys)||pedState(f).com1!==c.frequency)return reject('CHECK CENTER COM1 '+c.frequency);
+   if(action==='request'&&!v){
+    const raw=document.getElementById('vectorHeading')?.value;
+    if(!raw||!Number.isInteger(+raw)||+raw<0||+raw>359)return reject('HEADING 000–359 TRUE');
+    const angle=((+raw-d.heading+540)%360)-180;
+    if(Math.abs(angle)<1)return reject('ALREADY ON HEADING');
+    d.vector={heading:+raw,side:angle>0?'right':'left',phase:'issue'};
+    event=vectorText(d.vector);
+   }else if(action==='resume'&&v?.phase==='active'){
+    v.phase='return';event=vectorText(v);
+   }else if(action==='ack'&&v&&v.phase!=='active'){
+    const answer=document.getElementById('vectorRead')?.value||'';
+    const text=vectorText(v);
+    if(checkReply(f.no,answer,[text]))return reject('CHECK CALLSIGN / '+text);
+    if(v.phase==='return')delete d.vector;
+    else v.phase='active';
+    event='ACK '+text;
+   }else return;
+  }
+  Motion.record(d,'CENTER '+event);logCrew(f,'ATC','SIM CENTER '+event);
+  FDR.sample(f,'CENTER '+event);saveF(f);render();
+ }
  function atc(f){
   const d=f.motion,r=call(f);
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
@@ -254,6 +313,7 @@ const Sim=(()=>{
   ${!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
   ${r?`${d.requested?`<div dir="ltr">${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="180" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
+  ${vectorPanel(f)}
   <span class="warn">${escCdu(d.issue)}</span>
   <div dir="ltr">${d.requested?'READBACK REQUIRED':r?available(f,r[0])?'REQUEST · '+r[1]:'PENDING · CHECK AIRCRAFT / GROUND CREW':'NO PENDING READBACK'}</div>
   <details><summary>سجل التصاريح</summary>${(d.clearanceHistory||[]).map(x=>`<p dir="ltr">${escCdu(x.station)} · ${escCdu(x.frequency||'—')} · ${escCdu(x.text)} → ${escCdu(x.answer)}</p>`).join('')}</details></section>`;
@@ -309,7 +369,7 @@ const Sim=(()=>{
    case 7:return d.gs===0&&!holdIssues(f).length;
    case 8:return d.rollVerified&&d.air&&d.speed>=f.efb?.external?.v2&&d.alt>=Air.end(f,false).elev+50&&d.vs>0;
    case 9:return q.flaps===0&&d.flapActual===0&&(!f.gearExercise||Crew.gear(f)===0)&&d.air&&m.altitude===cruise(f)&&(!f.plan||+f.fmc.v.crzFL===f.ofp.fl)&&d.alt>=9900&&Math.abs(d.alt-m.altitude)<50&&Math.abs(d.vs)<150;
-   case 10:return d.air&&(m.altitude===cruise(f)||Motion.cruisePreselect(f))&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
+   case 10:return !d.vector&&d.air&&(m.altitude===cruise(f)||Motion.cruisePreselect(f))&&d.level>=20&&d.leg>=1&&Math.abs(routeCue(f)?.error??d.cross)<3&&
     (f.plan?d.along>=f.ofp.tod:f.nm-d.along<=Math.max(25,d.alt*d.tas/108000+15));
    case 11:return d.along<f.nm&&(d.vert!=='VNAV'||!d.ap||Number.isFinite(d.vnavLevel))&&d.air&&d.peak-d.alt>500&&Math.abs(d.alt-intercept(f))<20&&Math.abs(d.vs)<150&&Math.abs(m.altitude-intercept(f))<1;
    case 12:return approachRows(f).every(row=>row.ok);
@@ -855,6 +915,7 @@ const Sim=(()=>{
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.gs.toFixed(1)} KT · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${(d.touch?0:Math.hypot(f.nm-d.along,d.cross)).toFixed(1)} NM ${d.ga?'DIRECT':d.air&&d.along>f.nm?'PAST SIM THRESHOLD':'TO GO'} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.touch?'ARRIVED':d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan&&d.along<f.ofp.tod?'FL'+f.ofp.fl+' · TOD IN '+(f.ofp.tod-d.along).toFixed(1)+' NM':''}</div>
   <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${Motion.thrustHold(d)?'THR HLD':d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
+  ${d.vector?`<div data-vector-state>SIM CENTER · ${d.vector.phase==='active'?`MCP HDG ${mcpState(f).heading}° → ${d.vector.heading}°T · ${d.lat==='HDG SEL'?'HDG SEL':'اختر HDG SEL'} · ACT ${d.heading.toFixed(1)}°T · اطلب العودة من ATC قبل النزول`:'أكّد التصريح عبر Center readback في ATC'} · XTK ${d.cross.toFixed(2)} NM</div>`:''}
   ${departureFrame(f)}
   ${Motion.manualCap(f)?`<div dir="ltr">SIM CLB N1 ${Motion.manualCap(f).n1}% · A/T ACTIVE · MANUAL PITCH · CHECK IAS</div>`:''}
   ${d.takeoffPower?`<div dir="ltr">SIM N1 LIMIT ${f.fmc.v.n1to}% · LEVER DEMAND ${[1,2].map(i=>Motion.takeoffDemand(f,i).toFixed(1)).join('/')}%</div>`:''}
@@ -1004,5 +1065,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

@@ -56,7 +56,7 @@ const FDR=(()=>{
     elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
     air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,
     pitch:d.pitch,bank:d.bank,stick:d.stick,trim:q.labTrim,heading:d.heading,track:d.trackT,
-    geoDeparture:!!d.geoDeparture,geoTurn:!!d.geoTurn,position:d.dr?.slice(),course:d.course,crossNm:d.cross,alongNm:d.along,wind:Air.flightWind(f,d.course),
+    lnavArmed:!!d.armNav,vector:d.vector?.phase,vectorHeading:d.vector?.heading,geoDeparture:!!d.geoDeparture,geoTurn:!!d.geoTurn,position:d.dr?.slice(),course:d.course,crossNm:d.cross,alongNm:d.along,wind:Air.flightWind(f,d.course),
     kg:f.loadsheet.zfw+d.fuel,fuel:d.fuel,burn:d.burn,engines,forces,
     ap:d.ap,at:d.at,lat:d.lat,vert:d.vert,fdL:f.mcp?.fdL,fdR:f.mcp?.fdR,mcpIAS:f.mcp?.ias,
     flapSel:q.flaps,flapAct:d.flapActual,hydB:hydPressure(s,'B'),gear:d.gearTravel,
