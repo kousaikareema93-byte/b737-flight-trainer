@@ -1,3 +1,4 @@
+Batch 103 · read ARRIVAL101.md. Next validate geographic re-vector, live landing fuel vs configuration, APP capture with SIM ILS, manual F40 and open AC gates. No main.
 Batch 102 · VAW757 complete via parked reload. Next align PROG and ND before RUN and verify final full replay.
 Batch 101 · ARRIVAL101.md. Next reconcile active T/D release, APU burn reporting and VAW757 secure.
 Batch 100 · resume via git log -1 -- NEXT_ACTION.md. Ground31 only. Read TEST_RESULTS.md 98–100. Next runway oriented geographic final, VAW861 F40 late touchdown/energy, braking references, full latest regression. No main.

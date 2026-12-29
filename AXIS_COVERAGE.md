@@ -114,3 +114,5 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 101 · 95/200 retained. AC-04 evidence VAW153, AC-07 accounting only, AC-05 and AC-08 open. No credit for real procedure fidelity.
 
 102 · 95/200. Additional recovery case VAW757 and 24 geometry probes do not close AC-05/07/08 or existing manual/operational gates.
+
+103 · AC-04 VAW563 assisted, AC-07 sampled flow only, AC-08 pending, AC-10 main unchanged. Retain 95/200.

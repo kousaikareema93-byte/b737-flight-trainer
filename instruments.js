@@ -59,7 +59,10 @@ function motionND(f,side){
  <path transform="translate(150 138) rotate(${d.heading})" d="M0 -14L10 5 0 1 -10 5Z" fill="white"/>
  <text x="150" y="229" fill="#87d7e8">${d.ga===1?"TURN IN "+Assessment.missed(f).left.toFixed(1):"AXIS "+(f.nm-d.along).toFixed(1)} NM</text>
  <text x="150" y="262" fill="#91d7f0">XTK ${d.cross.toFixed(2)} NM</text></svg>`;
- const leg=routeCue(f);
+ const arr=Motion.activeArrival(f);
+ const leg=arr?{geo:true,next:arr.step+1,dist:arr.leg.dist,error:d.cross,
+  list:[{name:'',pos:d.dr},{name:'SIM BASE',pos:arr.base},{name:'SIM JOIN',pos:arr.join},
+        {name:'RWY '+f.plan.arrival,pos:Fields[f.arr].coords}]}:routeCue(f);
  const route=f.fmc.rte&&(!d.useImport||d.ga||leg),nav=route&&(side?inertial(f.sys,side).nav:MotionNav(f)),labels=leg?leg.list.map(p=>p.name):[f.dep,...DWPS,f.arr];
  const plot=i=>{
   if(!leg?.geo)return [x(leg?leg.list[i].x:f.nm*i/5),leg?y+leg.list[i].y*scale:y].join(' ');
@@ -75,11 +78,11 @@ function motionND(f,side){
  <g stroke="#6b8796" fill="none"><circle cx="150" cy="138" r="106"/><circle cx="150" cy="138" r="53" stroke-dasharray="4 5"/></g>
  <text x="150" y="28" fill="#ff94ff">${!nav?'IRS / RTE':!leg&&d.leg===5?'ARR':escCdu(labels[next])+' '+dist.toFixed(1)+' NM'}</text>
  <g clip-path="url(#scope)">
- <g transform="rotate(${d.course-90} 150 138)">${nav&&['MAP','PLAN'].includes(e.mode)?`<path d="M${leg?.corridor?x(f.nm-20)+' '+y+'H'+x(f.nm):leg?leg.list.map((p,i)=>plot(i)).slice(d.direct29?d.direct29.index-1:0).join(' L'):x(0)+' '+y+'H'+x(f.nm)}" stroke="#ff65ea" stroke-width="2"/>
- ${labels.map((w,i)=>`<g transform="translate(${plot(i)})" fill="${i===next?'#ff8af4':i<next?'#7392a5':'#fff'}"><path d="M0 -5L5 0 0 5 -5 0Z"/><text y="${i%2?-13:20}" font-size="10">${escCdu(w)}</text></g>`).join('')}`:
+ <g transform="rotate(${d.course-90} 150 138)">${nav&&['MAP','PLAN'].includes(e.mode)?`<path d="M${leg?.corridor?x(f.nm-20)+' '+y+'H'+x(f.nm):leg?leg.list.map((p,i)=>plot(i)).filter((_,i)=>arr?i===0||i>=next:i>=(d.direct29?d.direct29.index-1:0)).join(' L'):x(0)+' '+y+'H'+x(f.nm)}" stroke="#ff65ea" stroke-width="2"/>
+ ${labels.map((w,i)=>arr&&i<next?'':`<g transform="translate(${plot(i)})" fill="${i===next?'#ff8af4':i<next?'#7392a5':'#fff'}"><path d="M0 -5L5 0 0 5 -5 0Z"/><text y="${i%2?-13:20}" font-size="10">${escCdu(w)}</text></g>`).join('')}`:
  '<text x="150" y="99" fill="#ffc065">NO NAV DATA</text>'}
  ${nav&&!leg?.geo&&f.plan&&['MAP','PLAN'].includes(e.mode)?['toc','tod'].map(k=>{
-   const nm=f.ofp[k],i=leg?.list.findIndex(pt=>pt.x>=nm);
+   const nm=k==='tod'?Motion.tod(f):f.ofp[k],i=leg?.list.findIndex(pt=>pt.x>=nm);
    if(!Number.isFinite(nm)||leg&&i<1)return '';
    const a=leg?.list[i-1],b=leg?.list[i];
    const offset=leg?a.y+(b.y-a.y)*(nm-a.x)/(b.x-a.x):0;

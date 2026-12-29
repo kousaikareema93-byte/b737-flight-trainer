@@ -100,8 +100,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         go('sim')
         assert 'SIM BASE' in status.inner_text()
         if os.getenv('CHECK_CDU'):
+            assert re.search(r'64[.]0 NM +TO GO',status.inner_text()),status.inner_text()[:330]
+            nd=p.locator('[data-watch="nd"]').first.text_content()
+            print('ND',nd[:180])
+            assert 'SIM BASE' in nd
             go('cdu')
-            for page,words in [('LEGS',['SIM BASE','SIM JOIN','RWY 34C','NO AIRAC']),('PROG',['TO SIM BASE'])]:
+            for page,words in [('LEGS',['SIM BASE','SIM JOIN','RWY 34C','NO AIRAC']),('PROG',['TO SIM BASE','64.0'])]:
                 click(f"cduKey('PAGE:{page}')")
                 shown=p.inner_text('.cdu-display')
                 print(page,' '.join(shown.split()))

@@ -93,6 +93,9 @@ const Motion=(()=>{
   const lead=clip(radius*Math.tan(Math.min(120,Math.abs(delta(next,leg.tangent)))*rad/2),.35,5);
   return {side,step,leg,line,remaining,lead,base,join,name:['SIM BASE','SIM JOIN','SIM FINAL'][step]};
  }
+ function activeArrival(f){
+  return f.motion?.arrStep!=null?arrivalPlan(f):null;
+ }
  function startArrival(f){
   const d=f.motion,p=arrivalPlan(f);
   if(!p||d.radio!==7||f.missionStep!==11||d.arrStep!=null)return false;
@@ -557,7 +560,7 @@ const Motion=(()=>{
   if(!busPower(s))a.push('AC BUS OFF');
   const plan=target(f);
   if(plan.descent?.drag&&d.alt-plan.alt>100)a.push('SIM DRAG REQUIRED • CHECK SPEED BRAKE');
-  if(d.air&&!d.ga&&d.along>=f.nm&&f.missionStep===11)a.push('PAST THRESHOLD • REVIEW APPROACH');
+  if(d.air&&!d.ga&&d.along>=f.nm&&f.missionStep===11&&!(d.arrStep<2))a.push('PAST THRESHOLD • REVIEW APPROACH');
   const conflict=plan.path?.issue;
   if(conflict)a.push('SIM VNAV '+conflict);
   if(d.air&&!powered(s,d,1)&&!powered(s,d,2))a.push('SIM GLIDE • NO THRUST');
@@ -1098,5 +1101,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

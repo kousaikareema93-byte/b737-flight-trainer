@@ -835,6 +835,17 @@ function requestClassroom(){
 function arrivalFuel(f){
  const d=f.motion,pre=!d?.air&&!d?.touch&&(f.missionStep||0)<8;
  const allowance=pre?Math.max(0,f.ofp.taxi-(f.ofp.block-fuelNow(f))):0;
+ const arrival=d?.air&&Motion.activeArrival(f);
+ if(arrival){
+  const left=Math.max(0,arrival.remaining);
+  // Above intercept use the planning curve on the rerouted distance.
+  // At intercept price the extra level vector using current total flow.
+  if(d.alt<=(f.ofp.intercept||3000)+100&&d.gs>0){
+   const gate=Math.min(left,9.6);
+   return Math.round(fuelNow(f)-(left-gate)*(d.ff1+d.ff2+apuFlowKgH(f))/d.gs-Air.remaining(f,f.nm-gate));
+  }
+  return Math.round(fuelNow(f)-Air.remaining(f,f.nm-left));
+ }
  // Estimate extra track at current flow and GS. No turn or wind forecast.
  if(d?.air&&(d.ga||d.attempts&&f.missionStep===12)&&d.gs>0){
   const gate=Math.min(9.6,Math.max(0,f.nm-d.along));

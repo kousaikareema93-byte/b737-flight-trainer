@@ -72,3 +72,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 101 · SIM DCT arrival, VAW153 connected UI, historical VAW757 descent fuel audit. See ARRIVAL101.md. Next reconcile VNAV release latch, stop at gate with alternate power and verify restored retry.
 
 102 · VAW757 restored, see ARRIVAL101.md. Next fix paused station reporting in PROG and ND. No main.
+
+103 · PROG and ND follow SIM arrival on offline reload. See ARRIVAL101.md and tests/evidence/cdu103.txt. VAW563 connected 102 rerun passed. Fuel calibration, manual landing and Android remain open.

@@ -448,3 +448,5 @@ tests/contact861.py with export 7, LAB=1 BRAKE_TEST=1 SAVE_RECORD=<file>, repeat
 101 · tests/evidence/trip101.txt, descent101.txt. VAW153 assisted contact 340°T and 316.38 FPM. VAW757 initial retry reached dock, cutoff blocked without APU GEN. No grading bypass.
 
 102 · VAW757 same ID 16/16 with intermediate parked reload, assisted touchdown 316.91 FPM. tests/evidence/rejoin102.txt. No manual landing acceptance.
+
+103 · VAW563 connected 102 tests/evidence/trip102.txt. ND and CDU paused original recovery tested on 103 via CHECK_CDU=1 CDU_ONLY=1 tests/rejoin101.py. No separate ILS or Android acceptance.

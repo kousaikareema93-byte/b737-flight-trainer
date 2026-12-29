@@ -1110,7 +1110,7 @@ function cduView(f){
    (m.rte&&!d?.useImport?(DWPS[d?.leg??0]||f.arr):'---');
   put(1,'RTE '+(m.rte?'ACT':'---'),'TO '+next);
   put(2,'FUEL KG '+Math.round(fuelNow(f)),'DEST '+f.arr);
-  if(d?.touch)put(3,'TO GO NM','0.0');else if(d?.ga)put(3,'SIM PATH NM','≈'+Assessment.missed(f).path.toFixed(1));else if(routeCue(f)){const c=routeCue(f);put(3,'NEXT '+c.b.name,c.dist.toFixed(1)+' SIM NM')}else put(3,'TO GO NM',d?Math.max(0,f.nm-d.along).toFixed(1):'---');
+  if(d?.touch)put(3,'TO GO NM','0.0');else if(d?.ga)put(3,'SIM PATH NM','≈'+Assessment.missed(f).path.toFixed(1));else if(routeCue(f)){const c=routeCue(f);put(3,'NEXT '+c.b.name,c.dist.toFixed(1)+' SIM NM')}else put(3,'TO GO NM',d?Math.max(0,Motion.activeArrival(f)?.remaining??(f.nm-d.along)).toFixed(1):'---');
   const geo=!d?.touch&&d?.geo29&&routeCue(f);
   if(geo)put(4,'DEST NM',geoDistances(geo)[geo.list.length-1].toFixed(1));
   else put(4,'GS KT',d?Math.round(d.gs):'---');put(5,'LAND KG '+arrivalFuel(f),d?.geo29?'GEO SIM':'PLAN '+f.nm);put(6,'<INDEX');
@@ -1589,18 +1589,18 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-KlC1p3N+Zj9YfgOsEukpPX0OdTbN16yaKBxjlcjqFDM="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-stMXxXBqI4L/LSLtEwiI9OwKjK67xm11AOAVVFRzaXE="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-9PUOoML0lctSjOTdOLDpI0qbeeWbau6W03Juia+P/Q0="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
 <script src="./physics.js?build=v32.36" integrity="sha256-fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-2j32Q7QSB4YYCh2lbUCc3i8MNsgXPWZAd2zYpoe83BI="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-uSar2lfSJvqV75qg/TINyYDJKQraRwEYdABLVdeV+Bk="></script>
-<script src="./instruments.js?build=v32.36" integrity="sha256-PkvNp5WkOrNiIxvNPcQVDO8qP1QGsqERxc99GgvpN2Y="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-Pl0ZGPiRnSi877+Ggwso59fRjq73i2hthJm7ceO+c5I="></script>
+<script src="./instruments.js?build=v32.36" integrity="sha256-K5GNfcQIh9l8iXFgreI9wvoVLDKimMhgqB1nI/LZoac="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
 <script src="./fdr.js?build=v32.36" integrity="sha256-BwljkuuKHJx6i+SARkqf405V2vkz0IqH24aEGUsMNRU="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-numUWEKh5FJDVTMH7M0/7KrohcxaVytYaeapq7xl/Bk="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-2SsdoQIlGPQ079je2AHMdIx+eAHHT2hNYe4uTc4zTgc="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
