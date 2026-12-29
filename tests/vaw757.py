@@ -85,10 +85,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     client.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     p.wait_for_timeout(1000)
     if '▶' in status.inner_text():p.locator('#clock').tap()
+    if os.getenv('COAST'):
+        go("mission")
+        click("missionAdvance()")
+        go("sim")
+        p.locator('#clock').tap()
+        p.wait_for_timeout(int(os.environ["COAST"]))
+        if '▶' in status.inner_text():p.locator('#clock').tap()
     print('STOP',status.inner_text()[:180])
     with p.expect_download() as dl:click('FDR.save()')
     out=json.loads(dl.value.path().read_bytes())
     data=[x for part in out['parts'] for x in part['rows']]
+    if os.getenv('OUTPUT'):Path(os.environ['OUTPUT']).write_text(json.dumps(out))
     print('RESULT',[(round(x['time'],1),round(x['ias'],2),x['stick'],round(x['pitch'],2),x['at'],x['engines'][0]['n1']) for x in data if x['event']=='LIFTOFF'])
     print("PEAK",[(k,max(x[k] or 0 for x in data if x["air"])) for k in ["pitch","vsFpm","pitchRate"]])
     assert any(x['event']=='LIFTOFF' and not x['ap'] for x in data)

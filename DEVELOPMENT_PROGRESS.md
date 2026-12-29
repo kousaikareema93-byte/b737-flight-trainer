@@ -48,3 +48,5 @@ Batch 81 · ce03ce55a7 · FMS_TRACE.md and tests/evidence/fms81.txt. Cruise pres
 89 · VAW757 matched touch rotation comparison and FDR diagnosis in PITCH89.md. Short release unsafe, no closure.
 Batch 90 • VAW757 manual rotation, thrust hold and course diagnostics. See PITCH89.md and tests/evidence/hold90.txt. Acceptance open.
 Preview /8a40a516ed/ validated locally (TEST_RESULTS.md). Next manual release through climb, then early TO/GA and active geographic legs. No acceptance closure.
+
+Batch 91 · VAW757 manual release. Compare 8a40a516ed with this runtime using COAST=13000 CLIMB=1 PULL=8 OUTPUT=... and tests/vaw757.py with original two JSONs. tests/release91.py checks 101 consecutive neutral airborne samples each, AP off. See tests/evidence/release91.txt. Both separated at 164.99 kt. Automatic 50 ft pause differed by one tick. Compare first 10 s, max absolute pitch rate 3.095 → 2.734 deg/s. Frozen torque integrated analytically with reference critical damping for the manual free-air oscillator only. Not a measured NG derivative. High thrust acceleration and subsequent pitch increase remain. No acceptance closure.

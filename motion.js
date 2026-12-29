@@ -512,7 +512,10 @@ const Motion=(()=>{
    // SIM pitch acceleration in deg/s². Dynamic pressure scales static
    // moments, pitch damping scales as qbar / TAS. See PITCH89.md.
    const speed=d.speed/150,pressure=clip(speed*speed,.1,3);
-   const damping=auto?3:3*pressure*150/Math.max(30,d.tas);
+   // Manual free flight: unit damping ratio at reference density.
+   // Cm_q term scales with dynamic pressure divided by true speed.
+   const free=!rolling&&!auto;
+   const damping=auto?3:(free?2*Math.sqrt(3):3)*pressure*150/Math.max(30,d.tas);
    let drive=(elevator+restoring)*3*pressure;
    if(rolling){
     const mass=f.loadsheet.zfw+d.fuel;
@@ -525,8 +528,11 @@ const Motion=(()=>{
     if(d.pitch<=0&&command<=0)drive=Math.min(0,drive);
    }
    const moment=drive-damping*rate;
-   let next=rate+h*moment;
-   d.pitch=clip(d.pitch+h*next,-45,45);
+   // Exact integration of rate and attitude for frozen drive over h.
+   const response=free?-Math.expm1(-damping*h)/damping:h;
+   let next=rate+response*moment;
+   const rotation=free?rate*h+moment*(h-response)/damping:h*next;
+   d.pitch=clip(d.pitch+rotation,-45,45);
    if(rolling&&d.pitch<=0){d.pitch=0;next=0}
    d.longitudinal={cg,neutral,trim,elevator,moment,rate:next};
    return;
