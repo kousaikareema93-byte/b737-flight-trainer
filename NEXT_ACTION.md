@@ -1,3 +1,4 @@
+Batch 94 runtime da0f4cccdd · pinned /da0f4cccdd/ and /8a40a516ed/. See DEPARTURE92.md and tests/evidence/vector94.txt. Next: close longitudinal high-energy root cause with thrust-vs-TAS evidence, test CMD transfer, design geographic final transition with runway data. Full connected run last at batch 93. Maintain 95/200 and AC gates.
 Batch 93 · a96490acf0. See DEPARTURE92.md. Next calibrate TAS vs net thrust and phugoid after release, verify manual to CMD and HDG SEL recapture, develop runway-aligned geographic arrival. 254° contact vs 34C in SIM DCT. No main.
 Batch 90 · runtime 8a40a516ed, backup pre89-78d1e33. See PITCH89.md. Next follow manual release and negative command beyond 50 ft on VAW757, compare earlier TO/GA with late hold, verify reduction with and without CMD. Continue geographic departure via active legs, then AC matrix. No main.
 

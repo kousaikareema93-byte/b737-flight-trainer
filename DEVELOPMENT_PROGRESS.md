@@ -54,3 +54,4 @@ Batch 92 • DEPARTURE92.md. Geographic Tower/LNAV and CLB N1 on ground31. VAW57
 Batch 93 · See DEPARTURE92.md. VAW559 backup failure, bounded motion log with linked full Tower ACK. VAW574 48 points and early reduction sensitivity. VAW757 touch push. No acceptance closure.
 a96490a confirmed VAW482 connected 16 stages, 47 checkpoints, grades and offline import. tests/evidence/path93.txt. 95/200 unchanged.
 94 · VAW482 Center UI exercise and FDR armed state passed. See DEPARTURE92.md. 95/200.
+94 · da0f4cccdd pin. Offline Chromium upgrades, 25 assets and old/new switches 320×720 and 844×390 with 3 supplied flights. No Android device. See tests/evidence/offline94.txt.
