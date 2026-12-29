@@ -541,6 +541,7 @@ function pumpPath(s,i){
  if(s['pump'+k]&&!b['empty'+k]&&(!p||p[k+'F']||p[k+'A']))return left?0:2;
  return null;
 }
+function apuFlowKgH(f){return f.sys.apuRun?Air.flow(1,f)/2:0}
 function drawFuel(f,h,a,b){
  const s=f.sys,t=tanks(f),d=f.motion;
  if(!h||!(a||b||s.apuRun))return 0;
@@ -550,7 +551,7 @@ function drawFuel(f,h,a,b){
   t[j]=Math.max(0,t[j]-amount*h/3600);
  }
  // APU is an illustrative scenario load of one half of a simulated idle engine.
- if(s.apuRun)drain(0,Air.flow(1,f)/2);
+ if(s.apuRun)drain(0,apuFlowKgH(f));
  drain(pumpPath(s,1)??(s.xfeed?pumpPath(s,2):null),a);
  drain(pumpPath(s,2)??(s.xfeed?pumpPath(s,1):null),b);
  const used=Math.max(0,initial-t.reduce((x,y)=>x+y,0));

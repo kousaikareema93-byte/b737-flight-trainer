@@ -70,3 +70,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 100 · FDR stage 14 ground recording and paired braking regression. See TEST_RESULTS.md. Next verify assisted geographic final transition and manual power/trim sensitivity across weights. No commercial changes.
 
 101 · SIM DCT arrival, VAW153 connected UI, historical VAW757 descent fuel audit. See ARRIVAL101.md. Next reconcile VNAV release latch, stop at gate with alternate power and verify restored retry.
+
+102 · VAW757 restored, see ARRIVAL101.md. Next fix paused station reporting in PROG and ND. No main.

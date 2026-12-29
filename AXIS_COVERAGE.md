@@ -112,3 +112,5 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 100 · AC-07 partial only. tests/evidence/brake100.txt demonstrates braking sensitivity and recording cadence in simulated time. No operational calibration. 95/200 unchanged.
 
 101 · 95/200 retained. AC-04 evidence VAW153, AC-07 accounting only, AC-05 and AC-08 open. No credit for real procedure fidelity.
+
+102 · 95/200. Additional recovery case VAW757 and 24 geometry probes do not close AC-05/07/08 or existing manual/operational gates.

@@ -995,7 +995,7 @@ function cduPending(f){const m=fmc(f);if(UI.cduPage==='RTE'&&m.p.routeRW)return 
 function fmsValues(f){
  const d=f.motion,t=Motion.target(f),m=f.mcp,v=f.fmc.v;
  const phase=Motion.phase(f),atc=Sim.clearance(f);
- const tod=d.touch?null:f.ofp.tod-d.along;
+ const tod=d.touch?null:Motion.tod(f)-d.along;
  const perf=EnergyPlan.active(f)?EnergyPlan.schedule(f):null;
  const armed=d.ap&&d.vert==='VNAV'&&d.vnavLevel===+v.crzFL*100&&m.altitude<d.vnavLevel;
  const source=d.speedInt?'SPD INTV / MCP':!d.at?'MANUAL THRUST':d.ap&&d.vert==='VNAV'&&!t.final&&!d.ga?'FMC / VNAV':'MCP / SIM';
@@ -1055,7 +1055,14 @@ function cduView(f){
   put(2,'SLOPE '+(m.slope29||'---'),'HDG '+(f.plan?.version===3?Air.end(f,false).heading+'T':'---'));
   put(5,'REF ONLY','NO RECALC');put(6,'<INDEX',efbAccepted(f)?'EFB LINKED':'EFB PENDING');
  }
- else if(pg==='LEGS'){const cue=routeCue(f);if(f.motion?.ga){const g=Assessment.missed(f);
+ else if(pg==='LEGS'){const cue=routeCue(f),arr=f.motion?.arrStep!=null&&Motion.arrivalPlan(f);
+  if(arr){
+   const legs=['SIM BASE','SIM JOIN','RWY '+f.plan.arrival];
+   for(let j=arr.step;j<3;j++)put(1+j-arr.step,(j===arr.step?'▶ ':'')+legs[j],(j===arr.step?arr.leg.dist:j===1?16:22).toFixed(1)+' NM');
+   put(4,'INBD '+Air.end(f).heading+'T','SIM ONLY');
+   put(5,'REMAIN',arr.remaining.toFixed(1)+' NM');
+   put(6,'ATC VECTOR','NO AIRAC');
+  }else if(f.motion?.ga){const g=Assessment.missed(f);
    put(1,'SIM GA',f.motion.ga===1?'OUTBOUND':'INBOUND');
    put(2,'NO LEG EDIT','MONITOR LNAV');
    if(f.motion.ga===1)put(3,'TURN IN',g.left.toFixed(2)+' NM');
@@ -1176,6 +1183,7 @@ function cduLsk(id){
   }else if(pg==='LEGS'){
    const cue=routeCue(f);
    if(id==='6L'&&cduPending(f)){delete m.legMod;delete m.directMod;delete m.geoMod;fmsTrace(f,'ERASE')}
+   else if(f.motion?.arrStep!=null&&!f.motion.ga)UI.cduError='ATC VECTOR · NO LEG EDIT';
    else if(cue?.geo&&/^[1-5]R$/.test(id)){
     const i=cue.next+Number(id[0])-1,old=(m.geoMod?.data||m.geoLimits)?.[i];
     const value=mergedLimit(UI.sp,old);
@@ -1581,18 +1589,18 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-KlC1p3N+Zj9YfgOsEukpPX0OdTbN16yaKBxjlcjqFDM="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-XZcdAtQgquxmljlA6evETFdzS0MT6hO7L5vgWJWPecI="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-stMXxXBqI4L/LSLtEwiI9OwKjK67xm11AOAVVFRzaXE="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
 <script src="./physics.js?build=v32.36" integrity="sha256-fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-2j32Q7QSB4YYCh2lbUCc3i8MNsgXPWZAd2zYpoe83BI="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-S1Kb1iUsWSeY2s1K4UvsAtWlGoXRJGFlHYiW16Sq1H8="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-uSar2lfSJvqV75qg/TINyYDJKQraRwEYdABLVdeV+Bk="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-PkvNp5WkOrNiIxvNPcQVDO8qP1QGsqERxc99GgvpN2Y="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
-<script src="./fdr.js?build=v32.36" integrity="sha256-qkexIaRJaHE3hsyyjR2HwrRfbauLuwlhbfp+OqsXerQ="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-G4oOamh2a2G4D5ArzBeOfFd2VjjUkivDx76nRtVKnH4="></script>
+<script src="./fdr.js?build=v32.36" integrity="sha256-BwljkuuKHJx6i+SARkqf405V2vkz0IqH24aEGUsMNRU="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-numUWEKh5FJDVTMH7M0/7KrohcxaVytYaeapq7xl/Bk="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>

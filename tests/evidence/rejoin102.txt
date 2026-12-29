@@ -1,0 +1,20 @@
+Route ATC SIM · NO AIRAC · SIM BASE 26.0 NM · CRS 191.6°T → RWY 34C 340°T · PATH 64.0 NM
+After Ⅱ 2:28:32 · AIR · HDG °T HW 2.3 / X 7.7 FROM RIGHT KT · IAS 179.9 · TAS 187.9 · GS 185.8 KT · M 0.287 · 3004 FT · -3 FPM · 347°T · 20.9 NM TO GO · 4673.0 KG FUEL · 59544.0 KG GW · EST LAND 4586 KG · INT 3000 FT ·
+ATC SIM · NO AIRAC · SIM FINAL 20.9 NM · CRS 340.0°T → RWY 34C 340°T · PATH 20.9 NM
+Stage 12 GEAR SEL OFF → DOWN · Center → LANDING GEAR • GEAR ACT UP → DOWN & LOCKED · HYD A / CLOCK • DIST 20.89 → ≤ 9.6 NM / BEFORE RWY · ND • IAS 179.9 → ≤ 175 KT · MCP / PFD • FLAPS SEL 10 → 30 / 40 · Throttle → FLAPS • SPEED BRAKE DOWN → ARMED · Throttle • ATC 7/10 → APPROACH ACK · Radio
+ACK Expect approach at OEJN
+Stage 13 Pedestal • VHF 1 STBY · أدخل تردد المحطة من بطاقة ATC الافتراضية على شبكة 25 kHz. تحقق من STBY قبل النقل، التردد الخطأ يمنع الاتصال. VNAV ALT · توقف التوجيه عند ارتفاع MCP. راجع التصريح، ثم اضبط الارتفاع الجديد واستخدم ALT INTV لاستئناف التوجيه. تغيير القرص وحده لا يحرر التثبيت. مصدر السرعة الآن MCP. اضغط SPD INTV مجدداً لإعادة السرعة إلى FMC.
+ACK Cleared to land runway 34C
+Stage 14 ATC • Tower · اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.
+ACK Exit right runway 34C
+HDG Δ 89.6° / 90° · XTK -0.2 m · LEFT 50.2 m · GS 4.9 / 6 KT إيقاف مؤقت
+HDG Δ 89.6° / 90° · XTK -0.2 m · LEFT 50.2 m · GS 4.9 / 6 KT
+HDG Δ 89.6° / 90° · XTK 0.1 m · LEFT 6.7 m · GS 5.5 / 10 KT إيقاف مؤقت
+ACK Taxi via Bravo to stand S1
+HDG Δ 89.6° / 90° · XTK 0.4 m · LEFT 43.8 m · GS 3.8 / 10 KT إيقاف مؤقت
+HDG Δ 89.6° / 90° · XTK 0.7 m · LEFT 4.5 m · GS 3.2 / 4 KT إيقاف مؤقت
+ACK Parking approved at OEJN
+Stage 15 Overhead • LF · راجع فصل المصادر في قائمة التأمين. FWD L • مضخة الوقود الأمامية للخزان 1.
+AssertionError: Overhead • HYD A ELEC 2 · راجع فصل المصادر في قائمة التأمين. مضخة كهربائية للنظام A.
+Stage 16
+Complete Re23e57e2-a435-4ec4-8806-57ca118dbd61 [('contactFuel', 4181.110718860679), ('impact', 316.90842661042035), ('lateral', -0.2841230272392524), ('offset', 598.8256859402472), ('stop', 442.0718073024609), ('fuel', 4156.03192528561)]

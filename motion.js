@@ -83,15 +83,15 @@ const Motion=(()=>{
   const join=pointAt(end,hdg+180,22);
   const line=sphereLeg(join,end,d.dr);
   const side=d.arrSide??(Math.abs(line.cross)>4?Math.sign(line.cross):Math.sign(Math.sin((d.heading-hdg)*rad))||1);
-  const base=pointAt(join,lineAtJoin()+side*90,16);
-  function lineAtJoin(){return sphereLeg(join,end,join).bearing}
+  const inbound=sphereLeg(join,end,join).bearing;
+  const base=pointAt(join,inbound+side*90,16);
   const step=d.arrStep??0;
   const leg=step===0?sphereLeg(d.dr,base,d.dr):step===1?sphereLeg(base,join,d.dr):line;
   const remaining=step===0?leg.dist+38:step===1?leg.dist+22:line.remaining;
-  const next=step===0?sphereLeg(base,join,base).bearing:lineAtJoin();
+  const next=step===0?sphereLeg(base,join,base).bearing:inbound;
   const radius=(d.gs*knot)**2/(g*Math.tan(25*rad))/1852;
   const lead=clip(radius*Math.tan(Math.min(120,Math.abs(delta(next,leg.tangent)))*rad/2),.35,5);
-  return {side,step,leg,line,remaining,lead,name:['SIM BASE','SIM JOIN','SIM FINAL'][step]};
+  return {side,step,leg,line,remaining,lead,base,join,name:['SIM BASE','SIM JOIN','SIM FINAL'][step]};
  }
  function startArrival(f){
   const d=f.motion,p=arrivalPlan(f);
@@ -110,13 +110,14 @@ const Motion=(()=>{
    record(d,p.name+' • RWY '+f.plan.arrival);
   }
   d.along=f.nm-p.remaining;
-  d.cross=p.step===2?p.line.cross:0;
+  d.cross=p.step===2?p.line.cross:p.step===1?p.leg.cross:0;
   d.course=p.step===2?p.line.tangent:p.leg.bearing;
   return true;
  }
  function tod(f){
   const d=f.motion,planned=f.ofp.tod;
-  if(f.missionStep!==10||!departure(f)||!d.air||!d.dr||!f.plan)return planned;
+  if(!d||![10,11].includes(f.missionStep)||!d.air||!d.dr||!f.plan||!departure(f))return planned;
+  if(d.arrStep!=null)return planned;
   const p=arrivalPlan(f);
   if(!p)return planned;
   // Distance to level capture plus a turn and idle deceleration budget.
@@ -190,7 +191,7 @@ const Motion=(()=>{
   const d=f.motion;
   if(!d?.air||!d.ap||d.vert!=='VNAV'||d.ga||!f.plan||
      d.vnavLevel!==Number(f.fmc.v.crzFL)*100||!Number.isFinite(f.ofp.tod))return null;
-  const toGo=tod(f)-d.along,mcp=mcpState(f).altitude;
+  const toGo=d.arrStep!=null?0:tod(f)-d.along,mcp=mcpState(f).altitude;
   const ack=d.radio===7,lower=mcp<d.vnavLevel;
   return {toGo,mcp,ack,lower,ready:ack&&lower&&toGo<=0};
  }
@@ -299,7 +300,7 @@ const Motion=(()=>{
  }
  function captures(f){
   const d=f.motion,c=routeCue(f),s=c?.slope||0;
-  if(d.arrStep<2&&!d.ga)return true;
+  if(d.arrStep!=null&&d.arrStep<2&&!d.ga)return true;
   if(d.geoDeparture&&!d.geoTurn&&departure(f))return true;
   if(c?.geo){
    const g=c.geo;
@@ -719,6 +720,8 @@ const Motion=(()=>{
     // Final synthetic corridor uses the same great circle as touchdown scoring.
     // Never skip an intermediate fix or claim an instrument procedure.
     if(!d.ga&&d.geoDeparture&&!d.geoTurn&&departure(f))return Air.end(f,false).heading;
+    // BASE and JOIN use direct-to bearings. Apply XTK interception only on FINAL.
+    if(!d.ga&&d.arrStep<2)return wrap(d.course+Math.asin(clip(-w.cross/Math.max(1,v),-1,1))/rad);
     const corridor=leg?.corridor;
     const intercept=clip(Math.atan2(leg?leg.error:d.cross,Math.max(.7,v/95))/rad,-45,45);
     // Enter the published training turn before applying large XTK corrections.
