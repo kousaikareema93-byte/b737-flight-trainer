@@ -168,7 +168,7 @@ def fly(p, click, go, ov, stage, resume, setval, shot):
     blocked(8)
     run(4, "f0().motion.speed>=f0().efb.external.vr")
     assert not state()["air"]
-    p.locator('[aria-label="PITCH"]').evaluate("e=>{e.value=8;e.dispatchEvent(new Event('input'))}")
+    p.locator('[data-yoke]').evaluate("e=>{e.value=8;e.dispatchEvent(new Event('input'))}")
     run(4)
     assert state()["air"] and state()["alt"] >= 50
     stage(8)

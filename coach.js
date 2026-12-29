@@ -226,13 +226,13 @@ function locateTask(){
    selector=q.parkingBrake?"[onclick*=parkingBrake]":"[onchange*=thrust1]";
   }else if(i===8||i===13&&!d.air){
    key='flight';
-   selector=i===8?'[aria-label=PITCH]':'[onclick*=brake]';
+   selector=i===8?'[data-yoke]':'[onclick*=brake]';
   }else if(i===10){
    key='captain';selector='#nd';
   }else if(i===12){
    selector="[onchange*=\"'ias'\"]";
   }else if(i===13&&(!d.ap||d.vert==='PITCH')){
-   key='flight';selector='[aria-label=PITCH]';
+   key='flight';selector='[data-yoke]';
   }
   t.selector=selector;
   FlightDeck.open(key);

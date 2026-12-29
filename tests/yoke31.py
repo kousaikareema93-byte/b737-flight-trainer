@@ -53,7 +53,7 @@ with sync_playwright() as pw:
         touch('End')
         p.wait_for_function('!f0().motion.roll&&!f0().motion.stick')
         assert E('[f0().motion.pitch,f0().motion.bank]')==before[2:]
-        pitch=p.get_by_label('PITCH',exact=True)
+        pitch=p.get_by_label('YOKE INPUT',exact=True)
         x,y=center(pitch)
         touch('Start',(x,y))
         touch('Move',(x+35,y))

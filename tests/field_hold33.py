@@ -206,7 +206,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     status=p.locator('#telemetry')
     assert 'SIM N1' in status.inner_text(),p.inner_text('#app')[:900]
     roll(2)
-    pitch=p.get_by_label('PITCH',exact=True)
+    pitch=p.get_by_label('YOKE INPUT',exact=True)
     pitch.scroll_into_view_if_needed()
     box=pitch.bounding_box()
     status.filter(has_text='ROTATE').wait_for(timeout=45000)

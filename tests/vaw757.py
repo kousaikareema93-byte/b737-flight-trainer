@@ -64,11 +64,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         print("HOLD",status.inner_text()[205:440])
         assert "LEVERS 43.0/43.0%" in status.inner_text() and "LEVER DEMAND 53.7/53.7%" in status.inner_text()
     both.press('End')
-    for i in range(4):both.press('ArrowLeft')
+    if not os.getenv('FULL'):
+        for i in range(4):both.press('ArrowLeft')
     if not os.getenv('LOW'):click("Sim.control('TO/GA')")
     p.select_option('#rate',os.getenv('RATE','1'))
     p.locator('#clock').tap()
-    yoke=p.locator('#controls input[aria-label=PITCH]').first
+    yoke=p.locator('#controls input[data-yoke]').first
+    assert yoke.get_attribute('aria-label')=='YOKE INPUT'
     yoke.scroll_into_view_if_needed()
     box=yoke.bounding_box()
     client=p.context.new_cdp_session(p)
@@ -89,6 +91,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         go("mission")
         click("missionAdvance()")
         go("sim")
+        if os.getenv('REDUCE'):
+            for _ in range(int(os.environ['REDUCE'])):both.press('ArrowLeft')
         p.locator('#clock').tap()
         if os.getenv('PUSH_MS'):
             yoke.scroll_into_view_if_needed()

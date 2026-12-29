@@ -763,12 +763,12 @@ const Sim=(()=>{
   }
   if(Array.from(axisPointers.values()).includes(e.target))return;
   const el=e.target;
-  if(!el.matches?.('[data-axis=tiller],[data-axis=rudder],#controls input[aria-label=PITCH],#controls input[aria-label=ROLL]'))return;
+  if(!el.matches?.('[data-axis=tiller],[data-axis=rudder],#controls input[data-yoke],#controls input[aria-label=ROLL]'))return;
   if(!f0()?.motion)return;
   el.value=0;
   if(el.dataset.axis)axis(el,true);
   else {
-   const key=el.ariaLabel==='PITCH'?'stick':'roll',f=f0(),changed=!!f.motion[key];
+   const key=el.hasAttribute('data-yoke')?'stick':'roll',f=f0(),changed=!!f.motion[key];
    control(key,0,true);el.previousElementSibling.value=0;
    if(changed)FDR.sample(f,'YOKE RELEASE '+key);
    saveF(f);
@@ -778,9 +778,9 @@ const Sim=(()=>{
  function controls(f,area="all"){
   const d=f.motion;
   const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at||d.atArm:g.active.includes(k);
-  const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>°<input aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
+  const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>${k==='stick'?'/15':'°'}<input ${k==='stick'?'data-yoke':''} aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
-   ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+axes(f))+FlightDeck.column(d)+slider('stick','PITCH',15)+slider('roll','ROLL',30):''}
+   ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+axes(f))+FlightDeck.column(d)+slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30):''}
    ${f.missionStep===8&&!d.air?`<button class="btn pri" aria-pressed="${!!d.takeoffPower}" onclick="Sim.control('TO/GA')">TO/GA · SIM N1</button><button class="btn" onclick="Sim.control('RTO')">REJECT TAKEOFF · IDLE</button>
    ${!d.runwayMetres&&!d.gs&&!running(f)?`<button class="btn" onclick="Sim.control('ROLL FLOW')" aria-pressed="${!!d.ltoGround}">FF · ${d.ltoGround?'SIM LTO':'LEGACY'} · ROLL ONLY</button>`:''}
    <button class="btn" aria-pressed="${!!f.voiceRoll}" onclick="Sim.control('VOICE ROLL')">VOICE · ${f.voiceRoll?'ON':'OFF'}</button>
@@ -788,7 +788,7 @@ const Sim=(()=>{
    ${f.missionStep===13&&d.air?'<button class="btn" aria-pressed="'+!!d.flareArm+'" onclick="Sim.control(\'SIM FLARE\')">SIM FLARE + ROLLOUT</button>':''}
    ${[12,13].includes(f.missionStep)&&d.air&&!d.ga?'<button class="btn" onclick="Sim.goAround()">SIM TO/GA · GO AROUND · CMD + A/T</button>':''}
    ${area==='flight'?'':['A/T','LVL CHG','APP','HDG SEL','LNAV','VNAV','SPD INTV','ALT INTV','ALT HOLD','V/S','CMD','CMD B'].map(k=>`<button class="btn deckSwitch" aria-pressed="${active(k)}" onclick="Sim.control('${k}')">${k==='CMD'?'CMD A':k}${g.armed.includes(k)?' ARM':''}</button>`).join('')}
-   ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','PITCH',15)+slider('roll','ROLL',30)}
+   ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30)}
    ${f.missionStep===13&&(d.air||d.touch&&d.gs>=1)?`<button class="btn" data-stop-mode="autoStop" aria-pressed="${!!d.autoStop}" onclick="Sim.control('AUTO STOP')">SIM AUTOBRAKE</button>
    <button class="btn" data-stop-mode="reverse" aria-pressed="${!!d.reverse}" onclick="Sim.control('REV PAIR')">SIM REVERSE</button>
    <p dir="rtl">بعد الملامسة اخفض الذراعين إلى IDLE قبل تشغيل الزمن. ترفع الهيدروليك المتاحة Speed Brake من ARMED إلى UP. الكبح اليدوي يلغي الآلي. العكس للمحركين معاً على الأرض فقط. نموذج تدريبي.</p>`:''}

@@ -329,7 +329,7 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
         print("Rejected takeoff stopped and climb blocked")
         b.close()
         raise SystemExit(0)
-    pitch=p.get_by_label("PITCH",exact=True)
+    pitch=p.get_by_label("YOKE INPUT",exact=True)
     pitch.scroll_into_view_if_needed()
     box=pitch.bounding_box()
     status.filter(has_text='ROTATE').wait_for(timeout=60000)

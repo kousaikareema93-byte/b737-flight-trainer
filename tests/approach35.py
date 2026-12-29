@@ -202,7 +202,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
                 roll(2)
                 status.filter(has_text=re.compile(r'· 20[45]\d FT')).wait_for(timeout=20000)
                 p.locator('[data-axis=both]').press('Home')
-                p.get_by_label('PITCH' ,exact=True).press('ArrowRight')
+                p.get_by_label('YOKE INPUT' ,exact=True).press('ArrowRight')
                 status.filter(has_text='GROUND').wait_for()
             else:
                 click("Sim.control('SIM FLARE')")

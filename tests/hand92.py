@@ -145,7 +145,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert "SIM N1" in telemetry.inner_text()
     else:thrust.press("End")
     run(2)
-    pitch=p.get_by_label("PITCH",exact=True)
+    pitch=p.get_by_label("YOKE INPUT",exact=True)
     pitch.scroll_into_view_if_needed()
     box=pitch.bounding_box()
     import time

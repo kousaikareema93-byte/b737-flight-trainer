@@ -139,7 +139,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         p.locator('#clock').tap()
         if touch:
             run(1)
-            yoke=p.get_by_label('PITCH',exact=True)
+            yoke=p.get_by_label('YOKE INPUT',exact=True)
             lever=p.locator('[data-axis=both]')
             yoke.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
             def pos(el,u,n):
@@ -153,7 +153,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         else:
             p.locator('[data-axis=both]').press('Home')
             run(1)
-            p.get_by_label('PITCH',exact=True).focus()
+            p.get_by_label('YOKE INPUT',exact=True).focus()
             for _ in range(int(os.getenv('PULL','1'))):
                 p.keyboard.down('ArrowRight')
     else:

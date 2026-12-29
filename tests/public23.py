@@ -803,7 +803,7 @@ with sync_playwright() as pw:
                             print("Offline Chromium process restart after Ground renewal passed")
                         print("Runway limit, cancelled Tower, protected restart and Ground renewal passed")
                         raise SystemExit(0)
-                    pitch=p.get_by_label("PITCH",exact=True)
+                    pitch=p.get_by_label("YOKE INPUT",exact=True)
                     pitch.scroll_into_view_if_needed()
                     box=pitch.bounding_box()
                     import time

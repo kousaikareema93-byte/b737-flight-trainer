@@ -515,6 +515,23 @@ const Motion=(()=>{
   return a;
  }
  // Dimensionless classroom balance. Scale is not stabilizer degrees or a Boeing derivative.
+ // q' = k (delta_e + restoring) - damping*q. Integrate a slewing
+ // surface, then its stationary remainder. Angles are in degrees.
+ function freePitchStep(h,rate,from,to,restoring,k,damping,slew){
+  const moving=Math.min(h,Math.abs(to-from)/slew);
+  let q=rate,rotation=0;
+  function segment(dt,surface,slope){
+   if(!dt)return;
+   const response=-Math.expm1(-damping*dt)/damping;
+   const ramp=(dt-response)/damping;
+   const a=k*(surface+restoring)-damping*q;
+   rotation+=q*dt+a*ramp+k*slope*(dt*dt/2-ramp)/damping;
+   q+=a*response+k*slope*ramp;
+  }
+  segment(moving,from,Math.sign(to-from)*slew);
+  segment(h-moving,to,0);
+  return {next:q,rotation,moving};
+ }
  function longitudinal(f,h,command){
   const d=f.motion,r=f.efb?.external;
   const rolling=!d.air&&!d.touch&&f.missionStep===8&&!d.rto&&engineering(f)&&d.gs>0;
@@ -529,7 +546,9 @@ const Motion=(()=>{
    // Half linear, half cubic. Maintain full authority at either stop.
    const u=clip(command/15,-1,1);
    const target=auto?1.8*(command-d.pitch)-restoring:7.5*u*(1+u*u);
-   const elevator=approach(d.longitudinal?.elevator||0,available?clip(target,-15,15):0,20*h);
+   const prior=d.longitudinal?.elevator||0,slew=20;
+   const requested=available?clip(target,-15,15):0;
+   const elevator=approach(prior,requested,slew*h);
    // SIM pitch acceleration in deg/s². Dynamic pressure scales static
    // moments, pitch damping scales as qbar / TAS. See PITCH89.md.
    const speed=d.speed/150,pressure=clip(speed*speed,.1,3);
@@ -548,14 +567,15 @@ const Motion=(()=>{
     drive-=3*4*supported;
     if(d.pitch<=0&&command<=0)drive=Math.min(0,drive);
    }
-   const moment=drive-damping*rate;
-   // Exact integration of rate and attitude for frozen drive over h.
-   const response=free?-Math.expm1(-damping*h)/damping:h;
-   let next=rate+response*moment;
-   const rotation=free?rate*h+moment*(h-response)/damping:h*next;
+   const step=free?freePitchStep(h,rate,prior,elevator,restoring,3*pressure,damping,slew):null;
+   const moment=step?(step.next-rate)/h:drive-damping*rate;
+   let next=step?.next??rate+h*moment;
+   const rotation=step?.rotation??h*next;
    d.pitch=clip(d.pitch+rotation,-45,45);
    if(rolling&&d.pitch<=0){d.pitch=0;next=0}
-   d.longitudinal={cg,neutral,trim,elevator,moment,rate:next};
+   d.longitudinal={cg,neutral,trim,elevator,moment,rate:next,
+    terms:free?{requested,prior,movingSec:step.moving,restoringAccel:restoring*3*pressure,
+     dampingStartAccel:-damping*rate,surfaceStartAccel:prior*3*pressure,meanAccel:moment}:undefined};
    return;
   }
   if(!labCard(f)||!Number.isFinite(f.tq.labTrim)||!Number.isFinite(r?.cg)){
