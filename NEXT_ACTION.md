@@ -1,3 +1,4 @@
+Batch 99 · VAW311 connected run and VAW861 drift trials. See TEST_RESULTS.md. Next high-rate rollout recorder and geographic runway transition.
 Batch 98 · see ANDROID95.md and TEST_RESULTS.md. Next isolate residual bank after CMD disconnect and approach drift. Preserve 95/200.
 Batch 97 · runtime ec4518dc89. Start from this entry via git log -1 -- NEXT_ACTION.md. Next replay VAW861 with active lateral corrections, isolate crosswind from geometric approach and energy, check rollout. Keep longitudinal and geographic arrival calibration open. See ANDROID95.md and tests/evidence/landing97.txt.
 Batch 94 runtime da0f4cccdd · pinned /da0f4cccdd/ and /8a40a516ed/. See DEPARTURE92.md and tests/evidence/vector94.txt. Next: close longitudinal high-energy root cause with thrust-vs-TAS evidence, test CMD transfer, design geographic final transition with runway data. Full connected run last at batch 93. Maintain 95/200 and AC gates.

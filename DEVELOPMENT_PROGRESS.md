@@ -64,3 +64,5 @@ a96490a confirmed VAW482 connected 16 stages, 47 checkpoints, grades and offline
 
 ### 98 · manual incidence integration
 Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two VAW861 manual descents tested. No new credit. Continue with manual lateral authority, geographic arrival and rollout.
+
+99 · Connected 98 VAW311, manual bank and SIM trend trials in TEST_RESULTS.md. Real runway frame not yet flown. Next rollout recorder and braking audit.

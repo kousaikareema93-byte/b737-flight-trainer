@@ -1,0 +1,14 @@
+trend-40 entry 2988.2 manual from start True
+contact IAS, pitch, FPM, along m, cross m 125.91 3.7 329.73 2224.39 -65.31
+{'case': 'trend-40', 'loss': 437.222, 'induced': 260.495, 'other_drag': 191.562, 'thrust': 14.117, 'residual': -0.717, 'seconds': 6.2}
+failed checks ['alignment', 'pavement', 'firstThird'] rollout not assessed
+bank-40 entry 2989.0 manual from start True
+contact IAS, pitch, FPM, along m, cross m 124.36 3.62 385.81 2236.9 1.13
+{'case': 'bank-40', 'loss': 506.267, 'induced': 305.72, 'other_drag': 215.237, 'thrust': 14.114, 'residual': -0.575, 'seconds': 7.1}
+failed checks ['firstThird', 'speed', 'sink'] rollout not assessed
+/tmp/trend-40.log:Trend WARNING · SIM AXIS 336.0°T · TRK 335.73°T · XTK L 55.5 m · DRIFT L 0.3 m/s
+/tmp/trend-40.log:SIM PROJECTED · L 64.1 m OUTSIDE · 2182 m · LONG
+/tmp/bank-40.log:Roll pulse 1
+/tmp/bank-40.log:Trend WARNING · SIM AXIS 336.0°T · TRK 336.01°T · XTK R 1.6 m · DRIFT 0.0 m/s
+/tmp/bank-40.log:SIM PROJECTED · R 1.9 m · 2180 m · LONG
+17 checks passed: local projection, signs, boundaries and suppression

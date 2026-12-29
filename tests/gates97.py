@@ -25,7 +25,8 @@ for arg in sys.argv[1:]:
  'VS':all(-1000<=x['vsFpm']<=-300 for x in zone),
  'alignment':all(abs(x['crossNm'])*1852<=30 for x in zone),
  'configured':all(x['gear']==1 and x['flapAct']==flap for x in zone),
- 'pavement':0<=offset<=4850/3 and abs(hit['crossNm'])*1852<=30,
+ 'pavement':0<=offset<=4850 and abs(hit['crossNm'])*1852<=30,
+ 'firstThird':0<=offset<=4850/3,
  'speed':ref-5<=hit['ias']<=app+5,
  'sink':0<=hit['impactFpm']<=360}
  if any(x['engines'][0]['lever']==0 and x['stick'] for x in a):

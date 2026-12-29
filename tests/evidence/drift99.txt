@@ -1,0 +1,33 @@
+f98-30 bank -0.004869 max abs 0.004869
+AGL, track error deg, cross m, projected threshold m, wind cross kt 2895.597 -0.072 -1.335 -20.825 -4.665
+AGL, track error deg, cross m, projected threshold m, wind cross kt 1496.909 -0.049 -5.584 -12.564 -4.574
+AGL, track error deg, cross m, projected threshold m, wind cross kt 499.555 -0.117 -15.186 -19.745 -4.501
+AGL, track error deg, cross m, projected threshold m, wind cross kt 49.111 -0.148 -21.461 -20.276 -4.474
+contact cross m -23.113
+f99-30 bank 0 max abs 0
+AGL, track error deg, cross m, projected threshold m, wind cross kt 2895.597 -0.063 -1.254 -18.208 -4.665
+AGL, track error deg, cross m, projected threshold m, wind cross kt 1496.909 0.027 0.003 3.84 -4.574
+AGL, track error deg, cross m, projected threshold m, wind cross kt 499.555 0.015 1.074 1.656 -4.501
+AGL, track error deg, cross m, projected threshold m, wind cross kt 49.114 0.009 1.611 1.538 -4.474
+contact cross m 1.153
+entry delta heading 337.8054041503558 337.8060261145861
+entry delta wind {'along': -6.167155250303199, 'cross': -4.676209936091849} {'along': -6.167155249894962, 'cross': -4.676209936269721}
+entry delta ias 142.38895440135644 142.38895439939478
+entry delta pitch 3.8795659172513357 3.8795659218258494
+f98-40 bank -0.004869 max abs 0.004869
+AGL, track error deg, cross m, projected threshold m, wind cross kt 2899.222 -0.189 -4.422 -53.603 -4.658
+AGL, track error deg, cross m, projected threshold m, wind cross kt 1491.646 -0.216 -25.613 -51.848 -4.559
+AGL, track error deg, cross m, projected threshold m, wind cross kt 499.766 -0.259 -49.219 -53.73 -4.486
+AGL, track error deg, cross m, projected threshold m, wind cross kt 49.037 -0.295 -62.654 -53.358 -4.474
+contact cross m -65.312
+f99-40 bank 0 max abs 0
+AGL, track error deg, cross m, projected threshold m, wind cross kt 2899.222 -0.172 -4.209 -49.165 -4.658
+AGL, track error deg, cross m, projected threshold m, wind cross kt 1491.646 -0.118 -17.499 -31.858 -4.559
+AGL, track error deg, cross m, projected threshold m, wind cross kt 499.766 -0.098 -27.644 -29.344 -4.486
+AGL, track error deg, cross m, projected threshold m, wind cross kt 49.037 -0.103 -32.424 -29.189 -4.474
+contact cross m -33.607
+entry delta heading 337.80540412234063 337.8060261145861
+entry delta wind {'along': -6.167155175867905, 'cross': -4.676209968523769} {'along': -6.167155175459652, 'cross': -4.676209968701647}
+entry delta fuel 2744.4421971433367 2744.442197143337
+entry delta ias 142.40480458645195 142.4048045844956
+entry delta pitch 3.5825723215855825 3.5825723262120275

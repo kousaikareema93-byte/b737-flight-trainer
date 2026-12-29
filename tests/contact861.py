@@ -137,6 +137,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             assert abs(int(lever.input_value())-power)<=1
         if os.getenv('FROM_TOP'):
             assert early and touch
+            if os.getenv('CENTER_ROLL'):
+                roll=p.locator('#controls input[aria-label=ROLL]').first
+                print('ROLL before tap',roll.locator('..').inner_text())
+                roll.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+                roll.tap()
+                assert roll.input_value()=='0'
+            if os.getenv('BANK_MS'):
+                run(1)
+                roll=p.locator('#controls input[aria-label=ROLL]').first
+                roll.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+                box=roll.bounding_box()
+                cd=p.context.new_cdp_session(p)
+                point=dict(x=box['x']+8+(box['width']-16)*31/60,y=box['y']+box['height']/2)
+                cd.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[point]))
+                print('Roll pulse',roll.input_value())
+                p.wait_for_timeout(int(os.environ['BANK_MS']))
+                cd.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+                assert roll.input_value()=='0'
+                p.locator('#clock').tap()
             run(8)
             try:
                 status.filter(has_text=re.compile(r'· [12]\d\d FT ·')).wait_for(timeout=65000)
@@ -148,6 +167,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
                 raise
             p.locator('#clock').tap()
             print('Manual gate',status.inner_text()[:185])
+            if os.getenv('TREND'):
+                cue=p.locator('[data-final-trend]').first.inner_text()
+                print('Trend',cue)
+                assert 'SIM PROJECTED' in cue and 'DRIFT' in cue
         run(2)
         status.filter(has_text=re.compile(r'· [56]\d FT ·')).wait_for(timeout=50000)
         p.locator('#clock').tap()

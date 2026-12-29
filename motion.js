@@ -638,6 +638,22 @@ const Motion=(()=>{
    ((t.final&&d.lat==='LNAV')||(d.app&&d.lat==='LOC'&&d.vert==='G/S'))&&
    Crew.gear(f)===1&&[30,40].includes(d.flapActual);
  }
+ // Constant ground vector projection in the same local frame as touchdown.
+ // No steering command and no assumption of flare duration.
+ function finalTrend(f){
+  const d=f.motion;
+  if(!d.air||d.ga||!f.plan||f.missionStep!==13||!Number.isFinite(d.trackT))return null;
+  const r=Air.end(f),height=d.alt-r.elev;
+  if(!(height>0&&d.vs<0&&r.width>0&&r.length>r.displaced))return null;
+  const t=60*height/-d.vs,angle=delta(d.trackT,d.course)*rad;
+  const forward=d.gs*knot*Math.cos(angle);
+  if(!(forward>0))return null;
+  const cross=d.cross*1852,drift=d.gs*knot*Math.sin(angle);
+  const lateral=cross+t*drift,offset=(d.along-f.nm)*1852+t*forward;
+  const outside=Math.abs(d.cross+t*drift/1852)>r.width/3704;
+  const zone=offset<0?'SHORT':offset>r.length-r.displaced?'BEYOND':offset>(r.length-r.displaced)/3?'LONG':'FIRST THIRD';
+  return {cross,drift,lateral,offset,outside,zone};
+ }
  function interceptHeading(f,leg,v,w){
     const d=f.motion;
     // Final synthetic corridor uses the same great circle as touchdown scoring.
@@ -1019,5 +1035,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

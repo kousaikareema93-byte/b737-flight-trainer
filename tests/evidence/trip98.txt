@@ -1,0 +1,23 @@
+completed 1
+VAW311 OMDB OEJN 12L 4351 09010
+completed 2
+completed 3
+completed 4
+completed 5
+completed 6
+completed 7
+completed 8
+UI-only dynamic taxi to Tower passed
+Tower geographic VAW311, Runway 12L, cleared for takeoff, climb to 5000, maintain heading 121 true until 1881 feet then turn right intercept SIM DCT OEJN
+completed 9
+completed 10
+Dynamic climb to Center passed
+completed 11
+completed 12
+completed 13
+completed 14
+completed 15
+completed 16
+Matched fuel kg {'block': 12124, 'plannedTaxi': 300, 'plannedTrip': 6276, 'beforeLiftoff': 99.258, 'airborne': 6626.036, 'plannedLand': 5548, 'touchdown': 5398.706, 'variation': -149.294, 'roll': 2.462, 'taxiAndServices': 22.11, 'closure': 5374.134, 'maxResidual': 0}
+Full export 47 1845623
+Desktop import, mobile restart offline, all points and grades identical

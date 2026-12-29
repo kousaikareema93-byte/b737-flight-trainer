@@ -933,6 +933,16 @@ const Sim=(()=>{
    ${ref?`<p data-balance>تقدير اتزان تدريبي لمسار هوائي −3° عند VAPP مع العجلات منخفضة ومحركين وجناحين مستويين. يعتمد على الوزن والكثافة والرفع والسحب خارج تأثير الأرض. قارن بعد استقرار السرعة، واضبط يدوياً من لوحة الدفع وعجلة الاتزان. لا يُستخدم للتسوية.<br><bdi>SIM F${final} · PITCH ${ref.pitch.toFixed(1)}° · AOA ${ref.alpha.toFixed(1)}° · TRIM ${f.tq.labTrim??'—'} → ${ref.trim.toFixed(1)} · LEVERS ${ref.lever.toFixed(1)}% · VS ${Math.round(ref.vs)} FPM</bdi></p>`:''}
    ${exam(f)?'':cue+' مرجع EFB التدريبي من الوزن الحالي والرفارف. سرعة الاقتراب VAPP تساوي السرعة المرجعية VREF + '+v.add+' عقد حسب الرياح التدريبية. هامش التمديد 5 عقد تحت حد النموذج.'}</div>`;
  }
+ function finalHint(f){
+  if(exam(f))return '';
+  const p=Motion.finalTrend(f);
+  if(!p)return '';
+  const side=x=>Math.abs(x)<.05?'0.0':(x<0?'L ':'R ')+Math.abs(x).toFixed(1);
+  const d=f.motion;
+  const cue=p.outside||p.zone!=='FIRST THIRD'?'WARNING':'ADVISORY';
+  return `<div data-final-trend dir="ltr">${cue} · SIM AXIS ${d.course.toFixed(1)}°T · TRK ${d.trackT.toFixed(2)}°T · XTK ${side(p.cross)} m · DRIFT ${side(p.drift)} m/s<br>SIM PROJECTED · ${side(p.lateral)} m ${p.outside?'OUTSIDE':''} · ${Math.round(p.offset)} m · ${p.zone}</div>
+   <small dir="rtl">تقدير على محور التمرين بثبات المسار الأرضي والسرعة ومعدل النزول، قبل التسوية. ${cue==='WARNING'?'راجع المحاذاة ومسار النزول. أعد الاقتراب إذا تعذّر الاستقرار.':''}</small>`;
+ }
  function status(f){
   const d=f.motion;
   const alerts=Motion.warnings(f);
@@ -940,7 +950,7 @@ const Sim=(()=>{
   <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · FF ${Math.round(d.ff1+d.ff2)} KG/H · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${Motion.thrustHold(d)?'THR HLD':d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
   ${d.vector?`<div data-vector-state>SIM CENTER · ${d.vector.phase==='active'?`MCP HDG ${mcpState(f).heading}° → ${d.vector.heading}°T · ${d.lat==='HDG SEL'?'HDG SEL':'اختر HDG SEL'} · ACT ${d.heading.toFixed(1)}°T · اطلب العودة من ATC قبل النزول`:'أكّد التصريح عبر Center readback في ATC'} · XTK ${d.cross.toFixed(2)} NM</div>`:''}
-  ${departureFrame(f)}
+  ${departureFrame(f)}${finalHint(f)}
   ${Motion.manualCap(f)?`<div dir="ltr">SIM CLB N1 ${Motion.manualCap(f).n1}% · A/T ACTIVE · MANUAL PITCH · CHECK IAS</div>`:''}
   ${d.takeoffPower?`<div dir="ltr">SIM N1 LIMIT ${f.fmc.v.n1to}% · LEVER DEMAND ${[1,2].map(i=>Motion.takeoffDemand(f,i).toFixed(1)).join('/')}%</div>`:''}
   ${Motion.thrustHold(d)?'<div>SIM THR HLD · بعد نداء 80 عقدة لا يحرّك TO/GA الذراعين. راقب N1 الفعلي لكل محرك وقارن الطلب بالحد. التحكم بالذراعين يدوي.</div>':f.missionStep===8&&d.atArm?'<div>A/T ARM · التسليح وحده لا يزيد الدفع. '+(d.rollCalls?.includes('80 KNOTS')?'اختيار TO/GA الآن يثبّت موضع الذراعين.':'للدفع الآلي اختر TO/GA في لوحة التحكم قبل التسارع وتحقق من ارتفاع N1.')+'</div>':''}
