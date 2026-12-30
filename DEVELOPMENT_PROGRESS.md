@@ -81,3 +81,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 106 · Manual free-flight predictor and VAW757/861 evidence. See ANDROID95.md and TEST_RESULTS.md. Excess climb unresolved. Backup backup/pre106-23dcd31.
 107 · Isolated speed lapse prototype only. See ANDROID95.md and tests/evidence/lapse107.txt. No deploy or gate change. Next correct end-speed rollout integration.
 107–108 · See TEST_RESULTS.md. VAW304 16 stages on 106. Speed lapse prototype isolated. Landing roll distance integration corrected. Backup backup/pre106-23dcd31.
+109 · VAW757 Android diagnosis and isolated EFB sensitivity, connected VAW366. See POST108.md. Lab retry blocked by stale card.

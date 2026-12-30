@@ -1,0 +1,75 @@
+SHA256 2acb6c3da61334f2771864e4810aae934e6de542253dc48bbb4471023255b956 c0f66f31ce8b1cd4e91d1a6391e4667a8605068d2258b1dfac427cf2daa2f21c
+v32.36.105 5481 6 16 F1798468856071-72bqfa 35001.377165016725 5686.880331798739
+TD IAS GS FPM flap offset lateral stop 145.6487735439826 144.09729828221006 515.8840089492063 30 485.63106997566456 1.4365846240955624 1036.6972533055318
+pre-contact {'vsFpm': -515.8840089492063, 'pitch': 2.099357616402054, 'ap': False, 'at': False, 'flare': False, 'stick': 2, 'tas': 145.7958966342733}
+plan touchdown closure delta tanks L-R 5581 4326.7086093897415 4208.7761851234045 -438.5256605803554
+16 MODE REJECT APP • SIM ILS OFF · استخدم مسار التدريب LNAV / VNAV
+14 MODE REJECT ALT INTV • VNAV ALT REQUIRED
+8 RUN REJECT • RUNWAY VACATED · اطلب تصريح Arrival Ground إلى S1
+17 RUN REJECT • اضبط APU على ON ثم START وانتظر AVAILABLE ثم صِل APU GEN، أو من Cockpit → Ground ثبّت الأوتاد واطلب GPU وأكّد توصيله ثم اختر GRD POWER وتحقق من الحافلتين.
+ft VS stick lever pitch 95.37776560960462 -724.3489787521585 0 15.68 0.7087868652860138
+ft VS stick lever pitch 83.35114715853425 -718.9147686688434 0 15.68 0.7307335256737894
+ft VS stick lever pitch 71.41146337120908 -713.9230530911143 0 15.68 0.7511892786730395
+ft VS stick lever pitch 61.91721599547513 -710.2623194421936 0 15.68 0.7663514137124884
+ft VS stick lever pitch 50.11492235477702 -706.0805223899318 0 15.68 0.7837487251258825
+ft VS stick lever pitch 38.37926679371974 -702.2400658199152 0 15.68 0.7995466554417427
+ft VS stick lever pitch 31.368038442968007 -700.0048655882035 0 15.68 0.8084376923023245
+ft VS stick lever pitch 19.780853780134592 -682.5139057501252 2 15.68 1.1438002143502408
+ft VS stick lever pitch 8.95623611204634 -610.1081472000952 2 15.68 1.6980359729924046
+after TD s GS spoiler lock park lever 0.0 144.1 ARMED False False 19
+after TD s GS spoiler lock park lever 0.0 144.1 ARMED False False 0
+after TD s GS spoiler lock park lever 0.1 143.61 UP False False 0
+after TD s GS spoiler lock park lever 28.4 1.0 UP False False 100
+after TD s GS spoiler lock park lever 31.6 2.4 UP True False 100
+after TD s GS spoiler lock park lever 33.2 0 DOWN False True 100
+after TD s GS spoiler lock park lever 43.9 0 DOWN True True 0
+after TD s GS spoiler lock park lever 46.4 0 DOWN True True 8
+after TD s GS spoiler lock park lever 53.9 0 DOWN True True 4
+after TD s GS spoiler lock park lever 54.0 0 DOWN True True 0
+after TD s GS spoiler lock park lever 54.4 0 DOWN False True 0
+after TD s GS spoiler lock park lever 57.4 0 DOWN False True 12
+after TD s GS spoiler lock park lever 60.0 0.06 DOWN False False 12
+after TD s GS spoiler lock park lever 69.1 5.78 DOWN False False 22
+after TD s GS spoiler lock park lever 69.2 5.84 DOWN False False 0
+after TD s GS spoiler lock park lever 87.3 1.6 DOWN False False 5
+after TD s GS spoiler lock park lever 102.8 3.43 DOWN False False 0
+after TD s GS spoiler lock park lever 103.6 0 DOWN False False 7
+after TD s GS spoiler lock park lever 103.6 0 DOWN False True 7
+after TD s GS spoiler lock park lever 103.6 0 DOWN False False 7
+after TD s GS spoiler lock park lever 103.6 0 DOWN False False 4
+after TD s GS spoiler lock park lever 109.0 0 DOWN False True 4
+after TD s GS spoiler lock park lever 113.9 0 DOWN False False 4
+after TD s GS spoiler lock park lever 115.1 0 DOWN False True 4
+after TD s GS spoiler lock park lever 116.4 0.01 DOWN False False 4
+after TD s GS spoiler lock park lever 118.5 0.13 DOWN False False 28
+after TD s GS spoiler lock park lever 118.8 0.29 DOWN False False 30
+after TD s GS spoiler lock park lever 118.9 0.37 DOWN False False 32
+after TD s GS spoiler lock park lever 119.0 0.48 DOWN False False 37
+after TD s GS spoiler lock park lever 119.1 0.6 DOWN False False 41
+after TD s GS spoiler lock park lever 119.2 0.73 DOWN False False 47
+after TD s GS spoiler lock park lever 119.3 0.88 DOWN False False 51
+after TD s GS spoiler lock park lever 119.4 1.05 DOWN False False 52
+after TD s GS spoiler lock park lever 120.0 2.4 DOWN False False 53
+after TD s GS spoiler lock park lever 120.5 3.93 DOWN False False 40
+after TD s GS spoiler lock park lever 120.6 4.23 DOWN False False 15
+after TD s GS spoiler lock park lever 120.7 4.51 DOWN False False 6
+after TD s GS spoiler lock park lever 120.8 4.77 DOWN False False 5
+after TD s GS spoiler lock park lever 120.9 5.02 DOWN False False 0
+after TD s GS spoiler lock park lever 121.7 6.42 DOWN False False 1
+after TD s GS spoiler lock park lever 121.8 6.52 DOWN False False 2
+after TD s GS spoiler lock park lever 121.9 6.61 DOWN False False 3
+after TD s GS spoiler lock park lever 122.1 6.73 DOWN False False 4
+after TD s GS spoiler lock park lever 122.4 6.79 DOWN False False 5
+after TD s GS spoiler lock park lever 122.5 6.82 DOWN False False 7
+after TD s GS spoiler lock park lever 122.6 6.86 DOWN False False 11
+after TD s GS spoiler lock park lever 122.7 6.92 DOWN False False 12
+after TD s GS spoiler lock park lever 126.4 9.2 DOWN False False 18
+after TD s GS spoiler lock park lever 126.5 9.26 DOWN False False 0
+after TD s GS spoiler lock park lever 139.8 0 DOWN False False 5
+after TD s GS spoiler lock park lever 160.1 2.45 DOWN False False 6
+after TD s GS spoiler lock park lever 160.2 2.46 DOWN False False 5
+after TD s GS spoiler lock park lever 160.3 2.46 DOWN False False 0
+after TD s GS spoiler lock park lever 175.2 0 DOWN False False 4
+after TD s GS spoiler lock park lever 199.4 1.18 DOWN False False 0
+after TD s GS spoiler lock park lever 201.4 0 DOWN False True 0
+stationary full lever tick counts, lock park braking AT Counter({(False, True, 1, False): 107, (True, False, 1, False): 13})
