@@ -84,7 +84,6 @@ const FDR=(()=>{
    const row=frame(f,event,forces);
    active.state=state;active.last=d.time;active.rows.push(row);active.count++;
    if(active.rows.length>=64||event==='CONTACT')flush();
-   if(active.count>=30000){stop();note('FDR · 30000 · أوقف التسجيل لتصدير البيانات')}
   }catch{fail()}
  }
  async function save(){
@@ -92,20 +91,36 @@ const FDR=(()=>{
   flush();await queue;
   try{
    const conn=await open(),store=conn.transaction('segments').objectStore('segments');
-   const parts=await new Promise((resolve,reject)=>{
-    const req=store.getAll(IDBKeyRange.bound([id],[id,[]]));
-    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+   // Serialize one IndexedDB segment at a time. Avoid materializing an
+   // entire multi-hour flight twice (object graph plus indented JSON).
+   const header=JSON.stringify({type:'trainer-fdr',schema:1,build:APP_BUILD,id,flight:f.no});
+   const chunks=[header.slice(0,-1)+',"parts":['];
+   await new Promise((resolve,reject)=>{
+    const req=store.openCursor(IDBKeyRange.bound([id],[id,[]]));
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+     const cursor=req.result;
+     if(!cursor)return resolve();
+     try{
+      chunks.push(new Blob([chunks.length>1?',':'',JSON.stringify(cursor.value)]));
+      cursor.continue();
+     }catch(err){reject(err)}
+    };
    });
-   if(!parts.length)return note('FDR · لا تسجيل لهذه الرحلة');
-   download(f.no+'-FDR.json',{type:'trainer-fdr',schema:1,build:APP_BUILD,id,flight:f.no,parts});
-  }catch{fail()}
+   if(chunks.length===1)return note('FDR · لا تسجيل لهذه الرحلة');
+   chunks.push(']}');
+   const link=document.createElement('a');
+   const url=URL.createObjectURL(new Blob(chunks,{type:'application/json'}));
+   link.href=url;link.download=f.no+'-FDR.json';
+   try{link.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  }catch{note('FDR · فشل التصدير. تحقق من مساحة التخزين ثم أعد المحاولة.')}
  }
  let started;
  function panel(f){
   if(active&&active.id!==f.id)stop();
   if(Motion.engineering(f)&&started!==f.id&&!active&&!f.completed&&!UI.inspect){started=f.id;toggle()}
   return (Motion.engineering(f)?'<b>ENGINEERING • EXPERIMENTAL</b>':'')+'<section class="card"><b id="fdrStatus">FDR '+(failed?'STORAGE ERROR':active?'REC · '+active.count:'OFF')+'</b> · Flight Data Recorder · مسجّل بيانات الرحلة'+
-   '<p>محلي لهذا المعرّف حتى 30000 عينة لكل تشغيل. صدّر قبل حذف بيانات المتصفح. يبدأ التسجيل يدوياً بعد إعادة التحميل.</p>'+
+   '<p>محلي لهذا المعرّف على دفعات حسب مساحة التخزين المتاحة. صدّر قبل حذف بيانات المتصفح. يبدأ التسجيل يدوياً بعد إعادة التحميل.</p>'+
    (f.completed?'':'<button class="btn" onclick="FDR.toggle()">REC / STOP</button>')+
    '<button class="btn" onclick="FDR.save()">FDR JSON</button></section>';
  }
