@@ -8,21 +8,21 @@ const BUILD='v32.36', hashes={
  "deck.css": "3EuRW3cFZf9/8F6covz1/3syMQ9gfUT/Vv+Pueghd4A=",
  "deck.js": "UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c=",
  "dispatch.js": "pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU=",
- "fdr.js": "YCriQheD36miCIf8f7Ih9/9LGDZl5GfCdQJ++yIB16E=",
+ "fdr.js": "Gd8XMp384JkzI0Rj8FJ2UKLDRjImboKh6JUECnUicY8=",
  "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
  "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
- "index.html": "z08cEZoHbms8Jj+ZGDs9QLKY06nFt/T4fItb3QgzDbI=",
+ "index.html": "rOXNVS5rC5vLT4NDQwPbAhv9HN15A8N1M5TWMJdcmvg=",
  "instruments.js": "u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI=",
  "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
- "motion.js": "CC/etcs2x/xYU1cjI9swsRHiZ88mkjMsMEQbIaFWTHE=",
+ "motion.js": "M//BPkUODxLa0/dfgCS4tXdNX4uQUu8+uYOztchWcF8=",
  "operations.js": "F3rvfYT19xibvZ372lribw3o8TaY/+vF76ZiTnzp3WI=",
  "physics.js": "fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8=",
  "practice.js": "+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY=",
- "sim.js": "9KhTpqaNHsA0meGCkSq1PpBYU9Npos4JIYyaLoBZVjs=",
+ "sim.js": "rizSRhVmdh0x1K2q8JHz2mdexCK6p0q3pek+EqjU4/c=",
  "stations.css": "S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=",
  "stations.js": "WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84=",
  "systems.js": "Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU=",
- "taxi-in.js": "lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="
+ "taxi-in.js": "1FrYhtY6yLxesr1PtgUcC7NLtXO/UWqExhuAcQKV3G8="
 };
 // Shell runtime
 const CACHE='b737-trainer-'+BUILD;

@@ -570,6 +570,8 @@ function ioView(){
   <button class="btn" onclick="exportAll()">تصدير كل الرحلات JSON</button>${f?'<button class="btn pri" onclick="downloadOFP()">Download OFP PDF</button>':''}
   <label class="btn">استيراد رحلة أو تقرير JSON<input type="file" accept=".json" style="display:none" onchange="importFile(this)"></label></div>
   ${f?.motion?'<button class="btn" onclick="StageRetry.fuelReview()">تحليل الوقود · Fuel Review</button><div id="fuelReview" style="overflow:auto" aria-live="polite"></div>':''}
+  <label class="btn">عرض تسجيل FDR محلياً<input type="file" accept=".json" hidden onchange="FDR.replay(this)"></label>
+  <div id="flightReplay" style="overflow-wrap:anywhere;max-width:100%"></div>
   <p class="muted">آخر حفظ: ${S.updated?new Date(S.updated).toLocaleString('ar'):'—'}</p></div>`;
 }
 function download(name,obj){
@@ -1600,11 +1602,11 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./physics.js?build=v32.36" integrity="sha256-fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-4J/JTMAcfl/x4JnadmCiGO8Fv3FW++X9elbzA+XlNsU="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-CC/etcs2x/xYU1cjI9swsRHiZ88mkjMsMEQbIaFWTHE="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-M//BPkUODxLa0/dfgCS4tXdNX4uQUu8+uYOztchWcF8="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI="></script>
-<script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
-<script src="./fdr.js?build=v32.36" integrity="sha256-YCriQheD36miCIf8f7Ih9/9LGDZl5GfCdQJ++yIB16E="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-9KhTpqaNHsA0meGCkSq1PpBYU9Npos4JIYyaLoBZVjs="></script>
+<script src="./taxi-in.js?build=v32.36" integrity="sha256-1FrYhtY6yLxesr1PtgUcC7NLtXO/UWqExhuAcQKV3G8="></script>
+<script src="./fdr.js?build=v32.36" integrity="sha256-Gd8XMp384JkzI0Rj8FJ2UKLDRjImboKh6JUECnUicY8="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-rizSRhVmdh0x1K2q8JHz2mdexCK6p0q3pek+EqjU4/c="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>

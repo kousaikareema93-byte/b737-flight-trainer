@@ -126,5 +126,105 @@ const FDR=(()=>{
  }
  addEventListener('pagehide',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- return {frame,sample,panel,save,toggle,flush,show};
+ // Detached, local replay. Never feed imported rows into Motion or persistence.
+ async function replay(input){
+  const file=input.files[0],root=document.getElementById('flightReplay');
+  if(!file||!root)return;
+  input.value='';
+  const pane=document.createElement('div');root.replaceChildren(pane);
+  pane.textContent='جارٍ فحص التسجيل…';
+  try{
+   const log=JSON.parse(await file.text());
+   if(log?.type!=='trainer-fdr'||log.schema!==1||typeof log.id!=='string'||!Array.isArray(log.parts)||!log.parts.length)throw Error();
+   const runs=new Map();
+   for(const part of log.parts){
+    if(part.id!==log.id||!Number.isSafeInteger(part.run)||!Array.isArray(part.rows)||!part.rows.length)throw Error();
+    if(!runs.has(part.run))runs.set(part.run,{next:0,rows:[]});
+    const run=runs.get(part.run);
+    if(part.part!==run.next++)throw Error();
+    for(const r of part.rows){
+     if(!Number.isFinite(r?.time)||r.time<0||r.time<run.rows.at(-1)?.time||typeof r.event!=='string')throw Error();
+     run.rows.push(r);
+    }
+   }
+   if(!pane.isConnected)return;
+   pane.dir='ltr';
+   pane.innerHTML=`<strong></strong>
+    <label>Run <select data-run></select></label>
+    <label>Event <select data-event style="max-width:100%"></select></label>
+    <label>Trace <select data-channel></select></label>
+    <svg viewBox="0 0 320 104" style="background:#102637;width:100%;display:block" aria-label="FDR time series">
+     <path fill="none" stroke="#6fe5cd" stroke-width="1.25"/>
+     <path stroke="#ffd385" d="M0 0V104"/>
+    </svg>
+    <input aria-label="FDR sample" type="range" min="0" style="width:100%;height:38px">
+    <button class="btn" data-back>−1</button><button class="btn" data-play>▶ 1×</button><button class="btn" data-next>+1</button>
+    <output style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;color:#bceae6"></output>`;
+   const get=s=>pane.querySelector(s),run=get('[data-run]'),events=get('[data-event]'),metric=get('[data-channel]'),seek=get('input'),play=get('[data-play]');
+   const traces={ias:'IAS kt',altFt:'ALT ft',fieldHeightFt:'SIM FIELD ft',vsFpm:'VS fpm',pitch:'Pitch °',pitchRate:'Pitch rate °/s',stick:'Yoke',fuel:'Fuel kg',flapAct:'Flaps',crossNm:'XTK NM',gs:'GS kt'};
+   for(const [k,label] of Object.entries(traces))metric.add(new Option(label,k));
+   get('strong').textContent=[log.flight,log.build,log.id].join(' · ');
+   const groups=Array.from(runs.values());
+   groups.forEach((g,i)=>run.add(new Option((i+1)+' · '+g.rows.length+' samples',i)));
+   let rows,frame,position=0;
+   const number=n=>Number.isFinite(n)?Number(n.toFixed(2)):'—';
+   const x=t=>320*(t-rows[0].time)/(rows.at(-1).time-rows[0].time||1);
+   function stop(){cancelAnimationFrame(frame);frame=0;play.textContent='▶ 1×'}
+   function show(i){
+    position=Math.min(rows.length-1,Math.max(0,i));seek.value=position;
+    const r=rows[position],c=r.forces?.preContact;
+    get('path:last-child').setAttribute('transform','translate('+x(r.time)+' 0)');
+    events.value=r.event==='TICK'?'':String(position);
+    const engine=(r.engines||[]).map(e=>number(e.n1)+'%').join('/');
+    get('output').textContent=[
+     '#'+(position+1)+' · '+number(r.time)+' s · '+r.event,
+     traces[metric.value]+' '+number(r[metric.value]),
+     'IAS '+number(r.ias)+' · GS '+number(r.gs)+' kt · VS '+number(c?.vsFpm??r.vsFpm)+' fpm',
+     'PITCH '+number(r.pitch)+'° · YOKE '+number(c?.stick??r.stick)+' · N1 '+engine,
+     'FUEL '+number(r.fuel)+' kg · FLAPS '+number(r.flapAct)+' · '+(r.lat||'—')+' / '+(r.vert||'—'),
+     'BRAKE '+number(r.forces?.braking)+' · LOCK '+(r.lock??'—')+' · PARK '+(r.park??'—'),
+     r.event==='CONTACT'?'TD '+number(r.impactFpm)+' fpm · pre-contact AP '+(c?.ap??'—')+' AT '+(c?.at??'—')+' FLARE '+(c?.flare??'—'):''
+    ].join('\n');
+   }
+   function chart(){
+    let lo=Infinity,hi=-Infinity,path='',pen='M';
+    for(const r of rows){const z=r[metric.value];if(Number.isFinite(z)){lo=Math.min(lo,z);hi=Math.max(hi,z)}}
+    for(const r of rows){
+     const z=r[metric.value];
+     if(!Number.isFinite(z)){pen='M';continue}
+     path+=pen+x(r.time).toFixed(2)+' '+(hi===lo?52:98-92*(z-lo)/(hi-lo)).toFixed(2);
+     pen='L';
+    }
+    get('path').setAttribute('d',path);show(position);
+   }
+   run.onchange=()=>{
+    stop();position=0;rows=groups[+run.value].rows;seek.max=rows.length-1;
+    events.replaceChildren(new Option('Select event',''));
+    rows.forEach((r,i)=>{if(r.event!=='TICK')events.add(new Option(number(r.time)+' s · '+r.event,i))});
+    chart();
+   };
+   metric.onchange=chart;
+   events.onchange=()=>{stop();if(events.value!=='')show(+events.value)};
+   seek.oninput=()=>{stop();show(+seek.value)};
+   get('[data-next]').onclick=()=>{stop();show(position+1)};
+   get('[data-back]').onclick=()=>{stop();show(position-1)};
+   play.onclick=()=>{
+    if(frame)return stop();
+    if(position===rows.length-1)show(0);
+    const t=performance.now(),start=rows[position].time;
+    play.textContent='Ⅱ';
+    function advance(now){
+     if(!pane.isConnected)return stop();
+     let next=position;
+     while(next+1<rows.length&&rows[next+1].time<=start+(now-t)/1000)next++;
+     if(next!==position)show(next);
+     if(position===rows.length-1)return stop();
+     frame=requestAnimationFrame(advance);
+    }
+    frame=requestAnimationFrame(advance);
+   };
+   run.onchange();
+  }catch{pane.textContent='تعذّر قراءة تسجيل FDR كامل ومتسلسل. تحقق من الملف والأجزاء.'}
+ }
+ return {replay,frame,sample,panel,save,toggle,flush,show};
 })();

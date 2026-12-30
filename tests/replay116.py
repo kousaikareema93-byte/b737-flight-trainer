@@ -1,0 +1,62 @@
+"""Offline read-only replay of Android 105. No simulator state injected."""
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import sys,json
+bundle,rec=map(Path,sys.argv[1:])
+with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_playwright() as pw:
+ Thread(target=srv.serve_forever,daemon=True).start()
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+ p=b.new_page(is_mobile=True,has_touch=True,viewport=dict(width=360,height=780))
+ p.set_default_timeout(8000)
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.on('dialog',lambda d:d.accept())
+ p.goto(f'http://127.0.0.1:{srv.server_port}/')
+ p.locator('#shellStatus').filter(has_text='جاهزة').wait_for()
+ p.context.set_offline(True);p.reload()
+ p.locator("""[onclick="go('io')"]:visible""").first.tap()
+ upload=p.locator('[onchange="importFile(this)"]')
+ bad=json.loads(bundle.read_bytes())
+ history=bad['flights'][bad['active']]['motion']['events']
+ i=next(i for i,v in enumerate(history) if len(v)>=150)
+ history[i]=history[i][:-1]+'!'
+ upload.set_input_files(dict(name='negative.json',mimeType='application/json',buffer=json.dumps(bad).encode()))
+ p.get_by_text('حالة حركة غير صالحة',exact=False).first.wait_for()
+ print('Altered overlength diagnostic rejected')
+ upload.set_input_files(bundle)
+ p.get_by_text('تم دمج الرحلات',exact=False).first.wait_for()
+ def export():
+  with p.expect_download() as dl:p.locator('[onclick="exportAll()"]:visible').first.tap()
+  return json.loads(dl.value.path().read_bytes())['flights']
+ before=export()
+ pick=p.locator('[onchange="FDR.replay(this)"]')
+ pick.set_input_files(rec)
+ pane=p.locator('#flightReplay')
+ run=pane.locator('[data-run]')
+ run.wait_for()
+ assert run.locator('option').count()==2
+ run.select_option('1')
+ event=pane.locator('[data-event]')
+ hit=event.locator('option').filter(has_text='CONTACT')
+ event.select_option(hit.get_attribute('value'))
+ out=pane.locator('output')
+ print(out.inner_text())
+ assert 'TD 515.88' in out.inner_text() and 'VS -515.88' in out.inner_text()
+ for metric in ['pitch','fuel','vsFpm','flapAct','gs']:
+  pane.locator('[data-channel]').select_option(metric)
+  assert len(pane.locator('path').first.get_attribute('d'))>3000
+ pane.locator('[data-back]').tap()
+ pane.locator('[data-next]').tap()
+ assert 'TD 515.88' in out.inner_text()
+ play=pane.locator('[data-play]')
+ play.tap()
+ p.wait_for_timeout(400)
+ play.tap()
+ assert 'TD 515.88' not in out.inner_text()
+ pick.set_input_files(bundle)
+ pane.filter(has_text='تعذّر').wait_for()
+ assert before==export() and len(before)>=6 and not errors,errors
+ print('offline, two sessions, CONTACT, 5 charts, step, play, pause, wrong file rejected, flights identical',len(before))
+ b.close()

@@ -527,7 +527,8 @@ const Sim=(()=>{
   render();
  }
  function clockEvent(f,msg){
-  Motion.record(f.motion,msg);
+  // Keep the full diagnostic in FDR, bound the short history to its import schema.
+  Motion.record(f.motion,msg.length>130?msg.slice(0,129)+'…':msg);
   FDR.sample(f,msg);
  }
  function start(){

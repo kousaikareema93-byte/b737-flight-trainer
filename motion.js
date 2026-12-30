@@ -59,6 +59,8 @@ const Motion=(()=>{
   const defaults=initial(f);
   if(!f.sys||!f.fmc?.v||!f.mcp||!f.tq||!Array.isArray(d.events)||
      d.events.length>32||!d.events.every(a=>typeof a==='string'&&(a.length<150||
+      // Historical Android exports include the complete parking power prompt.
+      (/^\d{1,9} s • RUN REJECT • /.test(a)&&a.slice(a.indexOf(' s •'))===' s • RUN REJECT • '+TaxiIn.powerAdvice)||
       (a.length<=290&&/^\d+ s • Tower • /.test(a)&&d.clearanceHistory?.some(c=>c.station==='Tower'&&a.split(' s • Tower • ').slice(1).join(' s • Tower • ')===c.answer)))))return false;
   return Object.keys(defaults).filter(k=>k!=='flapActual'||k in d).every(k=>typeof d[k]===typeof defaults[k]&&
    (typeof d[k]!=='number'||Number.isFinite(d[k])&&Math.abs(d[k])<1e9))&&

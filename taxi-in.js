@@ -1,5 +1,6 @@
 // Synthetic arrival apron, local metres. No real airport geometry or frequencies.
 const TaxiIn=(()=>{
+ const powerAdvice='اضبط APU على ON ثم START وانتظر AVAILABLE ثم صِل APU GEN، أو من Cockpit → Ground ثبّت الأوتاد واطلب GPU وأكّد توصيله ثم اختر GRD POWER وتحقق من الحافلتين.';
  const active=f=>f.missionStep===14&&f.motion?.inbound;
  const stand=a=>a.left?'N2':'S1';
  const end=a=>a.left?175:135;
@@ -47,7 +48,7 @@ const TaxiIn=(()=>{
   if(a.phase!=='DOCKED')return 'TAXI IN · أكمل السير إلى الموقف والتوقف أولاً';
   if(f.motion.radio!==10)return 'RAMP · اطلب موافقة الوقوف';
   if(!f.tq.parkingBrake)return 'PARK BRAKE · SET';
-  if(!power(f))return 'اضبط APU على ON ثم START وانتظر AVAILABLE ثم صِل APU GEN، أو من Cockpit → Ground ثبّت الأوتاد واطلب GPU وأكّد توصيله ثم اختر GRD POWER وتحقق من الحافلتين.';
+  if(!power(f))return powerAdvice;
   return '';
  }
  function recovery(f){
@@ -145,5 +146,5 @@ const TaxiIn=(()=>{
    <g fill="white" font-size="10">${[[33,'RWY · SIM'],[56,a.left?'W':'E'],[96,'H · STOP'],[128,a.left?'CHARLIE':'BRAVO'],[dest,stand(a)+' · STOP']].map(([at,label])=>`<text x="60" y="${a.left?dest+12-at:at}">${label}</text>`).join('')}</g>
   </svg><p dir="rtl">SIM ·  ${exam(f)?'':guide(f)}</p></section>`;
  }
- return {requestTow,towStep,choose,stand,hold,active,begin,valid,call,ack,tick,view,shutdown,guide};
+ return {powerAdvice,requestTow,towStep,choose,stand,hold,active,begin,valid,call,ack,tick,view,shutdown,guide};
 })();
