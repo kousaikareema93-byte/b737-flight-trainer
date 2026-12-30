@@ -53,3 +53,15 @@ for(const rate of [-2,0,2])for(const dt of [.1,.05,.025]){
 }
 console.log(count,'critical damping reference cases, peak absolute error (deg or deg/s)',worst);
 assert(worst<1e-8);
+// Constant gamma-dot, slewing then holding, vs independently split ticks.
+for(const pathRate of [-4,-1,0,1,4])for(const from of [-1.56,0,1.56]){
+ const once=step(.1,-.49,from,0,1.23,5.8,4.5,20,pathRate);
+ let q=-.49,rotation=0,e=from;
+ for(let i=0;i<10;i++){
+  const next=Math.sign(e)*Math.max(0,Math.abs(e)-.2);
+  const z=step(.01,q,e,next,1.23-rotation+pathRate*i*.01,5.8,4.5,20,pathRate);
+  q=z.next;rotation+=z.rotation;e=next;
+ }
+ assert(Math.abs(once.next-q)<1e-9&&Math.abs(once.rotation-rotation)<1e-9);
+}
+console.log('15/15 varying flight path composition checks');

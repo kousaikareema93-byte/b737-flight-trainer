@@ -120,3 +120,4 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 104 · VAW757 optional SIM ILS and assisted rollout only. 95/200 unchanged. No new manual, fuel calibration or Android acceptance.
 
 105 · AC-07 partial. Airborne total flow reconciled against VAW563, vector prediction comparison in tests/evidence/forecast105.txt. No general calibration credit. 95/200 unchanged.
+106 · AC05 partial at both flap settings. One failed F40 attempt retained. No additional credit, 95/200.

@@ -591,12 +591,12 @@ const Motion=(()=>{
  // Dimensionless classroom balance. Scale is not stabilizer degrees or a Boeing derivative.
  // q' = k (delta_e + restoring) - damping*q. Integrate a slewing
  // surface, then its stationary remainder. Angles are in degrees.
- function freePitchStep(h,rate,from,to,restoring,k,damping,slew){
+ function freePitchStep(h,rate,from,to,restoring,k,damping,slew,pathRate=0){
   const moving=Math.min(h,Math.abs(to-from)/slew);
   let q=rate,rotation=0;
   function segment(dt,surface,slope){
    if(!dt)return;
-   // At frozen flight path, delta alpha = delta pitch. Re-evaluate
+   // Delta alpha = delta pitch minus delta path angle. Re-evaluate
    // restoring acceleration throughout both the ramp and hold.
    const n=Math.ceil(dt*Math.max(Math.sqrt(k),damping)/.01),t=dt/n;
    for(let i=0;i<n;i++){
@@ -609,8 +609,8 @@ const Motion=(()=>{
     q+=t*(a+2*b+2*c+d)/6;
    }
   }
-  segment(moving,from,Math.sign(to-from)*slew);
-  segment(h-moving,to,0);
+  segment(moving,from,Math.sign(to-from)*slew+pathRate);
+  segment(h-moving,to+pathRate*moving,pathRate);
   return {next:q,rotation,moving};
  }
  function longitudinal(f,h,command){
@@ -648,14 +648,24 @@ const Motion=(()=>{
     drive-=3*4*supported;
     if(d.pitch<=0&&command<=0)drive=Math.min(0,drive);
    }
-   const step=free?freePitchStep(h,rate,prior,elevator,restoring,3*pressure,damping,slew):null;
+   // Predict gamma-dot at the start of the free-flight tick (deg/s).
+   // Include normal thrust and projected lift, as in the path integrator.
+   let pathRate=0;
+   if(free){
+    const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
+    const lift=flightPolar(f,mass,a,aoa).lift;
+    const thrust=[1,2].reduce((sum,i)=>sum+(powered(f.sys,d,i)?Air.netThrust(a.rho,d['n'+i])/2:0),0);
+    const normal=(lift+thrust*Math.sin(aoa*rad))*Math.cos(d.bank*rad)/mass-g*Math.cos(gamma(d));
+    pathRate=normal/(Math.max(1,d.tas*knot)*rad);
+   }
+   const step=free?freePitchStep(h,rate,prior,elevator,restoring,3*pressure,damping,slew,pathRate):null;
    const moment=step?(step.next-rate)/h:drive-damping*rate;
    let next=step?.next??rate+h*moment;
    const rotation=step?.rotation??h*next;
    d.pitch=clip(d.pitch+rotation,-45,45);
    if(rolling&&d.pitch<=0){d.pitch=0;next=0}
    d.longitudinal={cg,neutral,trim,elevator,moment,rate:next,
-    terms:free?{requested,prior,movingSec:step.moving,restoringAccel:restoring*3*pressure,
+    terms:free?{pathRate,requested,prior,movingSec:step.moving,restoringAccel:restoring*3*pressure,
      dampingStartAccel:-damping*rate,surfaceStartAccel:prior*3*pressure,meanAccel:moment}:undefined};
    return;
   }

@@ -127,6 +127,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             assert 'ACT '+target in p.inner_text('#labTrim')
             go('sim')
             power=round(float(re.search(r'LEVERS ([0-9.]+)',balance)[1]))
+            power+=int(os.getenv("PILOT_LEVER_DELTA","0"))
             lever=p.locator('[data-axis=both]')
             lever.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
             rect=lever.bounding_box()
