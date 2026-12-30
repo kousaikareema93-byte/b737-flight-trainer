@@ -1,0 +1,21 @@
+Altered overlength diagnostic rejected
+Elapsed comparison across sessions toggled on and off
+Final samples 8 501.1 ft · -40.4 s · 144.9 kt · -702.81 fpm · Pitch 0.84° · Yoke 0 · N1 32.54/32.54% · AP false · AT false · SIM FLARE false CONTACT · 0 s · 145.65 kt · -515.88 fpm · Pitch 2.1° · Yoke 2 · N1 36/36% · AP false · AT false · SIM FLARE false
+#2049 · 9368.9 s · CONTACT
+IAS kt 145.65
+
+IAS 145.65 · GS 144.1 kt · VS -515.88 fpm
+PITCH 2.1° · YOKE 2 · N1 36%/36%
+FUEL 4326.71 kg · FLAPS 30 · ROLL / PITCH
+BRAKE 0 · LOCK false · PARK false
+TD 515.88 fpm · pre-contact AP false AT false FLARE false
+CONTACT graph and text agree, force, engine and path ranges available
+#2049 · 9368.9 s · CONTACT
+VS fpm -515.88 · Pink -314.91 @ 8723.4 s elapsed
+Pink TD 314.91 fpm · AP true AT true FLARE true
+IAS 145.65 · GS 144.1 kt · VS -515.88 fpm
+PITCH 2.1° · YOKE 2 · N1 36%/36%
+FUEL 4326.71 kg · FLAPS 30 · ROLL / PITCH
+BRAKE 0 · LOCK false · PARK false
+TD 515.88 fpm · pre-contact AP false AT false FLARE false
+offline, two sessions, CONTACT, 5 charts, step, play, pause, wrong file rejected, flights identical 6

@@ -127,6 +127,26 @@ const FDR=(()=>{
  addEventListener('pagehide',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
  // Detached, local replay. Never feed imported rows into Motion or persistence.
+ // Last observed downward crossings, not interpolated radio-altimeter data.
+ function landingSamples(rows){
+  const hits=rows.filter(r=>r.event==='CONTACT');
+  if(hits.length!==1)return [];
+  const td=hits[0],result=[td];
+  let gate=0,next=td;
+  const gates=[10,20,30,50,100,200,500];
+  if(!Number.isFinite(td.fieldHeightFt))return result;
+  for(let i=rows.indexOf(td)-1;i>=0&&gate<gates.length;i--){
+   const r=rows[i];
+   if(r.event!=='TICK')continue;
+   if(!r.air||next.time-r.time>1.01||!Number.isFinite(r.fieldHeightFt))break;
+   if(r.fieldHeightFt>=gates[gate]&&next.fieldHeightFt<gates[gate]){
+    result.push(r);
+    while(gate<gates.length&&r.fieldHeightFt>=gates[gate])gate++;
+   }
+   next=r;
+  }
+  return result.reverse();
+ }
  async function readRecording(file){
    const log=JSON.parse(await file.text());
    if(log?.type!=='trainer-fdr'||log.schema!==1||typeof log.id!=='string'||!Array.isArray(log.parts)||!log.parts.length)throw Error();
@@ -170,6 +190,9 @@ const FDR=(()=>{
     </svg>
     <input aria-label="FDR sample" type="range" min="0" style="width:100%;height:38px">
     <button class="btn" data-back>−1</button><button class="btn" data-play>▶ 1×</button><button class="btn" data-next>+1</button>
+    <details data-analysis><summary>Final approach · SIM field height</summary>
+    <p>عينات قبل عبور الارتفاع فوق مستوى المدرج التدريبي. اضغط صفاً للانتقال إلى العينة. التوقيت بالثواني نسبةً للملامسة.</p>
+    <div data-gates></div></details>
     <output style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;color:#bceae6"></output>`;
    const get=s=>pane.querySelector(s),run=get('[data-run]'),events=get('[data-event]'),metric=get('[data-channel]'),seek=get('input[type=range]'),play=get('[data-play]');
    const traces={ias:'IAS kt',altFt:'ALT ft',fieldHeightFt:'SIM FIELD ft',vsFpm:'VS fpm',pitch:'Pitch °',pitchRate:'Pitch rate °/s',stick:'Yoke',fuel:'Fuel kg',flapAct:'Flaps',crossNm:'XTK NM',gs:'GS kt',
@@ -293,10 +316,31 @@ const FDR=(()=>{
     show(position);
    }
    anchor.onchange=compare.onchange=chart;
+   function finalSamples(){
+    const panel=get('[data-gates]'),samples=landingSamples(rows);
+    panel.replaceChildren();
+    if(!samples.length){panel.textContent='يلزم تسجيل ملامسة واحدة';return}
+    const td=samples.at(-1);
+    for(const r of samples){
+     const button=document.createElement('button'),pre=r.forces?.preContact;
+     button.className='btn';
+     button.style.cssText='display:block;width:100%;white-space:normal;text-align:left;margin:4px 0';
+     button.textContent=[
+      r===td?'CONTACT':number(r.fieldHeightFt)+' ft',
+      number(r.time-td.time)+' s',number(r.ias)+' kt',number(pre?.vsFpm??r.vsFpm)+' fpm',
+      'Pitch '+number(pre?.pitch??r.pitch)+'°','Yoke '+number(pre?.stick??r.stick),
+      'N1 '+(r.engines||[]).map(e=>number(e.n1)).join('/')+'%',
+      'AP '+(pre?.ap??r.ap??'—'),'AT '+(pre?.at??r.at??'—'),'SIM FLARE '+(pre?.flare??r.flare??'—')
+     ].join(' · ');
+     button.onclick=()=>{stop();show(rows.indexOf(r));get('[data-analysis]').open=false;seek.scrollIntoView({block:'center'})};
+     panel.append(button);
+    }
+   }
    run.onchange=()=>{
     compare.value='';
     for(const opt of compare.options)opt.disabled=opt.value===run.value;
     stop();position=0;rows=groups[+run.value].rows;seek.max=rows.length-1;
+    finalSamples();
     events.replaceChildren(new Option('Select event',''));
     rows.forEach((r,i)=>{if(r.event!=='TICK')events.add(new Option(number(r.time)+' s · '+r.event,i))});
     chart();
