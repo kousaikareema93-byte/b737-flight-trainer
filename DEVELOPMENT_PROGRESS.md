@@ -84,3 +84,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 109 · VAW757 Android diagnosis and isolated EFB sensitivity, connected VAW366. See POST108.md. Lab retry blocked by stale card.
 110 · Runway views and FDR source diagnostics, paused mode reject deduplication. See TEST_RESULTS.md.
 111 · APU selector reasons, cooldown guard, FDR power states and simulator countdown. See TEST_RESULTS.md.
+112 · Versioned classroom validation. Original VAW757 resumed in isolated build. See TEST_RESULTS.md.

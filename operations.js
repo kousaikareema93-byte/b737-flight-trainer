@@ -363,9 +363,14 @@ function departureCard(f){
  <button class="btn" onclick="Bag.open('TO')">EFB</button><button class="btn" onclick="go('sim')">Controls / Cabin / ATC</button></section>`;
 }
 
+// Unmarked historical cards always use the original density-only rating.
+const issuedRating='STATIC1';
 function perfValid(f,r){
+ const rating=r?.ratingVersion===undefined?'STATIC1':r.ratingVersion;
+ if(rating!=='STATIC1'&&rating!==issuedRating)return false;
+ if(rating!=='STATIC1'&&r?.model!=='LAB2')return false;
  if(['LAB1','LAB2'].includes(r?.model)){
-  const expected=classroomReport(f,efbInputs(f),r.model);
+  const expected=classroomReport(f,efbInputs(f),r.model,rating);
   if(!expected||Object.keys(expected).some(k=>k!=='inputs'&&expected[k]!==r[k]))return false;
  }
  const i=efbInputs(f);
@@ -789,20 +794,20 @@ function classroomLoad(l,distributed=false,centerKg=0){
  const cg=cgAt(l.tow);
  return {a,b,c,front,cg,zCG:cgAt(l.zfw),ldCG:cgAt(l.ldw),trim:labTrimFor(cg)};
 }
-function classroomReport(f,i=efbInputs(f),model='LAB2'){
+function classroomReport(f,i=efbInputs(f),model='LAB2',rating=issuedRating){
  const l=f.loadsheet,b=classroomLoad(l,model==='LAB2'&&!!f.plan?.wxModel,f.centerOrder||0);
  const entry=i.intersection||'FULL';
  if(!f.plan||!['FULL','SIM-500'].includes(entry)||model==='LAB1'&&(!configMatch(i)||entry!=='FULL'))return null;
  if(!['5','10','15'].includes(i.flaps)||i.cond!=='DRY'||+i.oat!==20||+i.qnh!==1013||efbValidate(f,i).length||!l.ok||+i.tow!==l.tow||i.rwyDes!==f.plan?.departure||
     f.disp.status!=='accepted'||![b.zCG,b.cg,b.ldCG].every(x=>x>=15&&x<=35))return null;
- const solution=stripRun(f,i,l.tow,model);
+ const solution=stripRun(f,i,l.tow,model,20,false,rating);
  if(!solution)return null;
  const {v1,vr,v2,n1,required,strip}=solution;
- return {...perfTemplate(f),inputs:i,intersection:entry,source:'CLASSROOM '+(model==='LAB1'?1:2)+' · fictional strip / virtual aircraft · NOT BOEING',model,
+ return {...perfTemplate(f),...(rating==='STATIC1'?{}:{ratingVersion:rating}),inputs:i,intersection:entry,source:'CLASSROOM '+(model==='LAB1'?1:2)+' · fictional strip / virtual aircraft · NOT BOEING',model,
    zfw:l.zfw,block:f.ofp.block,...b,minCG:15,maxCG:35,minTrim:3,maxTrim:7,
    v1,vr,v2,n1,required,tora:strip,toda:strip,asda:strip};
 }
-function stripRun(f,i,weight,model,comparisonOAT=20,measure=false){
+function stripRun(f,i,weight,model,comparisonOAT=20,measure=false,rating=issuedRating){
  const entry=i.intersection||'FULL';
  const end=Air.end(f,false),air=Air.atmosphere(end.elev),wind=Air.wind(f,end.heading);
  // Compare to LAB2 baseline at constant pressure. The flight itself retains the original ISA profile.
@@ -844,7 +849,7 @@ function stripLimit(f,i){
 function requestClassroom(){
  const f=f0(),r=classroomReport(f);
  if(!r||!perfValid(f,r)||!balanceOK(f,r))return note('راجع قبول الخطة ومدرج المغادرة والوزن الدقيق وتهيئة التمرين. قد تكون المسافة أو حدود الاتزان غير كافية.');
- storePerformance(f,r);
+ storePerformance(f,{...r,ratingVersion:issuedRating});
 }
 // Dispatch forecast. Until the roll, reserve only the unspent taxi allowance.
 // Steady-state scenario estimate only. Integrate the remaining vector

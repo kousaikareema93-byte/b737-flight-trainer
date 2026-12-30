@@ -2,8 +2,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 function load(root){
  const read=name=>fs.readFileSync(root+'/'+name,'utf8');
- const ops=read('operations.js'),section=(a,b)=>ops.slice(ops.indexOf('function '+a+'('),ops.indexOf('function '+b+'('));
- return vm.runInNewContext(read('index.html').match(/const AC = .*?;/)[0]+'\n'+read('airports.js')+'\n'+read('physics.js')+'\n'+section('ratingLever','compareLab')+section('stripRun','stripLimit')+';stripRun')
+ const ops=read('operations.js'),version=ops.match(/const issuedRating=.*?;/),section=(a,b)=>ops.slice(ops.indexOf('function '+a+'('),ops.indexOf('function '+b+'('));
+ return vm.runInNewContext(read('index.html').match(/const AC = .*?;/)[0]+'\n'+read('airports.js')+'\n'+read('physics.js')+'\n'+(version?.[0]||'')+section('ratingLever','compareLab')+section('stripRun','stripLimit')+';stripRun')
 }
 const run=load('.'),lab=load(process.argv[2]);
 const f=JSON.parse(fs.readFileSync(process.argv[3])).flights['F1798468856071-72bqfa'];
