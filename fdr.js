@@ -68,6 +68,8 @@ const FDR=(()=>{
     ga:d.ga,gaStep:d.gaFlow?.step,flare:!!d.flare,rollout:!!d.rollout,spoiler:q.speedBrake,reverse:!!d.reverse,
     ground:d.inbound?{...d.inbound}:null,tiller:d.tiller,rudder:d.rudder,park:q.parkingBrake,lock:d.brake,pedal:Sim.holdingBrake(d),
     autoBrake:!!d.autoStop,brakeL:d.toeL,brakeR:d.toeR,
+    runwayContact:event==='CONTACT'&&f.plan?{runway:f.plan.arrival,arr:f.arr,alongM:d.offset,crossM:d.lateral,
+     lengthM:Air.end(f).length-Air.end(f).displaced,widthM:Air.end(f).width,arrivalStep:d.arrStep}:undefined,
     impactFpm:event==='CONTACT'?d.impact:null};
  }
  function sample(f,event='',forces=null){
@@ -192,11 +194,13 @@ const FDR=(()=>{
     <button class="btn" data-back>−1</button><button class="btn" data-play>▶ 1×</button><button class="btn" data-next>+1</button>
     <details data-analysis><summary>Final approach · SIM field height</summary>
     <p>عينات قبل عبور الارتفاع فوق مستوى المدرج التدريبي. اضغط صفاً للانتقال إلى العينة. التوقيت بالثواني نسبةً للملامسة.</p>
+    <p>تغيّر الطاقة النوعية من عينة عبور 50 قدماً إلى آخر عينة جوية متصلة. يشمل الارتفاع والسرعة الجوية الحقيقية.</p>
+    <div data-energy style="white-space:pre-wrap;color:#ffe2a3"></div>
     <div data-gates></div></details>
     <output style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;color:#bceae6"></output>`;
    const get=s=>pane.querySelector(s),run=get('[data-run]'),events=get('[data-event]'),metric=get('[data-channel]'),seek=get('input[type=range]'),play=get('[data-play]');
    const traces={ias:'IAS kt',altFt:'ALT ft',fieldHeightFt:'SIM FIELD ft',vsFpm:'VS fpm',pitch:'Pitch °',pitchRate:'Pitch rate °/s',stick:'Yoke',fuel:'Fuel kg',flapAct:'Flaps',crossNm:'XTK NM',gs:'GS kt',
-    thrustN:'Net thrust N',dragN:'Drag N',totalFlowKgH:'Fuel incl. APU kg/h',n1L:'L N1 %',n1R:'R N1 %',
+    energyJkg:'Specific energy J/kg',thrustN:'Net thrust N',dragN:'Drag N',totalFlowKgH:'Fuel incl. APU kg/h',n1L:'L N1 %',n1R:'R N1 %',
     flowL:'L fuel kg/h',flowR:'R fuel kg/h',elevator:'Elevator °',aoaDeg:'AOA °',pathDeg:'Flight path °',targetIAS:'FMS IAS kt'};
    // CONTACT includes a pre-impact snapshot. Use the same sample on chart and readout.
    function value(r){
@@ -290,6 +294,7 @@ const FDR=(()=>{
      offset=(primaryEvent.time-rows[0].time)-(otherEvent.time-other[0].time);
     }
     }
+    get('[data-energy]').textContent=[energySummary(rows,'Primary'),other?energySummary(other,'Pink'):''].filter(Boolean).join('\n');
     const duration=rows.at(-1).time-rows[0].time;
     let lo=Infinity,hi=-Infinity;
     const tracesToDraw=[rows,other||[]];
@@ -316,6 +321,26 @@ const FDR=(()=>{
     show(position);
    }
    anchor.onchange=compare.onchange=chart;
+   function energySummary(series,label){
+    const samples=landingSamples(series),td=samples.at(-1);
+    if(!td)return '';
+    const lines=[label+' · SIM CONTACT'];
+    const rw=td.runwayContact;
+    if(rw&&[rw.alongM,rw.crossM,rw.widthM,rw.lengthM].every(Number.isFinite)){
+     lines.push(rw.arr+' '+rw.runway+' · SIM THR '+number(rw.alongM)+' m · XTK '+number(rw.crossM)+' m · remaining '+number(rw.lengthM-rw.alongM)+' m');
+    }else if(Number.isFinite(td.crossNm)){
+     lines.push('Recorded XTK '+number(td.crossNm*1852)+' m · runway frame unconfirmed');
+    }
+    const start=samples.findLast(r=>r!==td&&r.fieldHeightFt>=50);
+    if(!start)return lines.join('\n');
+    const seg=series.slice(series.indexOf(start),series.indexOf(td)).filter(r=>r.air&&r.event==='TICK');
+    const end=seg.at(-1);
+    if(seg.length<2||seg.some((r,i)=>i&&r.time-seg[i-1].time>.11)||td.time-end.time>.11)return lines.join('\n');
+    const diff=k=>[start[k],end[k]].every(Number.isFinite)?number(end[k]-start[k]):'—';
+    lines.push(number(start.fieldHeightFt)+' → '+number(end.fieldHeightFt)+' ft · '+number(end.time-start.time)+' s',
+     'ΔIAS '+diff('ias')+' kt · ΔVS '+diff('vsFpm')+' fpm · ΔE '+diff('energyJkg')+' J/kg');
+    return lines.join('\n');
+   }
    function finalSamples(){
     const panel=get('[data-gates]'),samples=landingSamples(rows);
     panel.replaceChildren();

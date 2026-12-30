@@ -1,0 +1,35 @@
+Altered overlength diagnostic rejected
+Elapsed comparison across sessions toggled on and off
+Final samples 8 501.1 ft · -40.4 s · 144.9 kt · -702.81 fpm · Pitch 0.84° · Yoke 0 · N1 32.54/32.54% · AP false · AT false · SIM FLARE false CONTACT · 0 s · 145.65 kt · -515.88 fpm · Pitch 2.1° · Yoke 2 · N1 36/36% · AP false · AT false · SIM FLARE false
+#2049 · 9368.9 s · CONTACT
+IAS kt 145.65
+
+IAS 145.65 · GS 144.1 kt · VS -515.88 fpm
+PITCH 2.1° · YOKE 2 · N1 36%/36%
+FUEL 4326.71 kg · FLAPS 30 · ROLL / PITCH
+BRAKE 0 · LOCK false · PARK false
+TD 515.88 fpm · pre-contact AP false AT false FLARE false
+CONTACT graph and text agree, force, engine and path ranges available
+#2049 · 9368.9 s · CONTACT
+VS fpm -515.88 · Pink -314.91 @ 8723.4 s elapsed
+Pink TD 314.91 fpm · AP true AT true FLARE true
+IAS 145.65 · GS 144.1 kt · VS -515.88 fpm
+PITCH 2.1° · YOKE 2 · N1 36%/36%
+FUEL 4326.71 kg · FLAPS 30 · ROLL / PITCH
+BRAKE 0 · LOCK false · PARK false
+TD 515.88 fpm · pre-contact AP false AT false FLARE false
+Primary · SIM CONTACT
+Recorded XTK 1.44 m · runway frame unconfirmed
+50.11 → 0.42 ft · 4.5 s
+ΔIAS 0.34 kt · ΔVS 180.17 fpm · ΔE -139.44 J/kg
+Pink · SIM CONTACT
+Recorded XTK -0.28 m · runway frame unconfirmed
+51 → 0.1 ft · 6.3 s
+ΔIAS -3.54 kt · ΔVS 405.57 fpm · ΔE -289.72 J/kg
+offline, two sessions, CONTACT, 5 charts, step, play, pause, wrong file rejected, flights identical 6
+Roll ticks, max gap, end GS, distance m 118 0.09999999999990905 0.7122789190756547 383.45437159463563
+Contact 139.76666739861506 4.618274236956761 -1.2619319189549796 20
+Mode assist 742 contact 311.84486495500715 133.08958577528415 3.3563423180017815 2592.3880464155204
+IAS 139.91818154619128 143.39158263771174 pitch 0.9407852286325082
+Retard height 12.275979864557797
+touchdown kt 133.09 stop kt 0.712 trapezoid m 383.454 along m 383.454 brake+rolling delta m/s 59.0 other delta m/s 9.101 peak speed residual m/s 0.0

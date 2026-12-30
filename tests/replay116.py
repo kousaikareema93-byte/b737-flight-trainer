@@ -73,6 +73,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
   anchor=pane.locator('[data-anchor]')
   anchor.select_option('CONTACT')
   print(out.inner_text())
+  summary=pane.locator('[data-energy]').text_content()
+  print(summary)
+  assert 'Recorded XTK 1.44 m' in summary and 'ΔIAS 0.34 kt' in summary
+  assert 'ΔE -139.44' in summary or 'ΔE -139.45' in summary
+  assert 'Pink · SIM CONTACT' in summary and 'ΔE -289.72' in summary
   assert 'Pink TD 314.91' in out.inner_text() and 'FLARE true' in out.inner_text()
   assert 'TD 515.88' in out.inner_text() and 'FLARE false' in out.inner_text()
   anchor.select_option('LIFTOFF')
