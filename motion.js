@@ -995,7 +995,15 @@ const Motion=(()=>{
   }else{
    d.gs=braking&&!d.gs?0:clip(d.gs+(acc-(.12+4.88*braking))*h/knot,0,450);
    if(correcting)d.gs=Math.min(d.gs,Math.max(previousGS,6));
-   vx=d.gs*Math.cos(ang);vy=d.gs*Math.sin(ang);
+   // Integrate path length over the roll, not at end-of-step speed.
+   // If braking reaches zero early, travel only until the stop.
+   let meanGS=d.gs;
+   if(landingRoll){
+    const decel=.12+4.88*braking-acc;
+    const fraction=d.gs===0&&decel>0?Math.min(1,previousGS*knot/(decel*h)):1;
+    meanGS=(previousGS+d.gs)*.5*fraction;
+   }
+   vx=meanGS*Math.cos(ang);vy=meanGS*Math.sin(ang);
    groundAir(f,d,a);
   }
   if(taxi){

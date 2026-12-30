@@ -1,0 +1,6 @@
+1 fraction 118 ticks, GS 133.08958577528415 to 0.7122789190756547 kt, distance 383.45437159463563 m
+0.5 fraction 207 ticks, GS 133.08958577528415 to 0.8402250018479249 kt, distance 643.9383937573186 m
+matched contact, longer at half pressure
+touchdown kt 133.09 stop kt 0.712 trapezoid m 383.454 along m 380.049 brake+rolling delta m/s 59.0 other delta m/s 9.101 peak speed residual m/s 0.0
+touchdown kt 133.09 stop kt 0.712 trapezoid m 383.454 along m 383.454 brake+rolling delta m/s 59.0 other delta m/s 9.101 peak speed residual m/s 0.0
+touchdown kt 133.09 stop kt 0.84 trapezoid m 643.938 along m 643.938 brake+rolling delta m/s 52.992 other delta m/s 15.043 peak speed residual m/s 0.0
