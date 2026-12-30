@@ -1,0 +1,14 @@
+4006 common ticks at 10 Hz 1200.100000000004 1600.5999999996397
+time 0.0
+kg 0.0
+fuel 0.0
+ias 0.0
+tas 0.0
+gs 0.0
+altFt 0.0
+pitch 0.0
+pitchRate 0.0
+vsFpm 0.0
+heading 0.0
+stick 0
+engine, force, guidance and wind records identical
