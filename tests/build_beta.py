@@ -17,6 +17,7 @@ p=dest/'index.html'
 banner=f"""<details style="width:100%;overflow-wrap:anywhere;color:#ffe29b">
 <summary style="cursor:pointer;padding:6px 0">نسخة اختبار مستقلة · <b dir="ltr">v32.36 BETA · {rev[:10]}</b> · تفاصيل الاختبار</summary>
 <div dir="ltr">ground31 · {rev}</div>
+<p>اختبار APP اختياري. عند تفعيل تمرين SIM LOC / GS، راقب التقاط LOC وG/S. تبقى SIM FLARE مساعدة اختيارية مستقلة وليست Autoland.</p>
 <p>VAW757 · استورد نسخة الحفظ رقم 2، ثم افتح الطيران الديناميكي والوقت متوقف. اختر ATC SIM REJOIN وراجع SIM BASE وSIM JOIN وRWY 34C في LEGS. التوجيه تدريبي بلا AIRAC. تابع LNAV وVNAV وانتظر التقاط 3000 قدم والمحور قبل مراجعة المرحلة. التصريح بالهبوط مستقل.</p>
 <p>SIM PROJECTED · توقع موضع الملامسة على المحور التدريبي إذا بقي المسار الأرضي ومعدل النزول ثابتين. لا يحسب التسوية ولا يحرّك المقود. LONG يعني تجاوز الثلث الأول المتوقع، وOUTSIDE يعني تجاوز الحد الجانبي المتوقع.</p>
 <p>VAW757 · YOKE INPUT هو أمر المقود. للحفظ القديم الذي يفتقد جدول الصعود، أوقف الزمن وافتح Review SIM CLB قبل ارتفاع التخفيض. راجع القيم قبل الموافقة. معدل الصعود العالي لا يزال قيد التحقق.</p>
@@ -29,7 +30,7 @@ html=html.replace('<head>',"""<head><script>
 {const u=new URL(location.href);u.searchParams.set('engineering','1');history.replaceState(null,'',u);}
 </script>""",1)
 p.write_text(html)
-sp.run([sys.executable,'-c',git('show',rev+':tests/build_shell.py').decode(),'v32.36.103'],cwd=dest,check=True)
+sp.run([sys.executable,'-c',git('show',rev+':tests/build_shell.py').decode(),'v32.36.104'],cwd=dest,check=True)
 # CacheStorage is origin-wide. Pinned siblings must not purge one another.
 sw=dest/'sw.js'
 worker=sw.read_text()

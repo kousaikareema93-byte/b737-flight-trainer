@@ -74,3 +74,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 102 · VAW757 restored, see ARRIVAL101.md. Next fix paused station reporting in PROG and ND. No main.
 
 103 · PROG and ND follow SIM arrival on offline reload. See ARRIVAL101.md and tests/evidence/cdu103.txt. VAW563 connected 102 rerun passed. Fuel calibration, manual landing and Android remain open.
+
+104 · VAW757 SIM ILS completed 16/16 via 34C with pilot-selected SIM FLARE, 315.95 FPM. Regression VAW861 380.05 m 118 ticks. See ARRIVAL101.md and tests/evidence/ils104.txt. Backup backup/pre104-5abd003.

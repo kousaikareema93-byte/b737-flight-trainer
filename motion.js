@@ -380,7 +380,7 @@ const Motion=(()=>{
   }
   if(!busPower(s)){disconnect(d);return}
   if((d.lat==='LOC'||d.vert==='G/S')&&!d.app)cancelApp(d);
-  if(d.app&&!Crew.deviations(f)){cancelApp(d);record(d,'SIM APP LOST')}
+  if(d.app&&!Crew.deviations(f)&&!flareContinuation(f)){cancelApp(d);record(d,'SIM APP LOST')}
   if(d.armNav){
    if(!navReady(f)||d.app)d.armNav=false;
    else if(captures(f)){d.armNav=false;d.lat='LNAV';record(d,'LNAV CAPTURE')}
@@ -394,6 +394,16 @@ const Motion=(()=>{
   if(!d.ap||d.vert!=='VNAV')resetIntervention(d);
   if(d.ap&&!fcc(s,d.channel||'A')){record(d,'CMD LOST • FCC / HYD / IRS');disconnect(d)}
  }
+ // The virtual beam ends at the threshold. Only an already active,
+ // explicitly armed aid can continue its local tangent to contact.
+ function flareContinuation(f){
+  const d=f.motion;
+  if(!(d.app&&d.flareArm&&d.flare&&d.air&&d.ap&&d.lat==='LOC'&&d.vert==='G/S'&&
+       d.along>=f.nm&&f.plan&&f.sys.ilsExercise&&f.sys.irsAligned&&grid(f.sys).any))return false;
+  const rw=Air.end(f);
+  return d.alt-rw.elev<=100&&(d.along-f.nm)*1852<rw.length-rw.displaced&&
+   Math.abs(d.cross)*1852<=rw.width/2&&canFlare(f,null);
+ }
  function cancelApp(d){
   d.app=false;
   if(d.lat==='LOC'){d.lat='ROLL';d.roll=d.bank}
@@ -402,7 +412,7 @@ const Motion=(()=>{
  // Local navigation exercise, not a radio receiver or a certified approach mode.
  function capture(f){
   const d=f.motion;
-  if(!d.app)return;
+  if(!d.app||flareContinuation(f))return;
   const e=Crew.deviations(f);
   if(!e||!d.ap){cancelApp(d);record(d,'SIM APP LOST');return}
   if(d.lat!=='LOC'&&Math.abs(e.loc)<1&&Math.abs(delta(d.course,d.heading))<25){
@@ -699,7 +709,7 @@ const Motion=(()=>{
  function canFlare(f,t){
   const d=f.motion;
   return f.missionStep===13&&d.air&&!d.ga&&d.ap&&loads(f.sys).controls&&
-   ((t.final&&d.lat==='LNAV')||(d.app&&d.lat==='LOC'&&d.vert==='G/S'))&&
+   ((t?.final&&d.lat==='LNAV')||(d.app&&d.lat==='LOC'&&d.vert==='G/S'))&&
    Crew.gear(f)===1&&[30,40].includes(d.flapActual);
  }
  // Constant ground vector projection in the same local frame as touchdown.
@@ -1101,5 +1111,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

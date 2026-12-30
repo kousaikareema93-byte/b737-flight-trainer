@@ -450,3 +450,5 @@ tests/contact861.py with export 7, LAB=1 BRAKE_TEST=1 SAVE_RECORD=<file>, repeat
 102 · VAW757 same ID 16/16 with intermediate parked reload, assisted touchdown 316.91 FPM. tests/evidence/rejoin102.txt. No manual landing acceptance.
 
 103 · VAW563 connected 102 tests/evidence/trip102.txt. ND and CDU paused original recovery tested on 103 via CHECK_CDU=1 CDU_ONLY=1 tests/rejoin101.py. No separate ILS or Android acceptance.
+
+104 · tests/rejoin101.py APP_SIM=1, original Android flights-only 2. Failure at 41 ft before, capture 125.3 ft MSL, 315.95 FPM and DOCKED with 10/10 radio after. See ARRIVAL101.md, tests/evidence/{before104,ils104,rejoin103}.txt. No real-device acceptance.

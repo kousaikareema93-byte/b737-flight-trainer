@@ -139,9 +139,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         advance(64)
         stage(13)
         ack('Cleared to land runway 34C')
-        altitude(0)
-        click("Sim.control('VNAV')")
-        advance(16)
+        if os.getenv('APP_SIM'):
+            go('cockpit')
+            p.select_option('#jumpPanel','mcp')
+            click("Crew.set('ilsExercise')")
+            go('sim')
+            click("Sim.control('APP')")
+            advance(16)
+            print('PFD',' '.join(p.locator('#pfd').text_content().split())[:250])
+            assert 'G/S' in p.locator('#pfd').text_content()
+            atGate=export()['flights'][fid]['motion']
+            print('SIM ILS capture',atGate['lat'],atGate['vert'],atGate['alt'],atGate['course'],atGate['cross'])
+            assert atGate['lat']=='LOC' and atGate['vert']=='G/S' and abs(atGate['course']-340)<.1 and atGate['alt']<=126
+            go('sim')
+        else:
+            altitude(0)
+            click("Sim.control('VNAV')")
+            advance(16)
         click("Sim.control('SIM FLARE')")
         advance(4)
         assert 'GROUND' in status.inner_text()

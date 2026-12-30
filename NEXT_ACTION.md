@@ -1,3 +1,4 @@
+Batch 104 · see ARRIVAL101.md. Next test fuel projection against measured level, flap and landing segments, missed base recovery, manual F40. Main locked pending AC and user approval.
 Batch 103 · read ARRIVAL101.md. Next validate geographic re-vector, live landing fuel vs configuration, APP capture with SIM ILS, manual F40 and open AC gates. No main.
 Batch 102 · VAW757 complete via parked reload. Next align PROG and ND before RUN and verify final full replay.
 Batch 101 · ARRIVAL101.md. Next reconcile active T/D release, APU burn reporting and VAW757 secure.

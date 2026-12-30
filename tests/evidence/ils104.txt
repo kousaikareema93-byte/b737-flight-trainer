@@ -1,0 +1,21 @@
+Route ATC SIM · NO AIRAC · SIM BASE 26.0 NM · CRS 191.6°T → RWY 34C 340°T · PATH 64.0 NM
+After Ⅱ 2:28:32 · AIR · HDG °T HW 2.3 / X 7.7 FROM RIGHT KT · IAS 179.9 · TAS 187.9 · GS 185.8 KT · M 0.287 · 3004 FT · -3 FPM · 347°T · 20.9 NM TO GO · 4673.0 KG FUEL · 59544.0 KG GW · EST LAND 4438 KG · INT 3000 FT ·
+Stage 12 GEAR SEL OFF → DOWN · Center → LANDING GEAR • GEAR ACT UP → DOWN & LOCKED · HYD A / CLOCK • DIST 20.89 → ≤ 9.6 NM / BEFORE RWY · ND • IAS 179.9 → ≤ 175 KT · MCP / PFD • FLAPS SEL 10 → 30 / 40 · Throttle → FLAPS • SPEED BRAKE DOWN → ARMED · Throttle • ATC 7/10 → APPROACH ACK · Radio
+ACK Expect approach at OEJN
+Stage 13 Pedestal • VHF 1 STBY · أدخل تردد المحطة من بطاقة ATC الافتراضية على شبكة 25 kHz. تحقق من STBY قبل النقل، التردد الخطأ يمنع الاتصال. VNAV ALT · توقف التوجيه عند ارتفاع MCP. راجع التصريح، ثم اضبط الارتفاع الجديد واستخدم ALT INTV لاستئناف التوجيه. تغيير القرص وحده لا يحرر التثبيت. مصدر السرعة الآن MCP. اضغط SPD INTV مجدداً لإعادة السرعة إلى FMC.
+ACK Cleared to land runway 34C
+PFD PFD • TRAINING MCP SPD LOC G/S 1443000 FT MCP CMD A AIR SIM LOC / GS 80901001101201301401501601701801902000100200300400500600700 144125 KTVS -758 SEL 268°T 343°T STD FT
+SIM ILS capture LOC G/S 125.30549964774893 340.00067394712556 -7.231974155758974e-05
+Stage 14 ATC • Tower · اطلب رسالة التمرين ثم أعد المعلومة المطلوبة من وثائق الرحلة أو إعدادات الأجهزة.
+ACK Exit right runway 34C
+ACK Taxi via Bravo to stand S1
+ACK Parking approved at OEJN
+Stage 15 Overhead • LF · راجع فصل المصادر في قائمة التأمين. FWD L • مضخة الوقود الأمامية للخزان 1.
+Stage 16
+Complete Re23e57e2-a435-4ec4-8806-57ca118dbd61 [('contactFuel', 4187.92055224901), ('impact', 315.95441762594686), ('lateral', -0.28437114221804527), ('offset', 193.63694545213048), ('stop', 442.0474156899818), ('fuel', 4162.875164363741)]
+2 eligible and 20 excluded cases passed; no new capture or implicit assistance
+Roll ticks, max gap, end GS, distance m 118 0.09999999999990905 0.7122793540423598 380.04933441039896
+Contact 139.76666739861506 4.618274236956761 -1.2619319189549796 20
+Mode assist 742 contact 311.84486495500715 133.08958577528415 3.3563423180017815 2592.3880464155204
+IAS 139.91818154619128 143.39158263771174 pitch 0.9407852286325082
+Retard height 12.275979864557797
