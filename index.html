@@ -192,6 +192,7 @@ function nav(){
   document.getElementById("nav").innerHTML = items.map(([k,l])=>`<button class="${UI.screen===k?'on':''}" onclick="go('${k}')">${l}</button>`).join("");
 }
 function go(s){
+  UI.flightFocus=null;
   UI.groundFocus=false;
   if(s==='dispatch'&&!UI.bagTarget&&f0()?.packet)UI.dispTab='MAIL';
   UI.bagTarget=false;
@@ -1603,7 +1604,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./instruments.js?build=v32.36" integrity="sha256-u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
 <script src="./fdr.js?build=v32.36" integrity="sha256-YCriQheD36miCIf8f7Ih9/9LGDZl5GfCdQJ++yIB16E="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-lxgEHzf7c10k+eYNVNdCP6EmQB8F2djs8QuWsBuvLrw="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-9KhTpqaNHsA0meGCkSq1PpBYU9Npos4JIYyaLoBZVjs="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>

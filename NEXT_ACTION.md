@@ -1,3 +1,4 @@
+Batch 114 · follow isolated VAW635 in /tmp/trip113.log. Verify new card performance. No main.
 Batch 113 · long FDR export. Inspect /tmp/trip113.log before repeating isolated flight. No main.
 Batch 112 · backup/pre112-057af5e. Test new tagged cards in isolation, keep legacy flight force. Continue live view integration.
 Batch 111 · POST108.md. Next address versioned LAB card compatibility without revalidating a changed card silently. Test latest integrated departure and landing views, loaded APU transfer and manual F40 repeats. No main.

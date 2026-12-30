@@ -710,10 +710,19 @@ const Sim=(()=>{
    return 'E'+n+' N1 '+Math.round(e.n1)+' N2 '+Math.round(e.n2)+' EGT '+Math.round(e.egt);
   }).join(' / ');
  }
- // Runway coordinates only. No terrain, real PAPI or antenna simulation.
+ // Four synthetic slope lights relative to the same threshold plane as SIM G/S.
+ // Outer bands are display choices, not airport PAPI calibration.
+ function slopeLights(angle){
+  const white=angle<2.5?0:angle<2.8?1:angle<=3.2?2:angle<3.5?3:4;
+  return '<g data-sim-papi="'+white+'" aria-label="SIM PAPI '+white+' white">'+
+   [0,1,2,3].map(i=>'<circle cx="'+(15+i*12)+'" cy="108" r="5" stroke="#101820" fill="'+(i<white?'white':'#ff4949')+'"/>').join('')+
+   '<text x="8" y="125" fill="white" font-size="10">SIM PAPI</text></g>';
+ }
+ function runwayAvailable(f){return !!f.plan&&[8,9,11,12,13].includes(f.missionStep)}
+ // Runway coordinates only. No terrain or antenna simulation.
  function runwayView(f){
   const d=f.motion,landing=f.missionStep>=11;
-  if(!f.plan||![8,9,11,12,13].includes(f.missionStep))return '';
+  if(!runwayAvailable(f))return '';
   const rw=Air.end(f,landing),length=landing?rw.length-(rw.displaced||0):f.efb?.external?.tora||rw.length;
   const h=Math.max(0,d.alt-rw.elev);
   // DR starts at separation in the training frame. Project onto the departure axis.
@@ -749,14 +758,22 @@ const Sim=(()=>{
    const horizon=56+3*d.pitch,near=Math.max(4,-x),far=length-x;
    const project=(a,z)=>[160+180*(a-y)/z-3*err,horizon+180*(h*.3048+4)/z].join(',');
    const w=rw.width/2;
+   const edges=[];
+   // Equal-spaced, illustrative edge markers. Clip every point behind the eye.
+   for(let i=0;i<=32;i++){
+    const z=length*i/32-x;
+    if(z<near)continue;
+    for(const side of [-w,w])edges.push('<circle r="1.1" fill="white" transform="translate('+project(side,z)+')"/>');
+   }
    art=`<g transform="rotate(${-bank} 160 65)"><rect x="-300" y="-400" width="920" height="${400+horizon}" fill="#27638d"/>
    ${far>near?`<polygon points="${project(-w,near)} ${project(w,near)} ${project(w,far)} ${project(-w,far)}" stroke="white" fill="#454b57"/>
-   <path d="M${project(0,near)}L${project(0,far)}" stroke="white" stroke-dasharray="6 4"/>`:''}</g>`;
+   <path d="M${project(0,near)}L${project(0,far)}" stroke="white" stroke-dasharray="6 4"/>${edges.join('')}`:''}</g>`;
   }
   const ils=path&&Crew.deviations(f);
   const angle=Math.atan2(h*.3048,-x)*180/Math.PI;
-  return `<div dir="ltr" class="rw109"><b>${label} · SIM ${landing?f.plan.arrival:f.plan.departure} · ${rw.heading}°T</b>
-  <div><button type="button" onclick="this.closest('#controls').classList.toggle('fly109')">⤢ VIEW</button>${['TOP','SIDE','FWD'].map(k=>`<button type="button" aria-pressed="${k===mode}" onclick="Sim.runwayMode('${k}')">${k}</button>`).join('')}</div>
+  const trend=path&&!exam(f)&&Motion.finalTrend(f);
+  if(path&&d.air&&x<0&&x>=-10*1852&&Math.abs(err)<90&&mode==='FWD')art+=slopeLights(angle);
+  return `<b>${label} · SIM ${landing?f.plan.arrival:f.plan.departure} · ${rw.heading}°T</b>
   <svg viewBox="0 0 320 130" style="width:100%;height:19vh;background:#183632">${art}</svg>
   ${valid?`RWY ${length}×${rw.width} m · ${x<0?'THR '+fmt(-x):'USED '+fmt(x)} m · LEFT ${fmt(Math.max(0,length-Math.max(0,x)))} m · XTK ${y.toFixed(1)} m<br>`:''}
   ${path&&x<0?`SIM 3° · ${angle.toFixed(2)}° · ${angle>3.2?'HIGH':angle<2.8?'LOW':'ON PATH'}<br>`:''}
@@ -764,11 +781,23 @@ const Sim=(()=>{
   IAS ${fmt(d.speed)} GS ${fmt(d.gs)} kt · N1 ${fmt(d.n1)}/${fmt(d.n2)}% · VS ${fmt(d.vs)} fpm<br>
   SIM FIELD ${fmt(h)} ft · PITCH ${d.pitch.toFixed(1)}° · q ${d.longitudinal?.rate?.toFixed(2)??'—'}°/s<br>
   ${landing?`SIM F${flap} VREF ${v.ref} VAPP ${v.app} kt · TD ${fmt(d.offset)} STOP ${fmt(d.stop)} m`:`V1/VR/V2 ${fmt(perf?.v1)}/${fmt(perf?.vr)}/${fmt(perf?.v2)} kt · RED/ACC ${fmt(d.reduceCue)}/${fmt(d.accelCue)} ft`}
-  · GEAR ${Crew.gearText(f)} · F ${f.tq.flaps}/${fmt(d.flapActual)}</div>`;
+  · GEAR ${Crew.gearText(f)} · F ${f.tq.flaps}/${fmt(d.flapActual)}
+  ${trend?'<br>SIM PROJ · NO FLARE · '+fmt(trend.offset)+' m · XTK '+fmt(trend.lateral)+' m':''}`;
+ }
+ function runwayPanel(f){
+  if(!runwayAvailable(f))return '';
+  return `<div id="runway109" dir="ltr" class="rw109">
+   <button type="button" onclick="Sim.focusRunway(this)">⤢ VIEW</button>
+   ${['TOP','SIDE','FWD'].map(k=>`<button type="button" data-scene="${k}" aria-pressed="${k===(UI.runwayMode||'TOP')}" onclick="Sim.runwayMode('${k}')">${k}</button>`).join('')}
+   <div id="rwLive">${runwayView(f)}</div></div>`;
+ }
+ function focusRunway(button){
+  UI.flightFocus=button.closest('#controls').classList.toggle('fly109')?f0().id:null;
  }
  function runwayMode(k){
   UI.runwayMode=k;
-  document.getElementById('runway109').innerHTML=runwayView(f0());
+  document.querySelectorAll('#runway109 [data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===k));
+  document.getElementById('rwLive').innerHTML=runwayView(f0());
  }
  function axes(f){
   const d=f.motion,q=tqState(f);
@@ -882,11 +911,11 @@ const Sim=(()=>{
   const d=f.motion;
   const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at||d.atArm:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>${k==='stick'?'/15':'°'}<input ${k==='stick'?'data-yoke':''} aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
-  return `<section id="controls" dir="ltr">
+  return `<section id="controls" dir="ltr" class="${area==='all'&&UI.screen==='sim'&&UI.flightFocus===f.id&&runwayAvailable(f)?'fly109':''}">
    ${area==='all'&&UI.screen==='sim'&&[8,9,11,12,13].includes(f.missionStep)?'<div class="rwGear"><button class="btn" onclick="Crew.selectGear(\'UP\')">GEAR UP</button><button class="btn" onclick="Crew.selectGear(\'DOWN\')">GEAR DOWN</button></div>':''}
    ${canReviewEnergy(f)?`<div dir="rtl">لا يوجد جدول خفض دفع في هذا الحفظ. عند THR HLD يبقى الدفع تحت تحكمك. أوقف الزمن قبل مراجعة التمرين.
    <button class="btn" onclick="Sim.control('REVIEW CLB')">Review SIM CLB · ${EnergyPlan.label(f)}</button></div>`:''}
-   ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+'<div id="runway109">'+runwayView(f)+'</div>'+axes(f))+FlightDeck.column(d)+slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30):''}
+   ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+runwayPanel(f)+axes(f))+FlightDeck.column(d)+slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30):''}
    ${f.missionStep===8&&!d.air?`<button class="btn pri" aria-pressed="${!!d.takeoffPower}" onclick="Sim.control('TO/GA')">TO/GA · SIM N1</button><button class="btn" onclick="Sim.control('RTO')">REJECT TAKEOFF · IDLE</button>
    ${!d.runwayMetres&&!d.gs&&!running(f)?`<button class="btn" onclick="Sim.control('ROLL FLOW')" aria-pressed="${!!d.ltoGround}">FF · ${d.ltoGround?'SIM LTO':'LEGACY'} · ROLL ONLY</button>`:''}
    <button class="btn" aria-pressed="${!!f.voiceRoll}" onclick="Sim.control('VOICE ROLL')">VOICE · ${f.voiceRoll?'ON':'OFF'}</button>
@@ -1100,11 +1129,8 @@ const Sim=(()=>{
     if(screen)document.querySelector('.cdu-display').innerHTML=screen.innerHTML;
    }
   }
-  const rw109=document.getElementById('runway109');
-  if(rw109&&!rw109.querySelector('button:active')){
-   const markup=runwayView(f);
-   if(markup||rw109.childElementCount)rw109.innerHTML=markup;
-  }
+  const live=document.getElementById('rwLive');
+  if(live)live.innerHTML=runwayView(f);
   FDR.show();FlightDeck.live(f);FlightDeck.syncYoke(f.motion);refreshMeters(f);
   if(f.motion.at){
    const q=f.tq;
@@ -1196,5 +1222,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {runwayMode,vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {focusRunway,runwayMode,vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

@@ -127,3 +127,4 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 111 · Axis 13 partial. VAW314 source and restart test only, 95/200.
 112 · Axis 12 and 26 partial. Legacy replay evidence version112.txt. 95/200 unchanged.
 113 · Recorder transport stress only. 95/200 unchanged.
+114 · Axes 18/23 partial, Android gate open. 95/200.

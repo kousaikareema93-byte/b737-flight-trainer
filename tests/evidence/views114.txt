@@ -1,0 +1,12 @@
+320 680 ⤢ VIEW TOPSIDEFWD TAKEOFF VIEW · SIM 12L · 121°T  SIM · lateral scale enlarged  RWY 4351×60 m · USED 1565 m · LEFT 2786 m · XTK 0.0 m IAS 12
+390 800 ⤢ VIEW TOPSIDEFWD TAKEOFF VIEW · SIM 12L · 121°T  SIM · lateral scale enlarged  RWY 4351×60 m · USED 1565 m · LEFT 2786 m · XTK 0.0 m IAS 12
+412 820 ⤢ VIEW TOPSIDEFWD TAKEOFF VIEW · SIM 12L · 121°T  SIM · lateral scale enlarged  RWY 4351×60 m · USED 1565 m · LEFT 2786 m · XTK 0.0 m IAS 12
+780 360 ⤢ VIEW TOPSIDEFWD TAKEOFF VIEW · SIM 12L · 121°T  SIM · lateral scale enlarged  RWY 4351×60 m · USED 1565 m · LEFT 2786 m · XTK 0.0 m IAS 12
+RUN edge movement, live SIDE switch and PAUSE retained focus
+320 680 ⤢ VIEW TOPSIDEFWD LANDING VIEW · SIM 34R · 336°T  SIM · lateral scale enlarged  RWY 4850×60 m · THR 3750 m · LEFT 4850 m · XTK 0.0 m SIM 3°
+390 800 ⤢ VIEW TOPSIDEFWD LANDING VIEW · SIM 34R · 336°T  SIM · lateral scale enlarged  RWY 4850×60 m · THR 3750 m · LEFT 4850 m · XTK 0.0 m SIM 3°
+412 820 ⤢ VIEW TOPSIDEFWD LANDING VIEW · SIM 34R · 336°T  SIM · lateral scale enlarged  RWY 4850×60 m · THR 3750 m · LEFT 4850 m · XTK 0.0 m SIM 3°
+780 360 ⤢ VIEW TOPSIDEFWD LANDING VIEW · SIM 34R · 336°T  SIM · lateral scale enlarged  RWY 4850×60 m · THR 3750 m · LEFT 4850 m · XTK 0.0 m SIM 3°
+RUN edge movement, live SIDE switch and PAUSE retained focus
+denials 3 error delta 1
+10 slope light boundaries passed
