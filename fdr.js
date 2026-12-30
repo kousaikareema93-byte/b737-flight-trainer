@@ -53,7 +53,7 @@ const FDR=(()=>{
     crzFL:f.fmc.v.crzFL,mach:f.fmc.v.crzMach??null,level:d.vnavLevel??null,restriction:t.limit?.name,legLimit:t.limit?.raw,constraintIssue:t.path?.issue,
     speedIntervention:!!d.speedInt,leg:d.leg,fix:d.fixIndex,clbIAS:f.fmc.v.clbIAS,desIAS:f.fmc.v.desIAS}:null;
    return {fms,ilsExercise:!!s.ilsExercise,ils:d.air&&s.ilsExercise?Crew.deviations(f):null,
-    tankKg:tanks(f),apuState:s.apuSelector,leverN1:d.takeoffPower?[1,2].map(i=>Motion.takeoffDemand(f,i)):null,atArmed:!!d.atArm,takeoffPower:!!d.takeoffPower,thrustHold:Motion.thrustHold(d),n1Limit:f.fmc?.n1?+f.fmc.v.n1to:null,pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
+    tankKg:tanks(f),apuState:s.apuSelector,apuPhase:s.apuPhase,apuSeconds:s.apuTicks,buses:grid(s).ac,leverN1:d.takeoffPower?[1,2].map(i=>Motion.takeoffDemand(f,i)):null,atArmed:!!d.atArm,takeoffPower:!!d.takeoffPower,thrustHold:Motion.thrustHold(d),n1Limit:f.fmc?.n1?+f.fmc.v.n1to:null,pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
     pitchTerms:event?undefined:d.longitudinal?.terms,reduceFtAGL:d.reduceCue??null,accelFtAGL:d.accelCue??null,
     energyApproved:!!(f.fmc?.energy&&EnergyPlan.active(f)),manualClb:!!d.manualClb,
     elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',

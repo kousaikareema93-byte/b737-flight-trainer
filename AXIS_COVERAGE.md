@@ -124,3 +124,4 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 107 · AC07 open, 95/200. Experimental takeoff sensitivity only, see ANDROID95.md.
 108 · AC04 new connected evidence tests/evidence/trip106.txt on 106. AC07 straight roll numerical checks only, calibration open. AC08 physical device pending. 95/200 unchanged.
 109–110 · 95/200 unchanged. AC04 evidence trip109 on b52698d only. AC07 partial, AC08 new UI pending. See POST108.md.
+111 · Axis 13 partial. VAW314 source and restart test only, 95/200.

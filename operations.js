@@ -51,16 +51,31 @@ function logCrew(f,kind,message){
  if(log.length>250)log.shift();
 }
 function fuelNow(f){return f.motion?.fuel??Math.max(0,f.ofp.block-(f.groundBurn||0))}
+function apuBlock(f,v){
+ const s=f.sys;
+ if(s.apuTicks>0)return (s.apuPhase==='COOLDOWN'?'COOLDOWN':'STARTING')+' · '+s.apuTicks+' s SIM · '+(f.pauseSys?'استأنف ساعة الأنظمة أو قدّمها':'انتظر انتهاء العد');
+ if(v==='START'){
+  const missing=[];
+  if(s.apuRun)return 'AVAILABLE · الوحدة تعمل بالفعل، راجع APU GEN';
+  if(s.apuSelector!=='ON')missing.push('APU → ON');
+  if(!(grid(s).switched||grid(s).ac.includes('EXT')))missing.push('BAT / EXT POWER');
+  if(!(tanks(f)[0]>0))missing.push('LEFT TANK EMPTY');
+  return missing.join(' · ');
+ }
+ return v==='ON'?'':'CHECK SELECTOR';
+}
 function apuSelect(f,v){
  const s=f.sys;
  if(v==='OFF'){
+  if(s.apuPhase==='COOLDOWN'&&s.apuTicks>0)return true;
   if(s.apuRun&&((s.apuGen&&grid(s).ac.includes('APU'))||s.apuBleed)){
    logCrew(f,'SOURCE','APU OFF under load');UI.msg='فصل APU أثناء تغذية الشبكة أو الهواء. راقب الحافلات ومصدر هواء البدء.';
   }
   s.apuPhase=s.apuRun?'COOLDOWN':'OFF';s.apuTicks=s.apuRun?2:0;
   s.apuRun=false;s.apuSelector='OFF';
- }else if(v==='ON'&&!s.apuTicks)s.apuSelector='ON';
- else if(v==='START'&&s.apuSelector==='ON'&&!s.apuTicks&&(grid(s).switched||grid(s).ac.includes('EXT'))&&tanks(f)[0]>0){
+ }else if(apuBlock(f,v))return false;
+ else if(v==='ON')s.apuSelector='ON';
+ else if(v==='START'){
   s.apuPhase='STARTING';s.apuTicks=3;s.apuSelector='ON';
  }else return false;
  return true;
@@ -68,7 +83,7 @@ function apuSelect(f,v){
 function advanceApu(f,n){
  const s=f.sys;
  if(!s.apuTicks)return;
- if(s.apuPhase==='STARTING'&&(!(grid(s).switched||grid(s).ac.includes('EXT'))||fuelNow(f)<=0)){
+ if(s.apuPhase==='STARTING'&&(!(grid(s).switched||grid(s).ac.includes('EXT'))||tanks(f)[0]<=0)){
   s.apuPhase='FAULT';s.apuTicks=0;s.apuSelector='OFF';return;
  }
  s.apuTicks=Math.max(0,s.apuTicks-n);
@@ -106,7 +121,7 @@ function sourcePanel(f){
  return `<div class="systemsLine" dir="ltr" data-buses><b>GPU ${!g.available?'UNAVAILABLE':g.ac.includes('EXT')?'SUPPLY':'AVAILABLE'} · APU GEN ${aux}</b>
  ${s.tie===false&&!exam(f)&&UI.screen==='mission'?`<button class="btn" onclick="scenario('tie')">SIM BUS TIE OFF · RESTORE</button>`:''}
  ${s.gpu?`<b>AFTER GRD OFF · BUS 1 / 2 → ${preview}</b>`:''}
- ${g.ac.map((src,i)=>`<b>${src||'OFF'} → BUS ${i+1}</b>`).join('')}${apuRead(s)}
+ ${g.ac.map((src,i)=>`<b>${src||'OFF'} → BUS ${i+1}</b>`).join('')}${apuRead(s)}${s.apuTicks?'<b dir="rtl">'+apuBlock(f,"START")+'</b>':''}
  ${s.tie===false||s.loss?.idg1||s.loss?.idg2?busImpact(s,g):''}
  <b>AIR L ${a.L?'SUPPLY':'LOW'} · ISO ${a.open?'OPEN':'CLOSED'} · R ${a.R?'SUPPLY':'LOW'}</b></div>`;
 }

@@ -777,7 +777,10 @@ function overheadSelect(k,v){
  }else if(k==='apuSelector'){
   if(v==='OFF'&&s.apuRun){
    if(!busTransition(f,'APU OFF',{apuRun:false},()=>apuSelect(f,v)))return;
-  }else if(!apuSelect(f,v))return reject('APU • CHECK POWER / FUEL / SELECTOR');
+  }else if(!apuSelect(f,v)){
+   const why=apuBlock(f,v);FDR.sample(f,'APU REJECT '+v+' '+why);return reject('APU • '+why);
+  }
+  FDR.sample(f,'APU SELECT '+v);
  }else if(k==='pressMode'){if(!['AUTO','ALTN','MAN'].includes(v))return;s.pressMode=v;
  }else if(k==='fltAlt'||k==='landAlt'){const n=Number(v);if(!String(v).trim()||!Number.isInteger(n)||n< (k==='landAlt'?-1000:0)||n>(k==='landAlt'?14000:42000))return reject('INVALID ALTITUDE');s[k]=n;
  }else if(Object.hasOwn(s.fuelSwitches,k)){
@@ -1589,7 +1592,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-KlC1p3N+Zj9YfgOsEukpPX0OdTbN16yaKBxjlcjqFDM="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-CSWgyA6chB+lKv0esf7oGHuJHcRpuYYGJ1cufYcAPmg="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-BkcfBhjV/WoLEAAj5XBWetP7rH4e8R6XEPhTmWS18pE="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
@@ -1599,7 +1602,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./motion.js?build=v32.36" integrity="sha256-CC/etcs2x/xYU1cjI9swsRHiZ88mkjMsMEQbIaFWTHE="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-lIKb2IsLetINmSo71/WvG6BQDeC9NG51zB4P7UH/ho8="></script>
-<script src="./fdr.js?build=v32.36" integrity="sha256-AnbYmUnV3GucGmkH8w5FVXply/Ifh5DqV5VTccIgOO8="></script>
+<script src="./fdr.js?build=v32.36" integrity="sha256-vjRA6ahBqjeUL1KdFMjPq/cdU22QVYsQlxkSM7e0ykE="></script>
 <script src="./sim.js?build=v32.36" integrity="sha256-lxgEHzf7c10k+eYNVNdCP6EmQB8F2djs8QuWsBuvLrw="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>

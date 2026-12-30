@@ -1,3 +1,4 @@
+Batch 111 · POST108.md. Next address versioned LAB card compatibility without revalidating a changed card silently. Test latest integrated departure and landing views, loaded APU transfer and manual F40 repeats. No main.
 Batch 110 · POST108.md. Backup backup/pre109-b52698d. Next APU diagnostics, version EFB experiments, verify moving runway views and live controls. No main.
 Batch 108 · ground31. Preserve 23dcd31 Android comparison. Next validate EFB and climb force together before using lapse prototype, repeat new connected flight after roll change, crosswind F40 and brake calibration. See ANDROID95.md and TEST_RESULTS.md. No main.
 Batch 106 · see ANDROID95.md, TEST_RESULTS.md. Next quantify thrust speed dependence and check natural arrival. No main.

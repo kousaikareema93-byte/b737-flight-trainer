@@ -83,3 +83,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 107–108 · See TEST_RESULTS.md. VAW304 16 stages on 106. Speed lapse prototype isolated. Landing roll distance integration corrected. Backup backup/pre106-23dcd31.
 109 · VAW757 Android diagnosis and isolated EFB sensitivity, connected VAW366. See POST108.md. Lab retry blocked by stale card.
 110 · Runway views and FDR source diagnostics, paused mode reject deduplication. See TEST_RESULTS.md.
+111 · APU selector reasons, cooldown guard, FDR power states and simulator countdown. See TEST_RESULTS.md.
