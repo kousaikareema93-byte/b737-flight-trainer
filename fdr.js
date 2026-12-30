@@ -321,6 +321,29 @@ const FDR=(()=>{
     show(position);
    }
    anchor.onchange=compare.onchange=chart;
+   // Independent speed integral. Along-axis displacement determines runway remaining.
+   function rolloutSummary(series,td){
+    let last=td,distance=0;
+    for(let i=series.indexOf(td)+1;i<series.length;i++){
+     const r=series[i];
+     if(r.event!=='TICK')continue;
+     const dt=r.time-last.time;
+     if(r.air||dt<=0||dt>.11||![r.gs,last.gs].every(v=>Number.isFinite(v)&&v>=0))break;
+     distance+=(last.gs+r.gs)*1852/7200*dt;
+     if(r.gs<1){
+      const elapsed=r.time-td.time;
+      const lines=['GS <1 kt · '+number(elapsed)+' s · path '+number(distance)+' m · avg decel '+number((td.gs-r.gs)*1852/3600/elapsed)+' m/s²'];
+      const rw=td.runwayContact;
+      if(rw&&[td.alongNm,r.alongNm,rw.lengthM,rw.alongM].every(Number.isFinite)){
+       const along=(r.alongNm-td.alongNm)*1852;
+       lines.push('Roll along axis '+number(along)+' m · SIM remaining '+number(rw.lengthM-rw.alongM-along)+' m');
+      }
+      return lines.join('\n');
+     }
+     last=r;
+    }
+    return 'Roll incomplete · requires continuous samples through GS <1 kt';
+   }
    function energySummary(series,label){
     const samples=landingSamples(series),td=samples.at(-1);
     if(!td)return '';
@@ -331,6 +354,7 @@ const FDR=(()=>{
     }else if(Number.isFinite(td.crossNm)){
      lines.push('Recorded XTK '+number(td.crossNm*1852)+' m · runway frame unconfirmed');
     }
+    lines.push(rolloutSummary(series,td));
     const start=samples.findLast(r=>r!==td&&r.fieldHeightFt>=50);
     if(!start)return lines.join('\n');
     const seg=series.slice(series.indexOf(start),series.indexOf(td)).filter(r=>r.air&&r.event==='TICK');

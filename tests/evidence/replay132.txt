@@ -1,0 +1,43 @@
+Altered overlength diagnostic rejected
+Elapsed comparison across sessions toggled on and off
+Final samples 8 501.1 ft · -40.4 s · 144.9 kt · -702.81 fpm · Pitch 0.84° · Yoke 0 · N1 32.54/32.54% · AP false · AT false · SIM FLARE false CONTACT · 0 s · 145.65 kt · -515.88 fpm · Pitch 2.1° · Yoke 2 · N1 36/36% · AP false · AT false · SIM FLARE false
+#2049 · 9368.9 s · CONTACT
+IAS kt 145.65
+
+IAS 145.65 · GS 144.1 kt · VS -515.88 fpm
+PITCH 2.1° · YOKE 2 · N1 36%/36%
+FUEL 4326.71 kg · FLAPS 30 · ROLL / PITCH
+BRAKE 0 · LOCK false · PARK false
+TD 515.88 fpm · pre-contact AP false AT false FLARE false
+CONTACT graph and text agree, force, engine and path ranges available
+#2049 · 9368.9 s · CONTACT
+VS fpm -515.88 · Pink -314.91 @ 8723.4 s elapsed
+Pink TD 314.91 fpm · AP true AT true FLARE true
+IAS 145.65 · GS 144.1 kt · VS -515.88 fpm
+PITCH 2.1° · YOKE 2 · N1 36%/36%
+FUEL 4326.71 kg · FLAPS 30 · ROLL / PITCH
+BRAKE 0 · LOCK false · PARK false
+TD 515.88 fpm · pre-contact AP false AT false FLARE false
+Primary · SIM CONTACT
+Recorded XTK 1.44 m · runway frame unconfirmed
+GS <1 kt · 28.4 s · path 1040.38 m · avg decel 2.59 m/s²
+50.11 → 0.42 ft · 4.5 s
+ΔIAS 0.34 kt · ΔVS 180.17 fpm · ΔE -139.44 J/kg
+Pink · SIM CONTACT
+Recorded XTK -0.28 m · runway frame unconfirmed
+GS <1 kt · 13 s · path 445.74 m · avg decel 5.48 m/s²
+51 → 0.1 ft · 6.3 s
+ΔIAS -3.54 kt · ΔVS 405.57 fpm · ΔE -289.72 J/kg
+
+OTHH 34R · SIM THR 589.09 m · XTK -0.08 m · remaining 4260.91 m
+GS <1 kt · 11.8 s · path 383.45 m · avg decel 5.77 m/s²
+Roll along axis 383.45 m · SIM remaining 3877.46 m
+51.17 → 0.13 ft · 6.4 s
+ΔIAS -3.41 kt · ΔVS 391.01 fpm · ΔE -284.29 J/kg
+
+OTHH 34R · SIM THR 589.09 m · XTK -0.08 m · remaining 4260.91 m
+GS <1 kt · 20.7 s · path 643.94 m · avg decel 3.29 m/s²
+Roll along axis 643.94 m · SIM remaining 3616.97 m
+51.17 → 0.13 ft · 6.4 s
+ΔIAS -3.41 kt · ΔVS 391.01 fpm · ΔE -284.29 J/kg
+offline, two sessions, CONTACT, 5 charts, step, play, pause, wrong file rejected, flights identical 6

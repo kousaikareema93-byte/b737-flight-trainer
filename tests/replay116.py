@@ -88,6 +88,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
   pane.locator('[data-notice]').filter(has_text='غير صالح').wait_for()
   assert 'Pink TD 314.91' in out.inner_text()
   overlay.select_option('')
+ if len(extra)==3:
+  for path,distance,remaining in zip(extra[1:],['383.45','643.94'],['3877.46','3616.97']):
+   upload2.set_input_files(path)
+   pane.locator('[data-energy]').filter(has_text='path '+distance+' m').wait_for(state='attached')
+   lines=pane.locator('[data-energy]').text_content().split('Pink · SIM CONTACT')[-1]
+   print(lines)
+   assert 'SIM remaining '+remaining+' m' in lines
+   assert 'Roll along axis '+distance+' m' in lines
+   overlay.select_option('')
  pane.locator('[data-back]').tap()
  pane.locator('[data-next]').tap()
  assert 'TD 515.88' in out.inner_text()
