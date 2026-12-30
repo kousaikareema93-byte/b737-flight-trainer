@@ -79,3 +79,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 
 105 · Chromium mobile offline import VAW757 export 2. CHECK_CDU=1 APP_SIM=1 python tests/rejoin101.py <export>. SIM ILS + SIM FLARE through docking and secure 16/16. Contact 315.82 FPM, fuel 4188.10 kg. Estimate 4816 → 4102 kg at 64 NM, signed error +627.90 → −86.10 kg against this run. See tests/evidence/forecast105.txt and fuel105.txt. No Android or manual landing credit.
 106 · Manual free-flight predictor and VAW757/861 evidence. See ANDROID95.md and TEST_RESULTS.md. Excess climb unresolved. Backup backup/pre106-23dcd31.
+107 · Isolated speed lapse prototype only. See ANDROID95.md and tests/evidence/lapse107.txt. No deploy or gate change. Next correct end-speed rollout integration.

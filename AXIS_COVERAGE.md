@@ -121,3 +121,4 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 
 105 · AC-07 partial. Airborne total flow reconciled against VAW563, vector prediction comparison in tests/evidence/forecast105.txt. No general calibration credit. 95/200 unchanged.
 106 · AC05 partial at both flap settings. One failed F40 attempt retained. No additional credit, 95/200.
+107 · AC07 open, 95/200. Experimental takeoff sensitivity only, see ANDROID95.md.

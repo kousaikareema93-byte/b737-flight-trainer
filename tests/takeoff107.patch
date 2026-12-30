@@ -1,0 +1,49 @@
+--- a/physics.js
++++ b/physics.js
+@@ -55,6 +55,17 @@
+  }
+  const spoolRate=18,spoolTarget=lever=>20+80*lever;
+  const netThrust=(rho,rpm)=>maxThrust(rho)*clamp((rpm-20)/80,0,1);
++ // Experimental upper envelope only. Bartel & Young (2008), Eq 11–14.
++ // Normalize to this simulator's rating. Not an N1-to-thrust engine deck.
++ function takeoffEnvelope(a,tas){
++  const b=5.1,m=tas/a0,p=a.p/101325;
++  const gas=.6337+.0606*b;
++  const staticRatio=.0472+p*(1.3855-.4327*p);
++  const linear=p*(1.8697+p*(-1.7736+.9106*p));
++  const quadratic=p*(1.3003+p*(-.4374+.1377*p));
++  return 220000*(staticRatio-.377*(1+b)*linear*m/Math.sqrt((1+.82*b)*gas)
++      +(.23+.19*Math.sqrt(b))*quadratic*m*m);
++ }
+  const maxThrust=rho=>220000*(rho/1.225)**.72;
+  // OpenAP B738 / CFM56-7B26E, force in N per running engine, output kg/h.
+  // Optional synthetic roll only. Preserve the established lower-power curve.
+@@ -185,7 +196,7 @@
+   if(f.plan&&nm>f.ofp.tod)return 'DES';
+   return 'FL'+cruiseFL(f);
+  }
+- return {rollFlow,spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,windSide,windText,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
++ return {takeoffEnvelope,rollFlow,spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,windSide,windText,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
+ })();
+
+ // SIM energy budget only. No manufacturer climb rating or obstacle data.
+--- a/motion.js
++++ b/motion.js
+@@ -654,7 +654,7 @@
+    if(free){
+     const mass=f.loadsheet.zfw+d.fuel,a=Air.atmosphere(d.alt);
+     const lift=flightPolar(f,mass,a,aoa).lift;
+-    const thrust=[1,2].reduce((sum,i)=>sum+(powered(f.sys,d,i)?Air.netThrust(a.rho,d['n'+i])/2:0),0);
++    const thrust=[1,2].reduce((sum,i)=>sum+(powered(f.sys,d,i)?Math.min(Air.netThrust(a.rho,d['n'+i]),Air.takeoffEnvelope(a,d.tas))/2:0),0);
+     const normal=(lift+thrust*Math.sin(aoa*rad))*Math.cos(d.bank*rad)/mass-g*Math.cos(gamma(d));
+     pathRate=normal/(Math.max(1,d.tas*knot)*rad);
+    }
+@@ -969,7 +969,7 @@
+    if(d.at)q['thrust'+i]=Math.round(10000*lever)/100;
+    const demand=d.takeoffPower&&!d.reverse&&!d.revDecay?takeoffDemand(f,i):Air.spoolTarget(d.reverse ? .35 : d.revDecay ? 0 : lever*thrustScale);
+    d[n]=approach(d[n],run?demand:0,h*Air.spoolRate);
+-   const force=run?Math.max(1,Air.netThrust(a.rho,d[n])/2):0;
++   const force=run?Math.max(1,Math.min(Air.netThrust(a.rho,d[n]),Air.takeoffEnvelope(a,d.tas))/2):0;
+    thrust+=d.reverse?-force:d.revDecay?0:force;d['ff'+i]=roll&&d.ltoGround?Air.rollFlow(force,f):Air.flow(force,f);
+   }
+   drawFuel(f,h,d.ff1,d.ff2);
