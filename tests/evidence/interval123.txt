@@ -1,0 +1,6 @@
+60000 kg FL200–350 fixed 250 KIAS, full N1, maximum planned 2000 fpm. minutes 12.038 vs plan 7.5, engine kg 1382.07
+66785 kg FL200–350 fixed 250 KIAS, full N1, maximum planned 2000 fpm. minutes 15.714 vs plan 7.5, engine kg 1800.64
+74000 kg FL200–350 fixed 250 KIAS, full N1, maximum planned 2000 fpm. minutes 21.857 vs plan 7.5, engine kg 2496.25
+VAW477 FL270–325 entry kg 65128.37 predicted vs recorded s 354.47 347.70 engine kg 668.81 656.12 APU kg 12.32
+VAW477 FL270–325 entry kg 65128.37 predicted vs recorded s 354.47 347.40 engine kg 668.81 655.54 APU kg 12.31
+VAW477 FL270–325 entry kg 65128.37 predicted vs recorded s 354.47 347.40 engine kg 668.81 655.54 APU kg 12.31

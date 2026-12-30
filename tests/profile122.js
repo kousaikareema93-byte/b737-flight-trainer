@@ -34,3 +34,20 @@ for(const kg of [60000,66785,74000]){
 }
 assert.equal(step(34000,66785,250,20),null);
 assert(step(34000,60000,250,100)>step(34000,74000,250,100));
+for(const src of process.argv.slice(3)){
+ const rec=JSON.parse(fs.readFileSync(src));
+ const rows=rec.parts.flatMap(p=>p.rows).filter(x=>x.event==='TICK'&&x.stage===10);
+ const x=rows.find(r=>r.altFt>=27000),y=rows.find(r=>r.altFt>=32500);
+ assert(x&&y&&y.time>x.time);
+ let mass=x.kg,sec=0;
+ for(let h=27050;h<32500;h+=100){
+  const vs=step(h,mass,250,100);
+  assert(vs>0);
+  const dt=6000/vs;
+  mass-=2*A.flow(A.netThrust(A.atmosphere(h).rho,100)/2,{plan:{version:3}})*dt/3600;
+  sec+=dt;
+ }
+ const interval=rows.filter(r=>r.time>=x.time&&r.time<=y.time);
+ const apu=interval.slice(1).reduce((sum,r,i)=>sum+(r.time-interval[i].time)*r.apuKgH/3600,0);
+ console.log(rec.flight,'FL270–325 entry kg',x.kg.toFixed(2),'predicted vs recorded s',sec.toFixed(2),(y.time-x.time).toFixed(2),'engine kg',(x.kg-mass).toFixed(2),(x.fuel-y.fuel-apu).toFixed(2),'APU kg',apu.toFixed(2));
+}

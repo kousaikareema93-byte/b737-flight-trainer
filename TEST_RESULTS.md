@@ -486,3 +486,5 @@ The recorded roll used end speed as the velocity throughout each 0.1 second tick
 121 • tests/variance121.py trip106.json trip113.json trip115.json with matching .fdr.json sidecars. tests/evidence/variance121.txt partitions climb burn variance at planned rate then measured duration, separate APU, subtract fixed 100 kg allowance. Stage timing and different weights limit attribution. 95/200.
 
 122 • tests/profile122.js <blend117 archive> steady IAS energy balance, FL200–350 clean, 100 percent N1 with plan demand 2000 fpm. See tests/evidence/profile122.txt. Synthetic sensitivity only, no wind, turns or level capture. Next validate against VAW477 interval and speed schedule before considering planning changes. No change to approved cards. 95/200.
+
+123 • tests/profile122.js <lab117> <m115> <m117> <rate117> reproduces tests/evidence/interval123.txt. At FL270 entry 65128.37 kg, FL325 prediction 354.47 s vs 347.4 s in blend117, engine 668.81 vs 655.54 kg excluding APU. Fixed IAS and full N1 assumptions, no operational calibration. Next test lower climb, changing speed and thrust. 95/200.
