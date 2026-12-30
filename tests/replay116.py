@@ -4,7 +4,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import sys,json
-bundle,rec=map(Path,sys.argv[1:])
+bundle,rec,*extra=map(Path,sys.argv[1:])
 with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_playwright() as pw:
  Thread(target=srv.serve_forever,daemon=True).start()
  b=pw.chromium.launch(executable_path='/usr/bin/chromium')
@@ -59,6 +59,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
   assert 'MIN' in pane.locator('[data-scale]').inner_text(),metric
  assert 'VS fpm -515.88' in out.inner_text()
  print('CONTACT graph and text agree, force, engine and path ranges available')
+ if extra:
+  upload2=pane.locator('[data-second]')
+  upload2.set_input_files(extra[0])
+  pane.locator('[data-notice]').filter(has_text='VAW477').wait_for()
+  anchor=pane.locator('[data-anchor]')
+  anchor.select_option('CONTACT')
+  print(out.inner_text())
+  assert 'Pink TD 314.91' in out.inner_text() and 'FLARE true' in out.inner_text()
+  assert 'TD 515.88' in out.inner_text() and 'FLARE false' in out.inner_text()
+  anchor.select_option('LIFTOFF')
+  assert 'يلزم' in pane.locator('[data-scale]').inner_text()
+  assert not pane.locator('path').nth(1).get_attribute('d')
+  anchor.select_option('CONTACT')
+  upload2.set_input_files(bundle)
+  pane.locator('[data-notice]').filter(has_text='غير صالح').wait_for()
+  assert 'Pink TD 314.91' in out.inner_text()
+  overlay.select_option('')
  pane.locator('[data-back]').tap()
  pane.locator('[data-next]').tap()
  assert 'TD 515.88' in out.inner_text()

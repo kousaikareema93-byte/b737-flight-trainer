@@ -127,13 +127,7 @@ const FDR=(()=>{
  addEventListener('pagehide',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
  // Detached, local replay. Never feed imported rows into Motion or persistence.
- async function replay(input){
-  const file=input.files[0],root=document.getElementById('flightReplay');
-  if(!file||!root)return;
-  input.value='';
-  const pane=document.createElement('div');root.replaceChildren(pane);
-  pane.textContent='جارٍ فحص التسجيل…';
-  try{
+ async function readRecording(file){
    const log=JSON.parse(await file.text());
    if(log?.type!=='trainer-fdr'||log.schema!==1||typeof log.id!=='string'||!Array.isArray(log.parts)||!log.parts.length)throw Error();
    const runs=new Map();
@@ -148,11 +142,24 @@ const FDR=(()=>{
      run.rows.push(r);
     }
    }
+   return {log,runs};
+ }
+ async function replay(input){
+  const file=input.files[0],root=document.getElementById('flightReplay');
+  if(!file||!root)return;
+  input.value='';
+  const pane=document.createElement('div');root.replaceChildren(pane);
+  pane.textContent='جارٍ فحص التسجيل…';
+  try{
+   const {log,runs}=await readRecording(file);
    if(!pane.isConnected)return;
    pane.dir='ltr';
    pane.innerHTML=`<strong></strong>
     <label>Run <select data-run></select></label>
-    <label>Compare from run start (s) <select data-compare><option value="">Off</option></select></label>
+    <label>Compare <select data-compare style="max-width:100%"><option value="">Off</option></select></label>
+    <label>ملف مقارنة FDR <input type="file" accept=".json" data-second style="max-width:100%"></label>
+    <span data-notice role="status"></span>
+    <label>Align <select data-anchor><option value="">Run start</option><option>CONTACT</option><option>LIFTOFF</option></select></label>
     <label>Event <select data-event style="max-width:100%"></select></label>
     <label>Trace <select data-channel></select></label>
     <div data-scale style="color:#ffe2a3"></div>
@@ -164,7 +171,7 @@ const FDR=(()=>{
     <input aria-label="FDR sample" type="range" min="0" style="width:100%;height:38px">
     <button class="btn" data-back>−1</button><button class="btn" data-play>▶ 1×</button><button class="btn" data-next>+1</button>
     <output style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;color:#bceae6"></output>`;
-   const get=s=>pane.querySelector(s),run=get('[data-run]'),events=get('[data-event]'),metric=get('[data-channel]'),seek=get('input'),play=get('[data-play]');
+   const get=s=>pane.querySelector(s),run=get('[data-run]'),events=get('[data-event]'),metric=get('[data-channel]'),seek=get('input[type=range]'),play=get('[data-play]');
    const traces={ias:'IAS kt',altFt:'ALT ft',fieldHeightFt:'SIM FIELD ft',vsFpm:'VS fpm',pitch:'Pitch °',pitchRate:'Pitch rate °/s',stick:'Yoke',fuel:'Fuel kg',flapAct:'Flaps',crossNm:'XTK NM',gs:'GS kt',
     thrustN:'Net thrust N',dragN:'Drag N',totalFlowKgH:'Fuel incl. APU kg/h',n1L:'L N1 %',n1R:'R N1 %',
     flowL:'L fuel kg/h',flowR:'R fuel kg/h',elevator:'Elevator °',aoaDeg:'AOA °',pathDeg:'Flight path °',targetIAS:'FMS IAS kt'};
@@ -185,11 +192,36 @@ const FDR=(()=>{
    groups.forEach((g,i)=>run.add(new Option((i+1)+' · '+g.rows.length+' samples',i)));
    const compare=get('[data-compare]');
    groups.forEach((g,i)=>compare.add(new Option('Pink · '+(i+1),i)));
-   let rows,frame,position=0,other;
+   const anchor=get('[data-anchor]'),second=get('[data-second]'),notice=get('[data-notice]');
+   const primaryCount=groups.length;
+   let rows,frame,position=0,other,offset=0,primaryEvent,otherEvent;
+   second.onchange=async()=>{
+    const file=second.files[0];
+    if(!file)return;
+    second.value='';second.disabled=true;stop();
+    notice.textContent='جارٍ التحقق…';
+    try{
+     const extra=await readRecording(file);
+     if(!pane.isConnected)return;
+     groups.length=primaryCount;
+     compare.options.length=primaryCount+1;
+     let i=0;
+     for(const g of extra.runs.values()){
+      compare.add(new Option('Pink · '+extra.log.flight+' · '+(++i),groups.length));
+      groups.push(g);
+     }
+     compare.value=String(primaryCount);
+     notice.textContent=[extra.log.flight,extra.log.build].join(' · ');
+     chart();
+    }catch{notice.textContent='ملف المقارنة غير صالح'}
+    finally{second.disabled=false}
+   };
+   const elapsedAt=(series,r)=>r.time-series[0].time+(series===other?offset:0);
    function nearest(elapsed){
     if(!other)return;
-    const t=other[0].time+elapsed;
-    if(t>other.at(-1).time)return;
+    const t=other[0].time+elapsed-offset;
+    if(otherEvent&&rows[position]===primaryEvent)return otherEvent;
+    if(t<other[0].time||t>other.at(-1).time)return;
     let l=0,h=other.length-1;
     while(l<h){
      const m=(l+h)>>1;
@@ -211,6 +243,7 @@ const FDR=(()=>{
      '#'+(position+1)+' · '+number(r.time)+' s · '+r.event,
      traces[metric.value]+' '+number(value(r))+(other?(match?' · Pink '+number(value(match))+' @ '+number(match.time-other[0].time)+' s elapsed':' · Pink —'):''),
 
+     match?.event==='CONTACT'?'Pink TD '+number(match.impactFpm)+' fpm · AP '+(match.forces?.preContact?.ap??'—')+' AT '+(match.forces?.preContact?.at??'—')+' FLARE '+(match.forces?.preContact?.flare??'—'):'',
      'IAS '+number(r.ias)+' · GS '+number(r.gs)+' kt · VS '+number(c?.vsFpm??r.vsFpm)+' fpm',
      'PITCH '+number(r.pitch)+'° · YOKE '+number(c?.stick??r.stick)+' · N1 '+engine,
      'FUEL '+number(r.fuel)+' kg · FLAPS '+number(r.flapAct)+' · '+(r.lat||'—')+' / '+(r.vert||'—'),
@@ -220,19 +253,35 @@ const FDR=(()=>{
    }
    function chart(){
     other=compare.value===''?null:groups[+compare.value].rows;
+    offset=0;primaryEvent=otherEvent=null;
+    anchor.disabled=!other;
+    let unavailable=false;
+    if(other&&anchor.value){
+     const events=series=>series.filter(r=>r.event===anchor.value);
+     const a=events(rows),b=events(other);
+     if(a.length!==1||b.length!==1){
+      other=null;
+      unavailable=true;
+     }else{
+     primaryEvent=a[0];otherEvent=b[0];
+     offset=(primaryEvent.time-rows[0].time)-(otherEvent.time-other[0].time);
+    }
+    }
     const duration=rows.at(-1).time-rows[0].time;
     let lo=Infinity,hi=-Infinity;
     const tracesToDraw=[rows,other||[]];
     for(const series of tracesToDraw)for(const r of series){
-     if(r.time-series[0].time>duration)break;
+     if(elapsedAt(series,r)<0)continue;
+     if(elapsedAt(series,r)>duration)break;
      const z=value(r);
      if(Number.isFinite(z)){lo=Math.min(lo,z);hi=Math.max(hi,z)}
     }
-    get('[data-scale]').textContent=hi>=lo?traces[metric.value]+' · MIN '+number(lo)+' · MAX '+number(hi)+' · '+number(duration)+' s':'No recorded samples';
+    get('[data-scale]').textContent=unavailable?'يلزم حدث واحد في كل تسجيل · '+anchor.value:hi>=lo?traces[metric.value]+' · MIN '+number(lo)+' · MAX '+number(hi)+' · '+number(duration)+' s':'No recorded samples';
     tracesToDraw.forEach((series,i)=>{
      let path='',pen='M';
      for(const r of series){
-      const elapsed=r.time-series[0].time;
+      const elapsed=elapsedAt(series,r);
+      if(elapsed<0)continue;
       if(elapsed>duration)break;
       const z=value(r);
       if(!Number.isFinite(z)){pen='M';continue}
@@ -243,7 +292,7 @@ const FDR=(()=>{
     });
     show(position);
    }
-   compare.onchange=chart;
+   anchor.onchange=compare.onchange=chart;
    run.onchange=()=>{
     compare.value='';
     for(const opt of compare.options)opt.disabled=opt.value===run.value;
