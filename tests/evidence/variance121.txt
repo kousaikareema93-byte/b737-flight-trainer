@@ -1,0 +1,3 @@
+VAW304 planned/actual seconds 1049.67 1128.1 burn excess kg 182.241 {'duration': 112.027, 'engineRate': 130.322, 'apu': 39.96, 'fixed': -100, 'residual': -0.069}
+VAW635 planned/actual seconds 1049.67 2163.0 burn excess kg 2289.549 {'duration': 1633.298, 'engineRate': 679.655, 'apu': 76.619, 'fixed': -100, 'residual': -0.023}
+VAW477 planned/actual seconds 1049.67 1600.2 burn excess kg 1329.969 {'duration': 807.992, 'engineRate': 565.318, 'apu': 56.683, 'fixed': -100, 'residual': -0.023}
