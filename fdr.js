@@ -152,11 +152,13 @@ const FDR=(()=>{
    pane.dir='ltr';
    pane.innerHTML=`<strong></strong>
     <label>Run <select data-run></select></label>
+    <label>Compare from run start (s) <select data-compare><option value="">Off</option></select></label>
     <label>Event <select data-event style="max-width:100%"></select></label>
     <label>Trace <select data-channel></select></label>
     <div data-scale style="color:#ffe2a3"></div>
     <svg viewBox="0 0 320 104" style="background:#102637;width:100%;display:block" aria-label="FDR time series">
      <path fill="none" stroke="#6fe5cd" stroke-width="1.25"/>
+     <path fill="none" stroke="#ffa5c5" stroke-width="1.25" stroke-dasharray="4 2"/>
      <path stroke="#ffd385" d="M0 0V104"/>
     </svg>
     <input aria-label="FDR sample" type="range" min="0" style="width:100%;height:38px">
@@ -181,7 +183,20 @@ const FDR=(()=>{
    get('strong').textContent=[log.flight,log.build,log.id].join(' · ');
    const groups=Array.from(runs.values());
    groups.forEach((g,i)=>run.add(new Option((i+1)+' · '+g.rows.length+' samples',i)));
-   let rows,frame,position=0;
+   const compare=get('[data-compare]');
+   groups.forEach((g,i)=>compare.add(new Option('Pink · '+(i+1),i)));
+   let rows,frame,position=0,other;
+   function nearest(elapsed){
+    if(!other)return;
+    const t=other[0].time+elapsed;
+    if(t>other.at(-1).time)return;
+    let l=0,h=other.length-1;
+    while(l<h){
+     const m=(l+h)>>1;
+     if(other[m].time<t)l=m+1;else h=m;
+    }
+    return l&&t-other[l-1].time<other[l].time-t?other[l-1]:other[l];
+   }
    const number=n=>Number.isFinite(n)?Number(n.toFixed(2)):'—';
    const x=t=>320*(t-rows[0].time)/(rows.at(-1).time-rows[0].time||1);
    function stop(){cancelAnimationFrame(frame);frame=0;play.textContent='▶ 1×'}
@@ -190,10 +205,12 @@ const FDR=(()=>{
     const r=rows[position],c=r.forces?.preContact;
     get('path:last-child').setAttribute('transform','translate('+x(r.time)+' 0)');
     events.value=r.event==='TICK'?'':String(position);
+    const match=nearest(r.time-rows[0].time);
     const engine=(r.engines||[]).map(e=>number(e.n1)+'%').join('/');
     get('output').textContent=[
      '#'+(position+1)+' · '+number(r.time)+' s · '+r.event,
-     traces[metric.value]+' '+number(value(r)),
+     traces[metric.value]+' '+number(value(r))+(other?(match?' · Pink '+number(value(match))+' @ '+number(match.time-other[0].time)+' s elapsed':' · Pink —'):''),
+
      'IAS '+number(r.ias)+' · GS '+number(r.gs)+' kt · VS '+number(c?.vsFpm??r.vsFpm)+' fpm',
      'PITCH '+number(r.pitch)+'° · YOKE '+number(c?.stick??r.stick)+' · N1 '+engine,
      'FUEL '+number(r.fuel)+' kg · FLAPS '+number(r.flapAct)+' · '+(r.lat||'—')+' / '+(r.vert||'—'),
@@ -202,18 +219,34 @@ const FDR=(()=>{
     ].join('\n');
    }
    function chart(){
-    let lo=Infinity,hi=-Infinity,path='',pen='M';
-    for(const r of rows){const z=value(r);if(Number.isFinite(z)){lo=Math.min(lo,z);hi=Math.max(hi,z)}}
-    for(const r of rows){
+    other=compare.value===''?null:groups[+compare.value].rows;
+    const duration=rows.at(-1).time-rows[0].time;
+    let lo=Infinity,hi=-Infinity;
+    const tracesToDraw=[rows,other||[]];
+    for(const series of tracesToDraw)for(const r of series){
+     if(r.time-series[0].time>duration)break;
      const z=value(r);
-     if(!Number.isFinite(z)){pen='M';continue}
-     path+=pen+x(r.time).toFixed(2)+' '+(hi===lo?52:98-92*(z-lo)/(hi-lo)).toFixed(2);
-     pen='L';
+     if(Number.isFinite(z)){lo=Math.min(lo,z);hi=Math.max(hi,z)}
     }
-    get('[data-scale]').textContent=path?traces[metric.value]+' · MIN '+number(lo)+' · MAX '+number(hi)+' · '+number(rows.at(-1).time-rows[0].time)+' s':'No recorded samples';
-    get('path').setAttribute('d',path);show(position);
+    get('[data-scale]').textContent=hi>=lo?traces[metric.value]+' · MIN '+number(lo)+' · MAX '+number(hi)+' · '+number(duration)+' s':'No recorded samples';
+    tracesToDraw.forEach((series,i)=>{
+     let path='',pen='M';
+     for(const r of series){
+      const elapsed=r.time-series[0].time;
+      if(elapsed>duration)break;
+      const z=value(r);
+      if(!Number.isFinite(z)){pen='M';continue}
+      path+=pen+(320*elapsed/(duration||1)).toFixed(2)+' '+(hi===lo?52:98-92*(z-lo)/(hi-lo)).toFixed(2);
+      pen='L';
+     }
+     pane.querySelectorAll('path')[i].setAttribute('d',path);
+    });
+    show(position);
    }
+   compare.onchange=chart;
    run.onchange=()=>{
+    compare.value='';
+    for(const opt of compare.options)opt.disabled=opt.value===run.value;
     stop();position=0;rows=groups[+run.value].rows;seek.max=rows.length-1;
     events.replaceChildren(new Option('Select event',''));
     rows.forEach((r,i)=>{if(r.event!=='TICK')events.add(new Option(number(r.time)+' s · '+r.event,i))});

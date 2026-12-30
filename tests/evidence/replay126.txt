@@ -1,0 +1,11 @@
+Altered overlength diagnostic rejected
+Elapsed comparison across sessions toggled on and off
+#2049 · 9368.9 s · CONTACT
+IAS kt 145.65
+IAS 145.65 · GS 144.1 kt · VS -515.88 fpm
+PITCH 2.1° · YOKE 2 · N1 36%/36%
+FUEL 4326.71 kg · FLAPS 30 · ROLL / PITCH
+BRAKE 0 · LOCK false · PARK false
+TD 515.88 fpm · pre-contact AP false AT false FLARE false
+CONTACT graph and text agree, force, engine and path ranges available
+offline, two sessions, CONTACT, 5 charts, step, play, pause, wrong file rejected, flights identical 6

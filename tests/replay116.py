@@ -38,6 +38,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
  run.wait_for()
  assert run.locator('option').count()==2
  run.select_option('1')
+ overlay=pane.locator('[data-compare]')
+ overlay.select_option('0')
+ assert 'Pink' in pane.locator('output').inner_text()
+ assert len(pane.locator('path').nth(1).get_attribute('d'))>100
+ overlay.select_option('')
+ assert not pane.locator('path').nth(1).get_attribute('d')
+ print('Elapsed comparison across sessions toggled on and off')
  event=pane.locator('[data-event]')
  hit=event.locator('option').filter(has_text='CONTACT')
  event.select_option(hit.get_attribute('value'))
