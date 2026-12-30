@@ -1,3 +1,4 @@
+const rejectedMode=new WeakMap();
 // The clock belongs to the active browser session, never to a saved flight.
 const Sim=(()=>{
  let owner=null,last=0,checkpoint=0,carry=0;
@@ -661,10 +662,21 @@ const Sim=(()=>{
    Motion.record(d,k+(d[key]?' ON':' OFF'));
   }else if(k==='brake'){releaseBrake();d.brake=!d.brake;d.toeL=d.toeR=0;}
   else{
+   if(k==='ALT INTV'||k==='SPD INTV')FDR.sample(f,'MODE REQUEST '+k);
    const error=Motion.select(f,k);
+   if(!error)rejectedMode.delete(d);
    FDR.sample(f,error?'MODE REJECT '+error:'MODE SELECT '+k);
    if(!error)Motion.record(d,k+" • "+d.lat+" / "+d.vert+" CMD "+(+d.ap)+" AT "+(+d.at));
-   if(error){d.stats.modes++;d.errors++;Motion.record(d,error);examFault(f,error);saveF(f);return note(error)}
+   if(error){
+    const sig=JSON.stringify([k,error,d.time,f.missionStep,d.lat,d.vert,d.ap,d.app,d.vnavLevel,f.sys.ilsExercise,f.mcp?.altitude,f.mcp?.ias]);
+    if(rejectedMode.get(d)!==sig){
+     rejectedMode.set(d,sig);
+     d.stats.modes++;d.errors++;Motion.record(d,error);examFault(f,error);saveF(f);
+    }
+    if(error.startsWith('APP • SIM ILS OFF'))return note(error+' · للتمرين الاختياري اختر Cockpit → MCP → SIM LOC / GS ثم تحقق من شروط الالتقاط.');
+    if(error.includes('VNAV ALT REQUIRED'))return note(error+' · لا يوجد قيد تثبيت نشط لتحريره. راجع FMA وتصريح الارتفاع وMCP قبل إعادة المحاولة.');
+    return note(error);
+   }
   }
   saveF(f);render();
  }
@@ -698,6 +710,66 @@ const Sim=(()=>{
    return 'E'+n+' N1 '+Math.round(e.n1)+' N2 '+Math.round(e.n2)+' EGT '+Math.round(e.egt);
   }).join(' / ');
  }
+ // Runway coordinates only. No terrain, real PAPI or antenna simulation.
+ function runwayView(f){
+  const d=f.motion,landing=f.missionStep>=11;
+  if(!f.plan||![8,9,11,12,13].includes(f.missionStep))return '';
+  const rw=Air.end(f,landing),length=landing?rw.length-(rw.displaced||0):f.efb?.external?.tora||rw.length;
+  const h=Math.max(0,d.alt-rw.elev);
+  // DR starts at separation in the training frame. Project onto the departure axis.
+  const leg=!landing&&d.air&&d.dr&&!d.relativeDR?sphereLeg(Fields[f.dep].coords,Fields[f.arr].coords,d.dr):null;
+  const turn=leg?(leg.bearing-rw.heading)*Math.PI/180:0;
+  const east=leg?leg.along*Math.sin(turn)+leg.cross*Math.cos(turn):0;
+  const forward=leg?leg.along*Math.cos(turn)-leg.cross*Math.sin(turn):0;
+  const x=landing?(d.along-f.nm)*1852:(d.runwayMetres||0)+1852*forward;
+  const y=1852*(landing?d.cross:(d.taxiOffset||0)+east);
+  const path=landing&&(!d.air||d.arrStep===2||!Motion.departure(f))&&!d.ga;
+  const valid=landing?path:!d.air||!!leg&&x<length&&x>=0;
+  const fmt=n=>Number.isFinite(n)?Math.round(n):'—';
+  const perf=f.efb?.external,flap=Arrival.entered(f)?.flaps??(f.tq.flaps===40?40:30);
+  const v=landing?Arrival.speeds(f,flap):null;
+  const label=landing?'LANDING VIEW':'TAKEOFF VIEW';
+  const mode=UI.runwayMode||'TOP';
+  const bank=d.bank||0,err=((d.heading-rw.heading+540)%360)-180;
+  let art='';
+  if(!valid)art='<text x="160" y="70" text-anchor="middle" fill="white">SIM · OUTSIDE RUNWAY FRAME</text>';
+  else if(mode==='TOP'){
+   const scale=260/(length+Math.max(0,-x)+Math.max(0,x-length)),left=30-Math.min(0,x)*scale;
+   art=`<rect x="${left}" y="46" width="${length*scale}" height="40" fill="#49566a" stroke="white"/>
+   <path d="M${left} 66h${length*scale}" stroke="white" stroke-dasharray="7 4"/>
+   <path transform="translate(${left+x*scale} ${66+y*40/rw.width}) rotate(${err})" fill="#5afada" d="M12 0L0 -3L-4 -12L-6 -12L-4 -2L-11 -4V4L-4 2L-6 12L-4 12L0 3Z"/>
+   <text x="10" y="119" fill="white">SIM · lateral scale enlarged</text>`;
+  }else if(mode==='SIDE'){
+   const scale=265/(length+Math.max(0,-x)),left=25-Math.min(0,x)*scale;
+   const vert=90/Math.max(100,h*.3048,-x*Math.tan(Math.PI/60));
+   art=`<path stroke="#eee" stroke-width="5" d="M${left} 108h${length*scale}"/>
+   <path stroke="#fc8" stroke-dasharray="5 3" d="M${left} 108L25 ${108+Math.min(0,x)*Math.tan(Math.PI/60)*vert}"/>
+   <path transform="translate(${left+x*scale} ${104-h*.3048*vert}) rotate(${-d.pitch})" fill="#5afada" d="M14 0L-10 -3L-14 -10L-16 1L10 2Z"/>`;
+  }else{
+   const horizon=56+3*d.pitch,near=Math.max(4,-x),far=length-x;
+   const project=(a,z)=>[160+180*(a-y)/z-3*err,horizon+180*(h*.3048+4)/z].join(',');
+   const w=rw.width/2;
+   art=`<g transform="rotate(${-bank} 160 65)"><rect x="-300" y="-400" width="920" height="${400+horizon}" fill="#27638d"/>
+   ${far>near?`<polygon points="${project(-w,near)} ${project(w,near)} ${project(w,far)} ${project(-w,far)}" stroke="white" fill="#454b57"/>
+   <path d="M${project(0,near)}L${project(0,far)}" stroke="white" stroke-dasharray="6 4"/>`:''}</g>`;
+  }
+  const ils=path&&Crew.deviations(f);
+  const angle=Math.atan2(h*.3048,-x)*180/Math.PI;
+  return `<div dir="ltr" class="rw109"><b>${label} · SIM ${landing?f.plan.arrival:f.plan.departure} · ${rw.heading}°T</b>
+  <div><button type="button" onclick="this.closest('#controls').classList.toggle('fly109')">⤢ VIEW</button>${['TOP','SIDE','FWD'].map(k=>`<button type="button" aria-pressed="${k===mode}" onclick="Sim.runwayMode('${k}')">${k}</button>`).join('')}</div>
+  <svg viewBox="0 0 320 130" style="width:100%;height:19vh;background:#183632">${art}</svg>
+  ${valid?`RWY ${length}×${rw.width} m · ${x<0?'THR '+fmt(-x):'USED '+fmt(x)} m · LEFT ${fmt(Math.max(0,length-Math.max(0,x)))} m · XTK ${y.toFixed(1)} m<br>`:''}
+  ${path&&x<0?`SIM 3° · ${angle.toFixed(2)}° · ${angle>3.2?'HIGH':angle<2.8?'LOW':'ON PATH'}<br>`:''}
+  ${ils?'SIM LOC '+ils.loc.toFixed(2)+'° G/S '+ils.gs.toFixed(2)+'°<br>':''}
+  IAS ${fmt(d.speed)} GS ${fmt(d.gs)} kt · N1 ${fmt(d.n1)}/${fmt(d.n2)}% · VS ${fmt(d.vs)} fpm<br>
+  SIM FIELD ${fmt(h)} ft · PITCH ${d.pitch.toFixed(1)}° · q ${d.longitudinal?.rate?.toFixed(2)??'—'}°/s<br>
+  ${landing?`SIM F${flap} VREF ${v.ref} VAPP ${v.app} kt · TD ${fmt(d.offset)} STOP ${fmt(d.stop)} m`:`V1/VR/V2 ${fmt(perf?.v1)}/${fmt(perf?.vr)}/${fmt(perf?.v2)} kt · RED/ACC ${fmt(d.reduceCue)}/${fmt(d.accelCue)} ft`}
+  · GEAR ${Crew.gearText(f)} · F ${f.tq.flaps}/${fmt(d.flapActual)}</div>`;
+ }
+ function runwayMode(k){
+  UI.runwayMode=k;
+  document.getElementById('runway109').innerHTML=runwayView(f0());
+ }
  function axes(f){
   const d=f.motion,q=tqState(f);
   const axis=(k,name,v,min=0)=>`<label>${name} <output>${v}</output><input type="range" data-axis="${k}" aria-label="${name}" min="${min}" max="100" value="${v}" oninput="Sim.axis(this)" onchange="Sim.axis(this,true)"></label>`;
@@ -719,7 +791,7 @@ const Sim=(()=>{
   const trim=l?` · SIM CG ${l.cg}% · TRIM ${f.tq.labTrim} · YOKE ${Math.round(d.stick/15*100)}% · ELEV ${l.elevator.toFixed(1)}° · PITCH ${d.pitch.toFixed(1)}° · RATE ${l.rate.toFixed(2)}°/s · ${d.forceModel?'ACCEL °/s²':'M REL'} ${l.moment.toFixed(2)}`:'';
   return `GS ${d.gs.toFixed(1)} · IAS ${Math.round(d.speed)} KT · HDG ${Math.round(d.heading)}°T · N1 ${Math.round(engineData(f,1).n1)}/${Math.round(engineData(f,2).n1)}% · FLAPS ACT ${(d.flapActual??0).toFixed(1)}${trim}`;
  }
- function axis(el,commit=false){
+ function axis(el,commit=false,source="RANGE"){
   const f=f0(),d=f.motion,q=tqState(f),k=el.dataset.axis;
   if(!d||UI.inspect)return;
   const v=Number(el.value);
@@ -727,7 +799,10 @@ const Sim=(()=>{
    if(d.at&&!Motion.thrustHold(d)){el.value=(q.thrust1+q.thrust2)/2;return}
    q.thrust1=q.thrust2=v;
    document.querySelectorAll('#quadrant input[type=range]').forEach(x=>{x.value=v;x.nextElementSibling.textContent=v+'% lever travel'});
-   if(commit)d.stats.throttle++;
+   if(commit){
+    d.stats.throttle++;
+    FDR.sample(f,'BOTH THRUST '+source+' '+v+'%');
+   }
   }else if(k==='toes'||k==='toeL'||k==='toeR'){
    d.brake=false;
    if(k!=='toeR')d.toeL=v;
@@ -787,7 +862,7 @@ const Sim=(()=>{
   if(held){
    axisPointers.delete(e.pointerId);
    if(held.dataset.axis.startsWith('toe')){if(!TaxiIn.active(f0()))held.value=0;axis(held,true);return}
-   if(!['tiller','rudder'].includes(held.dataset.axis)){axis(held,true);return}
+   if(!['tiller','rudder'].includes(held.dataset.axis)){axis(held,true,'TOUCH');return}
   }
   if(Array.from(axisPointers.values()).includes(e.target))return;
   const el=e.target;
@@ -808,9 +883,10 @@ const Sim=(()=>{
   const g=guidance(f),active=k=>k==='SPD INTV'?!!d.speedInt:k==='APP'?!!d.app:k==='CMD'?g.cmd==='A':k==='CMD B'?g.cmd==='B':k==='A/T'?g.at||d.atArm:g.active.includes(k);
   const slider=(k,label,limit)=>`<label>${label} <output>${d[k]}</output>${k==='stick'?'/15':'°'}<input ${k==='stick'?'data-yoke':''} aria-label="${label}" type="range" min="-${limit}" max="${limit}" value="${d[k]}" oninput="this.previousElementSibling.value=this.value;Sim.control('${k}',this.value,true)" onchange="Sim.control('${k}',this.value)"></label>`;
   return `<section id="controls" dir="ltr">
+   ${area==='all'&&UI.screen==='sim'&&[8,9,11,12,13].includes(f.missionStep)?'<div class="rwGear"><button class="btn" onclick="Crew.selectGear(\'UP\')">GEAR UP</button><button class="btn" onclick="Crew.selectGear(\'DOWN\')">GEAR DOWN</button></div>':''}
    ${canReviewEnergy(f)?`<div dir="rtl">لا يوجد جدول خفض دفع في هذا الحفظ. عند THR HLD يبقى الدفع تحت تحكمك. أوقف الزمن قبل مراجعة التمرين.
    <button class="btn" onclick="Sim.control('REVIEW CLB')">Review SIM CLB · ${EnergyPlan.label(f)}</button></div>`:''}
-   ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+axes(f))+FlightDeck.column(d)+slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30):''}
+   ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+'<div id="runway109">'+runwayView(f)+'</div>'+axes(f))+FlightDeck.column(d)+slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30):''}
    ${f.missionStep===8&&!d.air?`<button class="btn pri" aria-pressed="${!!d.takeoffPower}" onclick="Sim.control('TO/GA')">TO/GA · SIM N1</button><button class="btn" onclick="Sim.control('RTO')">REJECT TAKEOFF · IDLE</button>
    ${!d.runwayMetres&&!d.gs&&!running(f)?`<button class="btn" onclick="Sim.control('ROLL FLOW')" aria-pressed="${!!d.ltoGround}">FF · ${d.ltoGround?'SIM LTO':'LEGACY'} · ROLL ONLY</button>`:''}
    <button class="btn" aria-pressed="${!!f.voiceRoll}" onclick="Sim.control('VOICE ROLL')">VOICE · ${f.voiceRoll?'ON':'OFF'}</button>
@@ -1024,6 +1100,11 @@ const Sim=(()=>{
     if(screen)document.querySelector('.cdu-display').innerHTML=screen.innerHTML;
    }
   }
+  const rw109=document.getElementById('runway109');
+  if(rw109&&!rw109.querySelector('button:active')){
+   const markup=runwayView(f);
+   if(markup||rw109.childElementCount)rw109.innerHTML=markup;
+  }
   FDR.show();FlightDeck.live(f);FlightDeck.syncYoke(f.motion);refreshMeters(f);
   if(f.motion.at){
    const q=f.tq;
@@ -1115,5 +1196,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {runwayMode,vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

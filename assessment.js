@@ -95,6 +95,8 @@ const Assessment=(()=>{
   return `<section data-landing class="card"><b>SIM LANDING · ${failed?'FAILED':d.stop==null?'ROLLING':'NOT FULLY EVALUATED'}</b>
    <div dir="ltr">${cause} · TD ${Math.round(d.impact)} FPM · ${d.impact>900?'TOUCHDOWN RATE > 900 FPM · SIM':''}
    ${f.plan?'RWY '+(r.length-r.displaced)+' × '+r.width+' m':''} · STOP ${d.stop==null?'—':Math.round(d.stop)+' m'}</div>
+   ${!failed&&d.stop!=null?'التقييم جزئي. فُحصت حدود المدرج ومعدل الملامسة التدريبي. لا يشمل الحكم الكامل ثبات الاقتراب وسرعة المرجع وجودة التسوية.':''}
+   ${d.gs<1&&Math.max(f.tq.thrust1,f.tq.thrust2)>0?'<strong dir="ltr">⚠ THRUST ABOVE IDLE · '+(f.tq.parkingBrake?'PARK SET':d.brake?'SIM BRAKE LOCK':Sim.holdingBrake(d)?'PEDAL HOLD':'CHECK PEDALS')+' · CHECK BOTH THRUST</strong>':''}
    إتمام المراحل مستقل عن تقييم الهبوط. مسافة التوقف من موضع اللمس حتى انخفاض السرعة الأرضية دون عقدة.</section>`;
  }
  function report(f){

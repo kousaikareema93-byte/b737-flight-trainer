@@ -195,3 +195,27 @@ body:has(#arrivalPanel.focused){overflow:hidden}
 @media(orientation:landscape){
  #arrivalPanel.focused{grid-template-columns:45% 1fr;grid-template-rows:minmax(0,1fr)}
 }
+#runway109:empty,.rwGear{display:none}
+#runway109{width:100%;max-width:720px;grid-column:1/-1}
+.rw109{font:13px/1.4 monospace;background:#0d1c2a;color:#e3f6ff;padding:6px;text-align:center}
+.rw109 b{color:#8beaca}
+.rw109 button{background:#233d53;color:white;padding:8px;border:1px solid #6893ae;border-radius:5px;margin:2px}
+.rw109 button[aria-pressed=true]{background:#8beaca;color:#152430}
+#controls.fly109{position:fixed;inset:0;z-index:9000;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow:auto;background:#08121b;gap:4px;padding:4px}
+#controls.fly109>:is(.watch,p),#controls.fly109 .axisDeck>:is(strong,label:nth-child(3),label:nth-child(6),label:nth-child(7)){display:none}
+#controls.fly109>label{min-width:0;max-width:none;width:auto}
+#controls.fly109 input{width:100%;min-width:0;margin:0}
+#controls.fly109 .axisDeck{grid-column:1/-1;padding:0;gap:2px;font-size:11px}
+#controls.fly109 .rwGear{display:flex;grid-column:1/-1;order:2}
+#controls.fly109 .btn{font-size:12px;padding:4px}
+@media(orientation:landscape) and (max-height:550px){
+ #controls.fly109{grid-template-columns:45% repeat(2,minmax(0,1fr))}
+ #controls.fly109 #runway109{grid-column:1;grid-row:1/30;position:sticky;top:0;align-self:start}
+ #controls.fly109 .axisDeck,#controls.fly109 .rwGear{grid-column:2/4}
+ #controls.fly109 .rw109{font-size:11px}
+ #controls.fly109 svg{height:30vh!important}
+}
+#controls.fly109 #runway109{order:-4}
+#controls.fly109 .axisDeck{order:-3}
+#controls.fly109>label{order:-2}
+#controls.fly109>div:not(.axisDeck,#runway109,.rwGear){order:3}

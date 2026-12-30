@@ -53,6 +53,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     go('sim')
     if lab:assert 'REC' in p.locator('#fdrStatus').inner_text()
     else:click('FDR.toggle()')
+    if os.getenv('VIEWS109'):
+        from views109 import check
+        check(p)
+        for _ in range(3):click("Sim.control('APP')")
+        with p.expect_download() as download:click('FDR.save()')
+        rows=[r for part in json.loads(download.value.path().read_bytes())['parts'] for r in part['rows']]
+        denied=[r for r in rows if r['event'].startswith('MODE REJECT APP')]
+        assert len(denied)==3
+        assert all(abs(sum(x['tankKg'])-x['fuel'])<.001 for x in denied)
+        after=export()
+        count=after['flights'][after['active']]['motion']['errors']-f['motion']['errors']
+        print('denials',len(denied),'error delta',count)
+        assert count==1
+        assert not errors,errors
+        b.close()
+        sys.exit(0)
     status=p.locator('#telemetry')
     if os.getenv('PFD_SOURCE'):
         assert original['arr']=='OTHH' and original['plan']['arrival']=='34R'

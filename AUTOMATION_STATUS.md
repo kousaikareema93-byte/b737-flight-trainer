@@ -107,3 +107,4 @@ Batch 93 · previous automation not found or inaccessible on peek. No scheduling
 103 · Existing automation lookup not found or inaccessible. No schedule created.
 
 105 · ground31 only. Existing schedule not independently verified. No duplicate created. See NEXT_ACTION.md.
+110 · Previous schedule lookup returned ERROR. No duplicate created.

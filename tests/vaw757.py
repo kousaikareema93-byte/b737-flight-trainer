@@ -48,6 +48,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     click("activate('"+fid+"')")
     go('sim')
     if 'REC' not in p.inner_text('#fdrStatus'):click('FDR.toggle()')
+    if os.getenv('VIEWS109'):
+        from views109 import check
+        check(p)
+        assert not errors,errors
+        b.close()
+        sys.exit(0)
     status=p.locator('#telemetry')
     print('START',status.inner_text()[:330])
     if os.getenv("LOW"):
