@@ -452,3 +452,5 @@ tests/contact861.py with export 7, LAB=1 BRAKE_TEST=1 SAVE_RECORD=<file>, repeat
 103 · VAW563 connected 102 tests/evidence/trip102.txt. ND and CDU paused original recovery tested on 103 via CHECK_CDU=1 CDU_ONLY=1 tests/rejoin101.py. No separate ILS or Android acceptance.
 
 104 · tests/rejoin101.py APP_SIM=1, original Android flights-only 2. Failure at 41 ft before, capture 125.3 ft MSL, 315.95 FPM and DOCKED with 10/10 radio after. See ARRIVAL101.md, tests/evidence/{before104,ils104,rejoin103}.txt. No real-device acceptance.
+
+105 · Chromium mobile offline import VAW757 export 2. CHECK_CDU=1 APP_SIM=1 python tests/rejoin101.py <export>. SIM ILS + SIM FLARE through docking and secure 16/16. Contact 315.82 FPM, fuel 4188.10 kg. Estimate 4816 → 4102 kg at 64 NM, signed error +627.90 → −86.10 kg against this run. See tests/evidence/forecast105.txt and fuel105.txt. No Android or manual landing credit.

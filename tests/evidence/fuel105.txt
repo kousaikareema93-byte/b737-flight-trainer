@@ -1,0 +1,22 @@
+VAW153 motion seconds and kg; OFP phase boundaries are approximate
+before liftoff 142.5 99.544 plan 300 burn variance -200.456
+liftoff to cruise 1130.8 1818.457 plan 1628.0 burn variance 190.457
+cruise 5461.9 4345.334 plan 4166.982 burn variance 178.351
+descent through contact 1721.4 625.371 plan 492.018 burn variance 133.354
+descent 1358.7 389.217
+configuration 117.9 63.485
+final 244.8 172.669
+all airborne 8314.1 6789.162 plan 6287 burn variance 502.162
+roll to end of FDR 13.0 2.302
+touchdown minus planned landing -301.706
+VAW563 motion seconds and kg; OFP phase boundaries are approximate
+before liftoff 146.1 102.436 plan 300 burn variance -197.564
+liftoff to cruise 1133.1 1849.174 plan 1652.206 burn variance 196.967 APU 40.137 tank minus total flow -0.067
+cruise 5407.7 4395.775 plan 4235.123 burn variance 160.652 APU 191.555 tank minus total flow -0.016
+descent through contact 1863.2 734.029 plan 502.67 burn variance 231.359 APU 65.999 tank minus total flow -0.08
+descent 1416.0 384.698 APU 50.158 tank minus total flow 0.007
+configuration 205.6 174.814 APU 7.283 tank minus total flow -0.026
+final 241.6 174.517 APU 8.558 tank minus total flow -0.06
+all airborne 8404.0 6978.978 plan 6390 burn variance 588.978 APU 297.691 tank minus total flow -0.163
+roll to end of FDR 13.2 2.338 APU 0.468 tank minus total flow -0.0
+touchdown minus planned landing -391.414

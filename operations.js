@@ -832,17 +832,44 @@ function requestClassroom(){
  storePerformance(f,r);
 }
 // Dispatch forecast. Until the roll, reserve only the unspent taxi allowance.
+// Steady-state scenario estimate only. Integrate the remaining vector
+// segments and final independently, without altering the OFP or controls.
+function vectorBurn(f,arrival){
+ const d=f.motion,rw=Air.end(f),left=Math.max(0,arrival.remaining);
+ if(!left)return 0;
+ const flap=Arrival.entered(f)?.flaps??(f.tq.flaps===40?40:30);
+ const {app,kg}=Arrival.speeds(f,flap);
+ const gate=Math.min(left,9.6),level=Math.min(left,22)-gate;
+ let burn=0;
+ function segment(nm,course,ias,alt,angle,flaps,gear){
+  if(nm<=0)return;
+  const a=Air.atmosphere(alt),tas=Air.tas(ias,a),wind=Air.flightWind(f,course);
+  const horizontal=tas*Math.cos(angle);
+  const gs=Math.sqrt(Math.max(0,horizontal**2-wind.cross**2))+wind.along;
+  if(Math.abs(wind.cross)>=horizontal||gs<=0){burn=NaN;return}
+  const drag=Air.polar(kg,a.rho,tas,0,flaps,0,gear).drag;
+  const thrust=Math.max(1,(drag-kg*Air.g*Math.sin(angle))/2);
+  burn+=nm*(2*Air.flow(thrust,f)+apuFlowKgH(f))/gs;
+ }
+ const alt=f.ofp.intercept||3000;
+ const vectorIAS=d.speedInt?mcpState(f).ias:d.speed;
+ if(arrival.step===0)segment(arrival.leg.dist,arrival.leg.bearing,vectorIAS,alt,0,d.flapActual,Crew.gear(f));
+ if(arrival.step<2)segment(arrival.step===0?16:arrival.leg.dist,
+    sphereLeg(arrival.base,arrival.join,arrival.base).bearing,vectorIAS,alt,0,d.flapActual,Crew.gear(f));
+ // Configuration planned from approach handover to the 9.6 NM gate.
+ segment(level,rw.heading,app,alt,0,flap,1);
+ segment(gate,rw.heading,app,(Math.min(alt,d.alt)+rw.elev)/2,3*Math.PI/180,flap,1);
+ return Number.isFinite(burn)?burn:null;
+}
 function arrivalFuel(f){
  const d=f.motion,pre=!d?.air&&!d?.touch&&(f.missionStep||0)<8;
  const allowance=pre?Math.max(0,f.ofp.taxi-(f.ofp.block-fuelNow(f))):0;
  const arrival=d?.air&&Motion.activeArrival(f);
  if(arrival){
   const left=Math.max(0,arrival.remaining);
-  // Above intercept use the planning curve on the rerouted distance.
-  // At intercept price the extra level vector using current total flow.
-  if(d.alt<=(f.ofp.intercept||3000)+100&&d.gs>0){
-   const gate=Math.min(left,9.6);
-   return Math.round(fuelNow(f)-(left-gate)*(d.ff1+d.ff2+apuFlowKgH(f))/d.gs-Air.remaining(f,f.nm-gate));
+  if(d.alt<=(f.ofp.intercept||3000)+100&&f.sys.eng1==='run'&&f.sys.eng2==='run'){
+   const burn=vectorBurn(f,arrival);
+   if(burn!==null)return Math.round(fuelNow(f)-burn);
   }
   return Math.round(fuelNow(f)-Air.remaining(f,f.nm-left));
  }

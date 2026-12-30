@@ -105,3 +105,5 @@ Batch 93 · previous automation not found or inaccessible on peek. No scheduling
 100 · Manual session. No duplicate schedule created. No confirmed automatic continuation.
 
 103 · Existing automation lookup not found or inaccessible. No schedule created.
+
+105 · ground31 only. Existing schedule not independently verified. No duplicate created. See NEXT_ACTION.md.
