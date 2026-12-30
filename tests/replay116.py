@@ -94,6 +94,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
    pane.locator('[data-energy]').filter(has_text='path '+distance+' m').wait_for(state='attached')
    lines=pane.locator('[data-energy]').text_content().split('Pink · SIM CONTACT')[-1]
    print(lines)
+   if 'rolloutDelta' in path.read_text():
+    assert ('Wheel 57.58' if distance=='383.45' else 'Wheel 50.51') in lines
+    assert 'Reverse 0' in lines and 'Spoilers ' in lines
+   else:assert 'SIM Δspeed' not in lines
    assert 'SIM remaining '+remaining+' m' in lines
    assert 'Roll along axis '+distance+' m' in lines
    overlay.select_option('')

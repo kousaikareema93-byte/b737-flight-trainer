@@ -714,9 +714,12 @@ const Motion=(()=>{
   if(!(lever>=0&&lever<=100&&trim>=3&&trim<=7))return null;
   return {alpha,trim,lever,pitch:alpha-3,tas,vs:tas*knot*Math.sin(path)*60/ft,cg};
  }
+ function spoilerDrag(s,q){
+  return !loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0;
+ }
  function flightPolar(f,mass,a,alpha=null){
   const d=f.motion,s=f.sys,q=f.tq;
-  return Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,!loads(s).spoilers?0:q.speedBrake==='UP'?.06:q.speedBrake==='FLIGHT DETENT'?.03:0,f.gearExercise?Crew.gear(f):0,alpha,(d.alt-Air.end(f,d.along>f.nm/2).elev)*ft);
+  return Air.polar(mass,a.rho,d.tas,d.bank,d.flapActual,spoilerDrag(s,q),f.gearExercise?Crew.gear(f):0,alpha,(d.alt-Air.end(f,d.along>f.nm/2).elev)*ft);
  }
  function canFlare(f,t){
   const d=f.motion;
@@ -984,7 +987,10 @@ const Motion=(()=>{
   const normal=dynamic||rotating?(polar.lift+thrust*Math.sin(aoa*rad))*Math.cos(d.bank*rad)/mass-g*Math.cos(path):0;
   const nextPath=path+h*normal/Math.max(1,d.tas*knot);
   // Classroom wheel demand uses the same 0.12 + 4.88 * pedal model.
-  if(landingRoll&&d.autoStop)braking=clip((acc+2.5-.12)/4.88,0,1);
+  const rollingAccel=.12,fullWheelAccel=4.88;
+  if(landingRoll&&d.autoStop)braking=clip((acc+2.5-rollingAccel)/fullWheelAccel,0,1);
+  const resistance=rollingAccel+fullWheelAccel*braking;
+  let rolloutDelta;
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
   const previousGS=d.gs;
   let vx,vy;
@@ -995,15 +1001,24 @@ const Motion=(()=>{
   }else if(d.inbound?.tow&&TaxiIn.towStep(f,h)){
    vx=vy=0;
   }else{
-   d.gs=braking&&!d.gs?0:clip(d.gs+(acc-(.12+4.88*braking))*h/knot,0,450);
+   d.gs=braking&&!d.gs?0:clip(d.gs+(acc-resistance)*h/knot,0,450);
    if(correcting)d.gs=Math.min(d.gs,Math.max(previousGS,6));
    // Integrate path length over the roll, not at end-of-step speed.
    // If braking reaches zero early, travel only until the stop.
    let meanGS=d.gs;
    if(landingRoll){
-    const decel=.12+4.88*braking-acc;
+    const decel=resistance-acc;
     const fraction=d.gs===0&&decel>0?Math.min(1,previousGS*knot/(decel*h)):1;
     meanGS=(previousGS+d.gs)*.5*fraction;
+    // Signed contributions to speed loss (m/s) over the actual moving time.
+    // Isolate the drag term already included in flightPolar, never add it twice.
+    const dt=h*fraction;
+    const spoilerCd=spoilerDrag(s,q);
+    const spoiler=polar.drag*spoilerCd/polar.cd;
+    rolloutDelta={wheel:fullWheelAccel*braking*dt,rolling:rollingAccel*dt,
+     drag:(polar.drag-spoiler)/mass*dt,spoiler:spoiler/mass*dt,
+     reverse:Math.max(0,-thrust)/mass*dt,forward:-Math.max(0,thrust)/mass*dt,
+     gravity:gravity*dt,auto:!!d.autoStop,dt};
    }
    vx=meanGS*Math.cos(ang);vy=meanGS*Math.sin(ang);
    groundAir(f,d,a);
@@ -1129,7 +1144,7 @@ const Motion=(()=>{
   if(f.missionStep===9&&d.air)updateDeparture(f);
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
-  return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,limit:polar.limit,accelBeforeBrakes:acc};
+  return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,limit:polar.limit,accelBeforeBrakes:acc};
  }
  return {flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

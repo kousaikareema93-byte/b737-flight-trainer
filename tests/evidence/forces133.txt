@@ -1,0 +1,24 @@
+118 ticks, max residual m/s 5.662137425588298e-15 {'wheel': 57.584, 'rolling': 1.416, 'drag': 7.5372, 'spoiler': 1.564, 'reverse': 0.0, 'forward': -0.0004, 'gravity': 0.0}
+207 ticks, max residual m/s 6.661338147750939e-15 {'wheel': 50.508, 'rolling': 2.484, 'drag': 12.4782, 'spoiler': 2.5654, 'reverse': 0.0, 'forward': -0.0007, 'gravity': 0.0}
+ΔIAS -3.54 kt · ΔVS 405.57 fpm · ΔE -289.72 J/kg
+
+OTHH 34R · SIM THR 589.09 m · XTK -0.08 m · remaining 4260.91 m
+GS <1 kt · 11.8 s · path 383.45 m · avg decel 5.77 m/s²
+SIM Δspeed m/s · positive slows aircraft
+Wheel 57.58 (auto 0) · Rolling 1.42
+Aero 7.54 · Spoilers 1.56
+Reverse 0 · Forward 0 · Gravity 0
+Roll along axis 383.45 m · SIM remaining 3877.46 m
+51.17 → 0.13 ft · 6.4 s
+ΔIAS -3.41 kt · ΔVS 391.01 fpm · ΔE -284.29 J/kg
+
+OTHH 34R · SIM THR 589.09 m · XTK -0.08 m · remaining 4260.91 m
+GS <1 kt · 20.7 s · path 643.94 m · avg decel 3.29 m/s²
+SIM Δspeed m/s · positive slows aircraft
+Wheel 50.51 (auto 0) · Rolling 2.48
+Aero 12.48 · Spoilers 2.57
+Reverse 0 · Forward 0 · Gravity 0
+Roll along axis 643.94 m · SIM remaining 3616.97 m
+51.17 → 0.13 ft · 6.4 s
+ΔIAS -3.41 kt · ΔVS 391.01 fpm · ΔE -284.29 J/kg
+offline, two sessions, CONTACT, 5 charts, step, play, pause, wrong file rejected, flights identical 6

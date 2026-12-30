@@ -323,16 +323,33 @@ const FDR=(()=>{
    anchor.onchange=compare.onchange=chart;
    // Independent speed integral. Along-axis displacement determines runway remaining.
    function rolloutSummary(series,td){
-    let last=td,distance=0;
+    let last=td,distance=0,complete=true;
+    const loss={wheel:0,rolling:0,drag:0,spoiler:0,reverse:0,forward:0,gravity:0};
+    let autoWheel=0;
     for(let i=series.indexOf(td)+1;i<series.length;i++){
      const r=series[i];
      if(r.event!=='TICK')continue;
      const dt=r.time-last.time;
      if(r.air||dt<=0||dt>.11||![r.gs,last.gs].every(v=>Number.isFinite(v)&&v>=0))break;
+     const dv=r.forces?.rolloutDelta;
+     if(!dv||!Object.keys(loss).every(k=>Number.isFinite(dv[k])))complete=false;
+     if(complete){
+      for(const key of Object.keys(loss))loss[key]+=dv[key];
+      if(dv.auto)autoWheel+=dv.wheel;
+     }
      distance+=(last.gs+r.gs)*1852/7200*dt;
      if(r.gs<1){
       const elapsed=r.time-td.time;
       const lines=['GS <1 kt · '+number(elapsed)+' s · path '+number(distance)+' m · avg decel '+number((td.gs-r.gs)*1852/3600/elapsed)+' m/s²'];
+      if(complete){
+       const residual=(td.gs-r.gs)*1852/3600-Object.values(loss).reduce((a,b)=>a+b,0);
+       if(Math.abs(residual)<.001){
+        lines.push('SIM Δspeed m/s · positive slows aircraft',
+         'Wheel '+number(loss.wheel)+' (auto '+number(autoWheel)+') · Rolling '+number(loss.rolling),
+         'Aero '+number(loss.drag)+' · Spoilers '+number(loss.spoiler),
+         'Reverse '+number(loss.reverse)+' · Forward '+number(loss.forward)+' · Gravity '+number(loss.gravity));
+       }else lines.push('Δspeed mismatch · check FDR continuity');
+      }
       const rw=td.runwayContact;
       if(rw&&[td.alongNm,r.alongNm,rw.lengthM,rw.alongM].every(Number.isFinite)){
        const along=(r.alongNm-td.alongNm)*1852;
