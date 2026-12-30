@@ -101,3 +101,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 120 • Run tests/matched119.py with RATE=16 and RATE=32 on lab117 VAW477 retry, then tests/rate120.py <32x.json> <16x.json>. 4006 common ticks at 10 Hz identical through 1600.6 s including engine force, modes, fuel, pitch and VS. tests/evidence/rate120.txt. Only VNAV climb segment, not full flight or Android. 95/200. Next separate fuel variance into flow vs time.
 
 121 • tests/variance121.py trip106.json trip113.json trip115.json with matching .fdr.json sidecars. tests/evidence/variance121.txt partitions climb burn variance at planned rate then measured duration, separate APU, subtract fixed 100 kg allowance. Stage timing and different weights limit attribution. 95/200.
+
+122 • tests/profile122.js <blend117 archive> steady IAS energy balance, FL200–350 clean, 100 percent N1 with plan demand 2000 fpm. See tests/evidence/profile122.txt. Synthetic sensitivity only, no wind, turns or level capture. Next validate against VAW477 interval and speed schedule before considering planning changes. No change to approved cards. 95/200.
