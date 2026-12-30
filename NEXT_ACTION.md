@@ -103,3 +103,5 @@ Preview aace430196 on port 3000. Chromium 320/390/412 touch details and offline 
 
 ### 72 · Post-beta · ground31
 [Acceptance and BETA-01 to BETA-17](POST_BETA.md). af8e345 and b199fe8, backup 9ad5626. Recovered VAW861 export 8 and [fresh assisted VAW797](tests/evidence/OMAA-OEJN-VAW797.txt). IN3 partial, 95/200 unchanged. No main release. Android retest pending. No matching scheduler visible in last lookup, no duplicate created. Next fuel attribution, ground map and M1/M2.
+
+115 • Isolated LAB-LAPSE2 only. Archive HEAD before applying tests/version115.py. OpenAP 2.6.2 approximation (B738 11 km Mach .789, engine cruise proxy 20% of 117 kN + 890 N each), blend takeoff to climb RED–ACC. VAW477 assisted connected 16/16, offline grades matched, integrated stop 445.742 m. Landing fuel delta −1247.942 kg vs VAW635 −2615.642 kg, unmatched weights, no causal credit. See tests/evidence/{trip113,trip115,force115}.txt. 30k ft seam requires investigation. 95/200.

@@ -87,3 +87,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 112 · Versioned classroom validation. Original VAW757 resumed in isolated build. See TEST_RESULTS.md.
 113 · Preserve long FDR sessions. VAW672 evidence incomplete. Isolated rerun underway. See TEST_RESULTS.md.
 114 · Runway focus through RUN/PAUSE and live synthetic lights. See tests/evidence/views114.txt.
+
+115 • Isolated LAB-LAPSE2 only. Archive HEAD before applying tests/version115.py. OpenAP 2.6.2 approximation (B738 11 km Mach .789, engine cruise proxy 20% of 117 kN + 890 N each), blend takeoff to climb RED–ACC. VAW477 assisted connected 16/16, offline grades matched, integrated stop 445.742 m. Landing fuel delta −1247.942 kg vs VAW635 −2615.642 kg, unmatched weights, no causal credit. See tests/evidence/{trip113,trip115,force115}.txt. 30k ft seam requires investigation. 95/200.

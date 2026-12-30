@@ -128,3 +128,5 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 112 · Axis 12 and 26 partial. Legacy replay evidence version112.txt. 95/200 unchanged.
 113 · Recorder transport stress only. 95/200 unchanged.
 114 · Axes 18/23 partial, Android gate open. 95/200.
+
+115 • Isolated LAB-LAPSE2 only. Archive HEAD before applying tests/version115.py. OpenAP 2.6.2 approximation (B738 11 km Mach .789, engine cruise proxy 20% of 117 kN + 890 N each), blend takeoff to climb RED–ACC. VAW477 assisted connected 16/16, offline grades matched, integrated stop 445.742 m. Landing fuel delta −1247.942 kg vs VAW635 −2615.642 kg, unmatched weights, no causal credit. See tests/evidence/{trip113,trip115,force115}.txt. 30k ft seam requires investigation. 95/200.

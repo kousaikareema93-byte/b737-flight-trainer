@@ -1,0 +1,23 @@
+VAW477 OMDB OEJN 24386 rows 49 points
+ATC SIM ARRIVAL seconds, along, FT, IAS, course, fuel 6841.6 793.989 35001.613 258.801 254.145 5065.094
+VNAV DES T/D seconds, along, FT, IAS, course, fuel 6841.6 793.989 35001.613 258.801 254.145 5065.094
+VNAV CAPTURE 3000 seconds, along, FT, IAS, course, fuel 8156.3 888.997 3003.947 240.82 250.33 4777.411
+CONTACT seconds, along, FT, IAS, course, fuel 8723.4 918.326 26 140.635 339.999 4337.058
+impact 314.9142502666362 assisted True stop 445.7423344298195
+totalFlowKgH integral kg 384.241
+apuKgH integral kg 50.608
+stage 12 tick delta kg 384.201
+VAW477 motion seconds and kg; OFP phase boundaries are approximate
+before liftoff 147.9 108.693 plan 300 burn variance -191.307
+liftoff to cruise 1600.2 2970.53 plan 1640.56 burn variance 1329.969 APU 56.683 tank minus total flow -0.023
+cruise 5093.5 4080.684 plan 4201.977 burn variance -121.293 APU 180.425 tank minus total flow -0.054
+descent through contact 1881.8 728.035 plan 497.463 burn variance 230.572 APU 66.658 tank minus total flow -0.149
+descent 1429.7 384.739 APU 50.644 tank minus total flow -0.065
+configuration 207.1 170.628 APU 7.336 tank minus total flow -0.026
+final 245.0 172.668 APU 8.679 tank minus total flow -0.059
+all airborne 8575.5 7779.249 plan 6340 burn variance 1439.249 APU 303.766 tank minus total flow -0.227
+roll to end of FDR 13.0 2.302 APU 0.46 tank minus total flow -0.0
+touchdown minus planned landing -1247.942
+touchdown kt 139.085 stop kt 0.498 trapezoid m 445.742 along m 445.742 brake+rolling delta m/s 65.0 other delta m/s 6.295 peak speed residual m/s 0.0
+completed 16
+Desktop import, mobile restart offline, all points and grades identical

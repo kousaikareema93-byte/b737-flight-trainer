@@ -1,0 +1,20 @@
+VAW635 OMDB OEJN 29618 rows 49 points
+ATC SIM ARRIVAL seconds, along, FT, IAS, course, fuel 6989.8 794.153 35001.564 256.571 254.144 3689.462
+VNAV DES T/D seconds, along, FT, IAS, course, fuel 6989.8 794.153 35001.564 256.571 254.144 3689.462
+VNAV CAPTURE 3000 seconds, along, FT, IAS, course, fuel 8319.1 889.224 3003.963 238.352 250.319 3399.63
+CONTACT seconds, along, FT, IAS, course, fuel 8885.9 918.323 26 139.614 339.999 2967.358
+impact 313.6169568121263 assisted True stop 438.97818709867124
+totalFlowKgH integral kg 383.944
+apuKgH integral kg 51.019
+stage 12 tick delta kg 383.932
+VAW635 motion seconds and kg; OFP phase boundaries are approximate
+before liftoff 147.9 108.882 plan 300 burn variance -191.118
+liftoff to cruise 2163.0 3929.456 plan 1639.906 burn variance 2289.549 APU 76.619 tank minus total flow -0.023
+cruise 4678.9 4492.2 plan 4199.918 burn variance 292.282 APU 165.739 tank minus total flow -0.026
+descent through contact 1896.1 722.104 plan 497.176 burn variance 224.928 APU 67.165 tank minus total flow -0.125
+descent 1441.4 384.532 APU 51.058 tank minus total flow -0.037
+configuration 208.1 168.163 APU 7.371 tank minus total flow -0.031
+final 246.6 169.408 APU 8.735 tank minus total flow -0.057
+all airborne 8738.0 9143.76 plan 6337 burn variance 2806.76 APU 309.522 tank minus total flow -0.174
+roll to end of FDR 12.9 2.285 APU 0.457 tank minus total flow -0.0
+touchdown minus planned landing -2615.642
