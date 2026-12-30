@@ -1,0 +1,2 @@
+VAW635 21585 climb ticks 2012 changed only within interpolation band, delta acceleration m/s² -0.019611680952162324 0.02076348851330874
+VAW477 15956 climb ticks 1276 changed only within interpolation band, delta acceleration m/s² -0.018928202992754772 0.01998576264275787
