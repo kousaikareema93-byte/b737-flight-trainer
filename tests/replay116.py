@@ -47,6 +47,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
  for metric in ['pitch','fuel','vsFpm','flapAct','gs']:
   pane.locator('[data-channel]').select_option(metric)
   assert len(pane.locator('path').first.get_attribute('d'))>3000
+ for metric in ['thrustN','dragN','flowL','flowR','n1L','n1R','pathDeg','vsFpm']:
+  pane.locator('[data-channel]').select_option(metric)
+  assert 'MIN' in pane.locator('[data-scale]').inner_text(),metric
+ assert 'VS fpm -515.88' in out.inner_text()
+ print('CONTACT graph and text agree, force, engine and path ranges available')
  pane.locator('[data-back]').tap()
  pane.locator('[data-next]').tap()
  assert 'TD 515.88' in out.inner_text()

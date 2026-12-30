@@ -144,6 +144,7 @@ const FDR=(()=>{
     if(part.part!==run.next++)throw Error();
     for(const r of part.rows){
      if(!Number.isFinite(r?.time)||r.time<0||r.time<run.rows.at(-1)?.time||typeof r.event!=='string')throw Error();
+     if(r.engines!=null&&(!Array.isArray(r.engines)||r.engines.some(e=>!e||typeof e!=='object')))throw Error();
      run.rows.push(r);
     }
    }
@@ -153,6 +154,7 @@ const FDR=(()=>{
     <label>Run <select data-run></select></label>
     <label>Event <select data-event style="max-width:100%"></select></label>
     <label>Trace <select data-channel></select></label>
+    <div data-scale style="color:#ffe2a3"></div>
     <svg viewBox="0 0 320 104" style="background:#102637;width:100%;display:block" aria-label="FDR time series">
      <path fill="none" stroke="#6fe5cd" stroke-width="1.25"/>
      <path stroke="#ffd385" d="M0 0V104"/>
@@ -161,7 +163,20 @@ const FDR=(()=>{
     <button class="btn" data-back>−1</button><button class="btn" data-play>▶ 1×</button><button class="btn" data-next>+1</button>
     <output style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;color:#bceae6"></output>`;
    const get=s=>pane.querySelector(s),run=get('[data-run]'),events=get('[data-event]'),metric=get('[data-channel]'),seek=get('input'),play=get('[data-play]');
-   const traces={ias:'IAS kt',altFt:'ALT ft',fieldHeightFt:'SIM FIELD ft',vsFpm:'VS fpm',pitch:'Pitch °',pitchRate:'Pitch rate °/s',stick:'Yoke',fuel:'Fuel kg',flapAct:'Flaps',crossNm:'XTK NM',gs:'GS kt'};
+   const traces={ias:'IAS kt',altFt:'ALT ft',fieldHeightFt:'SIM FIELD ft',vsFpm:'VS fpm',pitch:'Pitch °',pitchRate:'Pitch rate °/s',stick:'Yoke',fuel:'Fuel kg',flapAct:'Flaps',crossNm:'XTK NM',gs:'GS kt',
+    thrustN:'Net thrust N',dragN:'Drag N',totalFlowKgH:'Fuel incl. APU kg/h',n1L:'L N1 %',n1R:'R N1 %',
+    flowL:'L fuel kg/h',flowR:'R fuel kg/h',elevator:'Elevator °',aoaDeg:'AOA °',pathDeg:'Flight path °',targetIAS:'FMS IAS kt'};
+   // CONTACT includes a pre-impact snapshot. Use the same sample on chart and readout.
+   function value(r){
+    switch(metric.value){
+     case 'vsFpm':case 'stick':return r.forces?.preContact?.[metric.value]??r[metric.value];
+     case 'thrustN':case 'dragN':return r.forces?.[metric.value];
+     case 'n1L':case 'n1R':return r.engines?.[metric.value==='n1L'?0:1]?.n1;
+     case 'flowL':case 'flowR':return r.engines?.[metric.value==='flowL'?0:1]?.ffKgH;
+     case 'targetIAS':return r.fms?.ias;
+     default:return r[metric.value];
+    }
+   }
    for(const [k,label] of Object.entries(traces))metric.add(new Option(label,k));
    get('strong').textContent=[log.flight,log.build,log.id].join(' · ');
    const groups=Array.from(runs.values());
@@ -178,7 +193,7 @@ const FDR=(()=>{
     const engine=(r.engines||[]).map(e=>number(e.n1)+'%').join('/');
     get('output').textContent=[
      '#'+(position+1)+' · '+number(r.time)+' s · '+r.event,
-     traces[metric.value]+' '+number(r[metric.value]),
+     traces[metric.value]+' '+number(value(r)),
      'IAS '+number(r.ias)+' · GS '+number(r.gs)+' kt · VS '+number(c?.vsFpm??r.vsFpm)+' fpm',
      'PITCH '+number(r.pitch)+'° · YOKE '+number(c?.stick??r.stick)+' · N1 '+engine,
      'FUEL '+number(r.fuel)+' kg · FLAPS '+number(r.flapAct)+' · '+(r.lat||'—')+' / '+(r.vert||'—'),
@@ -188,13 +203,14 @@ const FDR=(()=>{
    }
    function chart(){
     let lo=Infinity,hi=-Infinity,path='',pen='M';
-    for(const r of rows){const z=r[metric.value];if(Number.isFinite(z)){lo=Math.min(lo,z);hi=Math.max(hi,z)}}
+    for(const r of rows){const z=value(r);if(Number.isFinite(z)){lo=Math.min(lo,z);hi=Math.max(hi,z)}}
     for(const r of rows){
-     const z=r[metric.value];
+     const z=value(r);
      if(!Number.isFinite(z)){pen='M';continue}
      path+=pen+x(r.time).toFixed(2)+' '+(hi===lo?52:98-92*(z-lo)/(hi-lo)).toFixed(2);
      pen='L';
     }
+    get('[data-scale]').textContent=path?traces[metric.value]+' · MIN '+number(lo)+' · MAX '+number(hi)+' · '+number(rows.at(-1).time-rows[0].time)+' s':'No recorded samples';
     get('path').setAttribute('d',path);show(position);
    }
    run.onchange=()=>{
