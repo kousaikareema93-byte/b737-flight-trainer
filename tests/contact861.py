@@ -249,6 +249,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         raise SystemExit
     hit,=[r for r in rows if r['event']=='CONTACT']
     assert hit['forces']['preContact']['vsFpm']==-hit['impactFpm']
+    if os.getenv('VERIFY_RWY'):
+        rw=hit['runwayContact']
+        assert rw['arr']==original['arr'] and rw['runway']==original['plan']['arrival']
+        assert abs(rw['alongM']-(hit['alongNm']-original['nm'])*1852)<.001
+        assert abs(rw['crossM']-hit['crossNm']*1852)<.001
+        print('SIM runway',rw)
     if os.getenv('BRAKE_TEST'):
         braking=[x for x in rows if x['time']>hit['time'] and x['event']=='TICK']
         gaps=[b['time']-a['time'] for a,b in zip([hit]+braking,braking)]

@@ -1,0 +1,5 @@
+SIM runway {'runway': '34R', 'arr': 'OTHH', 'alongM': 589.0893683475279, 'crossM': -0.08336031281768552, 'lengthM': 4850, 'widthM': 60}
+1 distance m 383.454 remaining m 3877.456 time s 11.8
+0.5 distance m 643.938 remaining m 3616.972 time s 20.7
+touchdown kt 133.09 stop kt 0.712 trapezoid m 383.454 along m 383.454 brake+rolling delta m/s 59.0 other delta m/s 9.101 peak speed residual m/s 0.0
+touchdown kt 133.09 stop kt 0.84 trapezoid m 643.938 along m 643.938 brake+rolling delta m/s 52.992 other delta m/s 15.043 peak speed residual m/s 0.0
