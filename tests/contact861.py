@@ -232,8 +232,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         else:p.locator('[data-axis=both]').press('Home')
         pedals=p.locator('[data-axis=toes]')
         if os.getenv('AUTO_TEST'):
-            click("Sim.control('AUTO STOP')")
-            assert p.locator('[data-stop-mode=autoStop]:visible').first.get_attribute('aria-pressed')=='true'
+            level=os.getenv('AB_LEVEL','3')
+            p.locator('[data-auto-level]:visible').first.select_option(level)
+            assert 'ACTIVE' in p.locator('[data-auto-state]:visible').first.inner_text()
             if os.getenv('REV_TEST'):
                 click("Sim.control('REV PAIR')")
                 assert p.locator('[data-stop-mode=reverse]:visible').first.get_attribute('aria-pressed')=='true'
@@ -297,6 +298,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert len(gaps)>50 and all(abs(t-.1)<1e-6 for t in gaps)
         assert braking[-1]['gs']<1
         if os.getenv('AUTO_TEST'):
+            assert braking[0]['autoLevel']==level and braking[0]['forces']['autoTarget']=={'1':1.25,'2':1.75,'3':2.5,'MAX AUTO':3.5}[level]
             if os.getenv('OVERRIDE_TEST'):
                 switch=next(i for i,x in enumerate(braking) if not x['forces']['rolloutDelta']['auto'])
                 assert switch>0 and all(not x['autoBrake'] and x['forces']['braking']==1 for x in braking[switch:])

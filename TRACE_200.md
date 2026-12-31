@@ -204,3 +204,7 @@
 |35.36|35|R/S استدامة التحقق وسجل الفروق والإصدارات حتى إغلاق جميع المتطلبات.|مفتوح|T03, T20|
 |35.37|35|Monitor all FIELD28 08 readings while flying, pausing and changing panels, compare every value with its source, test touch and return.|مفتوح|T03, T20|
 |35.38|35|After system stabilization verify seated camera, free look, zoom, reach, state parity across panels and mobile frame timing.|مفتوح|T03, T20|
+
+### Supplemental evidence (no change to historical IDs)
+
+A05-V2 · SIM selector · tests/levels137.py · tests/evidence/levels137.txt · four monotonic stopping distances, degree 3 legacy parity. Partial for AC-07 pending physical calibration.

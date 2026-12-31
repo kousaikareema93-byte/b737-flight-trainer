@@ -1,0 +1,4 @@
+1 SIM m/s² 1.25 ticks 500 stop m 1624.259
+2 SIM m/s² 1.75 ticks 389 stop m 1339.315
+3 SIM m/s² 2.5 ticks 272 stop m 937.508
+MAX AUTO SIM m/s² 3.5 ticks 195 stop m 669.673

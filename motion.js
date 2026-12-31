@@ -2,6 +2,9 @@
 const Motion=(()=>{
  const engineering=f=>f.engineeringRun===true||f.motion?.forceModel===1||(/^R/.test(f.id)&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('engineering')==='1');
  const gamma=d=>Math.asin(clip(d.vs*ft/60/Math.max(.1,d.tas*knot),-1,1));
+ // SIM-only total deceleration targets (m/s²). Legacy AUTO STOP used 2.5.
+ const autoRates=Object.freeze({'1':1.25,'2':1.75,'3':2.5,'MAX AUTO':3.5});
+ const autoSetting=d=>d.autoLevel??(d.autoStop?'3':'OFF');
  const rates=[1,2,4,8,16,32,64,256,1024];
  const rad=Math.PI/180, knot=1852/3600, g=9.80665, ft=.3048;
  const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -23,6 +26,7 @@ const Motion=(()=>{
   if('forceModel' in d&&(d.forceModel!==1||(!/^R/.test(f.id)&&f.engineeringRun!==true)))return false;
   if(d.clearanceHistory!==undefined&&(!Array.isArray(d.clearanceHistory)||d.clearanceHistory.length>100||d.clearanceHistory.some(a=>!a||!Number.isInteger(a.index)||a.index<0||a.index>=10||!['text','station','answer'].every(key=>typeof a[key]==='string'&&a[key].length<=250))))return false;
   if(['toeL','toeR','rudder','tiller'].some(k=>k in d&&(!Number.isFinite(d[k])||d[k]<(k.startsWith('toe')?0:-100)||d[k]>100)))return false;
+  if(d.autoLevel!==undefined&&(typeof d.autoLevel!=='string'||!Object.hasOwn(autoRates,d.autoLevel)))return false;
   if(d.inbound!==undefined&&!TaxiIn.valid(d.inbound))return false;
   if(d.tug&&(('startOK' in d.tug&&typeof d.tug.startOK!=='boolean')||!['approval','attached','moving','stopped','clear'].includes(d.tug.state)||!Number.isInteger(d.tug.m)||d.tug.m<0||d.tug.m>30))return false;
   if(d.rollCalls!==undefined&&(!Array.isArray(d.rollCalls)||d.rollCalls.length>4||d.rollCalls.some(k=>!['80 KNOTS','V1','ROTATE','V2'].includes(k))))return false;
@@ -990,7 +994,8 @@ const Motion=(()=>{
   const nextPath=path+h*normal/Math.max(1,d.tas*knot);
   // Classroom wheel demand uses the same 0.12 + 4.88 * pedal model.
   const rollingAccel=.12,fullWheelAccel=4.88;
-  if(landingRoll&&d.autoStop)braking=clip((acc+2.5-rollingAccel)/fullWheelAccel,0,1);
+  const autoTarget=landingRoll&&d.autoStop?autoRates[autoSetting(d)]:undefined;
+  if(autoTarget)braking=clip((acc+autoTarget-rollingAccel)/fullWheelAccel,0,1);
   const resistance=rollingAccel+fullWheelAccel*braking;
   let rolloutDelta;
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
@@ -1146,7 +1151,7 @@ const Motion=(()=>{
   if(f.missionStep===9&&d.air)updateDeparture(f);
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){if(d.autoStop)autoDisarm='ROLL END';delete d.autoStop;delete d.reverse}
-  return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,autoDisarm,limit:polar.limit,accelBeforeBrakes:acc};
+  return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,autoTarget,autoDisarm,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();
