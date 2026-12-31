@@ -1,0 +1,36 @@
+LAB-NET148: c50e5bc archive + blend117.py, mark .lab147, authority147.py then net148.py. UI Chromium, independent assignment, not matched to VAW818.
+FORCE_LAB=1 CUE_REVIEW=1 LONG_ALPHA=1 ROLL_FLOW=1 STEP_CLIMB=1 TOGA=1 UI_TAXI=1 UI_CLIMB=1 UI_COMPLETE=1 DYNAMIC_GROUND=1 SECOND_ROUTE=OEJN TRANSFER_ALL=1 KEEP_PACKAGE=/tmp/trip148.json GEO_DEP=1 ENERGY=1 python -u tests/public23.py
+completed 1
+VAW215 OMDB OEJN 12L 4351 09010
+completed 2
+completed 3
+completed 4
+Card 68160 ('154', '155', '170') 5
+completed 5
+completed 6
+completed 7
+completed 8
+completed 9
+completed 10
+completed 11
+completed 12
+completed 13
+Handoff Ⅱ 2:26:41 · AIR · HDG °T HW 1.8 / X 7.8 FROM RIGHT KT · IAS 146.4 · TAS 146.6 · GS 144.8 KT · M 0.222 · 125 FT · -768 FPM · 343°T · 0.1 NM TO GO · 4937.6 KG FUEL · 61038.6 KG GW · EST LAND 4936 KG · INT 3000 FT ·
+Flight recorder 28611 319.2252497338284 4931.683480348236
+completed 14
+completed 15
+completed 16
+Matched fuel kg {'block': 12359, 'plannedTaxi': 300, 'plannedTrip': 6425, 'beforeLiftoff': 114.17, 'airborne': 7313.146, 'plannedLand': 5634, 'touchdown': 4931.683, 'variation': -702.317, 'roll': 2.338, 'taxiAndServices': 24.553, 'closure': 4904.792, 'maxResidual': 0}
+Desktop import, mobile restart offline, all points and grades identical
+touchdown kt 141.202 stop kt 0.525 trapezoid m 459.572 along m 459.572 brake+rolling delta m/s 66.0 other delta m/s 6.37 peak speed residual m/s 0.0
+VAW215 s engine kg exit IAS N1
+6000 9500 forecast 167.14 239.45 237.29 82.40 actual 165.80 237.71 237.05 82.40 dt sensitivity 0.01 0.02 -0.00 0.00
+9500 12500 forecast 205.46 273.10 263.08 84.30 actual 204.20 271.53 262.95 84.30 dt sensitivity 0.03 0.03 0.00 0.00
+12500 20000 forecast 420.26 542.51 262.73 93.60 actual 418.00 539.75 262.53 93.60 dt sensitivity -0.00 0.00 -0.00 0.00
+20000 27000 forecast 385.68 481.16 260.20 100.00 actual 383.00 477.97 259.87 100.00 dt sensitivity -0.00 0.01 0.00 0.00
+27000 32500 forecast 373.35 420.57 255.62 100.00 actual 370.40 417.31 255.40 100.00 dt sensitivity 0.01 0.02 -0.00 0.00
+kg source balance checked against FF 1944.79
+6000 32500 forecast 1551.28 1956.12 255.60 100.00 actual 1541.80 1944.79 255.40 100.00 dt sensitivity 0.01 0.04 -0.00 0.00
+/tmp/trip148.json 38da5b2628ee96f4a96692b907d50a7c58877d83ce230a9cb6a3ab0a8f9faf94
+/tmp/trip148.json.fdr.json 375f3f8ef2c9706c16493719f55f9e6b1f17e228967247e5d2b361a49ea3bff3
+DOCKED 49 points, TD along/lateral metres 604.7775838920402 -0.28129253802072607

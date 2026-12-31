@@ -18,7 +18,7 @@
 |A04-V3|4|استعادة الالتقاط|مثبت بالنطاق|T11, T20|مثبت بالنطاق|—|—|—|—|لم يُربط دليل فردي جديد بعد|
 |A04-P1|4|هاتف فعلي|مفتوح|T11, T20|مفتوح|—|—|—|—|لم يُربط دليل فردي جديد بعد|
 |A05-V1|5|التوجيه|مثبت بالنطاق|T13, T14, T18|مثبت بالنطاق|—|—|—|—|لم يُربط دليل فردي جديد بعد|
-|A05-V2|5|الكبح|مثبت بالنطاق|T13, T14, T18|مثبت بالنطاق|85589e5, ab1ced8|levels137.py, departure33.py, contact861.py|1/2/3/MAX · 1624/1339/938/670 m|levels137.txt, rto141.txt, prearm146.txt|لا يثبت معايرة الاحتكاك|
+|A05-V2|5|الكبح|مثبت بالنطاق|T13, T14, T18|مثبت بالنطاق|85589e5, ab1ced8, 259f5f7|levels137.py, departure33.py, contact861.py|1/2/3/MAX · 1624/1339/938/670 m|levels137.txt, rto141.txt, prearm146.txt, interlock149.txt|لا يثبت معايرة الاحتكاك|
 |A05-V3|5|حماية الانتظار|مثبت بالنطاق|T13, T14, T18|مثبت بالنطاق|—|—|—|—|لم يُربط دليل فردي جديد بعد|
 |IN1|5|IN1|مثبت بالنطاق|T13, T14, T18|مثبت بالنطاق|—|—|—|—|لم يُربط دليل فردي جديد بعد|
 |A05-P1|5|ممرات منحنية|مفتوح|T13, T14, T18|مفتوح|—|—|—|—|لم يُربط دليل فردي جديد بعد|
@@ -119,7 +119,7 @@
 |A26-V1|26|رحلة الواجهة الكاملة|مثبت بالنطاق|T01, T19, T20|مثبت بالنطاق|—|—|—|—|لم يُربط دليل فردي جديد بعد|
 |A26-V2|26|رحلات متعددة|مثبت بالنطاق|T01, T19, T20|مثبت بالنطاق|—|—|—|—|لم يُربط دليل فردي جديد بعد|
 |A26-P1|26|الرحلة الأصلية على الجهاز|مفتوح|T01, T19, T20|مفتوح|—|—|—|—|لم يُربط دليل فردي جديد بعد|
-|A27-V1|27|دون اتصال|مثبت بالنطاق|T01, T20, T21|مثبت بالنطاق|c98beb0, ab1ced8, bd69db0 (build)|verify140.py|ترقيتان، تطابق البيانات و9 نقاط لكل تجربة|upgrade140.txt, upgrade141.txt, upgrade145.txt|Chromium فقط|
+|A27-V1|27|دون اتصال|مثبت بالنطاق|T01, T20, T21|مثبت بالنطاق|c98beb0, ab1ced8, bd69db0, 259f5f7 (build)|verify140.py|ترقيتان، تطابق البيانات و9 نقاط لكل تجربة|upgrade140.txt, upgrade141.txt, upgrade145.txt, upgrade149.txt|Chromium فقط|
 |A27-V2|27|إعادة التشغيل|مثبت بالنطاق|T01, T20, T21|مثبت بالنطاق|—|—|—|—|لم يُربط دليل فردي جديد بعد|
 |A27-V3|27|ترقية الحفظ|مثبت بالنطاق|T01, T20, T21|مثبت بالنطاق|—|—|—|—|لم يُربط دليل فردي جديد بعد|
 |A27-P1|27|الأجهزة الفعلية|مفتوح|T01, T20, T21|مفتوح|—|—|—|—|لم يُربط دليل فردي جديد بعد|
@@ -229,3 +229,5 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 148 · 35.20 adjacent evidence only, tests/evidence/net148.txt. Flow comparison excludes infeasible thrust and assumes symmetric engines. AC-07 open.
 
 149 • A05-V2 partial. LAB=1 BRAKE_TEST=1 AUTO_TEST=1 PREARM=1 AB_LEVEL=2 OVERRIDE_TEST=1 VERIFY_RWY=1 PREARM_INTERLOCK=1 tests/contact861.py original #7. Paused at 10% thrust ACTIVE → WAIT IDLE, idle and manual takeover verified. tests/evidence/interlock149.txt. Assisted only. 95/200.
+
+150 · AC-04 scoped connected evidence and AC-07 partial, tests/evidence/VAW215-148.txt. LAB-NET148 only. 95/200.

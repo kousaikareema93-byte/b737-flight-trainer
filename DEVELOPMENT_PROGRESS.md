@@ -158,3 +158,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 148 · LAB-NET148 only. Engine FF uses the force delivered per engine in air. Old card logic and ground FF unchanged. tests/evidence/net148.txt covers two historical replays, not acceptance. Updated schedule124.js to select the matching force map. public23.py saves failed FDR where available. VAW215 connected run pending.
 
 149 • A05-V2 partial. LAB=1 BRAKE_TEST=1 AUTO_TEST=1 PREARM=1 AB_LEVEL=2 OVERRIDE_TEST=1 VERIFY_RWY=1 PREARM_INTERLOCK=1 tests/contact861.py original #7. Paused at 10% thrust ACTIVE → WAIT IDLE, idle and manual takeover verified. tests/evidence/interlock149.txt. Assisted only. 95/200.
+
+150 · VAW215 LAB-NET148 16/16 DOCKED assisted 319.225 fpm, Δfuel −702.317 kg, rollout 459.572 m confirmed numerically. 49 points and grades retained offline. tests/evidence/VAW215-148.txt. Public beta 259f5f70fc separate, upgrade149.txt two prior builds. No manual acceptance or physical calibration.

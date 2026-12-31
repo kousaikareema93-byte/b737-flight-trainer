@@ -169,3 +169,5 @@ Preview aace430196 on port 3000. Chromium 320/390/412 touch details and offline 
 146 • runtime bd69db0eca · A05-V2 partial. VAW861 #7 LAB=1 BRAKE_TEST=1 AUTO_TEST=1 PREARM=1 AB_LEVEL=2 OVERRIDE_TEST=1 VERIFY_RWY=1 tests/contact861.py. ARM airborne → ACTIVE after contact → 54 automatic and 104 manual samples to 0.18 kt. 634.953 m mixed braking. Assisted only, 311.845 fpm. tests/evidence/prearm146.txt and upgrade145.txt. AC-07, AC-08 remain open. Next takeoff and longitudinal calibration in isolated lab, gear/pressure interlocks and continuous flights. 95/200.
 
 147 • Read RESUME.md. Fuel conversion and handoff diagnostics next.
+
+150 · Read RESUME.md first. VAW215 complete. Next isolated N1 and climb fuel checks.
