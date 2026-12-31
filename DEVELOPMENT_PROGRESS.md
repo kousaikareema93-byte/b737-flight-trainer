@@ -162,3 +162,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 150 · VAW215 LAB-NET148 16/16 DOCKED assisted 319.225 fpm, Δfuel −702.317 kg, rollout 459.572 m confirmed numerically. 49 points and grades retained offline. tests/evidence/VAW215-148.txt. Public beta 259f5f70fc separate, upgrade149.txt two prior builds. No manual acceptance or physical calibration.
 
 151 • VAW215 frozen climb, tests/evidence/rating151.txt. First harness looked for unpublished demand field, corrected by independently reconstructing its formula. 15419 valid ticks. CAP151 saturates throughout. Not accepted.
+
+152 • Lab only, tests/evidence/{accel152,power152,project152}.txt. Initial transient budget negative on 13060/15419 points. Constant-IAS power budget 0 negative, peak finite-difference residual 0.0493 N. Hypothetical forecast 6000–32500 ft 1385.31 s / 1833.20 kg / IAS 276 vs NET148 recorded 1541.8 s / 1944.79 kg / 255.4. N1 saturation unresolved. NET148 regression byte identical. Not flight evidence.

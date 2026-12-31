@@ -8,11 +8,11 @@ const issued=read("operations.js").match(/const issuedRating='([^']+)'/)[1];
 function forecast(plan,start,end,dt){
  const d={air:true,alt:start.altFt,tas:start.tas,vs:start.vsFpm,fuel:start.fuel,reduceCue:start.reduceFtAGL,accelCue:start.accelFtAGL};
  const model=plan.efb.external?.ratingVersion??'STATIC1';
- const scaled=['LAB-AUTH147','LAB-NET148'].includes(model);
+ const scaled=['LAB-AUTH147','LAB-NET148','LAB-PWR152'].includes(model);
  assert(['STATIC1','LAB-LAPSE1','LAB-LAPSE2'].includes(model)||scaled);
  // A mixed archive otherwise silently applies a different thrust law.
  if(model!=='STATIC1')assert(issued===model||(model==='LAB-LAPSE1'&&issued==='LAB-LAPSE2'),'wrong lab archive');
- const f={...plan,motion:d},v=f.fmc.v,managed=E.active(f);
+ const f={...plan,missionStep:9,motion:d},v=f.fmc.v,managed=E.active(f);
  let rpm=start.engines[0].n1,time=0;
  assert(Math.abs(f.loadsheet.zfw+d.fuel-start.kg)<1);
  const approach=(x,y,limit)=>x+A.clamp(y-x,-limit,limit);
@@ -28,11 +28,11 @@ function forecast(plan,start,end,dt){
   const net=model==='STATIC1'?A.netThrust(a.rho,rpm):
     model==='LAB-LAPSE1'?A.pilotForce(a,d.tas,rpm):A.scheduledForce(a,d.tas,rpm,d,A.end(f,false).elev);
   const acc=(net-drag)/econ.kg-A.g*d.vs*.3048/60/mps;
-  const next=approach(d.vs,A.clamp(2000+60*(speed-target),0,3200),900*dt);
+  const next=approach(d.vs,A.clamp(Math.min(2000,econ.powerRate??2000)+60*(speed-target),0,3200),900*dt);
   const h=next>0?Math.min(dt,(end-d.alt)*60/next):dt;
   d.tas+=acc*h/A.kt;
   d.vs=next;d.alt+=h*next/60;
-  d.fuel-=2*A.flow(Math.max(1,(model==="LAB-NET148"?net:A.netThrust(a.rho,rpm))/2),f)*h/3600;
+  d.fuel-=2*A.flow(Math.max(1,(["LAB-NET148","LAB-PWR152"].includes(model)?net:A.netThrust(a.rho,rpm))/2),f)*h/3600;
   time+=h;
  }
  return [time,start.fuel-d.fuel,A.ias(d.tas,A.atmosphere(d.alt)),rpm];
@@ -61,8 +61,12 @@ for(const path of process.argv.slice(3)){
   if(balance!==null)assert(Math.abs(balance-integrated)<2,'check flow vs fuel balance');
   if(lo===6000&&hi===32500)console.log('kg source',balance===null?'integrated FF only':'balance checked against FF',integrated.toFixed(2));
   const measured=[y.time-x.time,balance??integrated,y.ias,y.engines[0].n1];
-  const estimate=forecast(f,x,y.altFt,.2),fine=forecast(f,x,y.altFt,.1);
+  const bench=process.env.POWER152_BENCH==='1';
+  if(bench)assert(issued==='LAB-PWR152'&&f.efb.external.ratingVersion==='LAB-NET148');
+  // Hypothetical input only, never imported or persisted. Keep the source intact.
+  const scenario=bench?{...f,efb:{external:{ratingVersion:issued}}}:f;
+  const estimate=forecast(scenario,x,y.altFt,.2),fine=forecast(scenario,x,y.altFt,.1);
   const fmt=v=>v.map(n=>n.toFixed(2)).join(' ');
-  console.log(lo,hi,'forecast',fmt(fine),'actual',fmt(measured),'dt sensitivity',fmt(estimate.map((v,i)=>v-fine[i])));
+  console.log(lo,hi,bench?'hypothesis':'forecast',fmt(fine),bench?'NET148 recorded':'actual',fmt(measured),'dt sensitivity',fmt(estimate.map((v,i)=>v-fine[i])));
  }
 }

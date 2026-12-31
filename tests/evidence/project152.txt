@@ -1,0 +1,8 @@
+VAW215 s engine kg exit IAS N1
+6000 9500 hypothesis 112.47 193.19 248.81 96.98 NET148 recorded 165.80 237.71 237.05 82.40 dt sensitivity -0.02 -0.04 -0.00 0.00
+9500 12500 hypothesis 134.69 219.19 278.36 100.00 NET148 recorded 204.20 271.53 262.95 84.30 dt sensitivity -0.04 -0.04 0.01 0.00
+12500 20000 hypothesis 320.72 468.55 278.00 100.00 NET148 recorded 418.00 539.75 262.53 93.60 dt sensitivity -0.04 -0.05 -0.00 0.00
+20000 27000 hypothesis 420.78 529.31 276.33 100.00 NET148 recorded 383.00 477.97 259.87 100.00 dt sensitivity -0.01 -0.00 -0.00 0.00
+27000 32500 hypothesis 473.96 528.84 275.26 100.00 NET148 recorded 370.40 417.31 255.40 100.00 dt sensitivity 0.01 0.02 -0.00 0.00
+kg source balance checked against FF 1944.79
+6000 32500 hypothesis 1385.31 1833.20 276.00 100.00 NET148 recorded 1541.80 1944.79 255.40 100.00 dt sensitivity 0.00 0.03 -0.00 0.00

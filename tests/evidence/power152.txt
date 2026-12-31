@@ -1,0 +1,2 @@
+15419 ticks 15419 limited 0 negative budget peak residual N 0.0493
+observed mean VS 1031 calculated available FPM 1389

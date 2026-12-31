@@ -171,3 +171,4 @@ Preview aace430196 on port 3000. Chromium 320/390/412 touch details and offline 
 147 • Read RESUME.md. Fuel conversion and handoff diagnostics next.
 
 150 · Read RESUME.md first. VAW215 complete. Next isolated N1 and climb fuel checks.
+152 • RESUME.md latest. Check N1 authority, speed and energy in isolated climb before deployment.

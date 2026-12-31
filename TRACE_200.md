@@ -232,3 +232,4 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 
 150 · AC-04 scoped connected evidence and AC-07 partial, tests/evidence/VAW215-148.txt. LAB-NET148 only. 95/200.
 151 • AC-07 FAILED candidate, fixed-state only. tests/evidence/rating151.txt. No credit.
+152 • AC-07 open. tests/evidence/project152.txt projection only. No additional credit.
