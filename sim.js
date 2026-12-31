@@ -796,16 +796,18 @@ const Sim=(()=>{
   ${path&&x<0?`SIM 3° · ${angle.toFixed(2)}° · ${angle>3.2?'HIGH':angle<2.8?'LOW':'ON PATH'}<br>`:''}
   ${ils?'SIM LOC '+ils.loc.toFixed(2)+'° G/S '+ils.gs.toFixed(2)+'°<br>':''}
   IAS ${fmt(d.speed)} GS ${fmt(d.gs)} kt · N1 ${fmt(d.n1)}/${fmt(d.n2)}% · VS ${fmt(d.vs)} fpm<br>
-  SIM FIELD ${fmt(h)} ft · PITCH ${d.pitch.toFixed(1)}° · q ${d.longitudinal?.rate?.toFixed(2)??'—'}°/s<br>
+  ALT ${fmt(d.alt)} MSL · SIM RWY +${fmt(h)} ft · HDG ${fmt(d.heading)%360}°T<br>PITCH ${d.pitch.toFixed(1)}° · q ${d.longitudinal?.rate?.toFixed(2)??'—'}°/s<br>
   ${landing?`SIM F${flap} VREF ${v.ref} VAPP ${v.app} kt · TD ${fmt(d.offset)} STOP ${fmt(d.stop)} m`:`V1/VR/V2 ${fmt(perf?.v1)}/${fmt(perf?.vr)}/${fmt(perf?.v2)} kt · RED/ACC ${fmt(d.reduceCue)}/${fmt(d.accelCue)} ft`}
   · GEAR ${Crew.gearText(f)} · F ${f.tq.flaps}/${fmt(d.flapActual)}
   ${trend?'<br>SIM PROJ · NO FLARE · '+fmt(trend.offset)+' m · XTK '+fmt(trend.lateral)+' m':''}`;
  }
  function runwayPanel(f){
+  const fmtDatum=v=>Number.isFinite(v)?v:"—";
   if(!runwayAvailable(f))return '';
   return `<div id="runway109" dir="ltr" class="rw109">
    <button type="button" onclick="Sim.focusRunway(this)">⤢ VIEW</button>
    ${['TOP','SIDE','FWD'].map(k=>`<button type="button" data-scene="${k}" aria-pressed="${k===(UI.runwayMode||'TOP')}" onclick="Sim.runwayMode('${k}')">${k}</button>`).join('')}
+   <details class="datum144"><summary>FT · مرجع الارتفاع</summary>APT ${fmtDatum(Fields[f.missionStep>=11?f.arr:f.dep].elev)} ft MSL · RWY ${fmtDatum(Air.end(f,f.missionStep>=11).elev)} ft MSL<br><span dir="rtl">الارتفاع فوق مستوى البحر ناقص ارتفاع طرف المدرج في النموذج. لا يقيس التضاريس أو ارتفاع الهوائي.</span></details>
    <div id="rwLive">${runwayView(f)}</div></div>`;
  }
  function focusRunway(button){

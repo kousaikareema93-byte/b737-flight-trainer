@@ -219,3 +219,11 @@ body:has(#arrivalPanel.focused){overflow:hidden}
 #controls.fly109 .axisDeck{order:-3}
 #controls.fly109>label{order:-2}
 #controls.fly109>div:not(.axisDeck,#runway109,.rwGear){order:3}
+#controls.fly109 .rw109{font-size:clamp(11px,3vw,13px);line-height:1.2;padding:2px}
+#controls.fly109 #rwLive svg{display:block;height:min(27dvh,40vw)!important}
+#controls.fly109 .datum144{font-size:11px;margin:0;padding:0}
+#controls.fly109 .datum144 summary{color:#a5e7ff;cursor:pointer}
+@media(orientation:landscape) and (max-height:550px){
+ #controls.fly109 .rw109{font-size:11px}
+ #controls.fly109 #rwLive svg{height:34dvh!important}
+}

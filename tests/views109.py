@@ -12,6 +12,13 @@ def check(p):
    if mode=="FWD":
     assert panel.locator("svg circle").count()>4
     if "LANDING VIEW" in panel.inner_text():assert panel.locator("[data-sim-papi]").count()==1
+  assert "MSL · SIM RWY +" in panel.inner_text()
+  if "TAKEOFF VIEW · SIM 12L" in panel.inner_text():
+   assert "ALT 11 MSL · SIM RWY +0" in panel.inner_text()
+   panel.locator("summary").tap()
+   assert "APT 62 ft MSL · RWY 11 ft MSL" in panel.inner_text()
+   panel.locator("summary").tap()
+  print("DATUM", panel.inner_text().split("IAS ")[-1][:174].replace("\n"," "),p.locator("#rwLive svg").first.bounding_box(),flush=True)
   print(w,h,panel.inner_text()[:140].replace('\n',' '),flush=True)
   for query in ['[data-yoke]','[data-axis=both]','[data-axis=toes]']:
    box=p.locator('#controls '+query).first.bounding_box()

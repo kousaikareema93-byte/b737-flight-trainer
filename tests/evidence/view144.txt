@@ -1,0 +1,20 @@
+Before
+DATUM 125 GS 116 kt · N1 54/54% · VS 0 fpm SIM FIELD 0 ft · PITCH 0.0° · q 0.00°/s V1/VR/V2 153/154/168 kt · RED/ACC —/— ft · GEAR ● DOWN & LOCKED · F 5/5 None
+DATUM 125 GS 116 kt · N1 54/54% · VS 0 fpm ALT 11 MSL · SIM RWY +0 ft · HDG 121°T PITCH 0.0° · q 0.00°/s V1/VR/V2 153/154/168 kt · RED/ACC —/— ft · GEAR ● DOWN & LOCKED · F 5/5 {'x': 7, 'y': 78.375, 'width': 306, 'height': 128}
+320 680 ⤢ VIEW TOPSIDEFWD FT · مرجع الارتفاع TAKEOFF VIEW · SIM 12L · 121°T SIM · lateral scale enlarged RWY 4351×60 m · USED 1565 m · LEFT 2786 m ·
+DATUM 125 GS 116 kt · N1 54/54% · VS 0 fpm ALT 11 MSL · SIM RWY +0 ft · HDG 121°T PITCH 0.0° · q 0.00°/s V1/VR/V2 153/154/168 kt · RED/ACC —/— ft · GEAR ● DOWN & LOCKED · F 5/5 {'x': 7, 'y': 79.21875, 'width': 376, 'height': 156}
+390 800 ⤢ VIEW TOPSIDEFWD FT · مرجع الارتفاع TAKEOFF VIEW · SIM 12L · 121°T SIM · lateral scale enlarged RWY 4351×60 m · USED 1565 m · LEFT 2786 m ·
+DATUM 125 GS 116 kt · N1 54/54% · VS 0 fpm ALT 11 MSL · SIM RWY +0 ft · HDG 121°T PITCH 0.0° · q 0.00°/s V1/VR/V2 153/154/168 kt · RED/ACC —/— ft · GEAR ● DOWN & LOCKED · F 5/5 {'x': 7, 'y': 80.015625, 'width': 398, 'height': 164.796875}
+412 820 ⤢ VIEW TOPSIDEFWD FT · مرجع الارتفاع TAKEOFF VIEW · SIM 12L · 121°T SIM · lateral scale enlarged RWY 4351×60 m · USED 1565 m · LEFT 2786 m ·
+DATUM 125 GS 116 kt · N1 54/54% · VS 0 fpm ALT 11 MSL · SIM RWY +0 ft · HDG 121°T PITCH 0.0° · q 0.00°/s V1/VR/V2 153/154/168 kt · RED/ACC —/— ft · GEAR ● DOWN & LOCKED · F 5/5 {'x': 7, 'y': 78.375, 'width': 342.5, 'height': 122.390625}
+780 360 ⤢ VIEW TOPSIDEFWD FT · مرجع الارتفاع TAKEOFF VIEW · SIM 12L · 121°T SIM · lateral scale enlarged RWY 4351×60 m · USED 1565 m · LEFT 2786 m ·
+RUN edge movement, live SIDE switch and PAUSE retained focus
+DATUM 143 GS 138 kt · N1 33/33% · VS -732 fpm ALT 726 MSL · SIM RWY +714 ft · HDG 338°T PITCH -2.9° · q 0.00°/s SIM F30 VREF 138 VAPP 143 kt · TD — STOP — m · GEAR ● DOWN & LOCKED  {'x': 7, 'y': 78.375, 'width': 306, 'height': 128}
+320 680 ⤢ VIEW TOPSIDEFWD FT · مرجع الارتفاع LANDING VIEW · SIM 34R · 336°T SIM · lateral scale enlarged RWY 4850×60 m · THR 3750 m · LEFT 4850 m ·
+DATUM 143 GS 138 kt · N1 33/33% · VS -732 fpm ALT 726 MSL · SIM RWY +714 ft · HDG 338°T PITCH -2.9° · q 0.00°/s SIM F30 VREF 138 VAPP 143 kt · TD — STOP — m · GEAR ● DOWN & LOCKED  {'x': 7, 'y': 79.21875, 'width': 376, 'height': 156}
+390 800 ⤢ VIEW TOPSIDEFWD FT · مرجع الارتفاع LANDING VIEW · SIM 34R · 336°T SIM · lateral scale enlarged RWY 4850×60 m · THR 3750 m · LEFT 4850 m ·
+DATUM 143 GS 138 kt · N1 33/33% · VS -732 fpm ALT 726 MSL · SIM RWY +714 ft · HDG 338°T PITCH -2.9° · q 0.00°/s SIM F30 VREF 138 VAPP 143 kt · TD — STOP — m · GEAR ● DOWN & LOCKED  {'x': 7, 'y': 80.015625, 'width': 398, 'height': 164.796875}
+412 820 ⤢ VIEW TOPSIDEFWD FT · مرجع الارتفاع LANDING VIEW · SIM 34R · 336°T SIM · lateral scale enlarged RWY 4850×60 m · THR 3750 m · LEFT 4850 m ·
+DATUM 143 GS 138 kt · N1 33/33% · VS -732 fpm ALT 726 MSL · SIM RWY +714 ft · HDG 338°T PITCH -2.9° · q 0.00°/s SIM F30 VREF 138 VAPP 143 kt · TD — STOP — m · GEAR ● DOWN & LOCKED  {'x': 7, 'y': 78.375, 'width': 342.5, 'height': 122.390625}
+780 360 ⤢ VIEW TOPSIDEFWD FT · مرجع الارتفاع LANDING VIEW · SIM 34R · 336°T SIM · lateral scale enlarged RWY 4850×60 m · THR 3750 m · LEFT 4850 m ·
+RUN edge movement, live SIDE switch and PAUSE retained focus
