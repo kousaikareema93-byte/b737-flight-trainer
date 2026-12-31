@@ -8,18 +8,18 @@ function forecast(plan,start,end,dt){
  const d={air:true,alt:start.altFt,tas:start.tas,vs:start.vsFpm,fuel:start.fuel,reduceCue:start.reduceFtAGL,accelCue:start.accelFtAGL};
  const model=plan.efb.external?.ratingVersion??'STATIC1';
  assert(['STATIC1','LAB-LAPSE1','LAB-LAPSE2'].includes(model));
- const f={...plan,motion:d},v=f.fmc.v;
+ const f={...plan,motion:d},v=f.fmc.v,managed=E.active(f);
  let rpm=start.engines[0].n1,time=0;
  assert(Math.abs(f.loadsheet.zfw+d.fuel-start.kg)<1);
  const approach=(x,y,limit)=>x+A.clamp(y-x,-limit,limit);
  while(d.alt<end){
   assert(time<3600&&d.tas>0);
   const econ=E.schedule(f),a=A.atmosphere(d.alt),speed=A.ias(d.tas,a);
-  const target=d.alt<(+v.clbAlt||10000)?(+v.clbIAS||250):econ.climb;
+  const target=d.alt<(+v.clbAlt||10000)?(+v.clbIAS||250):managed?econ.climb:270;
   const drag=A.polar(econ.kg,a.rho,d.tas,0,0,0).drag;
   const mps=d.tas*A.kt;
-  const force=drag+econ.kg*(A.g*2000*.3048/60/mps+.065*A.kt*Math.max(0,A.tas(target,a)-d.tas));
-  rpm=approach(rpm,Math.min(econ.n1,20+80*force/A.maxThrust(a.rho)),dt*A.spoolRate);
+  const force=drag+econ.kg*(A.g*2000*.3048/60/mps+(managed ? .065*A.kt*Math.max(0,A.tas(target,a)-d.tas):0));
+  rpm=approach(rpm,Math.min(managed?econ.n1:100,20+80*force/A.maxThrust(a.rho)),dt*A.spoolRate);
   const net=model==='STATIC1'?A.netThrust(a.rho,rpm):
     model==='LAB-LAPSE1'?A.pilotForce(a,d.tas,rpm):A.scheduledForce(a,d.tas,rpm,d,A.end(f,false).elev);
   const acc=(net-drag)/econ.kg-A.g*d.vs*.3048/60/mps;
@@ -42,8 +42,20 @@ for(const path of process.argv.slice(3)){
   const seg=rows.filter(x=>x.altFt>=lo&&x.altFt<=hi);
   assert(seg.every(x=>x.ap&&x.at&&x.vert==='VNAV'&&!x.flapAct));
   const x=seg[0],y=seg.at(-1);
-  const apu=seg.slice(1).reduce((s,r,i)=>s+(r.time-seg[i].time)*r.apuKgH/3600,0);
-  const measured=[y.time-x.time,x.fuel-y.fuel-apu,y.ias,y.engines[0].n1];
+  assert(seg.length>1&&x.altFt-lo<100&&hi-y.altFt<100,'incomplete altitude interval');
+  // Integrate recorded engine flow even on older exports without an APU channel.
+  let integrated=0,apu=0;
+  for(let i=1;i<seg.length;i++){
+   const r=seg[i],dt=r.time-seg[i-1].time;
+   assert(dt>0&&dt<=2,'recording discontinuity '+dt);
+   integrated+=r.engines.reduce((sum,e)=>sum+e.ffKgH,0)*dt/3600;
+   apu+=dt*r.apuKgH/3600;
+  }
+  assert(Number.isFinite(integrated));
+  const balance=Number.isFinite(apu)?x.fuel-y.fuel-apu:null;
+  if(balance!==null)assert(Math.abs(balance-integrated)<2,'check flow vs fuel balance');
+  if(lo===6000&&hi===32500)console.log('kg source',balance===null?'integrated FF only':'balance checked against FF',integrated.toFixed(2));
+  const measured=[y.time-x.time,balance??integrated,y.ias,y.engines[0].n1];
   const estimate=forecast(f,x,y.altFt,.2),fine=forecast(f,x,y.altFt,.1);
   const fmt=v=>v.map(n=>n.toFixed(2)).join(' ');
   console.log(lo,hi,'forecast',fmt(fine),'actual',fmt(measured),'dt sensitivity',fmt(estimate.map((v,i)=>v-fine[i])));
