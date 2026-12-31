@@ -819,17 +819,22 @@ function cockpitAct(k){
   else if(k==="pumpR"){ if(s.pumpR) s.pumpR=false; else if(need(busPower(s),"FUEL PUMP R يحتاج طاقة كهربائية")) s.pumpR=true; }
   else if(k==="xfeed") s.xfeed=!s.xfeed;
   else if(k==="eng1"||k==="eng2"){
-    if(f.motion&&f.missionStep<=7&&!startPermit(f)&&!startUnit(s,+k.slice(-1)).starter&&s[k]!=='run'){
-     logCrew(f,'FLOW','START BEFORE ATC');saveF(f);return note('SIM • راجع START APPROVAL وموافقة الطاقم أثناء السحب أو ثبّت الفرامل عند الموقف');
+    if(f.motion&&(f.missionStep??0)<=7&&!startPermit(f)&&!startUnit(s,+k.slice(-1)).starter&&s[k]!=='run'){
+     const a=Sim.assignment(f);
+     const reason='BLOCKING · '+((f.motion.radio??0)<2?
+      (f.motion.radio?'GROUND START APPROVAL':'CLEARANCE DELIVERY ثم GROUND START')+
+      (a?' · Pedestal → VHF 1 STBY '+a.frequency+' → TRANSFER · ATC → READBACK':(f.missionStep??0)<(f.motion.radio?6:5)?' · أكمل التحضير حتى مرحلة '+(f.motion.radio?7:6)+' لفتح الاتصال':' · ATC → READBACK'):
+      tugClear(f)?'SET PARKING BRAKE':'WAIT FOR TUG START WINDOW OR DISCONNECT');
+     logCrew(f,'FLOW',reason);FDR.sample(f,'START REJECT '+k+' '+reason);saveF(f);return note(reason);
     }
     if(s[k]!=='run'&&!startUnit(s,k.slice(-1)).starter){
      const missing=rampIssues(f);
-     if(!f.motion&&!s.startOK)missing.push('START APPROVAL');
+     if(!f.motion&&!s.startOK)missing.push('START APPROVAL · Cockpit → SIM GROUND → Request stand start approval');
      if(missing.length){
       const reason='BEFORE START • '+missing.join(' / ');
-      if(f.missionStep>=5)examFault(f,reason);else logCrew(f,'FLOW',reason);saveF(f);
-      if(f.missionStep>=5)return note(reason);
-      UI.msg='FREE PRACTICE • '+reason;
+      if(f.motion)FDR.sample(f,'START REJECT '+k+' '+reason);
+      if(f.missionStep>=5&&f.examFaults?.at(-1)?.message!==reason)examFault(f,reason);else logCrew(f,'FLOW',reason);saveF(f);
+      return note('BLOCKING · '+reason);
      }
     }
     starter(s,k.slice(-1));
@@ -1613,7 +1618,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./instruments.js?build=v32.36" integrity="sha256-u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-1FrYhtY6yLxesr1PtgUcC7NLtXO/UWqExhuAcQKV3G8="></script>
 <script src="./fdr.js?build=v32.36" integrity="sha256-j2Az6hZojNDWA1XQJJ5+nlHVlwt2qX4WjNhzBckdjw0="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-dmhm0VBQoyPc+motZQix4RJJV0jRShP4zDFKuZV9QrA="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-MMVAekF+mGhO1daTWmD2ZBxBzfbUAsSR2AGZ32c73xc="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-Fzog/Xhrfe+BRBJNDj+9xszRxyBAYzNvAJS/BZMazzY="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>

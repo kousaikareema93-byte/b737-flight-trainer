@@ -1,0 +1,10 @@
+8df7ddb procedural baseline
+stage None motion False approval None crew None start {'2': {'step': 1, 'starter': True, 'lever': False, 'n2': 7, 'stable': 0}}
+140 procedural
+crew None approval None starter False
+crew True approval None starter False
+crew True approval True starter True
+140 dynamic
+crew None approval None starter False
+crew True approval None starter False
+BLOCKING · CLEARANCE DELIVERY ثم GROUND START · أكمل التحضير حتى مرحلة 6 لفتح الاتصال

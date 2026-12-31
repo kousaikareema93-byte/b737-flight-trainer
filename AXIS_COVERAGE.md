@@ -178,3 +178,5 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 138 • VAW883-08 partial. tests/prog138.py cold new OMDB–OLBA using battery and GPU offline Chromium. Procedural pre-ACT PROG now shows 1156 NM and OFP ETE 169 min. New assignments vary in fuel. No original VAW883 file. tests/evidence/prog138.txt. Next authorization and power guidance. 95/200.
 
 139 • VAW883-02 tests/apu139.py new OMDB–OLBA. PMDG NGX FCOM v1 Before Taxi Procedure: warn before OFF when bleed selected, preserve deliberate training interruption. Cancellation kept AVAILABLE. Correct shutdown reached COOLDOWN then OFF. tests/evidence/apu139.txt. AC source matrix open. 95/200. Next VAW883-01.
+
+140 • VAW883-01 / A15-V1. tests/start140.py [--dynamic] Chromium 390×844 OMDB–OLBA. Before free practice started ENG2 at N2 7 without approval. Now blocked before and after crew confirmation. Stand authorization permits procedural crank. Dynamic before clearance directs to stage 6. See tests/evidence/start140.txt. Full dynamic start, historical files and Android pending. 95/200. Next verify upgrade and taxi gate.

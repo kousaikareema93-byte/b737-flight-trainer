@@ -153,7 +153,7 @@ const Sim=(()=>{
   if(!busPower(f.sys))return guide(`[onclick^="ovAction('gpu'"]`,'Overhead • POWER','راجع مصدر الكهرباء. لا اتصال قبل تغذية الحافلة.');
   if(p.com1!==a.frequency)return p.com1Standby===a.frequency?
    guide('[onclick*="swap1"]','Pedestal • VHF 1 TRANSFER','انقل تردد التمرين إلى ACTIVE حتى يصل الطلب إلى المحطة. بقاء التردد في STBY لا يكفي.'):
-   guide('[onchange*="com1Standby"]','Pedestal • VHF 1 STBY','أدخل تردد المحطة من بطاقة ATC الافتراضية على شبكة 25 kHz. تحقق من STBY قبل النقل، التردد الخطأ يمنع الاتصال.');
+   guide('[onchange*="com1Standby"]','Pedestal • VHF 1 STBY '+a.frequency,'أدخل تردد المحطة من بطاقة ATC الافتراضية على شبكة 25 kHz. تحقق من STBY قبل النقل، التردد الخطأ يمنع الاتصال.');
   if(a.code&&p.squawk!==a.code)return guide('[onchange*="squawk"]','Pedestal • ATC','أدخل رمز المراقب الافتراضي يدوياً لتعريف الرحلة. طابق الخانات الأربع من 0 إلى 7، وإلا لن يقبل الرد.');
   return null;
  }
