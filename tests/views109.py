@@ -18,6 +18,10 @@ def check(p):
    panel.locator("summary").tap()
    assert "APT 62 ft MSL · RWY 11 ft MSL" in panel.inner_text()
    panel.locator("summary").tap()
+  for control in [".rwGear button","[onclick*=\"Sim.start\"]","[data-axis=rudder]",".deckSwitch[onclick*=\"'CMD'\"]",".deckSwitch[onclick*=\"'A/T'\"]"]:
+   box=p.locator("#controls.fly109 "+control).first.bounding_box()
+   print("position",w,control,round(box["y"]+box["height"]),flush=True)
+   assert 0<=box["y"] and box["y"]+box["height"]<=h
   print("DATUM", panel.inner_text().split("IAS ")[-1][:174].replace("\n"," "),p.locator("#rwLive svg").first.bounding_box(),flush=True)
   print(w,h,panel.inner_text()[:140].replace('\n',' '),flush=True)
   for query in ['[data-yoke]','[data-axis=both]','[data-axis=toes]']:

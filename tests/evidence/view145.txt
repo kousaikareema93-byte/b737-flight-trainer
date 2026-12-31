@@ -1,0 +1,47 @@
+POS 320 [1127, 662, ['GEAR UP', 866], ['GEAR DOWN', 866], ['Review SI', 1130], ['⤢ VIEW', 50], ['TOP', 50], ['SIDE', 50], ['FWD', 50], ['BOTH THRUST %', 373], ['RUDDER', 360], ['BRAKE BOTH %', 360], ['PARK OFF', 421], ['0\n1\n2\n5\n1', 419], ['▶ RUN', 421], ['YOKE INPUT', 478], ['ROLL', 478], ['TO/GA · S', 515], ['REJECT TA', 522], ['SIM RTO ·', 554], ['VOICE · O', 554], ['A/T', 586], ['LVL CHG', 586], ['APP', 618], ['HDG SEL', 618], ['LNAV', 650], ['VNAV', 650], ['SPD INTV', 682], ['ALT INTV', 682], ['ALT HOLD', 714], ['V/S', 714], ['CMD A', 746], ['CMD B', 746], ['RELEASE P', 797], ['BRAKES · ', 802], ['BRAKE LOC', 834]]
+POS 390 [1082, 782, ['GEAR UP', 859], ['GEAR DOWN', 859], ['Review SI', 1085], ['⤢ VIEW', 50], ['TOP', 50], ['SIDE', 50], ['FWD', 50], ['BOTH THRUST %', 380], ['RUDDER', 380], ['BRAKE BOTH %', 380], ['PARK OFF', 428], ['0\n1\n2\n5\n1', 426], ['▶ RUN', 428], ['YOKE INPUT', 485], ['ROLL', 485], ['TO/GA · S', 515], ['REJECT TA', 515], ['SIM RTO ·', 547], ['VOICE · O', 547], ['A/T', 579], ['LVL CHG', 579], ['APP', 611], ['HDG SEL', 611], ['LNAV', 643], ['VNAV', 643], ['SPD INTV', 675], ['ALT INTV', 675], ['ALT HOLD', 707], ['V/S', 707], ['CMD A', 739], ['CMD B', 739], ['RELEASE P', 783], ['BRAKES · ', 795], ['BRAKE LOC', 827]]
+POS 412 [1072, 802, ['GEAR UP', 874], ['GEAR DOWN', 874], ['Review SI', 1075], ['⤢ VIEW', 50], ['TOP', 50], ['SIDE', 50], ['FWD', 50], ['BOTH THRUST %', 395], ['RUDDER', 395], ['BRAKE BOTH %', 395], ['PARK OFF', 443], ['0\n1\n2\n5\n1', 441], ['▶ RUN', 443], ['YOKE INPUT', 500], ['ROLL', 500], ['TO/GA · S', 530], ['REJECT TA', 530], ['SIM RTO ·', 562], ['VOICE · O', 562], ['A/T', 594], ['LVL CHG', 594], ['APP', 626], ['HDG SEL', 626], ['LNAV', 658], ['VNAV', 658], ['SPD INTV', 690], ['ALT INTV', 690], ['ALT HOLD', 722], ['V/S', 722], ['CMD A', 754], ['CMD B', 754], ['RELEASE P', 798], ['BRAKES · ', 810], ['BRAKE LOC', 842]]
+POS 780 [791, 342, ['GEAR UP', 547], ['GEAR DOWN', 547], ['Review SI', 734], ['⤢ VIEW', 50], ['TOP', 50], ['SIDE', 50], ['FWD', 50], ['BOTH THRUST %', 68], ['RUDDER', 68], ['BRAKE BOTH %', 68], ['PARK OFF', 116], ['0\n1\n2\n5\n1', 114], ['▶ RUN', 116], ['YOKE INPUT', 173], ['ROLL', 173], ['TO/GA · S', 203], ['REJECT TA', 203], ['SIM RTO ·', 235], ['VOICE · O', 235], ['A/T', 267], ['LVL CHG', 267], ['APP', 299], ['HDG SEL', 299], ['LNAV', 331], ['VNAV', 331], ['SPD INTV', 363], ['ALT INTV', 363], ['ALT HOLD', 395], ['V/S', 395], ['CMD A', 427], ['CMD B', 427], ['RELEASE P', 471], ['BRAKES · ', 483], ['BRAKE LOC', 515]]
+position 320 .rwGear button 514
+position 320 [onclick*="Sim.start"] 413
+position 320 [data-axis=rudder] 352
+position 320 .deckSwitch[onclick*="'CMD'"] 600
+position 320 .deckSwitch[onclick*="'A/T'"] 557
+position 390 .rwGear button 518
+position 390 [onclick*="Sim.start"] 420
+position 390 [data-axis=rudder] 372
+position 390 .deckSwitch[onclick*="'CMD'"] 604
+position 390 .deckSwitch[onclick*="'A/T'"] 561
+position 412 .rwGear button 533
+position 412 [onclick*="Sim.start"] 435
+position 412 [data-axis=rudder] 387
+position 412 .deckSwitch[onclick*="'CMD'"] 619
+position 412 .deckSwitch[onclick*="'A/T'"] 576
+position 780 .rwGear button 206
+position 780 [onclick*="Sim.start"] 108
+position 780 [data-axis=rudder] 60
+position 780 .deckSwitch[onclick*="'CMD'"] 292
+position 780 .deckSwitch[onclick*="'A/T'"] 249
+RUN edge movement, live SIDE switch and PAUSE retained focus
+position 320 .rwGear button 555
+position 320 [onclick*="Sim.start"] 439
+position 320 [data-axis=rudder] 378
+position 320 .deckSwitch[onclick*="'CMD'"] 641
+position 320 .deckSwitch[onclick*="'A/T'"] 598
+position 390 .rwGear button 564
+position 390 [onclick*="Sim.start"] 448
+position 390 [data-axis=rudder] 400
+position 390 .deckSwitch[onclick*="'CMD'"] 650
+position 390 .deckSwitch[onclick*="'A/T'"] 607
+position 412 .rwGear button 580
+position 412 [onclick*="Sim.start"] 464
+position 412 [data-axis=rudder] 416
+position 412 .deckSwitch[onclick*="'CMD'"] 666
+position 412 .deckSwitch[onclick*="'A/T'"] 623
+position 780 .rwGear button 224
+position 780 [onclick*="Sim.start"] 108
+position 780 [data-axis=rudder] 60
+position 780 .deckSwitch[onclick*="'CMD'"] 310
+position 780 .deckSwitch[onclick*="'A/T'"] 267
+RUN edge movement, live SIDE switch and PAUSE retained focus
+denials 3 error delta 1

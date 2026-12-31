@@ -227,3 +227,19 @@ body:has(#arrivalPanel.focused){overflow:hidden}
  #controls.fly109 .rw109{font-size:11px}
  #controls.fly109 #rwLive svg{height:34dvh!important}
 }
+/* Keep primary flight controls ahead of secondary modes. No duplicated inputs. */
+#controls.fly109{margin:0;align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr))}
+#controls.fly109>label{grid-column:span 2}
+#controls.fly109 .rwGear{order:-1;grid-column:span 2;align-items:stretch}
+#controls.fly109 .rwGear button{min-width:0;flex:1}
+#controls.fly109>.btn{min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:35px}
+#controls.fly109>.btn:not(.deckSwitch){grid-column:span 2}
+#controls.fly109>.btn:is([onclick*="TO/GA"],[onclick*="'RTO'"],[data-stop-mode],[onclick*="goAround"]){order:-1}
+#controls.fly109>.deckSwitch:is([onclick*="'A/T'"],[onclick*="'CMD'"],[onclick*="'APP'"]){order:-1}
+#controls.fly109>.mobileColumn{grid-column:1/-1;justify-self:center}
+@media(orientation:landscape) and (max-height:550px){
+ #controls.fly109{grid-template-columns:45% repeat(4,minmax(0,1fr))}
+ #controls.fly109 .axisDeck{grid-column:2/6}
+ #controls.fly109 .rwGear{grid-column:span 2}
+ #controls.fly109>.mobileColumn{grid-column:2/6}
+}
