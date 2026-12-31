@@ -224,3 +224,5 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 144 · VAW883-06 and 10 supplemental, 35.14 still open. Original VAW757 and VAW861 in mobile Chromium, VIEWS109=1 vaw757.py and LAB=1 VIEWS109=1 contact861.py. TOP/SIDE/FWD four sizes each, animated geometry, focus, RUN and PAUSE passed. OMDB 62 vs 12L 11 MSL vs relative 0. No terrain sensor. tests/evidence/view144.txt. Next touch layout and reference review. 95/200.
 
 145 • VAW883-10 partial, 35.14 remains open. Same two UI tests as 144. tests/evidence/view145.txt. GEAR UP bottom 866→514 px, CMD A 746→600 on 320×680 takeoff. Landscape 780×360 547→206 and 427→292. On final GEAR UP 555 and CMD A 641 on 320×680. Secondary controls still scroll. No physical device claim. Next brake authority checks and takeoff model. 95/200.
+
+147 • AC-07 / A15-P2 partial only, tests/evidence/authority147.txt. No new credit, VAW818 failed.

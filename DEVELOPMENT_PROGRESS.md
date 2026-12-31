@@ -152,3 +152,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 145 • VAW883-10 partial, 35.14 remains open. Same two UI tests as 144. tests/evidence/view145.txt. GEAR UP bottom 866→514 px, CMD A 746→600 on 320×680 takeoff. Landscape 780×360 547→206 and 427→292. On final GEAR UP 555 and CMD A 641 on 320×680. Secondary controls still scroll. No physical device claim. Next brake authority checks and takeoff model. 95/200.
 
 146 • runtime bd69db0eca · A05-V2 partial. VAW861 #7 LAB=1 BRAKE_TEST=1 AUTO_TEST=1 PREARM=1 AB_LEVEL=2 OVERRIDE_TEST=1 VERIFY_RWY=1 tests/contact861.py. ARM airborne → ACTIVE after contact → 54 automatic and 104 manual samples to 0.18 kt. 634.953 m mixed braking. Assisted only, 311.845 fpm. tests/evidence/prearm146.txt and upgrade145.txt. AC-07, AC-08 remain open. Next takeoff and longitudinal calibration in isolated lab, gear/pressure interlocks and continuous flights. 95/200.
+
+147 • LAB-AUTH147 isolated. tests/evidence/authority147.txt. Flat N1 steps 2712→0 /7200. EFB 66785 kg 20°C required 2116→2156 m. VAW818 completed 13 stages, no handoff at 1873 ft, fuel 310.2 kg. FAILED. No runtime promotion. Resume via RESUME.md.
