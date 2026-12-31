@@ -218,6 +218,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             click("Sim.control('REV PAIR')")
             assert p.locator('[data-stop-mode=reverse]:visible').first.get_attribute('aria-pressed')=='false'
             p.get_by_text('SIM • TOUCHDOWN REQUIRED',exact=False).first.wait_for()
+        if os.getenv('PREARM'):
+            level=os.getenv('AB_LEVEL','3')
+            p.locator('[data-auto-level]:visible').first.select_option(level)
+            armed=p.locator('[data-auto-state]:visible').first.inner_text()
+            print('Before flare',armed)
+            assert level+' · ARM' in armed
         click("Sim.control('SIM FLARE')")
         run(2)
     if not experiment:status.filter(has_text='GROUND').wait_for(timeout=30000)
@@ -233,7 +239,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         pedals=p.locator('[data-axis=toes]')
         if os.getenv('AUTO_TEST'):
             level=os.getenv('AB_LEVEL','3')
-            p.locator('[data-auto-level]:visible').first.select_option(level)
+            if not os.getenv('PREARM'):
+                p.locator('[data-auto-level]:visible').first.select_option(level)
+            print('After touchdown',p.locator('[data-auto-state]:visible').first.inner_text())
             assert 'ACTIVE' in p.locator('[data-auto-state]:visible').first.inner_text()
             if os.getenv('REV_TEST'):
                 click("Sim.control('REV PAIR')")
