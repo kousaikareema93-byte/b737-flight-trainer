@@ -227,3 +227,5 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 
 147 • AC-07 / A15-P2 partial only, tests/evidence/authority147.txt. No new credit, VAW818 failed.
 148 · 35.20 adjacent evidence only, tests/evidence/net148.txt. Flow comparison excludes infeasible thrust and assumes symmetric engines. AC-07 open.
+
+149 • A05-V2 partial. LAB=1 BRAKE_TEST=1 AUTO_TEST=1 PREARM=1 AB_LEVEL=2 OVERRIDE_TEST=1 VERIFY_RWY=1 PREARM_INTERLOCK=1 tests/contact861.py original #7. Paused at 10% thrust ACTIVE → WAIT IDLE, idle and manual takeover verified. tests/evidence/interlock149.txt. Assisted only. 95/200.

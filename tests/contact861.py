@@ -231,6 +231,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     elif manual:p.keyboard.up('ArrowRight')
     if os.getenv('BRAKE_TEST'):
         assert not manual
+        if os.getenv('PREARM_INTERLOCK'):
+            assert os.getenv('PREARM')
+            levers=p.locator('[data-axis=both]')
+            levers.press('Home')
+            levers.press('PageUp')
+            assert int(levers.input_value())>0
+            state=p.locator('[data-auto-state]:visible').first.inner_text()
+            print('Paused, thrust',levers.input_value(),state)
+            assert 'WAIT IDLE' in state and 'ACTIVE' not in state
         if os.getenv('OVERRIDE_TEST'):
             lever=p.locator('[data-axis=both]')
             lever.tap(position={'x':3,'y':8})

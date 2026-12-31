@@ -861,6 +861,7 @@ const Sim=(()=>{
    document.querySelector('[onclick*="Sim.control(\'brake\')"]')?.setAttribute('aria-pressed','false');
   }else d[k]=Math.abs(v)<4?0:v;
   el.previousElementSibling.value=el.value;
+  if(d.autoStop)refreshAuto(f);
   if(commit)saveF(f);
  }
  // Each touch owns its range. Ignore browser focus changes from another finger.
@@ -871,6 +872,7 @@ const Sim=(()=>{
  function releaseBrake(e){
   if(!heldBrake||e?.pointerId!=null&&e.pointerId!==heldBrake.id)return;
   heldBrake=null;
+  if(f0()?.motion?.autoStop)refreshAuto(f0());
   document.querySelectorAll('[data-pedal]').forEach(b=>b.setAttribute('aria-pressed','false'));
  }
  document.addEventListener('pointerdown',e=>{
@@ -878,6 +880,7 @@ const Sim=(()=>{
   if(!el||!d||UI.inspect||heldBrake||e.button!==0)return;
   e.preventDefault();el.setPointerCapture(e.pointerId);
   heldBrake={motion:d,id:e.pointerId};
+  if(d.autoStop)refreshAuto(f0());
   if(TaxiIn.active(f0())){document.querySelectorAll('[data-pedal]').forEach(b=>b.setAttribute('aria-pressed','true'));return}
   d.brake=false;d.toeL=d.toeR=0;
   document.querySelectorAll('[data-axis^=toe]').forEach(x=>{x.value=0;x.previousElementSibling.value=0});
@@ -926,10 +929,24 @@ const Sim=(()=>{
   }
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture','keyup','focusout'])document.addEventListener(type,center,true);
- function autoState(d){
-  const level=Motion.autoSetting(d);
-  return !d.autoStop?(level==='OFF'?'OFF':'DISARM · SELECTED '+level):
-   level+' · '+(d.air?'ARM':d.stop!=null?'DISARM':'ACTIVE')+' · '+Motion.autoRates[level]+' m/s² SIM';
+ // Preview the same inhibits as Motion.tick without advancing paused physics.
+ function autoMode(f){
+  const d=f.motion,q=f.tq;
+  if(!d.autoStop)return 'OFF';
+  if(!loads(f.sys).brakes)return 'NO BRAKE POWER';
+  if(q.parkingBrake||d.brake||d.toeL||d.toeR||holdingBrake(d))return 'MANUAL BRAKE';
+  if(d.air)return 'ARM';
+  if(f.missionStep!==13||!d.touch||d.stop!=null||d.gs<1)return 'DISARM';
+  return q.thrust1||q.thrust2||d.at?'WAIT IDLE':'ON';
+ }
+ function autoState(f){
+  const level=Motion.autoSetting(f.motion),mode=autoMode(f);
+  if(mode==='OFF')return level==='OFF'?'OFF':'DISARM · SELECTED '+level;
+  return level+' · '+(mode==='ON'?'ACTIVE':mode)+' · TARGET '+Motion.autoRates[level]+' m/s² SIM';
+ }
+ function refreshAuto(f){
+  for(const el of document.querySelectorAll('[data-auto-state]'))el.textContent=autoState(f);
+  for(const el of document.querySelectorAll('[data-auto-mode]'))el.textContent='AB '+autoMode(f);
  }
  function controls(f,area="all"){
   const d=f.motion;
@@ -951,7 +968,7 @@ const Sim=(()=>{
    ${area==='mcp'?'':`${area==='all'&&UI.screen==='sim'?'':slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30)}
    ${[12,13].includes(f.missionStep)&&!d.ga&&(d.air||d.touch&&d.gs>=1)?`<label dir="ltr">AUTO BRAKE · SIM <select data-auto-level onchange="Sim.control('AUTO STOP',this.value)">
    ${['OFF',...Object.keys(Motion.autoRates)].map(v=>`<option ${v===Motion.autoSetting(d)?'selected':''}>${v}</option>`).join('')}</select>
-   <output data-auto-state>${autoState(d)}</output></label>`:''}
+   <output data-auto-state>${autoState(f)}</output></label>`:''}
    ${f.missionStep===13&&(d.air||d.touch&&d.gs>=1)?`
    <button class="btn" data-stop-mode="reverse" aria-pressed="${!!d.reverse}" onclick="Sim.control('REV PAIR')">SIM REVERSE</button>
    <p dir="rtl">بعد الملامسة اخفض الذراعين إلى IDLE قبل تشغيل الزمن. ترفع الهيدروليك المتاحة Speed Brake من ARMED إلى UP. الكبح اليدوي يلغي الآلي. العكس للمحركين معاً على الأرض فقط. نموذج تدريبي.</p>`:''}
@@ -1096,7 +1113,7 @@ const Sim=(()=>{
   const d=f.motion,arr=Motion.activeArrival(f);
   const alerts=Motion.warnings(f);
   return `<div dir="ltr">${running(f)?'▶':'Ⅱ'} ${Math.floor(d.time/3600)}:${String(Math.floor(d.time/60)%60).padStart(2,'0')}:${String(Math.floor(d.time)%60).padStart(2,'0')} · ${d.air?'AIR':'GROUND'} · HDG °T ${Air.windText(Air.flightWind(f,d.heading))} · IAS ${d.speed.toFixed(1)} · TAS ${d.tas.toFixed(1)} · GS ${d.touch&&d.gs<1&&d.gs>=.95?(d.gs>=.995?"&lt;1":d.gs.toFixed(2)):d.gs.toFixed(1)} KT${d.touch&&d.stop!=null&&f.missionStep===13?" · ROLL END · GS &lt;1 KT":""} · M ${d.mach.toFixed(3)} · ${Math.round(d.alt)} FT · ${Math.round(d.vs)} FPM · ${Math.round(d.heading)%360}°T · ${(d.touch?0:arr?Math.abs(arr.remaining):Math.hypot(f.nm-d.along,d.cross)).toFixed(1)} NM ${d.ga?'DIRECT':d.air&&(arr?arr.remaining<0:d.along>f.nm)?'PAST SIM THRESHOLD':'TO GO'} · ${d.fuel.toFixed(1)} KG FUEL · ${(f.loadsheet.zfw+d.fuel).toFixed(1)} KG GW · EST LAND ${arrivalFuel(f)} KG · INT ${intercept(f)} FT · ${d.touch?'ARRIVED':d.ga?Assessment.missed(f).label+' · SIM PATH ≈ '+Assessment.missed(f).path.toFixed(1)+' NM · EXCL TURNS':f.plan&&d.along<Motion.tod(f)?'FL'+f.ofp.fl+' · TOD IN '+(Motion.tod(f)-d.along).toFixed(1)+' NM':''}</div>
-  <small dir="ltr" data-energy>${f.missionStep===13?'AB '+(d.autoStop?(d.air?'ARM':f.tq.thrust1||f.tq.thrust2?'WAIT IDLE':'ON'):'OFF')+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · ENG FF ${Math.round(d.ff1+d.ff2)} KG/H${f.sys.apuRun?` + APU ${Math.round(apuFlowKgH(f))} KG/H`:''} · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
+  <small dir="ltr" data-energy>${f.missionStep===13?'<span data-auto-mode>AB '+autoMode(f)+'</span>'+' · REV '+(d.reverse?'ON':'OFF')+' · SB '+escCdu(f.tq.speedBrake)+' · PEDALS '+(d.toeL||0)+'/'+(d.toeR||0)+'%'+' · ':''}SIM · LEVERS ${f.tq.thrust1.toFixed(1)}/${f.tq.thrust2.toFixed(1)}% · N1 ${d.n1.toFixed(1)}/${d.n2.toFixed(1)}% · ENG FF ${Math.round(d.ff1+d.ff2)} KG/H${f.sys.apuRun?` + APU ${Math.round(apuFlowKgH(f))} KG/H`:''} · IAS TGT ${Math.round(Motion.target(f).ias)} KT · ${d.at?'A/T':'MANUAL'} · ${d.ap?'CMD '+(d.channel||'A'):'CMD OFF'}</small>
   ${f.missionStep===8||f.missionStep===9?`<div dir="ltr" data-departure>${Motion.thrustHold(d)?'THR HLD':d.takeoffPower&&d.at?'SIM N1 '+f.fmc.v.n1to+'%':d.atArm?'A/T ARM':d.at?'A/T ACTIVE':'MANUAL'} · ${(d.rollCalls||[]).join(' · ')} · TORA LEFT ${Math.max(0,Math.round((f.efb?.external?.tora||0)-(d.runwayMetres||0)))} m</div>`:''}
   ${d.vector?`<div data-vector-state>SIM CENTER · ${d.vector.phase==='active'?`MCP HDG ${mcpState(f).heading}° → ${d.vector.heading}°T · ${d.lat==='HDG SEL'?'HDG SEL':'اختر HDG SEL'} · ACT ${d.heading.toFixed(1)}°T · اطلب العودة من ATC قبل النزول`:'أكّد التصريح عبر Center readback في ATC'} · XTK ${d.cross.toFixed(2)} NM</div>`:''}
   ${arrivalHint(f)}${departureFrame(f)}${finalHint(f)}
@@ -1190,7 +1207,7 @@ const Sim=(()=>{
   const surface=document.querySelector('#surface');if(surface)surface.innerHTML=ground(f);
   const info=document.getElementById('telemetry');
   if(info)info.innerHTML=status(f);
-  for(const el of document.querySelectorAll('[data-auto-state]'))el.textContent=autoState(f.motion);
+  refreshAuto(f);
   for(const button of document.querySelectorAll('[data-stop-mode]'))button.setAttribute('aria-pressed',!!f.motion[button.dataset.stopMode]);
   for(const [id,draw] of [['pfd',motionPFD],['nd',motionND],['eng',motionEng]]){
    const screen=document.querySelector('#'+id+' .glass');
