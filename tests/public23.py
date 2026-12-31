@@ -870,6 +870,14 @@ with sync_playwright() as pw:
                     assert "Center" in p.inner_text("#radioBox")
                     if os.getenv("ENERGY"):print('Level plan',p.inner_text('[data-econ]'))
                     print("Dynamic climb to Center passed")
+                    if os.getenv("CLIMB_EXPORT"):
+                        assert os.getenv("FORCE_LAB") and not errors
+                        with p.expect_download(timeout=30000) as dl:click("FDR.save()")
+                        dl.value.save_as(os.environ["CLIMB_EXPORT"]+".fdr.json")
+                        go("io")
+                        with p.expect_download() as dl:click("exportAll()")
+                        dl.value.save_as(os.environ["CLIMB_EXPORT"])
+                        raise SystemExit(0)
                     if os.getenv("UI_COMPLETE"):
                         def mcp(k,v):
                             go("cockpit")

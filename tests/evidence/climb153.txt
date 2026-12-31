@@ -1,0 +1,5 @@
+VAW215 LAB-NET148 kg, s, engine burn, exit IAS, N1, saturation %, max VS, pitch, rate
+67843.52 1541.8 1944.79 255.4 100 33.92 1363.17 6.15 1.17
+VAW530 LAB-PWR152 kg, s, engine burn, exit IAS, N1, saturation %, max VS, pitch, rate
+65077.45 1215.8 1620.31 270.39 100 84.87 1946.37 6.62 1.65
+Stage 10 VNAV AP AT clean, 6000–32500 ft. Different masses. No causal comparison or release approval.
