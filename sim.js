@@ -649,18 +649,20 @@ const Sim=(()=>{
    releaseBrake();d.brake=false;d.toeL=d.toeR=0;
   }else if(k==='AUTO STOP'||k==='REV PAIR'){
    const q=tqState(f),auto=k==='AUTO STOP',key=auto?'autoStop':'reverse';
+   const reject=reason=>{FDR.sample(f,k+' REJECT • '+reason);note(reason)};
    if(d[key])delete d[key];
    else{
-    if(f.missionStep!==13||(!d.air&&(!d.touch||d.gs<1||d.stop!=null)))return note('SIM • LANDING ONLY');
-    if(!auto&&d.air)return note('SIM • TOUCHDOWN REQUIRED');
-    if(!d.air&&(q.thrust1||q.thrust2||d.at))return note('SIM • A/T OFF + IDLE BOTH');
-    if(auto&&!loads(f.sys).brakes)return note('SIM • HYD A/B PRESSURE REQUIRED');
-    if(auto&&q.parkingBrake)return note('SIM • PARKING BRAKE SET');
-    if(auto&&(d.brake||d.toeL||d.toeR||holdingBrake(d)))return note('SIM • RELEASE PEDALS • L '+(d.toeL||0)+'% R '+(d.toeR||0)+'% • تحقق من BRAKE LOCK');
-    if(!auto&&(!d.fuel||f.sys.eng1!=='run'||f.sys.eng2!=='run'))return note('SIM • BOTH ENGINES REQUIRED');
+    if(f.missionStep!==13||(!d.air&&(!d.touch||d.gs<1||d.stop!=null)))return reject('SIM • LANDING ONLY');
+    if(!auto&&d.air)return reject('SIM • TOUCHDOWN REQUIRED');
+    if(!d.air&&(q.thrust1||q.thrust2||d.at))return reject('SIM • A/T OFF + IDLE BOTH');
+    if(auto&&!loads(f.sys).brakes)return reject('SIM • HYD A/B PRESSURE REQUIRED');
+    if(auto&&q.parkingBrake)return reject('SIM • PARKING BRAKE SET');
+    if(auto&&(d.brake||d.toeL||d.toeR||holdingBrake(d)))return reject('SIM • RELEASE PEDALS • L '+(d.toeL||0)+'% R '+(d.toeR||0)+'% • تحقق من BRAKE LOCK');
+    if(!auto&&(!d.fuel||f.sys.eng1!=='run'||f.sys.eng2!=='run'))return reject('SIM • BOTH ENGINES REQUIRED');
     d[key]=true;
    }
-   Motion.record(d,k+(d[key]?' ON':' OFF'));
+   const change=k+(d[key]?' ON':' OFF');
+   Motion.record(d,change);FDR.sample(f,change);
   }else if(k==='brake'){releaseBrake();d.brake=!d.brake;d.toeL=d.toeR=0;}
   else{
    if(k==='ALT INTV'||k==='SPD INTV')FDR.sample(f,'MODE REQUEST '+k);
@@ -1184,6 +1186,7 @@ const Sim=(()=>{
    if(vertical==='VNAV'&&d.vert!=='VNAV')FDR.sample(f,'VNAV EXIT '+d.vert+' '+(d.events.at(-1)||'UNKNOWN'));
    else if(d.vert==='VNAV'&&held!==d.vnavLevel&&Number.isFinite(d.vnavLevel))FDR.sample(f,'VNAV CAPTURE '+d.vnavLevel);
    if(forces)FDR.sample(f,wasAir&&!d.air?'CONTACT':!wasAir&&d.air?'LIFTOFF':'',forces);
+   if(forces?.autoDisarm)FDR.sample(f,'SIM AUTOBRAKE OFF • '+forces.autoDisarm);
    if(d.gaFlow&&(gaObserve(f)||(!exam(f)&&legBefore!==d.ga&&d.gaFlow.step<7))){
     Motion.record(d,'SIM GA REVIEW • '+gaStep(f));pause();return;
    }

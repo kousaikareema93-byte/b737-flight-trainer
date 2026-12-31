@@ -214,6 +214,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         if os.getenv('NO_AT'):click("Sim.control('A/T')")
         run(8)
         p.locator('[data-handoff]').wait_for(timeout=30000)
+        if os.getenv('OVERRIDE_TEST'):
+            click("Sim.control('REV PAIR')")
+            assert p.locator('[data-stop-mode=reverse]:visible').first.get_attribute('aria-pressed')=='false'
+            p.get_by_text('SIM • TOUCHDOWN REQUIRED',exact=False).first.wait_for()
         click("Sim.control('SIM FLARE')")
         run(2)
     if not experiment:status.filter(has_text='GROUND').wait_for(timeout=30000)
@@ -221,7 +225,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
     elif manual:p.keyboard.up('ArrowRight')
     if os.getenv('BRAKE_TEST'):
         assert not manual
-        p.locator('[data-axis=both]').press('Home')
+        if os.getenv('OVERRIDE_TEST'):
+            lever=p.locator('[data-axis=both]')
+            lever.tap(position={'x':3,'y':8})
+            assert lever.input_value()=='0'
+        else:p.locator('[data-axis=both]').press('Home')
         pedals=p.locator('[data-axis=toes]')
         if os.getenv('AUTO_TEST'):
             click("Sim.control('AUTO STOP')")
@@ -235,9 +243,20 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             assert pedals.input_value()=='50',pedals.input_value()
         else:pedals.press('End')
         run(4)
+        if os.getenv('OVERRIDE_TEST'):
+            status.filter(has_text=re.compile(r'GS 1[01]\d\.')).wait_for()
+            pedals.scroll_into_view_if_needed()
+            rect=pedals.bounding_box()
+            finger=p.context.new_cdp_session(p)
+            finger.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[
+                dict(x=rect['x']+rect['width']-4,y=rect['y']+rect['height']/2)]))
+            assert pedals.input_value()=='100'
         try:
             status.filter(has_text='ROLL END · GS <1 KT').wait_for(timeout=15000)
             assert 'GS 1.0 KT' not in status.inner_text()
+            if os.getenv('OVERRIDE_TEST'):
+                finger.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+                assert pedals.input_value()=='0'
             print('Roll telemetry',status.inner_text().split(' · GS ',1)[1].split(' · M ')[0])
         except Exception:
             print('Roll timeout',status.inner_text(),p.locator('#app').inner_text()[:900],errors)
@@ -278,7 +297,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert len(gaps)>50 and all(abs(t-.1)<1e-6 for t in gaps)
         assert braking[-1]['gs']<1
         if os.getenv('AUTO_TEST'):
-            assert all(x['forces']['rolloutDelta']['auto'] for x in braking)
+            if os.getenv('OVERRIDE_TEST'):
+                switch=next(i for i,x in enumerate(braking) if not x['forces']['rolloutDelta']['auto'])
+                assert switch>0 and all(not x['autoBrake'] and x['forces']['braking']==1 for x in braking[switch:])
+                events=[r['event'] for r in rows]
+                for key in ('REV PAIR REJECT • SIM • TOUCHDOWN REQUIRED','AUTO STOP ON','SIM AUTOBRAKE OFF • MANUAL BRAKE'):
+                    assert events.count(key)==1,key
+                    print(key)
+                assert braking[switch]['forces']['autoDisarm']=='MANUAL BRAKE'
+                print('Auto ticks before touch pedal takeover',switch,'manual',len(braking)-switch)
+            else:assert all(x['forces']['rolloutDelta']['auto'] for x in braking)
             assert all((x['forces']['rolloutDelta']['reverse']>0)==bool(os.getenv('REV_TEST')) for x in braking)
             assert not braking[-1]['reverse'] and not braking[-1]['autoBrake']
         else:assert all(x['forces']['braking']>0 for x in braking)

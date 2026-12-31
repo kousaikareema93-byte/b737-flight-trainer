@@ -918,8 +918,10 @@ const Motion=(()=>{
   if(d.revDecay&&!d.reverse&&d.n1<=20&&d.n2<=20)delete d.revDecay;
   const wheelPower=loads(s).brakes;
   const manual=q.parkingBrake||d.brake||d.toeL||d.toeR||(typeof Sim!=='undefined'&&Sim.holdingBrake?.(d));
+  let autoDisarm;
   if(d.autoStop&&(!wheelPower||manual||(!d.air&&(!landingRoll||!idle)))){
-   delete d.autoStop;record(d,'SIM AUTOBRAKE OFF');
+   autoDisarm=!wheelPower?'BRAKE POWER':manual?'MANUAL BRAKE':!landingRoll?'NOT ROLLING':'THRUST NOT IDLE';
+   delete d.autoStop;record(d,'SIM AUTOBRAKE OFF • '+autoDisarm);
   }
   if(d.reverse&&(!landingRoll||!idle||!powered(s,d,1)||!powered(s,d,2))){
    delete d.reverse;record(d,'SIM REVERSE OFF');
@@ -1143,8 +1145,8 @@ const Motion=(()=>{
   // Reflect crossings in a paused frame as well as on the next RUN.
   if(f.missionStep===9&&d.air)updateDeparture(f);
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
-  if(landingRoll&&d.gs<1){delete d.autoStop;delete d.reverse}
-  return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,limit:polar.limit,accelBeforeBrakes:acc};
+  if(landingRoll&&d.gs<1){if(d.autoStop)autoDisarm='ROLL END';delete d.autoStop;delete d.reverse}
+  return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,autoDisarm,limit:polar.limit,accelBeforeBrakes:acc};
  }
  return {flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();
