@@ -11,7 +11,7 @@ const BUILD='v32.36', hashes={
  "fdr.js": "j2Az6hZojNDWA1XQJJ5+nlHVlwt2qX4WjNhzBckdjw0=",
  "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
  "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
- "index.html": "3jWA4NTY35dY31RwM9/eBK4OEEFF+0eSKDY9kH2Zl6o=",
+ "index.html": "SXAeeVc5ZKYkqG84hSkMcB3KxCDSZ9y5t7zzpN8F5vU=",
  "instruments.js": "u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI=",
  "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
  "motion.js": "L/VcDEXeLo6ZtFSbwGvOZDpQuGEM9saQ22nk2sBjeVA=",

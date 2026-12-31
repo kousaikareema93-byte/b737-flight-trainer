@@ -208,3 +208,5 @@
 ### Supplemental evidence (no change to historical IDs)
 
 A05-V2 · SIM selector · tests/levels137.py · tests/evidence/levels137.txt · four monotonic stopping distances, degree 3 legacy parity. Partial for AC-07 pending physical calibration.
+
+A09-V2 related only · VAW883-08 · tests/prog138.py · tests/evidence/prog138.txt · preflight OFP 1156 NM vs blank. No additional credit for PROG or en-route predictions. A05-V2 selector implementation 85589e5.

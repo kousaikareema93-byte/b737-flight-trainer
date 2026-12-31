@@ -1,0 +1,33 @@
+Baseline 8df7ddb
+PROG
+RTE ---
+TO ---
+FUEL KG
+10729
+DEST
+OLBA
+TO GO NM
+---
+GS KT
+---
+LAND KG 3010
+PLAN 1156
+<INDEX
+ 
+After
+PROG
+RTE ---
+TO ---
+FUEL KG
+10848
+DEST
+OLBA
+TO GO NM
+1156.0
+OFP ETE MIN
+169
+LAND KG 3029
+PLAN 1156
+<INDEX
+ 
+OFP match before ACT, procedural, offline, no errors True

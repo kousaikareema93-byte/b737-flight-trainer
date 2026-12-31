@@ -174,3 +174,5 @@ Batch 97 · 95/200 unchanged. A15-P2, A16-P1, A19-P1 and T06/07/08/11/12 retain 
 136 • VAW861 export 7 contact861.py LAB=1 BRAKE_TEST=1 AUTO_TEST=1 VERIFY_RWY=1 OVERRIDE_TEST=1 SAVE_RECORD=... Original short tap failed as momentary toes return on release. Sustained Chromium touch transferred from auto to manual, release reset. FDR rejection before contact, auto selection, precise disarm reason. tests/evidence/override136.txt. No device or real autobrake credit. 95/200. Next independent braking and runway model validation.
 
 137 • A05-V2 supplemental SIM landing levels. LAB=1 AUTO_TEST=1 BRAKE_TEST=1 VERIFY_RWY=1 AB_LEVEL=<level> SAVE_RECORD=<file> tests/contact861.py export 7 x4. tests/levels137.py legacy3 1 2 3 MAX. tests/evidence/levels137.txt. Identical level 3 speed and fuel. Assisted only, calibration open. 95/200. Next VAW883-08.
+
+138 • VAW883-08 partial. tests/prog138.py cold new OMDB–OLBA using battery and GPU offline Chromium. Procedural pre-ACT PROG now shows 1156 NM and OFP ETE 169 min. New assignments vary in fuel. No original VAW883 file. tests/evidence/prog138.txt. Next authorization and power guidance. 95/200.
