@@ -1,2 +1,6 @@
 18 indication cases passed
 N1 ACT 54.0/54.0% · SIM CLB REF OFF
+N1 ACT 100.0/100.0% · SIM CLB REF 100% · CLB INACTIVE
+verified 25 files
+offline OK 9
+offline OK 9

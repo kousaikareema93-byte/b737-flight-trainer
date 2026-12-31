@@ -168,3 +168,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 154 · VAW883-12 partial. PLAN RAMP uses ZFW + block and LIVE GW uses remaining fuel. tests/energy154.js trip109/115/148 vs 03cf7bc, source154.py mobile offline. All 146 live schedules identical. tests/evidence/source154.txt. VAW883 original unavailable.
 153 · LAB-PWR152 VAW530 6000–32500 ft coupled VNAV. High saturation remains open. tests/evidence/climb153.txt. Different masses, no paired inference.
 155 · PARTIAL AFDS N1. Shared coupled cap eligibility, distinct manual target, reference and actual. tests/cap155.js 18 cases and tests/air155.py offline cruise REF OFF → tests/evidence/cap155.txt. Active airborne UI unverified. 95/200.
+155b · 16ce5cf8d2 verified 25 assets and 2 offline upgrades × 9 points (verify140.py). level155.py isolated VAW530 cruise import with schedule enabled showed CLB INACTIVE. No Android or power approval.

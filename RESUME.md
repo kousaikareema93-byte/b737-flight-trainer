@@ -1,7 +1,7 @@
 155 · N1 indication tests passed. Next test loaded schedule through reduction and cruise, paired power and fuel. Use git log -1. No main.
 154 · ground31 · LIVE vs PLAN weights verified offline. 153 isolated LAB-PWR152 remains excluded. Next check N1 reference vs applied cap, then paired power runs. 95/200. No main.
 # ground31 · اقرأ هذا أولاً
-- الحالة الدقيقة عبر git log -1 وgit status -sb. قفل .git/trainer.lock قبل الكتابة. النسخة المستقرة 22a1c2c دون نشر. المعاينة bd69db0eca.
+- الحالة الدقيقة عبر git log -1 وgit status -sb. قفل .git/trainer.lock قبل الكتابة. النسخة المستقرة 22a1c2c دون نشر. المعاينة 16ce5cf8d2.
 - النطاق محفوظ في MASTER_TASKS.md وMASTER_21.md وPOST108.md وPOST136.md. المحاور AXIS_COVERAGE.md. التتبع TRACE_200.md. القبول ACCEPTANCE_71.md. لا تغيير على 95/200.
 - استخدم فقط الصفوف والاختبارات المتعلقة بالتغيير. احفظ إحصاءات FDR والاستثناءات في tests/evidence ونتائج كل دفعة في DEVELOPMENT_PROGRESS.md. اختبارات مستهدفة ثم رحلة متصلة عند تغيير مشترك. لا تستبدل اختبار Android بالمحاكاة.
 - 147 معزول. من git archive في مجلد مؤقت شغّل python tests/blend117.py ثم انسخ المجلد، أنشئ .lab147 في النسخة وشغّل python tests/authority147.py فيها. اختبر node tests/authority147.js مع المجلدين. لا تستورد بطاقة المختبر في النسخة العامة.
