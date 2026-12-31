@@ -198,6 +198,8 @@ with sync_playwright() as pw:
       if(Motion.target(f).mode!=='VNAV PTH')return false;
       f.mcp.ias=210;
       if(Motion.select(f,'SPD INTV')||Motion.target(f).ias!==210||Motion.target(f).mode!=='VNAV SPD')return false;
+      if(Motion.select(f,'SPD INTV')||d.spdDescent||Motion.target(f).mode!=='VNAV PTH')throw Error('path not restored');
+      if(Motion.select(f,'SPD INTV'))return false;
       Motion.select(f,'ALT HOLD');
       return !d.speedInt&&!d.spdDescent&&!!Motion.select(f,'SPD INTV');
     }""")

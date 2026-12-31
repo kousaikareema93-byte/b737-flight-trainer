@@ -228,7 +228,7 @@ const Motion=(()=>{
  // the existing 9.6 NM final, speed-loop settling and altitude capture.
  function descentPlan(f,alt,ias){
   const d=f.motion;
-  if(!d.air||!f.plan||d.ga||d.app||((d.speedInt||d.spdDescent)&&d.arrStep==null)||d.radio!==7||
+  if(!d.air||!f.plan||d.ga||d.app||(d.speedInt&&d.arrStep==null)||d.radio!==7||
      !(d.gs>0&&alt<d.alt&&alt===(f.ofp.intercept||3000)))return null;
   const remaining=f.nm-d.along,closure=Math.max(0,d.gs*Math.cos(delta(d.trackT??d.heading,d.course)*rad));
   if(!closure)return null;
@@ -295,7 +295,7 @@ const Motion=(()=>{
   const descent=coupled&&!level&&!path&&!final?descentPlan(f,alt,ias):null;
   const mode=!coupled?d.vert:level?(d.vnavLevel===+v.crzFL*100?'VNAV PTH':'VNAV ALT'):final?'VNAV PTH':
    !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue||path.mcpStop)&&
-    (alt>d.alt||!descent&&(d.speedInt||d.spdDescent))?'VNAV SPD':'VNAV PTH';
+    (alt>d.alt||!descent&&d.speedInt)?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
   return {mode,descent,limit:path?.gates?.[0],path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
  }
@@ -447,14 +447,17 @@ const Motion=(()=>{
    d.flareArm=true;return;
   }
   if(k==='SPD INTV'||k==='ALT INTV'){
-   if(!d.ap||!d.air||d.vert!=='VNAV'||d.ga||d.app)return 'INTV • AIR + CMD + VNAV';
+   const missing=[!d.air&&'ON GROUND',!d.ap&&'CMD OFF',d.vert!=='VNAV'&&('SELECT VNAV · NOW '+d.vert),d.ga&&'GO AROUND',d.app&&'APP ACTIVE'].filter(Boolean);
+   if(missing.length)return k+' • '+missing.join(' / ');
    if(k==='SPD INTV'){
     if(!d.speedInt&&!(m.ias>=100&&m.ias<=399))return 'CHECK MCP IAS';
     d.speedInt=!d.speedInt;
+    if(!d.speedInt)delete d.spdDescent;
     if(d.speedInt&&m.altitude<d.alt-5&&f.missionStep!==13&&!Number.isFinite(d.vnavLevel))d.spdDescent=true;
    }else{
     if(!Number.isFinite(d.vnavLevel))return 'ALT INTV • VNAV ALT REQUIRED';
-    if(Math.abs(m.altitude-d.vnavLevel)<5||m.altitude>Number(f.fmc.v.crzFL)*100)return 'CHECK MCP ALT / CRZ';
+    if(Math.abs(m.altitude-d.vnavLevel)<5)return 'ALT INTV • MCP '+m.altitude+' FT · HOLD '+d.vnavLevel+' FT · اضبط الارتفاع المصرح به على MCP قبل التحرير';
+    if(m.altitude>Number(f.fmc.v.crzFL)*100)return 'ALT INTV • MCP '+m.altitude+' FT ABOVE FMC CRZ FL'+f.fmc.v.crzFL;
     const release=descentRelease(f);
     if(release?.lower&&!release.ack)return 'ALT INTV • SIM ARRIVAL ACK REQUIRED · انتظر تصريح النزول وأكّد القراءة في ATC';
     record(d,'ALT INTV • RELEASE '+d.vnavLevel+' → '+m.altitude);
