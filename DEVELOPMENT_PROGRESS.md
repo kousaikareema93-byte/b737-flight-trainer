@@ -154,3 +154,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 146 • runtime bd69db0eca · A05-V2 partial. VAW861 #7 LAB=1 BRAKE_TEST=1 AUTO_TEST=1 PREARM=1 AB_LEVEL=2 OVERRIDE_TEST=1 VERIFY_RWY=1 tests/contact861.py. ARM airborne → ACTIVE after contact → 54 automatic and 104 manual samples to 0.18 kt. 634.953 m mixed braking. Assisted only, 311.845 fpm. tests/evidence/prearm146.txt and upgrade145.txt. AC-07, AC-08 remain open. Next takeoff and longitudinal calibration in isolated lab, gear/pressure interlocks and continuous flights. 95/200.
 
 147 • LAB-AUTH147 isolated. tests/evidence/authority147.txt. Flat N1 steps 2712→0 /7200. EFB 66785 kg 20°C required 2116→2156 m. VAW818 completed 13 stages, no handoff at 1873 ft, fuel 310.2 kg. FAILED. No runtime promotion. Resume via RESUME.md.
+
+148 · LAB-NET148 only. Engine FF uses the force delivered per engine in air. Old card logic and ground FF unchanged. tests/evidence/net148.txt covers two historical replays, not acceptance. Updated schedule124.js to select the matching force map. public23.py saves failed FDR where available. VAW215 connected run pending.

@@ -1307,6 +1307,16 @@ with sync_playwright() as pw:
         stage(16)
         assert '16 / 16 · Complete' in body() and not errors
         p.screenshot(path='/tmp/public23.png',full_page=True)
+    except Exception:
+        # Keep the original failure even when the recorder is unavailable.
+        if os.getenv('FORCE_LAB') and os.getenv('KEEP_PACKAGE') and not p.is_closed():
+            try:
+                with p.expect_download(timeout=5000) as failure:
+                    p.locator('''[onclick="FDR.save()"]:visible''').first.click(timeout=2000)
+                failure.value.save_as(os.environ['KEEP_PACKAGE']+'.failed.fdr.json')
+            except Exception as exc:
+                print('Failure recorder unavailable',type(exc).__name__)
+        raise
     finally:
         if not p.is_closed() and p.locator('#app').count():print(body()[-850:],errors)
         b.close()

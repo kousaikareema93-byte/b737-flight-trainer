@@ -4,10 +4,14 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const dir=process.argv[2],read=k=>fs.readFileSync(dir+'/'+k,'utf8');
 const {A,E}=vm.runInNewContext(read('index.html').match(/const AC = .*?;/)[0]+read('airports.js')+read('physics.js')+';({A:Air,E:EnergyPlan})',
  {planCI:f=>f.office?.costIndex??30,fuelNow:f=>f.motion.fuel});
+const issued=read("operations.js").match(/const issuedRating='([^']+)'/)[1];
 function forecast(plan,start,end,dt){
  const d={air:true,alt:start.altFt,tas:start.tas,vs:start.vsFpm,fuel:start.fuel,reduceCue:start.reduceFtAGL,accelCue:start.accelFtAGL};
  const model=plan.efb.external?.ratingVersion??'STATIC1';
- assert(['STATIC1','LAB-LAPSE1','LAB-LAPSE2'].includes(model));
+ const scaled=['LAB-AUTH147','LAB-NET148'].includes(model);
+ assert(['STATIC1','LAB-LAPSE1','LAB-LAPSE2'].includes(model)||scaled);
+ // A mixed archive otherwise silently applies a different thrust law.
+ if(model!=='STATIC1')assert(issued===model||(model==='LAB-LAPSE1'&&issued==='LAB-LAPSE2'),'wrong lab archive');
  const f={...plan,motion:d},v=f.fmc.v,managed=E.active(f);
  let rpm=start.engines[0].n1,time=0;
  assert(Math.abs(f.loadsheet.zfw+d.fuel-start.kg)<1);
@@ -19,7 +23,8 @@ function forecast(plan,start,end,dt){
   const drag=A.polar(econ.kg,a.rho,d.tas,0,0,0).drag;
   const mps=d.tas*A.kt;
   const force=drag+econ.kg*(A.g*2000*.3048/60/mps+(managed ? .065*A.kt*Math.max(0,A.tas(target,a)-d.tas):0));
-  rpm=approach(rpm,Math.min(managed?econ.n1:100,20+80*force/A.maxThrust(a.rho)),dt*A.spoolRate);
+  const available=scaled?A.scheduledForce(a,d.tas,100,d,A.end(f,false).elev):A.maxThrust(a.rho);
+  rpm=approach(rpm,Math.min(managed?econ.n1:100,20+80*force/available),dt*A.spoolRate);
   const net=model==='STATIC1'?A.netThrust(a.rho,rpm):
     model==='LAB-LAPSE1'?A.pilotForce(a,d.tas,rpm):A.scheduledForce(a,d.tas,rpm,d,A.end(f,false).elev);
   const acc=(net-drag)/econ.kg-A.g*d.vs*.3048/60/mps;
@@ -27,7 +32,7 @@ function forecast(plan,start,end,dt){
   const h=next>0?Math.min(dt,(end-d.alt)*60/next):dt;
   d.tas+=acc*h/A.kt;
   d.vs=next;d.alt+=h*next/60;
-  d.fuel-=2*A.flow(A.netThrust(a.rho,rpm)/2,f)*h/3600;
+  d.fuel-=2*A.flow(Math.max(1,(model==="LAB-NET148"?net:A.netThrust(a.rho,rpm))/2),f)*h/3600;
   time+=h;
  }
  return [time,start.fuel-d.fuel,A.ias(d.tas,A.atmosphere(d.alt)),rpm];

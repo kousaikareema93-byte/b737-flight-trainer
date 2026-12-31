@@ -226,3 +226,4 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 145 • VAW883-10 partial, 35.14 remains open. Same two UI tests as 144. tests/evidence/view145.txt. GEAR UP bottom 866→514 px, CMD A 746→600 on 320×680 takeoff. Landscape 780×360 547→206 and 427→292. On final GEAR UP 555 and CMD A 641 on 320×680. Secondary controls still scroll. No physical device claim. Next brake authority checks and takeoff model. 95/200.
 
 147 • AC-07 / A15-P2 partial only, tests/evidence/authority147.txt. No new credit, VAW818 failed.
+148 · 35.20 adjacent evidence only, tests/evidence/net148.txt. Flow comparison excludes infeasible thrust and assumes symmetric engines. AC-07 open.
