@@ -809,7 +809,10 @@ function cockpitAct(k){
       if(k==='gpu'&&s.gpu){s.cable=true;s.gpuPending=false}
     }))return;
   }
-  else if(k==="apu"){apuSelect(f,s.apuRun?"OFF":"START")}
+  else if(k==="apu"){
+    if(s.apuRun)return overheadSelect('apuSelector','OFF');
+    apuSelect(f,'START');
+  }
   else if(k==="irsAligned"){if(s.irsMode==='NAV'||s.irsAligned){s.irsMode='OFF';s.irsAligned=false;}else if(need(busPower(s),"IRS يحتاج AC power")){s.irsMode='NAV';s.irsAligned=false;}}
 
   else if(k==="pumpL"){ if(s.pumpL) s.pumpL=false; else if(need(busPower(s),"FUEL PUMP L يحتاج طاقة كهربائية")) s.pumpL=true; }
@@ -1600,7 +1603,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-KlC1p3N+Zj9YfgOsEukpPX0OdTbN16yaKBxjlcjqFDM="></script>
 <script src="./operations.js?build=v32.36" integrity="sha256-F3rvfYT19xibvZ372lribw3o8TaY/+vF76ZiTnzp3WI="></script>
-<script src="./systems.js?build=v32.36" integrity="sha256-Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU="></script>
+<script src="./systems.js?build=v32.36" integrity="sha256-ta/1NWKbWeyzbfzG76AU1HGTgCbsgs4PzkUZUEPExpg="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
 <script src="./physics.js?build=v32.36" integrity="sha256-fcuB38RjG19YeZUT5zNdl8aVL3uH61FzKeXBYKDDIi8="></script>

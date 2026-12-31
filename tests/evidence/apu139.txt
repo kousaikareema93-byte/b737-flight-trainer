@@ -1,0 +1,27 @@
+Before
+first GPU SUPPLY · APU GEN AVAILABLE
+AFTER GRD OFF · BUS 1 / 2 → OFF / OFF
+EXT → BUS 1
+EXT → BUS 2
+APU AVAILABLE · SIM 100% · EGT 420°C
+AIR L LOW · ISO CLOSED · R LOW
+dialogs [] state GPU SUPPLY · APU GEN OFF
+AFTER GRD OFF · BUS 1 / 2 → OFF / OFF
+EXT → BUS 1
+EXT → BUS 2
+APU COOLDOWN · SIM 60% · EGT 260°
+post warning True
+After
+first GPU SUPPLY · APU GEN AVAILABLE
+AFTER GRD OFF · BUS 1 / 2 → OFF / OFF
+EXT → BUS 1
+EXT → BUS 2
+APU AVAILABLE · SIM 100% · EGT 420°C
+AIR L LOW · ISO CLOSED · R LOW
+dialogs ['WARNING · Overhead → AIR CONDITIONING · APU BLEED ON. ألغِ الإطفاء وتحقق من مصدر الهواء البديل ثم اختر APU BLEED → OFF قبل إطفاء الوحدة. متابعة الانقطاع التدريبي؟'] state GPU SUPPLY · APU GEN AVAILABLE
+AFTER GRD OFF · BUS 1 / 2 → OFF / OFF
+EXT → BUS 1
+EXT → BUS 2
+APU AVAILABLE · SIM 100% · 
+post warning False
+Cancel retains APU power. BLEED OFF then APU OFF, cooldown complete.

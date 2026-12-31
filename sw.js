@@ -11,7 +11,7 @@ const BUILD='v32.36', hashes={
  "fdr.js": "j2Az6hZojNDWA1XQJJ5+nlHVlwt2qX4WjNhzBckdjw0=",
  "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
  "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
- "index.html": "SXAeeVc5ZKYkqG84hSkMcB3KxCDSZ9y5t7zzpN8F5vU=",
+ "index.html": "4RQPbIYgvUK/90YvKtM1CsgBJhFn+ExPrAXL3mjda4k=",
  "instruments.js": "u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI=",
  "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
  "motion.js": "L/VcDEXeLo6ZtFSbwGvOZDpQuGEM9saQ22nk2sBjeVA=",
@@ -21,7 +21,7 @@ const BUILD='v32.36', hashes={
  "sim.js": "dmhm0VBQoyPc+motZQix4RJJV0jRShP4zDFKuZV9QrA=",
  "stations.css": "S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=",
  "stations.js": "WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84=",
- "systems.js": "Ldak1zO4tpgaxrpMHs1bNsn2oVfTNcKeapPj0AtAAYU=",
+ "systems.js": "ta/1NWKbWeyzbfzG76AU1HGTgCbsgs4PzkUZUEPExpg=",
  "taxi-in.js": "1FrYhtY6yLxesr1PtgUcC7NLtXO/UWqExhuAcQKV3G8="
 };
 // Shell runtime

@@ -21,11 +21,16 @@ function busTransition(f,key,change,apply){
  const before=grid(f.sys),after=grid({...f.sys,...change});
  const lost=before.ac.flatMap((src,i)=>src&&!after.ac[i]?[i+1]:[]);
  const irs=['L','R'].filter((k,i)=>inertial(f.sys,k).power&&!after.ac[i]&&!after.switched);
- if(lost.length||irs.length){
-  const warning=[lost.length?'AC BUS OFF '+lost.join('/')+' · تحقق من المضخات والإضاءة والأجهزة.':'',
+ const bleed=key==='APU OFF'&&f.sys.apuRun&&f.sys.apuBleed;
+ if(bleed||lost.length||irs.length){
+  const warning=[bleed?'WARNING · Overhead → AIR CONDITIONING · APU BLEED ON. ألغِ الإطفاء وتحقق من مصدر الهواء البديل ثم اختر APU BLEED → OFF قبل إطفاء الوحدة.':'',
+   lost.length?'AC BUS OFF '+lost.join('/')+' · تحقق من المضخات والإضاءة والأجهزة.':'',
    irs.length?'IRS '+irs.join('/')+' · ستفقد المحاذاة لانقطاع المصدرين.':'',
    'متابعة الانقطاع التدريبي؟'].filter(Boolean).join(' ');
-  if(!confirm(warning))return false;
+  if(!confirm(warning)){
+   if(bleed)FDR.sample(f,'APU OFF CANCEL • BLEED ON');
+   return false;
+  }
  }
  apply();
  const describe=g=>g.ac.map(v=>v||'OFF').join('/')+' · BAT '+(g.switched?'ON':'OFF');
