@@ -804,6 +804,15 @@ const Sim=(()=>{
    const project=(a,z)=>[160+180*(a-y)/z-3*err,horizon+180*(h*.3048+4)/z].join(',');
    const w=rw.width/2;
    const edges=[];
+   // Project individual fixed pavement marks, not screen-space dashes.
+   for(let i=0;i<32;i++){
+    const start=Math.max(near,length*i/32-x),end=length*(i+.5)/32-x;
+    if(end>start)edges.push('<path stroke="white" d="M'+project(0,start)+'L'+project(0,end)+'"/>');
+   }
+   for(const [z,color] of [[-x,'#59ffac'],[far,'#ff645e']]){
+    if(z<near)continue;
+    for(let i=-4;i<=4;i++)edges.push('<circle r="1.5" fill="'+color+'" transform="translate('+project(w*i/4,z)+')"/>');
+   }
    // Equal-spaced, illustrative edge markers. Clip every point behind the eye.
    for(let i=0;i<=32;i++){
     const z=length*i/32-x;
@@ -812,9 +821,13 @@ const Sim=(()=>{
    }
    art=`<g transform="rotate(${-bank} 160 65)"><rect x="-300" y="-400" width="920" height="${400+horizon}" fill="#27638d"/>
    ${far>near?`<polygon points="${project(-w,near)} ${project(w,near)} ${project(w,far)} ${project(-w,far)}" stroke="white" fill="#454b57"/>
-   <path d="M${project(0,near)}L${project(0,far)}" stroke="white" stroke-dasharray="6 4"/>${edges.join('')}`:''}</g>`;
+   ${edges.join('')}`:''}</g>`;
   }
   const ils=path&&Crew.deviations(f);
+  const gate=ils&&Motion.approachGate(d,ils);
+  const loc=d.lat==='LOC'?'CAP':!d.app?'RAW':'ARM '+gate?.loc;
+  const gs=d.vert==='G/S'?'CAP':!d.app?'RAW':d.lat!=='LOC'?'WAIT LOC':'ARM '+(gate?.loc==='READY'?gate.gs:gate?.loc);
+
   const angle=Math.atan2(h*.3048,-x)*180/Math.PI;
   const trend=path&&!exam(f)&&Motion.finalTrend(f);
   if(path&&d.air&&x<0&&x>=-10*1852&&Math.abs(err)<90&&mode==='FWD')art+=slopeLights(angle);
@@ -822,7 +835,7 @@ const Sim=(()=>{
   <svg viewBox="0 0 320 130" style="width:100%;height:19vh;background:#183632">${art}</svg>
   ${valid?`RWY ${length}×${rw.width} m · ${x<0?'THR '+fmt(-x):'USED '+fmt(x)} m · LEFT ${fmt(Math.max(0,length-Math.max(0,x)))} m · XTK ${y.toFixed(1)} m<br>`:''}
   ${path&&x<0?`SIM 3° · ${angle.toFixed(2)}° · ${angle>3.2?'HIGH':angle<2.8?'LOW':'ON PATH'}<br>`:''}
-  ${ils?'SIM LOC '+ils.loc.toFixed(2)+'° G/S '+ils.gs.toFixed(2)+'°<br>':''}
+  ${ils?'SIM LOC '+ils.loc.toFixed(2)+'° '+loc+' · G/S '+ils.gs.toFixed(2)+'° '+gs+'<br>':''}
   IAS ${fmt(d.speed)} GS ${fmt(d.gs)} kt · N1 ${fmt(d.n1)}/${fmt(d.n2)}% · VS ${fmt(d.vs)} fpm<br>
   ALT ${fmt(d.alt)} MSL · SIM RWY +${fmt(h)} ft · HDG ${fmt(d.heading)%360}°T<br>PITCH ${d.pitch.toFixed(1)}° · q ${d.longitudinal?.rate?.toFixed(2)??'—'}°/s<br>
   ${landing?`SIM F${flap} VREF ${v.ref} VAPP ${v.app} kt · TD ${fmt(d.offset)} STOP ${fmt(d.stop)} m`:`V1/VR/V2 ${fmt(perf?.v1)}/${fmt(perf?.vr)}/${fmt(perf?.v2)} kt · RED/ACC ${fmt(d.reduceCue)}/${fmt(d.accelCue)} ft`}

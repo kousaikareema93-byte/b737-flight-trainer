@@ -1,0 +1,8 @@
+7 SIM capture boundary cases passed
+10 slope light boundaries passed
+13 SIDE 321 0
+13 FWD 12366 176
+13 TOP 453 0
+8 SIDE 242 0
+8 FWD 9890 146
+8 TOP 361 0

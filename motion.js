@@ -416,15 +416,25 @@ const Motion=(()=>{
   if(d.vert==='G/S'){d.vert='PITCH';if(!d.forceModel)d.stick=d.pitch}
  }
  // Local navigation exercise, not a radio receiver or a certified approach mode.
+ function approachGate(d,e){
+  // SIM only. Existing angular window plus actual closing direction.
+  const angle=Math.abs(delta(d.course,d.heading));
+  const track=Math.abs(delta(d.course,d.trackT??d.heading));
+  const loc=track>=90?'NOT CLOSING':angle>=25?'HDG Δ '+angle.toFixed(1)+'° ≥ 25°':
+   Math.abs(e.loc)>=1?'OUTSIDE ±1°':'READY';
+  const gs=e.gs>.01?'ABOVE PATH':e.gs<-.2?'BELOW WINDOW':'READY';
+  return {loc,gs};
+ }
  function capture(f){
   const d=f.motion;
   if(!d.app||flareContinuation(f))return;
   const e=Crew.deviations(f);
   if(!e||!d.ap){cancelApp(d);record(d,'SIM APP LOST');return}
-  if(d.lat!=='LOC'&&Math.abs(e.loc)<1&&Math.abs(delta(d.course,d.heading))<25){
+  const gate=approachGate(d,e);
+  if(d.lat!=='LOC'&&gate.loc==='READY'){
    d.lat='LOC';record(d,'SIM LOC CAPTURE');
   }
-  if(d.lat==='LOC'&&d.vert!=='G/S'&&e.gs>=-.2&&e.gs<=.01){
+  if(d.lat==='LOC'&&d.vert!=='G/S'&&gate.loc==='READY'&&gate.gs==='READY'){
    resetIntervention(d);d.vert='G/S';record(d,'SIM G/S CAPTURE');
   }
  }
@@ -1177,5 +1187,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){if(d.autoStop)autoDisarm='ROLL END';delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,autoTarget,autoDisarm,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {approachGate,autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();
