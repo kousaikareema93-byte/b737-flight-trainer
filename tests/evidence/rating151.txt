@@ -1,0 +1,3 @@
+15419 ticks limited 5214 peak absolute N 27156.6 mean shortfall N 8459.2
+15419 ticks limited 15419 peak absolute N 0.0 mean shortfall N 0.0
+insufficient for 2000 fpm alone 11938 only with acceleration allowance 3481

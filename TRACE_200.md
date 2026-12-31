@@ -231,3 +231,4 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 149 • A05-V2 partial. LAB=1 BRAKE_TEST=1 AUTO_TEST=1 PREARM=1 AB_LEVEL=2 OVERRIDE_TEST=1 VERIFY_RWY=1 PREARM_INTERLOCK=1 tests/contact861.py original #7. Paused at 10% thrust ACTIVE → WAIT IDLE, idle and manual takeover verified. tests/evidence/interlock149.txt. Assisted only. 95/200.
 
 150 · AC-04 scoped connected evidence and AC-07 partial, tests/evidence/VAW215-148.txt. LAB-NET148 only. 95/200.
+151 • AC-07 FAILED candidate, fixed-state only. tests/evidence/rating151.txt. No credit.
