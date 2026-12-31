@@ -15,10 +15,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
     p.locator('#shellStatus').filter(has_text='جاهزة').wait_for(timeout=30000)
     p.context.set_offline(True)
     p.reload()
+    p.locator("#shellStatus").filter(has_text="جاهزة").wait_for()
     def click(k):p.locator(f'[onclick="{k}"]:visible').first.tap()
     p.locator('summary').filter(has_text='Independent Practice').first.tap()
     p.select_option('#practiceStage','8')
-    click('PracticeLibrary.start()')
+    click("PracticeLibrary.start()")
     p.locator('.progress19 bdi').filter(has_text='9 / 16 · ').first.wait_for()
     click("go('sim')")
     info=p.locator('#radioBox').inner_text()
@@ -28,7 +29,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
         x=p.locator(f"""[onchange="pedSet('{k}',this.value)"]:visible""").first
         x.fill(val)
         x.blur()
+    def status():
+        return p.locator('[data-com-status]:visible').first.inner_text()
+    assert 'TRANSFER' in status()
+    click("go('sim')")
+    click("Sim.readback()")
+    assert 'TRANSFER' in status() and not p.locator('#radioBox [data-transmission]').count()
+    click("go('cockpit')")
+    click("FlightDeck.open('all')")
     click("pedSet('swap1')")
+    assert 'COM1 / CODE MATCH' in status()
     click("go('sim')")
     # Stub only the OS speech sink. No aircraft state writes.
     p.evaluate("""()=>{
@@ -53,6 +63,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
     click("Sim.readback()")
     assert p.evaluate('spoken')==msg
     click('Sim.radioPlay()')
+    assert p.evaluate('spoken')==msg*2
+    click("go('cockpit')")
+    click("FlightDeck.open('all')")
+    click("pedSet('swap1')")
+    click("go('sim')")
+    click("Sim.readback()")
+    assert 'TRANSFER' in status() and line.is_visible()
     assert p.evaluate('spoken')==msg*2
     assert not errors,errors
     b.close()

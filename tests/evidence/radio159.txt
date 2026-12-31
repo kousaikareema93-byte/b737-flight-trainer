@@ -1,0 +1,1 @@
+159 · Chromium 360x780 offline touch practice 8. STBY only request blocked, transfer matched, Tower voice stub and text replay passed, swapping away retained transmission and showed TRANSFER. No flight dynamics changes or FDR. Physical Android untested.
