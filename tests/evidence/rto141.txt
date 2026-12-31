@@ -1,0 +1,33 @@
+rto141
+Taxi stopped SIM • ALPHA → HOLD · RWY 16
+57 m TO LIMIT · GS 0.0 KT · TILLER 0%
+SIM LIMIT 20 KT · XTK 0.0 m CENTER · HDG Δ 0.0° CENTER · BR
+SIM RTO ACTIVE without pedal input
+SIM • ROLL · RWY 16
+499 m ROLL · GS 0.0 KT · TILLER 0%
+FLAPS SEL 5 / ACT 5.0 · EFB 5
+HDG Δ 0.00° / 3° · راقب محور المدرج
+SIM RWY · XTK 0.0 m
+Rejected takeoff stopped and climb blocked
+manual141
+Taxi stopped SIM • ALPHA → HOLD · RWY 16
+55 m TO LIMIT · GS 0.0 KT · TILLER 0%
+SIM LIMIT 20 KT · XTK 0.0 m CENTER · HDG Δ 0.0° CENTER · BR
+SIM • ROLL · RWY 16
+875 m ROLL · GS 0.0 KT · TILLER 0%
+FLAPS SEL 5 / ACT 5.0 · EFB 5
+HDG Δ 0.00° / 3° · راقب محور المدرج
+SIM RWY · XTK 0.0 m
+Rejected takeoff stopped and climb blocked
+x141
+XPDR Throttle · PARK BRAKE SET → RELEASE عند السماح بالحركة • Pedestal · XPDR → ALT ON / TA ONLY / TA/RA
+Taxi stopped SIM • ALPHA → HOLD · RWY 16
+58 m TO LIMIT · GS 0.0 KT · TILLER 0%
+SIM LIMIT 20 KT · XTK 0.0 m CENTER · HDG Δ 0.0° CENTER · BR
+SIM RTO ACTIVE without pedal input
+SIM • ROLL · RWY 16
+576 m ROLL · GS 0.0 KT · TILLER 0%
+FLAPS SEL 5 / ACT 5.0 · EFB 5
+HDG Δ 0.00° / 3° · راقب محور المدرج
+SIM RWY · XTK 0.0 m
+Rejected takeoff stopped and climb blocked

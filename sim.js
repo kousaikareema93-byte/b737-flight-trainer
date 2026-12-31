@@ -628,11 +628,19 @@ const Sim=(()=>{
   if(k==='ALPHA'&&f.missionStep===7&&!d.gs&&!d.taxi&&!running(f)){
    d.alphaLong=!d.alphaLong;d.alphaStop=false;saveF(f);render();return;
   }
+  if(k==='ARM RTO'){
+   if(f.missionStep!==8||d.air||d.gs||d.rto)return note('SIM RTO · STOP BEFORE ROLL');
+   if(!d.rtoArmed&&!loads(f.sys).brakes)return note('SIM RTO · BRAKE POWER REQUIRED');
+   d.rtoArmed=!d.rtoArmed;
+   Motion.record(d,d.rtoArmed?'SIM RTO ARM':'SIM RTO OFF');saveF(f);render();return;
+  }
   if(k==='RTO'){
    if(f.missionStep!==8||d.air||!d.gs||d.rto)return note('RTO • ROLL ONLY');
    d.at=d.atArm=d.takeoffPower=false;d.rto=true;
    f.tq.thrust1=f.tq.thrust2=0;
-   Motion.record(d,'RTO • MANUAL BRAKES REQUIRED');saveF(f);render();return;
+   if(d.rtoArmed&&d.rollCalls?.includes('80 KNOTS')&&loads(f.sys).brakes&&!f.tq.parkingBrake&&!d.brake&&!d.toeL&&!d.toeR&&!holdingBrake(d))d.rtoActive=true;
+   delete d.rtoArmed;
+   Motion.record(d,d.rtoActive?'SIM RTO ACTIVE':'RTO • MANUAL BRAKES REQUIRED');saveF(f);render();return;
   }
   if(d.rto&&['A/T','TO/GA'].includes(k))return note('RTO • RESET ALPHA');
   if(k==='VOICE ROLL'){f.voiceRoll=!f.voiceRoll;saveF(f);render();return}
@@ -931,6 +939,7 @@ const Sim=(()=>{
    <button class="btn" onclick="Sim.control('REVIEW CLB')">Review SIM CLB · ${EnergyPlan.label(f)}</button></div>`:''}
    ${area==='all'&&UI.screen==='sim'?(TaxiIn.active(f)?axes(f)+monitor(f):monitor(f)+runwayPanel(f)+axes(f))+FlightDeck.column(d)+slider('stick','YOKE INPUT',15)+slider('roll','ROLL',30):''}
    ${f.missionStep===8&&!d.air?`<button class="btn pri" aria-pressed="${!!d.takeoffPower}" onclick="Sim.control('TO/GA')">TO/GA · SIM N1</button><button class="btn" onclick="Sim.control('RTO')">REJECT TAKEOFF · IDLE</button>
+   <button class="btn" data-rto-switch onclick="Sim.control('ARM RTO')" aria-pressed="${!!d.rtoArmed}" ${d.gs||d.rto?'disabled':''}>SIM RTO · ${d.rtoActive?'ACTIVE':d.rtoArmed?'ARMED':'OFF'}</button>
    ${!d.runwayMetres&&!d.gs&&!running(f)?`<button class="btn" onclick="Sim.control('ROLL FLOW')" aria-pressed="${!!d.ltoGround}">FF · ${d.ltoGround?'SIM LTO':'LEGACY'} · ROLL ONLY</button>`:''}
    <button class="btn" aria-pressed="${!!f.voiceRoll}" onclick="Sim.control('VOICE ROLL')">VOICE · ${f.voiceRoll?'ON':'OFF'}</button>
    <p dir="rtl">${takeoffN1Ready(f)?'ACT N1 '+f.fmc.v.n1to+'%':'للدفع الآلي راجع EFB ثم CDU → N1 LIMIT → 1L مرتين ثم EXEC'} · A/T للتسليح ثم TO/GA للدفع. ارفع المقدمة عند ROTATE.</p>`:''}
@@ -1094,7 +1103,7 @@ const Sim=(()=>{
   ${Motion.thrustHold(d)?'<div>SIM THR HLD · بعد نداء 80 عقدة لا يحرّك TO/GA الذراعين. راقب N1 الفعلي لكل محرك وقارن الطلب بالحد. التحكم بالذراعين يدوي.</div>':f.missionStep===8&&d.atArm?'<div>A/T ARM · التسليح وحده لا يزيد الدفع. '+(d.rollCalls?.includes('80 KNOTS')?'اختيار TO/GA الآن يثبّت موضع الذراعين.':'للدفع الآلي اختر TO/GA في لوحة التحكم قبل التسارع وتحقق من ارتفاع N1.')+'</div>':''}
   ${d.rto||f.missionStep!==9||!d.air||exam(f)?'':departureGuide(f)}
   ${d.initialClear&&[8,9].includes(f.missionStep)?`<div dir="ltr">TOWER ${d.radio<4?'PLANNED':'INITIAL'} ${d.initialClear} FT · MCP ${mcpState(f).altitude} FT · OFP FL${f.ofp.fl} · ${d.radio>4?'CLIMB CLEARED':d.initialReached?'CONTACT DEPARTURE':'INITIAL ONLY'}</div>`:''}
-  ${d.rto?'<strong>RTO · الدفع إلى الخمول. استخدم BRAKES يدوياً حتى التوقف ثم ثبّت فرامل الوقوف.</strong>':''}
+  ${d.rto?'<strong data-rto-info>'+rtoInfo(d)+'</strong>':''}
   ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+(d.forceModel&&d.flareArm&&d.at?' · SIM A/T عند التسوية بمحركين يمنع زيادة الدفع ويطلب الخمول عندما يتبقى نحو ثانيتين للملامسة حسب الارتفاع ومعدل النزول. راقب N1.':'')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
   ${EnergyPlan.active(f)&&[9,10,11].includes(f.missionStep)?`<p data-econ dir="ltr">${EnergyPlan.label(f)} · CLB N1 CAP ${EnergyPlan.schedule(f).n1}% · IAS TGT ${Math.round(Motion.target(f).ias)}<br>سرعات تدريبية من الوزن ومؤشر التكلفة والارتفاع. حد الدفع من مقاومة الهواء وطاقة الصعود. راقب N1 الفعلي مع VNAV أو LVL CHG والدفع الآلي. تخفيض الدفع والتسارع فوق المطار عند ${d.reduceCue} و${d.accelCue} قدم.</p>`:''}
@@ -1135,7 +1144,18 @@ const Sim=(()=>{
   return readinessView(f)+pathPanel(f)+'<div id="arrivalPanel" class="'+(TaxiIn.active(f)&&UI.groundFocus?'focused':'')+'"><div id="surface">'+ground(f)+'</div>'+controls(f)+'</div>'+Tug.panel(f)+atc(f)+Company.view(f)+(f.missionStep===8&&!f.motion.air?departureCard(f):'')+Crew.gearView(f)+mainPanel(f)+tqView(f)+review(f)+FDR.panel(f)+
    '<p class="muted">نموذج تدريبي تقريبي • محور افتراضي بمحاذاة مدرج الوصول وريـاح تدريبية • NM محلية • لا تستخدمه للطيران. يتوقف الزمن تلقائيًا عند أهداف الحركة. اختر سرعة زمن منخفضة قرب الأرض.</p>';
  }
+ function rtoInfo(d){
+  if(!d.gs)return 'RTO STOP · ثبّت فرامل الوقوف قبل إعادة التمرين';
+  return d.rtoActive?'SIM RTO ACTIVE · كبح كامل بعد REJECT ونداء 80. ضغط الدواسات ينقل الكبح إليك.':'RTO · الدفع إلى الخمول. استخدم BRAKES يدوياً حتى التوقف ثم ثبّت فرامل الوقوف.';
+ }
  function update(f){
+  for(const el of document.querySelectorAll('[data-rto-info]'))el.textContent=rtoInfo(f.motion);
+  for(const el of document.querySelectorAll('[data-rto-switch]')){
+   const d=f.motion;
+   el.disabled=!!(d.gs||d.rto||d.air);
+   el.textContent='SIM RTO · '+(d.rtoActive?'ACTIVE':d.rtoArmed?'ARMED':'OFF');
+   el.setAttribute('aria-pressed',String(!!d.rtoArmed));
+  }
   const infoFms=document.querySelector('[data-fms-values]');
   if(infoFms&&f.motion.air){
    if(infoFms.parentElement.open)infoFms.textContent=fmsValues(f);

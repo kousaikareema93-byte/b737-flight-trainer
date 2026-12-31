@@ -51,7 +51,7 @@ const Motion=(()=>{
      (!Number.isInteger(d.reduceCue)||!Number.isInteger(d.accelCue)||d.reduceCue<=50||d.reduceCue>=d.accelCue||
       !d.initialClear||d.accelCue>=d.initialClear||![undefined,1,2].includes(d.cueStep)))return false;
   if(d.initialClear!=null&&(!Number.isInteger(d.initialClear)||d.initialClear<=0||d.initialClear>=45000))return false;
-  if(['geoDeparture','geoTurn','manualClb','ltoGround','initialReached','alphaLong','alphaStop','rto','atArm','takeoffPower','speedInt','spdDescent','autoStop','reverse','revDecay'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
+  if(['geoDeparture','geoTurn','manualClb','ltoGround','initialReached','alphaLong','alphaStop','rto','rtoArmed','rtoActive','atArm','takeoffPower','speedInt','spdDescent','autoStop','reverse','revDecay'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
   if('vnavLevel' in d&&(!Number.isFinite(d.vnavLevel)||d.vnavLevel<0||d.vnavLevel>42000))return false;
   if(d.useImport!==undefined&&typeof d.useImport!=='boolean')return false;
   if(d.navHistory!==undefined&&(!Array.isArray(d.navHistory)||d.navHistory.length>400||
@@ -922,6 +922,11 @@ const Motion=(()=>{
   if(d.revDecay&&!d.reverse&&d.n1<=20&&d.n2<=20)delete d.revDecay;
   const wheelPower=loads(s).brakes;
   const manual=q.parkingBrake||d.brake||d.toeL||d.toeR||(typeof Sim!=='undefined'&&Sim.holdingBrake?.(d));
+  // SIM uses explicit REJECT and the exercise speed call, not wheel sensors.
+  if(d.rtoArmed&&(!roll||d.air||!wheelPower))delete d.rtoArmed;
+  if(d.rtoActive&&(!roll||!d.rto||d.air||!idle||!wheelPower||manual)){
+   delete d.rtoActive;record(d,'SIM RTO DISARM • CHECK MANUAL BRAKING');
+  }
   let autoDisarm;
   if(d.autoStop&&(!wheelPower||manual||(!d.air&&(!landingRoll||!idle)))){
    autoDisarm=!wheelPower?'BRAKE POWER':manual?'MANUAL BRAKE':!landingRoll?'NOT ROLLING':'THRUST NOT IDLE';
@@ -996,6 +1001,7 @@ const Motion=(()=>{
   const rollingAccel=.12,fullWheelAccel=4.88;
   const autoTarget=landingRoll&&d.autoStop?autoRates[autoSetting(d)]:undefined;
   if(autoTarget)braking=clip((acc+autoTarget-rollingAccel)/fullWheelAccel,0,1);
+  if(d.rtoActive)braking=1;
   const resistance=rollingAccel+fullWheelAccel*braking;
   let rolloutDelta;
   const ang=delta(d.wheelTrack??d.heading,d.course)*rad;
@@ -1057,6 +1063,7 @@ const Motion=(()=>{
    d.runwayMetres=(d.runwayMetres||0)+vx*h*1852/3600;
    d.taxiOffset=(d.taxiOffset||0)+vy*h/3600;
    if(d.rto&&d.gs===0){
+    delete d.rtoActive;
     d.rollStop='RTO STOP • RESET ALPHA';d.taxiViolation=true;d.rollVerified=false;record(d,d.rollStop);return;
    }
    if(d.runwayMetres>f.efb.external.tora||Math.abs(d.taxiOffset)>.005){

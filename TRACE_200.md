@@ -214,3 +214,5 @@ A09-V2 related only · VAW883-08 · tests/prog138.py · tests/evidence/prog138.t
 A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidence/apu139.txt · shutdown warning and recovery only. PROG implementation dc640ca.
 
 الأدلة الجديدة في tests/evidence والأدوات في tests. الشرطات لا تنفي الأدلة التاريخية. بقي 95/200 ضمن نطاقها السابق.
+
+141 · A05-V2 partial · tests/departure33.py LIBRARY=1 RTO=auto (also XPDR_TEST=1), RTO=manual. tests/evidence/rto141.txt. PMDG NGX FCOM v1 Before Taxi selector RTO. Exercise uses explicit reject after 80 call as proxy, full model wheel demand with hydraulic brakes. Pedal takeover, loss of pressure and low speed require separate tests. Positions from roll start 499 and 576 m automatic, 875 m manual, UI timing varied. Stopped and blocked climb all three. STBY showed Pedestal options at RUN. No device verification. 95/200. Next independent climb fuel validation.

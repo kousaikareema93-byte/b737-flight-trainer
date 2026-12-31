@@ -67,7 +67,7 @@ const FDR=(()=>{
     flapSel:q.flaps,flapAct:d.flapActual,hydB:hydPressure(s,'B'),gear:d.gearTravel,
     ga:d.ga,gaStep:d.gaFlow?.step,flare:!!d.flare,rollout:!!d.rollout,spoiler:q.speedBrake,reverse:!!d.reverse,
     ground:d.inbound?{...d.inbound}:null,tiller:d.tiller,rudder:d.rudder,park:q.parkingBrake,lock:d.brake,pedal:Sim.holdingBrake(d),
-    autoBrake:!!d.autoStop,autoLevel:Motion.autoSetting(d),brakeL:d.toeL,brakeR:d.toeR,
+    rtoActive:!!d.rtoActive,rtoArmed:!!d.rtoArmed,autoBrake:!!d.autoStop,autoLevel:Motion.autoSetting(d),brakeL:d.toeL,brakeR:d.toeR,
     runwayContact:event==='CONTACT'&&f.plan?{runway:f.plan.arrival,arr:f.arr,alongM:d.offset,crossM:d.lateral,
      lengthM:Air.end(f).length-Air.end(f).displaced,widthM:Air.end(f).width,arrivalStep:d.arrStep}:undefined,
     impactFpm:event==='CONTACT'?d.impact:null};
@@ -78,7 +78,7 @@ const FDR=(()=>{
   try{
    const d=f.motion,q=f.tq,s=f.sys;
    const h=d.alt-Air.end(f,d.along>f.nm/2).elev;
-   const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.vnavLevel,d.speedInt,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop].join('/');
+   const state=[f.missionStep,d.air,d.ap,d.at,d.lat,d.vert,d.vnavLevel,d.speedInt,d.ga,d.flare,d.rollout,d.gearSel,q.flaps,q.speedBrake,d.reverse,d.autoStop,d.rtoArmed,d.rtoActive].join('/');
    // Preserve every 100 ms physics tick on the ground after contact,
    // including an off-pavement miss and the final low-speed brake sample.
    const landingRoll=!d.air&&f.missionStep===13&&(d.touch||d.miss);

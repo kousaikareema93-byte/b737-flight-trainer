@@ -272,6 +272,13 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
     go('mission')
     assert p.locator('[onclick="missionAdvance()"]:visible').first.is_disabled()
     go("cockpit")
+    if os.getenv('XPDR_TEST'):
+        field("pedSet","xpdr","STBY")
+        go("sim")
+        p.locator('#clock').tap()
+        print('XPDR',p.get_by_text('Pedestal · XPDR → ALT ON',exact=False).first.inner_text()[:170])
+        assert 'GS 0.0 KT' in status.inner_text()
+        go('cockpit')
     field("pedSet","xpdr","ALT ON")
     click("tqSet('parkingBrake')")
     go("sim")
@@ -315,12 +322,18 @@ with ThreadingHTTPServer(('127.0.0.1',0), SimpleHTTPRequestHandler) as server,sy
     go('mission')
     for j in range(2):p.locator(".review").nth(j).tap()
     go('sim')
+    if os.getenv('RTO')=='auto':
+        click("Sim.control('ARM RTO')")
+        assert 'SIM RTO · ARMED' in p.inner_text('#app')
     thrust.press('End')
     roll(2)
     if os.getenv('RTO'):
         status.filter(has_text='80 KNOTS').wait_for(timeout=40000)
         click("Sim.control('RTO')")
-        p.locator('[data-axis=toes]').press('End')
+        if os.getenv('RTO')=='auto':
+            assert 'SIM RTO ACTIVE' in p.inner_text('#app')
+            print('SIM RTO ACTIVE without pedal input')
+        else:p.locator('[data-axis=toes]').press('End')
         p.locator('#groundMap').filter(has_text='RTO STOP').wait_for(timeout=25000)
         print(p.inner_text('#groundMap')[:140])
         assert 'GS 0.0 KT' in p.inner_text('#groundMap')
