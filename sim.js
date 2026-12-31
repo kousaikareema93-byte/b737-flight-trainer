@@ -307,6 +307,9 @@ const Sim=(()=>{
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
   ${d.radio===3&&!d.requested&&f.missionStep===8?`<label>تمرين اختياري · حدّد ارتفاعاً أولياً بالقدم قبل طلب Tower. المصدر إعداد التمرين. بدونه يكون الصعود مباشراً.<input id="initialSIM" type="number" step="100" value="${d.initialClear||''}"></label>
   <button class="btn" onclick="Sim.control('ENERGY')">LOAD SIM ENERGY · ${EnergyPlan.label(f)}</button>
+  <details data-energy-source><summary>مصدر سرعات الصعود · OFP / LIVE</summary>
+  <p dir="ltr">${EnergyPlan.label(f,true)}</p>
+  <p>الخطة تستخدم الوزن دون الوقود مع وقود المغادرة المخطط (BLOCK). الحساب الحي يستخدم الوقود المتبقي. تُحسب السرعة قبل تقريب العقدة والماخ، وقد تتغير مع الوزن. تحقق من مؤشر التكلفة ومستوى التحليق في PERF INIT قبل الاعتماد.</p></details>
   <details><summary>توقفات الصعود الاختيارية · SIM ONLY</summary>
   ارتفاعات تدريبية يحددها المتدرب فوق مطار المغادرة، وليست قيماً معتمدة. يتوقف الزمن للمراجعة دون تحريك أدوات التحكم.
   <label>Thrust Reduction · مراجعة خفض الدفع (ft)<input type="number" id="reduceSIM" value="${d.reduceCue||''}"></label>

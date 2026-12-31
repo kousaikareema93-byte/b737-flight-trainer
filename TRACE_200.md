@@ -233,3 +233,5 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 150 · AC-04 scoped connected evidence and AC-07 partial, tests/evidence/VAW215-148.txt. LAB-NET148 only. 95/200.
 151 • AC-07 FAILED candidate, fixed-state only. tests/evidence/rating151.txt. No credit.
 152 • AC-07 open. tests/evidence/project152.txt projection only. No additional credit.
+154 · A10-V1 related only. tests/evidence/source154.txt. No new acceptance.
+153 · Climb performance PARTIAL · tests/climb153.py → tests/evidence/climb153.txt. Saturation 84.87%. No score change.

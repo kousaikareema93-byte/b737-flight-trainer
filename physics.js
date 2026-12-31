@@ -190,8 +190,9 @@ const Air=(()=>{
 
 // SIM energy budget only. No manufacturer climb rating or obstacle data.
 const EnergyPlan=(()=>{
- function schedule(f){
-  const kg=f.loadsheet.zfw+fuelNow(f),ci=planCI(f),fl=f.ofp.fl;
+ function schedule(f,planned=false){
+  // Match dispatch mass at engine-off release, not fuel remaining on a later page visit.
+  const kg=f.loadsheet.zfw+(planned?f.ofp.block:fuelNow(f)),ci=planCI(f),fl=f.ofp.fl;
   if(!(kg>0&&ci>=0&&fl>0))return null;
   const trade=ci/(100+ci);
   const clean=Math.sqrt(2*kg*Air.g/(1.225*124*Math.sqrt(.021/.045)))/Air.kt;
@@ -199,7 +200,7 @@ const EnergyPlan=(()=>{
   const cruise=Air.atmosphere(fl*100);
   const base=Air.tas(clean*1.22,cruise)/cruise.a;
   const mach=+Air.clamp(base+(.82-base)*trade,.4,.82).toFixed(3);
-  const d=f.motion,alt=d?.air?d.alt:Air.end(f,false).elev;
+  const d=planned?null:f.motion,alt=d?.air?d.alt:Air.end(f,false).elev;
   const a=Air.atmosphere(alt),speed=d?.air?d.tas:Air.tas(Math.min(250,climb),a);
   const v=Math.max(1,speed*Air.kt);
   const drag=Air.polar(kg,a.rho,speed,0,d?.air?d.flapActual||0:0,0).drag;
@@ -222,9 +223,9 @@ const EnergyPlan=(()=>{
   }
   return Math.round(high/100)*100;
  }
- function label(f){
-  const p=schedule(f);
-  return p?'SIM CI '+p.ci+' · CLB '+p.climb+' KT / M'+p.mach+' · CRZ M'+p.mach+' · DES M'+p.mach+' / '+p.descent+' KT · XOVER CLB/DES '+crossover(p.climb,p.mach)+'/'+crossover(p.descent,p.mach)+' FT · RED / ACC '+p.red+' / '+p.acc+' FT AGL':'NO MODEL';
+ function label(f,planned=false){
+  const p=schedule(f,planned);
+  return p?'SIM CI '+p.ci+' · CLB '+p.climb+' KT / M'+p.mach+' · CRZ M'+p.mach+' · DES M'+p.mach+' / '+p.descent+' KT · XOVER CLB/DES '+crossover(p.climb,p.mach)+'/'+crossover(p.descent,p.mach)+' FT · RED / ACC '+p.red+' / '+p.acc+' FT AGL · '+(planned?'PLAN RAMP ':'LIVE GW ')+Math.round(p.kg)+' KG':'NO MODEL';
  }
  function active(f){return f.fmc?.energy===1&&+f.fmc.v.ci===planCI(f)&&+f.fmc.v.crzFL===f.ofp.fl}
  return {schedule,label,active,crossover};

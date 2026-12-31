@@ -1,0 +1,6 @@
+VAW366 48 unchanged live schedules; 38 different from plan
+VAW477 49 unchanged live schedules; 39 different from plan
+VAW215 49 unchanged live schedules; 39 different from plan
+LOAD SIM ENERGY · SIM CI 30 · CLB 267 KT / M0.772 · CRZ M0.772 · DES M0.772 / 243 KT · XOVER CLB/DES 34100/38200 FT · RED / ACC 1010 / 2020 FT AGL · LIVE GW 61746 KG
+SIM CI 30 · CLB 267 KT / M0.772 · CRZ M0.772 · DES M0.772 / 243 KT · XOVER CLB/DES 34100/38200 FT · RED / ACC 1010 / 2020 FT AGL · PLAN RAMP 61762 KG
+OFP and ground source matched offline

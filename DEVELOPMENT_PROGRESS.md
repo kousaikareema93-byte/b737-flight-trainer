@@ -164,3 +164,6 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 151 • VAW215 frozen climb, tests/evidence/rating151.txt. First harness looked for unpublished demand field, corrected by independently reconstructing its formula. 15419 valid ticks. CAP151 saturates throughout. Not accepted.
 
 152 • Lab only, tests/evidence/{accel152,power152,project152}.txt. Initial transient budget negative on 13060/15419 points. Constant-IAS power budget 0 negative, peak finite-difference residual 0.0493 N. Hypothetical forecast 6000–32500 ft 1385.31 s / 1833.20 kg / IAS 276 vs NET148 recorded 1541.8 s / 1944.79 kg / 255.4. N1 saturation unresolved. NET148 regression byte identical. Not flight evidence.
+
+154 · VAW883-12 partial. PLAN RAMP uses ZFW + block and LIVE GW uses remaining fuel. tests/energy154.js trip109/115/148 vs 03cf7bc, source154.py mobile offline. All 146 live schedules identical. tests/evidence/source154.txt. VAW883 original unavailable.
+153 · LAB-PWR152 VAW530 6000–32500 ft coupled VNAV. High saturation remains open. tests/evidence/climb153.txt. Different masses, no paired inference.

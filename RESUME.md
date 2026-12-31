@@ -1,3 +1,4 @@
+154 · ground31 · LIVE vs PLAN weights verified offline. 153 isolated LAB-PWR152 remains excluded. Next check N1 reference vs applied cap, then paired power runs. 95/200. No main.
 # ground31 · اقرأ هذا أولاً
 - الحالة الدقيقة عبر git log -1 وgit status -sb. قفل .git/trainer.lock قبل الكتابة. النسخة المستقرة 22a1c2c دون نشر. المعاينة bd69db0eca.
 - النطاق محفوظ في MASTER_TASKS.md وMASTER_21.md وPOST108.md وPOST136.md. المحاور AXIS_COVERAGE.md. التتبع TRACE_200.md. القبول ACCEPTANCE_71.md. لا تغيير على 95/200.
