@@ -557,6 +557,21 @@ const Motion=(()=>{
      ![1,2].every(i=>powered(f.sys,d,i)))return null;
   return EnergyPlan.schedule(f);
  }
+ function coupledCap(f,t,count){
+  const d=f.motion;
+  return EnergyPlan.active(f)&&d.air&&d.ap&&d.at&&!d.ga&&f.missionStep===9&&count===2&&
+   ['VNAV','LVL CHG'].includes(d.vert)&&t.alt>d.alt+4&&d.alt-Air.end(f,false).elev>=d.reduceCue?EnergyPlan.schedule(f):null;
+ }
+ function climbIndication(f,t){
+  const d=f.motion;
+  if(!EnergyPlan.active(f))return 'CLB REF OFF';
+  const ref='CLB REF '+EnergyPlan.schedule(f).n1+'%';
+  if(d.takeoffPower)return ref+' · TO POWER / CLB INACTIVE';
+  const hand=manualCap(f);
+  if(hand)return ref+' · A/T TARGET '+hand.n1+'%';
+  const cap=coupledCap(f,t,[1,2].filter(i=>powered(f.sys,d,i)).length);
+  return ref+(cap?' · A/T CAP '+cap.n1+'%':' · CLB INACTIVE');
+ }
  function thrustHold(d){
   // Exercise cue, not a certified transition speed.
   return !!(d.takeoffPower&&d.at&&d.rollCalls?.includes('80 KNOTS'));
@@ -967,8 +982,7 @@ const Motion=(()=>{
   // limited to its own half of the combined model, even with A/T engaged.
   const count=Number(powered(s,d,1))+Number(powered(s,d,2));
   const handPlan=manualCap(f);
-  const climbPlan=EnergyPlan.active(f)&&d.air&&d.ap&&d.at&&!d.ga&&f.missionStep===9&&count===2&&
-   ['VNAV','LVL CHG'].includes(d.vert)&&t.alt>d.alt+4&&d.alt-Air.end(f,false).elev>=d.reduceCue?EnergyPlan.schedule(f):null;
+  const climbPlan=coupledCap(f,t,count);
   // Use remaining climb power for acceleration only below the speed target.
   const assist=climbPlan&&t.mode==='VNAV SPD'?mass*Math.max(0,Air.tas(t.ias,a)-d.tas)*knot*speedGain/max:0;
   const command=d.takeoffPower?1:handPlan?(handPlan.n1-20)/80:count===1?Math.min(1,2*demand):climbPlan?Math.min(demand+assist,(climbPlan.n1-20)/80):demand;
@@ -1160,5 +1174,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){if(d.autoStop)autoDisarm='ROLL END';delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,autoTarget,autoDisarm,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

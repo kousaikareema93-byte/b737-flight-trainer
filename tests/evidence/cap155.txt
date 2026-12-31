@@ -1,0 +1,2 @@
+18 indication cases passed
+N1 ACT 54.0/54.0% · SIM CLB REF OFF

@@ -1128,7 +1128,7 @@ const Sim=(()=>{
   ${d.rto?'<strong data-rto-info>'+rtoInfo(d)+'</strong>':''}
   ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+(d.forceModel&&d.flareArm&&d.at?' · SIM A/T عند التسوية بمحركين يمنع زيادة الدفع ويطلب الخمول عندما يتبقى نحو ثانيتين للملامسة حسب الارتفاع ومعدل النزول. راقب N1.':'')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
-  ${EnergyPlan.active(f)&&[9,10,11].includes(f.missionStep)?`<p data-econ dir="ltr">${EnergyPlan.label(f)} · CLB N1 CAP ${EnergyPlan.schedule(f).n1}% · IAS TGT ${Math.round(Motion.target(f).ias)}<br>سرعات تدريبية من الوزن ومؤشر التكلفة والارتفاع. حد الدفع من مقاومة الهواء وطاقة الصعود. راقب N1 الفعلي مع VNAV أو LVL CHG والدفع الآلي. تخفيض الدفع والتسارع فوق المطار عند ${d.reduceCue} و${d.accelCue} قدم.</p>`:''}
+  ${EnergyPlan.active(f)&&[9,10,11].includes(f.missionStep)?`<p data-econ dir="ltr">${EnergyPlan.label(f)} · ${Motion.climbIndication(f,Motion.target(f))} · IAS TGT ${Math.round(Motion.target(f).ias)}<br>سرعات تدريبية من الوزن ومؤشر التكلفة والارتفاع. حد الدفع من مقاومة الهواء وطاقة الصعود. راقب N1 الفعلي مع VNAV أو LVL CHG والدفع الآلي. تخفيض الدفع والتسارع فوق المطار عند ${d.reduceCue} و${d.accelCue} قدم.</p>`:''}
   ${landingCoach(f)}
   ${handoff(f)?'<strong data-handoff>SIM HOLD · 100 FT AGL · أوقفنا الزمن للتدريب قبل الملامسة. افصل CMD للتحكم بالميل والدفع أو سلّح SIM FLARE ثم استأنف. لا ينفذ VNAV أو G/S التسوية تلقائياً.</strong>':''}
   ${missedFuel(f)}

@@ -1010,7 +1010,6 @@ function fmsValues(f){
  const d=f.motion,t=Motion.target(f),m=f.mcp,v=f.fmc.v;
  const phase=Motion.phase(f),atc=Sim.clearance(f);
  const tod=d.touch?null:Motion.tod(f)-d.along;
- const perf=EnergyPlan.active(f)?EnergyPlan.schedule(f):null;
  const armed=d.ap&&d.vert==='VNAV'&&d.vnavLevel===+v.crzFL*100&&m.altitude<d.vnavLevel;
  const source=d.speedInt?'SPD INTV / MCP':!d.at?'MANUAL THRUST':d.ap&&d.vert==='VNAV'&&!t.final&&!d.ga?'FMC / VNAV':'MCP / SIM';
  const lines=[
@@ -1019,7 +1018,7 @@ function fmsValues(f){
   'ALT '+Math.round(d.alt)+' → '+Math.round(t.alt)+' FT · MCP '+m.altitude+' · CRZ FL'+(v.crzFL||'—'),
   'ATC ACK · '+(atc?.text||'—'),
   'LEG · '+(t.path?.issue||t.limit?.name||'—')+' · SPD LIMIT '+(t.path?.speed||t.limit?.speed||'—'),
-  'N1 ACT '+[1,2].map(i=>engineData(f,i).n1.toFixed(1)).join('/')+'% · SIM CLB CAP '+(perf?perf.n1+'%':'OFF'),
+  'N1 ACT '+[1,2].map(i=>engineData(f,i).n1.toFixed(1)).join('/')+'% · SIM '+Motion.climbIndication(f,t),
   'FUEL '+Math.round(d.fuel)+' KG · EST LAND '+arrivalFuel(f)+' KG · PLAN '+(f.ofp.fuel?.land??'—')+' KG'
  ];
  if(t.descent)lines.push('SIM DES REQ '+(t.descent.need===null?'—':Math.round(t.descent.need))+' FPM · '+(t.descent.drag?'DRAG REQUIRED':'PATH'));
@@ -1062,7 +1061,7 @@ function cduView(f){
  else if(pg==='PERF INIT'){const z=+fmcVal(m,'zfw'),gw=Number.isFinite(z)&&z>0?Math.round(z+fuelNow(f)):'-----';
   put(1,officePerf(f)?'GW KG '+gw:'TOW KG '+v('towGW'),'CRZ FL '+v('crzFL'));
   put(2,'FUEL KG '+Math.round(fuelNow(f)),officePerf(f)?'TOW KG '+v('towGW'):'GW KG '+gw);put(3,'ZFW KG '+v('zfw'));put(4,(Number.isInteger(f.office?.costIndex)?'RSV KG ':'FINAL KG ')+v('reserves'));put(5,'COST INDEX '+v('ci'));put(6,'<INDEX','N1 LIMIT>');}
- else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(4,'SEL TEMP','UNAVAIL');put(5,'SIM CLB CAP',EnergyPlan.schedule(f)?.n1??'UNAVAIL');put(3,m.p.n1to?'MOD N1':m.n1?'ACT N1':'SIM REF',efbAccepted(f)?v('n1to'):'---');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
+ else if(pg==='N1 LIMIT'){put(1,'TO N1 %',efbAccepted(f)&&f.efb.external.n1?f.efb.external.n1:'UNAVAILABLE');put(4,'SEL TEMP','UNAVAIL');put(5,'SIM CLB REF',EnergyPlan.schedule(f)?.n1??'UNAVAIL');put(3,m.p.n1to?'MOD N1':m.n1?'ACT N1':'SIM REF',efbAccepted(f)?v('n1to'):'---');put(2,'OAT C '+(efbInputs(f).oat||'---'),efbInputs(f).thrust);put(6,'<INDEX','TAKEOFF>');}
  else if(pg==='TAKEOFF REF'){put(1,'FLAPS '+v('flaps'),'V1 '+v('v1'));put(2,'N1 '+(efbAccepted(f)?f.efb.external.n1||'---':'---'),'VR '+v('vr'));put(3,trimLine(f,m),'V2 '+v('v2'));if(efbAccepted(f)&&!f.motion?.air)put(4,'EFB '+f.efb.external.v1+'/'+f.efb.external.vr+'/'+f.efb.external.v2,'LOAD MOD>');put(5,efbAccepted(f)?(labCard(f)?'LAB · %MAC / KT':'IMPORT · KT'):'NO SPEED DATA');put(6,'<INDEX');}
  else if(pg==='TAKEOFF REF 2'){
   put(1,'RW WIND '+(m.wind29||'---/---'),'RW COND '+(m.cond29||'---'));
@@ -1614,11 +1613,11 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./physics.js?build=v32.36" integrity="sha256-3YyvqkA88agE5mab6QVXRPVRptC0RfbMQogs3ADbJ0o="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-4J/JTMAcfl/x4JnadmCiGO8Fv3FW++X9elbzA+XlNsU="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-6GlFUhtOe2Cfycaa2I3t6TNnVELejWkMy1nimKS0Zgc="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-a3vPQyXFvs/2Gmx1eyLSA+ykr9J/3g9+Hit6Waq21LU="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-1FrYhtY6yLxesr1PtgUcC7NLtXO/UWqExhuAcQKV3G8="></script>
 <script src="./fdr.js?build=v32.36" integrity="sha256-LiIcZMhPy9Iwd8wLh24u7BYaxCqrJIQ7l1UuvGac8UA="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-x5iqz5hOMyoPQ4PuW7x2DbXWs7ckTGRbcwnSZz/+CCE="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-uaRYPLs9lYkqjUd8v6lzI9mUL6hk53UoOxVO3HfKMOs="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-j4YIhpGWiEx8WLd7ZIHPUEMXPYNoMyN9lCadZCbkzuc="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>

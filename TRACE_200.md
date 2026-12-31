@@ -235,3 +235,4 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 152 • AC-07 open. tests/evidence/project152.txt projection only. No additional credit.
 154 · A10-V1 related only. tests/evidence/source154.txt. No new acceptance.
 153 · Climb performance PARTIAL · tests/climb153.py → tests/evidence/climb153.txt. Saturation 84.87%. No score change.
+155 · PARTIAL AFDS N1. Shared coupled cap eligibility, distinct manual target, reference and actual. tests/cap155.js 18 cases and tests/air155.py offline cruise REF OFF → tests/evidence/cap155.txt. Active airborne UI unverified. 95/200.

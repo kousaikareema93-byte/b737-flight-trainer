@@ -30,7 +30,7 @@ html=html.replace('<head>',"""<head><script>
 {const u=new URL(location.href);u.searchParams.set('engineering','1');history.replaceState(null,'',u);}
 </script>""",1)
 p.write_text(html)
-sp.run([sys.executable,'-c',git('show',rev+':tests/build_shell.py').decode(),'v32.36.154'],cwd=dest,check=True)
+sp.run([sys.executable,'-c',git('show',rev+':tests/build_shell.py').decode(),'v32.36.155'],cwd=dest,check=True)
 # CacheStorage is origin-wide. Pinned siblings must not purge one another.
 sw=dest/'sw.js'
 worker=sw.read_text()

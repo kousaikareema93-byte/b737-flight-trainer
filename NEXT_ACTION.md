@@ -1,3 +1,4 @@
+155 · N1 indication tests passed. Next test loaded schedule through reduction and cruise, paired power and fuel. Use git log -1. No main.
 154 · ground31 · LIVE vs PLAN weights verified offline. 153 isolated LAB-PWR152 remains excluded. Next check N1 reference vs applied cap, then paired power runs. 95/200. No main.
 Batch 114 · follow isolated VAW635 in /tmp/trip113.log. Verify new card performance. No main.
 Batch 113 · long FDR export. Inspect /tmp/trip113.log before repeating isolated flight. No main.
