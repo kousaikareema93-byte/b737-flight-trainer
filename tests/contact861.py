@@ -223,13 +223,29 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         assert not manual
         p.locator('[data-axis=both]').press('Home')
         pedals=p.locator('[data-axis=toes]')
-        if os.getenv('HALF'):
+        if os.getenv('AUTO_TEST'):
+            click("Sim.control('AUTO STOP')")
+            assert p.locator('[data-stop-mode=autoStop]:visible').first.get_attribute('aria-pressed')=='true'
+            if os.getenv('REV_TEST'):
+                click("Sim.control('REV PAIR')")
+                assert p.locator('[data-stop-mode=reverse]:visible').first.get_attribute('aria-pressed')=='true'
+        elif os.getenv('HALF'):
             pedals.press('Home')
             for _ in range(5):pedals.press('PageUp')
             assert pedals.input_value()=='50',pedals.input_value()
         else:pedals.press('End')
         run(4)
-        status.filter(has_text=re.compile(r'GS 0\.\d KT')).wait_for(timeout=15000)
+        try:
+            status.filter(has_text='ROLL END · GS <1 KT').wait_for(timeout=15000)
+            assert 'GS 1.0 KT' not in status.inner_text()
+            print('Roll telemetry',status.inner_text().split(' · GS ',1)[1].split(' · M ')[0])
+        except Exception:
+            print('Roll timeout',status.inner_text(),p.locator('#app').inner_text()[:900],errors)
+            if '▶' in status.inner_text():p.locator('#clock').tap()
+            if os.getenv('SAVE_RECORD'):
+                with p.expect_download() as dl:click('FDR.save()')
+                dl.value.save_as(os.environ['SAVE_RECORD']+'.failed')
+            raise
         if '▶' in status.inner_text():p.locator('#clock').tap()
     click('FDR.toggle()')
     with p.expect_download() as dl:click('FDR.save()')
@@ -260,7 +276,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
         gaps=[b['time']-a['time'] for a,b in zip([hit]+braking,braking)]
         print('Roll ticks, max gap, end GS, distance m',len(gaps),max(gaps),braking[-1]['gs'],(braking[-1]['alongNm']-hit['alongNm'])*1852)
         assert len(gaps)>50 and all(abs(t-.1)<1e-6 for t in gaps)
-        assert braking[-1]['gs']<2 and all(x['forces']['braking']>0 for x in braking)
+        assert braking[-1]['gs']<1
+        if os.getenv('AUTO_TEST'):
+            assert all(x['forces']['rolloutDelta']['auto'] for x in braking)
+            assert all((x['forces']['rolloutDelta']['reverse']>0)==bool(os.getenv('REV_TEST')) for x in braking)
+            assert not braking[-1]['reverse'] and not braking[-1]['autoBrake']
+        else:assert all(x['forces']['braking']>0 for x in braking)
     ticks=[r for r in rows if r['event']=='TICK' and r['air']]
     assert ticks and all(r['forces']['dragN']>0 for r in ticks)
     if manual:print('Inputs',[(r['fieldHeightFt'],r['stick'],r['engines'][0]['lever']) for r,last in zip(rows[1:],rows) if r['air'] and (last['stick']!=r['stick'] or last['engines'][0]['lever']!=r['engines'][0]['lever'])][-8:])

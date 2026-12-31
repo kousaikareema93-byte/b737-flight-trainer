@@ -1,0 +1,12 @@
+Roll timeout Ⅱ 0:56:27 · GROUND · HDG °T HW 6.6 / X 4.5 FROM RIGHT KT · IAS 7.6 · TAS 8.8 · GS 1.0 KT · M 0.013 · 12 FT · 0 
+Roll telemetry 0.9 KT · ROLL END · GS <1 KT
+Roll telemetry 0.96 KT · ROLL END · GS <1 KT
+identical frames incl CONTACT 273 end kt 0.9081602893221968
+identical frames incl CONTACT 260 end kt 0.9589147963354064
+auto at zero wheel demand s 0.0
+seconds, m, final kt 27.2 937.5077 0.9082
+m/s {'wheel': 42.2431, 'rolling': 3.264, 'drag': 18.6088, 'spoiler': 3.885, 'reverse': 0.0, 'forward': -0.0009, 'gravity': 0.0}
+auto at zero wheel demand s 8.9
+seconds, m, final kt 25.9 866.978 0.9589
+m/s {'wheel': 11.1775, 'rolling': 3.108, 'drag': 17.0259, 'spoiler': 3.5423, 'reverse': 33.1201, 'forward': 0.0, 'gravity': 0.0}
+matched touchdown, reverse reduces wheel demand
