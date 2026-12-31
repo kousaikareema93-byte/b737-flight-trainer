@@ -200,11 +200,18 @@ const FDR=(()=>{
     <output style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;color:#bceae6"></output>`;
    const get=s=>pane.querySelector(s),run=get('[data-run]'),events=get('[data-event]'),metric=get('[data-channel]'),seek=get('input[type=range]'),play=get('[data-play]');
    const traces={ias:'IAS kt',altFt:'ALT ft',fieldHeightFt:'SIM FIELD ft',vsFpm:'VS fpm',pitch:'Pitch °',pitchRate:'Pitch rate °/s',stick:'Yoke',fuel:'Fuel kg',flapAct:'Flaps',crossNm:'XTK NM',gs:'GS kt',
+    wheel:'Wheel decel m/s²',reverseDecel:'Reverse decel m/s²',autoActive:'SIM autobrake active 0/1',
     energyJkg:'Specific energy J/kg',thrustN:'Net thrust N',dragN:'Drag N',totalFlowKgH:'Fuel incl. APU kg/h',n1L:'L N1 %',n1R:'R N1 %',
     flowL:'L fuel kg/h',flowR:'R fuel kg/h',elevator:'Elevator °',aoaDeg:'AOA °',pathDeg:'Flight path °',targetIAS:'FMS IAS kt'};
    // CONTACT includes a pre-impact snapshot. Use the same sample on chart and readout.
    function value(r){
+    const dv=r.forces?.rolloutDelta;
     switch(metric.value){
+     case 'autoActive':return typeof dv?.auto==='boolean'?Number(dv.auto):null;
+     case 'wheel':case 'reverseDecel':{
+      const loss=metric.value==='wheel'?dv?.wheel:dv?.reverse;
+      return Number.isFinite(loss)&&Number.isFinite(dv.dt)&&dv.dt>0?loss/dv.dt:null;
+     }
      case 'vsFpm':case 'stick':return r.forces?.preContact?.[metric.value]??r[metric.value];
      case 'thrustN':case 'dragN':return r.forces?.[metric.value];
      case 'n1L':case 'n1R':return r.engines?.[metric.value==='n1L'?0:1]?.n1;
@@ -325,25 +332,32 @@ const FDR=(()=>{
    function rolloutSummary(series,td){
     let last=td,distance=0,complete=true;
     const loss={wheel:0,rolling:0,drag:0,spoiler:0,reverse:0,forward:0,gravity:0};
-    let autoWheel=0;
+    let autoWheel=0,autoSeconds=0,unloaded=0;
     for(let i=series.indexOf(td)+1;i<series.length;i++){
      const r=series[i];
      if(r.event!=='TICK')continue;
      const dt=r.time-last.time;
      if(r.air||dt<=0||dt>.11||![r.gs,last.gs].every(v=>Number.isFinite(v)&&v>=0))break;
      const dv=r.forces?.rolloutDelta;
-     if(!dv||!Object.keys(loss).every(k=>Number.isFinite(dv[k])))complete=false;
+     const validStep=dv&&Number.isFinite(dv.dt)&&dv.dt>0&&dv.dt<=dt+1e-7;
+     if(!validStep||typeof dv.auto!=='boolean'||!Object.keys(loss).every(k=>Number.isFinite(dv[k])))complete=false;
      if(complete){
       for(const key of Object.keys(loss))loss[key]+=dv[key];
-      if(dv.auto)autoWheel+=dv.wheel;
+      if(dv.auto){
+       autoWheel+=dv.wheel;
+       autoSeconds+=dv.dt;
+       if(dv.wheel===0)unloaded+=dv.dt;
+      }
      }
-     distance+=(last.gs+r.gs)*1852/7200*dt;
+     distance+=(last.gs+r.gs)*1852/7200*(validStep&&r.gs===0?dv.dt:dt);
      if(r.gs<1){
       const elapsed=r.time-td.time;
       const lines=['GS <1 kt · '+number(elapsed)+' s · path '+number(distance)+' m · avg decel '+number((td.gs-r.gs)*1852/3600/elapsed)+' m/s²'];
       if(complete){
        const residual=(td.gs-r.gs)*1852/3600-Object.values(loss).reduce((a,b)=>a+b,0);
        if(Math.abs(residual)<.001){
+        if(autoSeconds>0)lines.push('SIM AUTOBRAKE '+number(autoSeconds)+' s · zero wheel demand '+number(unloaded)+' s',
+         'قد يكفي السحب والدفع العكسي لتحقيق التباطؤ دون ضغط فرامل العجلات.');
         lines.push('SIM Δspeed m/s · positive slows aircraft',
          'Wheel '+number(loss.wheel)+' (auto '+number(autoWheel)+') · Rolling '+number(loss.rolling),
          'Aero '+number(loss.drag)+' · Spoilers '+number(loss.spoiler),

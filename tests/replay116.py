@@ -88,7 +88,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
   pane.locator('[data-notice]').filter(has_text='غير صالح').wait_for()
   assert 'Pink TD 314.91' in out.inner_text()
   overlay.select_option('')
- if len(extra)==3:
+ if len(extra)>=3:
   for path,distance,remaining in zip(extra[1:],['383.45','643.94'],['3877.46','3616.97']):
    upload2.set_input_files(path)
    pane.locator('[data-energy]').filter(has_text='path '+distance+' m').wait_for(state='attached')
@@ -100,6 +100,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
    else:assert 'SIM Δspeed' not in lines
    assert 'SIM remaining '+remaining+' m' in lines
    assert 'Roll along axis '+distance+' m' in lines
+   overlay.select_option('')
+ if len(extra)==5:
+  for path,seconds,free,rev in zip(extra[3:],['27.2','25.9'],['0','8.9'],['0','33.12']):
+   upload2.set_input_files(path)
+   pane.locator('[data-energy]').filter(has_text='SIM AUTOBRAKE '+seconds+' s').wait_for(state='attached')
+   lines=pane.locator('[data-energy]').text_content().split('Pink · SIM CONTACT')[-1]
+   print(lines)
+   assert 'zero wheel demand '+free+' s' in lines and 'Reverse '+rev+' ·' in lines
+   for metric in ['wheel','autoActive','reverseDecel']:
+    pane.locator('[data-channel]').select_option(metric)
+    assert 'MIN' in pane.locator('[data-scale]').inner_text()
    overlay.select_option('')
  pane.locator('[data-back]').tap()
  pane.locator('[data-next]').tap()
