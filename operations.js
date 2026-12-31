@@ -121,7 +121,11 @@ function sourcePanel(f){
  return `<div class="systemsLine" dir="ltr" data-buses><b>GPU ${!g.available?'UNAVAILABLE':g.ac.includes('EXT')?'SUPPLY':'AVAILABLE'} · APU GEN ${aux}</b>
  ${s.tie===false&&!exam(f)&&UI.screen==='mission'?`<button class="btn" onclick="scenario('tie')">SIM BUS TIE OFF · RESTORE</button>`:''}
  ${s.gpu?`<b>AFTER GRD OFF · BUS 1 / 2 → ${preview}</b>`:''}
- ${g.ac.map((src,i)=>`<b>${src||'OFF'} → BUS ${i+1}</b>`).join('')}${apuRead(s)}${s.apuTicks?'<b dir="rtl">'+apuBlock(f,"START")+'</b>':''}
+ ${g.ac.map((src,i)=>`<b>${src||'OFF'} → BUS ${i+1} AC</b>`).join('')}
+ <b>DC 1/2 · ${g.dc.map(on=>on?'ON':'OFF').join('/')} · BAT BUS ${g.tr[2]?'TR3':g.switched?'BAT':'OFF'}</b>
+ <b>STBY AC · ${g.inverter?'BAT → INV':g.standby[0]?'BUS 1':'OFF'} · STBY DC · ${g.dc[0]?'DC 1':g.standby[1]?'BAT':'OFF'}</b>
+ ${g.switched&&!g.any?'<span dir="rtl">بطارية فقط · في هذا التمرين تغذّي البطارية الدوائر الاحتياطية وتتيح بدء APU عند توفر وقود يسار. لتشغيل مضخات الوقود وصّل مصدراً للتيار المتردد عبر GRD PWR أو APU GEN بعد الجاهزية.</span>':''}
+ ${apuRead(s)}${s.apuTicks?'<b dir="rtl">'+apuBlock(f,"START")+'</b>':''}
  ${s.tie===false||s.loss?.idg1||s.loss?.idg2?busImpact(s,g):''}
  <b>AIR L ${a.L?'SUPPLY':'LOW'} · ISO ${a.open?'OPEN':'CLOSED'} · R ${a.R?'SUPPLY':'LOW'}</b></div>`;
 }

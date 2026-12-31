@@ -1,0 +1,43 @@
+Before
+bat GPU AVAILABLE · APU GEN OFF
+OFF → BUS 1
+OFF → BUS 2
+APU OFF · SIM 0% · EGT 20°C
+AIR L LOW · ISO CLOSED · R LOW
+gpu GPU SUPPLY · APU GEN OFF
+AFTER GRD OFF · BUS 1 / 2 → OFF / OFF
+EXT → BUS 1
+EXT → BUS 2
+APU OFF · SIM 0% · EGT 20°C
+AIR L LOW · ISO CLOSED · R LOW
+gpu GPU AVAILABLE · APU GEN OFF
+OFF → BUS 1
+OFF → BUS 2
+APU OFF · SIM 0% · EGT 20°C
+AIR L LOW · ISO CLOSED · R LOW
+After
+bat GPU AVAILABLE · APU GEN OFF
+OFF → BUS 1 AC
+OFF → BUS 2 AC
+DC 1/2 · OFF/OFF · BAT BUS BAT
+STBY AC · BAT → INV · STBY DC · BAT
+بطارية فقط · في هذا التمرين تغذّي البطارية الدوائر الاحتياطية وتتيح بدء APU عند توفر وقود يسار. لتشغيل مضخات الوقود وصّل مصدراً للتيار المتردد عبر GRD PWR أو APU GEN بعد الجاهزية.
+APU OFF · SIM 0% · EGT 20°C
+AIR L LOW · ISO CLOSED · R LOW
+gpu GPU SUPPLY · APU GEN OFF
+AFTER GRD OFF · BUS 1 / 2 → OFF / OFF
+EXT → BUS 1 AC
+EXT → BUS 2 AC
+DC 1/2 · ON/ON · BAT BUS TR3
+STBY AC · BUS 1 · STBY DC · DC 1
+APU OFF · SIM 0% · EGT 20°C
+AIR L LOW · ISO CLOSED · R LOW
+gpu GPU AVAILABLE · APU GEN OFF
+OFF → BUS 1 AC
+OFF → BUS 2 AC
+DC 1/2 · OFF/OFF · BAT BUS BAT
+STBY AC · BAT → INV · STBY DC · BAT
+بطارية فقط · في هذا التمرين تغذّي البطارية الدوائر الاحتياطية وتتيح بدء APU عند توفر وقود يسار. لتشغيل مضخات الوقود وصّل مصدراً للتيار المتردد عبر GRD PWR أو APU GEN بعد الجاهزية.
+APU OFF · SIM 0% · EGT 20°C
+AIR L LOW · ISO CLOSED · R LOW
+AC pump blocked, battery APU start OK
