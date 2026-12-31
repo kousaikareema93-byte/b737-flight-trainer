@@ -636,7 +636,7 @@ const ambience=(()=>{
  const levels={controls:30,apu:15,engines:20,starter:20,air:10,pumps:10,alerts:20,voice:0};
  let ctx,timer,previous;
  const loops={};
- const labels=['المفاتيح','APU','المحركات','Starter','التهوية','المضخات','تنبيه تدريبي','صوت محلي للاتصالات والقائمة'];
+ const labels=['المفاتيح','APU','المحركات','Starter','التهوية','المضخات','تنبيه تدريبي','صوت محلي للمدرب والقائمة'];
  function settings(){
   return `<details class="card"><summary>الإضاءة والصوت · مؤثرات تدريبية</summary>
    <button class="btn" onclick="document.body.classList.toggle('night')">Day / Night</button>
@@ -683,7 +683,26 @@ const ambience=(()=>{
   }
   el.setAttribute('aria-pressed',String(!!ctx));
  }
+ let transmission;
+ function stopRadio(){
+  if(transmission){transmission.onerror=null;transmission=null;window.speechSynthesis?.cancel()}
+ }
+ function radio(entry,fail){
+  const synth=window.speechSynthesis;
+  const voices=synth?.getVoices().filter(v=>v.localService&&/^en(-|$)/i.test(v.lang));
+  if(!voices?.length||!entry?.text)return fail();
+  const station=String(entry.station||'ATC');
+  const index=Array.from(station).reduce((a,c)=>a+c.charCodeAt(0),0)%voices.length;
+  const phrase=[station,entry.callsign,entry.text].join(', ').replace(/\d+/g,n=>' '+n.split('').join(' ')+' ').replace(/runway ([\d ]+)([LRC])\b/gi,(_,n,k)=>'runway '+n+({L:'left',R:'right',C:'center'})[k.toUpperCase()]);
+  stopRadio();
+  const a=transmission=new SpeechSynthesisUtterance(phrase);
+  a.voice=voices[index];a.lang=a.voice.lang;
+  a.onend=()=>{if(transmission===a)transmission=null};
+  a.onerror=()=>{if(transmission===a){transmission=null;fail()}};
+  synth.speak(a);
+ }
  function speak(text){
+  if(transmission)return false;
   if(!ctx||!levels.voice||!text||!window.speechSynthesis)return false;
   const lang=/[ء-ي]/.test(text)?'ar':'en';
   const v=speechSynthesis.getVoices().find(x=>x.localService&&x.lang.startsWith(lang));
@@ -695,10 +714,9 @@ const ambience=(()=>{
   if(!ctx)return;
   const b=e.target.closest('button');
   if(b?.closest('.flightdeck'))tone('controls',930,.1,.016);
-  if(b?.getAttribute('onclick')==='Sim.readback()')speak(document.querySelector('#radioBox div[dir=ltr]')?.textContent);
   if(b?.classList.contains('review'))speak(b.innerText);
  });
- return {settings,toggle,speak,volume(k,v){levels[k]=+v;if(k==='voice'&&!+v)window.speechSynthesis?.cancel()}};
+ return {radio,stopRadio,settings,toggle,speak,volume(k,v){levels[k]=+v;if(k==='voice'&&!+v)window.speechSynthesis?.cancel()}};
 })();
 
 // V-speeds are a crew cross-check, not a command to the MCP or autothrottle.

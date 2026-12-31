@@ -1,0 +1,2 @@
+[['VNAV PTH', 240], ['VNAV SPD', 210], ['VNAV PTH', 240]]
+['Tower, VAW 1 4 0 , Runway  1 6 , cleared for takeoff'] VAW140, Runway 16, cleared for takeoff

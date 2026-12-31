@@ -238,3 +238,4 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 155 · PARTIAL AFDS N1. Shared coupled cap eligibility, distinct manual target, reference and actual. tests/cap155.js 18 cases and tests/air155.py offline cruise REF OFF → tests/evidence/cap155.txt. Active airborne UI unverified. 95/200.
 155b · 16ce5cf8d2 verified 25 assets and 2 offline upgrades × 9 points (verify140.py). level155.py isolated VAW530 cruise import with schedule enabled showed CLB INACTIVE. No Android or power approval.
 156 · PARTIAL VNAV intervention. tests/intv156.py detached controller Chromium offline PTH 240 → SPD 210 → PTH 240. Same altitude and CMD OFF rejected. geo29.py blocked earlier at airOnly line 44. No flight acceptance.
+157 · PARTIAL ATC voice. tests/radio157.py offline touch Tower practice: tune, hide, request, show, reject without repeat, replay. OS speech stub only. tests/evidence/ops156.txt. Android pending.

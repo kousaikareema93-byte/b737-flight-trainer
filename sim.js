@@ -173,7 +173,7 @@ const Sim=(()=>{
    return note(tuneTask(f).why);
   }
   if(!available(f,r[0]))return note('ATC • راجع حالة الحركة والمحركات');
-  if(!d.requested){d.requested=true;d.pendingCall=callRecord(f,r);delete d.draft;d.issue='';saveF(f);render();return}
+  if(!d.requested){d.requested=true;d.pendingCall=callRecord(f,r);delete d.draft;d.issue='';saveF(f);render();if(radioVoice)radioPlay();return}
   const answer=d.draft=document.getElementById('reply').value;
   const expected=r[4](f);
   const now=callRecord(f,r);
@@ -300,10 +300,35 @@ const Sim=(()=>{
   Motion.record(d,'CENTER '+event);logCrew(f,'ATC','SIM CENTER '+event);
   FDR.sample(f,'CENTER '+event);saveF(f);render();
  }
+ let radioVoice=false,radioText=true;
+ function radioPlay(){
+  const d=f0().motion,entry=d.pendingCall||d.clearanceHistory?.at(-1);
+  if(!entry)return note('ATC · لا توجد رسالة سابقة');
+  ambience.radio(entry,()=>{
+   radioText=true;const panel=document.getElementById('radioBox');
+   if(panel){panel.querySelector('[data-transmission]')?.removeAttribute('hidden');const btn=panel.querySelector('[data-text]');if(btn)btn.textContent='ATC TEXT ON'}
+   note('ATC · تعذر النطق المحلي بالإنجليزية. تحقق من أصوات الجهاز.');
+  });
+ }
+ function radioOption(btn,key){
+  if(key==='voice'){
+   radioVoice=!radioVoice;
+   if(!radioVoice)ambience.stopRadio();
+   btn.textContent='ATC VOICE '+(radioVoice?'ON':'OFF');
+  }else{
+   radioText=!radioText;
+   btn.textContent='ATC TEXT '+(radioText?'ON':'OFF');
+   const line=btn.closest('section').querySelector('[data-transmission]');
+   if(line)line.hidden=!radioText;
+  }
+ }
  function atc(f){
   const d=f.motion,r=call(f);
   if(d.radio===1&&['eng1','eng2'].some(k=>f.sys[k]==='run'))return `<section id="radioBox">بدأ التشغيل مسبقاً دون تسجيل التصريح. <button class="btn" onclick="Sim.readback()">سجّل الإجراء الفائت دون تصريح رجعي</button></section>`;
   return `<section id="radioBox"><b>ATC • SIM ONLY · سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
+  <button class="btn" onclick="Sim.radioOption(this,'voice')">ATC VOICE ${radioVoice?'ON':'OFF'}</button>
+  <button class="btn" data-text onclick="Sim.radioOption(this,'text')">ATC TEXT ${radioText?'ON':'OFF'}</button>
+  <button class="btn" onclick="Sim.radioPlay()" ${d.pendingCall||d.clearanceHistory?.length?'':'disabled'}>REPLAY ATC</button>
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
   ${d.radio===3&&!d.requested&&f.missionStep===8?`<label>تمرين اختياري · حدّد ارتفاعاً أولياً بالقدم قبل طلب Tower. المصدر إعداد التمرين. بدونه يكون الصعود مباشراً.<input id="initialSIM" type="number" step="100" value="${d.initialClear||''}"></label>
   <button class="btn" onclick="Sim.control('ENERGY')">LOAD SIM ENERGY · ${EnergyPlan.label(f)}</button>
@@ -317,7 +342,7 @@ const Sim=(()=>{
   ${!d.useImport&&Fields[f.dep]&&Fields[f.arr]&&f.nm>100?`<label><input id="geoDeparture" type="checkbox" ${d.geoDeparture?'checked':''}> SIM DCT · مسار جغرافي تدريبي. اختر ارتفاع التسارع ثم اعتمد Staged climb. يحافظ LNAV على اتجاه المدرج حتى ارتفاع الانعطاف.</label>`:''}
   <button class="btn" onclick="Sim.control('STEP CLIMB')">Staged climb</button>`:''}
   ${!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
-  ${r?`${d.requested?`<div dir="ltr">${f.no}, ${escCdu(instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="180" aria-label="ATC readback" autocomplete="off">`:''}
+  ${r?`${d.requested?`<div data-transmission ${radioText?'':'hidden'} dir="ltr">${escCdu(f.no)}, ${escCdu(d.pendingCall?.text||instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="180" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   ${vectorPanel(f)}
   <span class="warn">${escCdu(d.issue)}</span>
@@ -1283,5 +1308,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {focusRunway,runwayMode,vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {radioPlay,radioOption,focusRunway,runwayMode,vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();
