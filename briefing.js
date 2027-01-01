@@ -67,6 +67,18 @@ const Bag=(()=>{
   weather(f);saveF(f);open('ASSIGN');
  }
  function weather(f){send(f,'Weather Update',f.dep+' / SIM WIND '+windCode(f,'')+' / NO LIVE WX','WX')}
+ function timing(f){
+  const start=f.office?.minutes??60*(6+parseInt(f.no.replace(/\D/g,''),10)%12)+30;
+  const utc=n=>{
+   const day=Math.floor(n/1440);
+   const midnight=Date.parse(f.office?.date+'T00:00Z');
+   const date=Number.isFinite(midnight)?new Date(midnight+day*86400000).toISOString().slice(0,10):'D+'+day;
+   return date+' '+pad2(Math.floor(n/60)%24)+':'+pad2(n%60)+'Z';
+  };
+  return [['STD UTC',utc(start)+(f.office?' / Ops schedule':' / SIM callsign slot')],
+   ['ETE MIN',f.ofp.ete+(f.plan?(f.ofp.short?' / SIM short profile, ceil':' / SIM profile incl wind, rounded'):' / SIM 450 kt, rounded')],
+   ['ETA UTC',utc(start+f.ofp.ete)+' / STD + ETE']];
+ }
  function pages(f){
   const o=f.ofp,l=f.loadsheet,F=o.fuel,w=f.plan;
   const mass=n=>n+' KG',pair=f.dep+' / '+f.arr;
@@ -97,6 +109,8 @@ const Bag=(()=>{
    });
    data.OFP.push([['ARP NAVLOG / SIM ONLY',''],['Source','OurAirports / geometry, no AIRAC'],['Field elevation FT',f.dep+' '+Fields[f.dep].elev+' / '+f.arr+' '+Fields[f.arr].elev],['ICAO LAT LON','Leg / initial true / total / ETE / fuel'],...log]);
   }
+  for(const key of docs)data[key][0].push(...timing(f));
+  data.OFP[1].push(['Marker MIN','ETE x cumulative NM / route NM, rounded']);
   // Keep the paper reader and the fixed-height PDF generator on the same pages.
   for(const key of docs)data[key]=data[key].flatMap(rows=>
    rows.length<=22?[rows]:[rows.slice(0,17),rows.slice(17)]);
@@ -488,6 +502,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

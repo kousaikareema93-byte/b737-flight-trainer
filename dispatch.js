@@ -134,7 +134,7 @@ const Ops=(()=>{
    if(key)throw Error('تعارض زمني · '+labels[key]+' / '+r.input.no);
   }
   const pages=Bag.officePages(f);
-  pages.NOTAM=[[['NOTAM','Unavailable · SIM only / لا توجد نشرة مستوردة، لا يمكن التحقق من القيود']]];
+  pages.NOTAM=[[['NOTAM','Unavailable · SIM only / لا توجد نشرة مستوردة، لا يمكن التحقق من القيود'],...Bag.timing(f)]];
   const signatures=Object.fromEntries(Object.entries(pages).map(([k,v])=>[k,JSON.stringify([x.no,x.reg,dep,arr,x.date,x.time,v])]));
   return {input:x,f,start,end,pages,signatures};
  }

@@ -93,6 +93,8 @@ with sync_playwright() as pw:
             assert "ROUTE SUMMARY" in p.locator("article").inner_text()
             click("Bag.page(-1)")
         single=pdf()
+        for label in ("STD UTC","ETE MIN","ETA UTC","SIM callsign slot","STD + ETE"):
+            assert label in single,(k,label)
         individual_pages+=len([page for page in single.split("\f") if page.strip()])
         assert f["reg"] in single
         app("DOCS")

@@ -1,0 +1,5 @@
+183 A10-P1 · Training schedule, not actual off-block times. Office date and minute UTC, fallback day offset and callsign slot, ETE simulated profile in min, ETA by UTC addition. All six office signatures checked after reschedule, approvals invalidated, reload. Five individual PDF time/source checks and combined export. Operational stamps and weather timestamps independent.
+[['STD UTC', '2027-12-31 23:59Z / Ops schedule'], ['ETE MIN', '76 / SIM profile incl wind, rounded'], ['ETA UTC', '2028-01-01 01:15Z / STD + ETE']]
+[['STD UTC', '2027-12-31 07:15Z / Ops schedule'], ['ETE MIN', '76 / SIM profile incl wind, rounded'], ['ETA UTC', '2027-12-31 08:31Z / STD + ETE']]
+Cross-check, fault correction, failure gates, manual review, revision, inbox, 6 PDF downloads, cockpit and resume passed
+Office mobile route, zoom, REV, conflict, offline handoff OK
