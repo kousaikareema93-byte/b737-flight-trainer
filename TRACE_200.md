@@ -248,3 +248,4 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 163 · PARTIAL ALT INTV + auto T/D. tests/intv156.py detached cases PASS rejection above staged Tower, release after Departure, inhibit below Arrival, resume at intercept. No connected trial.
 163b · 68b2535498 · SIM ILS VAW757 recovery assisted only, not published approach or dual autopilot. tests/evidence/rejoin163.txt. Updated evidence A19-V1/V2, 35.24, 35.27. tests/trace21.py checks 200 frozen requirements. 95/200.
 164 · PARTIAL SIM APP loss. tests/nav161.py and tests/ils158.js passed. See tests/evidence/loss164.txt. Connected loss and Android pending.
+165 · PARTIAL SIM ILS. tests/loss165.py VAW140 offline connected final segment and exported NAV event modes passed after sampling correction. tests/evidence/loss165.txt. Android pending.

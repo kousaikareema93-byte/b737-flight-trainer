@@ -169,11 +169,14 @@ const Crew=(()=>{
   }
   if(action==='swap')[n.active[i],n.standby[i]]=[n.standby[i],n.active[i]];
   f.sys.navSim=n;
+  let event;
   if(f.motion){
-   const event='SIM NAV'+(i+1)+' '+action+' '+n.active[i]+'/'+n.standby[i]+' manual='+n.manual;
-   Motion.record(f.motion,event);FDR.sample(f,event);
+   event='SIM NAV'+(i+1)+' '+action+' '+n.active[i]+'/'+n.standby[i]+' manual='+n.manual;
+   Motion.record(f.motion,event);
   }
-  saveF(f);render();
+  saveF(f); // Sync APP loss before sampling the new receiver setting.
+  if(event)FDR.sample(f,event);
+  render();
  }
  function navPanel(f){
   const r=navStation(f),n=f.sys.navSim;

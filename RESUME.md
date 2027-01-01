@@ -1,3 +1,4 @@
+165 · VAW140 offline final capture, NAV1 loss, retune, APP recapture and FDR passed. Next manual landing and ATC changes. 95/200. No main.
 164 · SIM APP loss reasons tested on detached states. Next connected loss during approach, manual landing and ATC changes. 95/200. No main.
 163b · Preview 68b2535498. Offline VAW757 manual receiver tuning + SIM FLARE from overshoot through secure PASS. tests/evidence/rejoin163.txt. Next test loss during capture, manual landing and ATC changes. No main.
 163 · ALT INTV and T/D floors. Next connected approach with NAV1/2, intervention tests, Android. Keep 95/200. main protected.

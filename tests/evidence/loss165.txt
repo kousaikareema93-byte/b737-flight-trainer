@@ -1,0 +1,3 @@
+VAW140 OJAI 08L practice 13, Chromium touch 360x780 offline. Initial high-rate run reached handoff gate before inspection. Repeat at 1x, Tower acknowledged, NAV1/2 110.35 CRS 081. No flight state injection.
+6051.5 LOC/G/S CMD A. Paused NAV2 swap retained capture. NAV1 108.10 triggered APP LOST. 6052.5 ROLL/PITCH. Retune alone did not rearm. APP reselected, 6053.5 LOC/G/S.
+14 FDR rows. First NAV1 swap stale LOC/G/S before fix. Both NAV1 swaps ROLL/PITCH after moving sample after saveF sync. 7 capture cases and 200 criteria mapping passed. Short final segment only, no touchdown or physical Android.
