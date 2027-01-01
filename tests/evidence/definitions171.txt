@@ -1,0 +1,82 @@
+A02-P1 at d881e11, Node 24.22.3 Acorn 8.18.0. Page shares one root across classic script tags, worker separate. Lines below identify same-named functions in different scopes. No same-scope redeclaration or duplicate static key found. Computed keys at index.html:826, operations.js:1386, systems.js:43 are single-key data literals. No runtime edit required. Inline event attributes are local browser handlers, not page declarations. No claim about runtime data values or behavioral equivalence of unrelated callbacks.
+Negative fixtures caught script redeclaration, window collision, parameter/var and repeated var, computed literal duplicate. Separate scopes and getter/setter pair accepted.
+Load order: index.html crew.js operations.js systems.js deck.js airports.js physics.js practice.js assessment.js motion.js instruments.js taxi-in.js fdr.js sim.js stations.js briefing.js dispatch.js coach.js index.html index.html sw.js
+functions 1643 objects/classes 614 static keys 2758 dynamic keys 3
+save page@index.html:88:1 <anonymous>(fdr.js:2:12)@fdr.js:91:2
+menu page@index.html:282:1 <anonymous>(crew.js:65:13)@crew.js:72:2 <anonymous>(practice.js:2:24)@practice.js:4:2
+guide page@index.html:488:1 <anonymous>(motion.js:2:15)@motion.js:811:2 <anonymous>(taxi-in.js:2:15)@taxi-in.js:112:2 tuneTask(sim.js:153:2)@sim.js:156:9
+obj validateFlight(index.html:603:1)@index.html:616:9 validSystems(systems.js:302:1)@systems.js:314:8
+fmt trainingPos(index.html:701:1)@index.html:702:8 runwayView(sim.js:772:2)@sim.js:786:9
+reject overheadSelect(index.html:787:1)@index.html:788:8 rampAct(systems.js:347:1)@systems.js:350:8 vector(sim.js:273:2)@sim.js:277:9 start(sim.js:566:2)@sim.js:570:9 sim.js:690:44@sim.js:693:10
+need cockpitAct(index.html:814:1)@index.html:816:9 departureIssues(operations.js:269:1)@operations.js:271:8
+radio pedView(index.html:892:1)@index.html:892:47 <anonymous>(operations.js:635:17)@operations.js:690:2
+lever tqView(index.html:895:1)@index.html:895:45 nextTask(coach.js:2:1)@coach.js:26:8
+select tqView(index.html:895:1)@index.html:895:236 <anonymous>(motion.js:2:15)@motion.js:458:2 <anonymous>(dispatch.js:2:12)@dispatch.js:274:2
+panel cockpitView(index.html:896:1)@index.html:902:8 <anonymous>(operations.js:759:12)@operations.js:760:2 <anonymous>(assessment.js:123:19)@assessment.js:154:2 <anonymous>(fdr.js:2:12)@fdr.js:121:2 <anonymous>(sim.js:3:12)@sim.js:732:2 <anonymous>(briefing.js:2:12)@briefing.js:355:2
+field cduView(index.html:1058:1)@index.html:1156:8 nextTask(coach.js:2:1)@coach.js:25:8
+key cduView(index.html:1058:1)@index.html:1161:8 startStation(crew.js:282:1)@crew.js:284:8
+clean makePDF(index.html:1397:1)@index.html:1398:8 checkReply(crew.js:522:1)@crew.js:526:8
+challenge <anonymous>(crew.js:3:16)@crew.js:4:2 <anonymous>(crew.js:384:17)@crew.js:411:2 page@operations.js:529:1
+send <anonymous>(crew.js:3:16)@crew.js:15:2 <anonymous>(briefing.js:2:12)@briefing.js:17:2
+view <anonymous>(crew.js:3:16)@crew.js:38:2 <anonymous>(crew.js:225:17)@crew.js:253:2 <anonymous>(crew.js:294:16)@crew.js:343:2 <anonymous>(crew.js:384:17)@crew.js:445:2 <anonymous>(assessment.js:355:17)@assessment.js:425:2 <anonymous>(taxi-in.js:2:15)@taxi-in.js:127:2 <anonymous>(sim.js:3:12)@sim.js:1211:2 <anonymous>(stations.js:2:19)@stations.js:47:2 <anonymous>(briefing.js:2:12)@briefing.js:390:2 <anonymous>(dispatch.js:2:12)@dispatch.js:264:2
+choose <anonymous>(crew.js:65:13)@crew.js:68:2 <anonymous>(taxi-in.js:2:15)@taxi-in.js:8:2
+gear <anonymous>(crew.js:65:13)@crew.js:83:8 gaObserve(sim.js:71:2)@sim.js:75:9
+tick <anonymous>(crew.js:65:13)@crew.js:90:2 <anonymous>(operations.js:759:12)@operations.js:796:2 pfd(deck.js:70:1)@deck.js:72:8 <anonymous>(motion.js:2:15)@motion.js:919:2 <anonymous>(taxi-in.js:2:15)@taxi-in.js:85:2
+set <anonymous>(crew.js:65:13)@crew.js:127:2 <anonymous>(crew.js:384:17)@crew.js:399:2
+button <anonymous>(crew.js:65:13)@crew.js:134:8 nextTask(coach.js:2:1)@coach.js:23:8
+refresh <anonymous>(crew.js:65:13)@crew.js:217:2 bind(dispatch.js:275:2)@dispatch.js:280:3 dispatch.js:376:11@dispatch.js:381:4
+answer <anonymous>(crew.js:225:17)@crew.js:244:2 <anonymous>(crew.js:384:17)@crew.js:423:2
+retry <anonymous>(crew.js:225:17)@crew.js:260:2 <anonymous>(assessment.js:123:19)@assessment.js:186:2
+summary <anonymous>(crew.js:294:16)@crew.js:305:2 <anonymous>(physics.js:2:12)@physics.js:178:2 <anonymous>(briefing.js:2:12)@briefing.js:106:2 <anonymous>(dispatch.js:2:12)@dispatch.js:197:2
+valid <anonymous>(crew.js:294:16)@crew.js:315:2 <anonymous>(physics.js:2:12)@physics.js:76:2 <anonymous>(assessment.js:1:19)@assessment.js:9:2 <anonymous>(assessment.js:355:17)@assessment.js:370:8 <anonymous>(motion.js:2:15)@motion.js:23:2 <anonymous>(taxi-in.js:2:15)@taxi-in.js:20:2 <anonymous>(briefing.js:2:12)@briefing.js:474:2
+read <anonymous>(crew.js:294:16)@crew.js:323:2 <anonymous>(physics.js:2:12)@physics.js:170:2
+accept <anonymous>(crew.js:294:16)@crew.js:334:2 <anonymous>(briefing.js:2:12)@briefing.js:210:2
+active <anonymous>(crew.js:294:16)@crew.js:339:2 <anonymous>(physics.js:192:19)@physics.js:230:2 <anonymous>(taxi-in.js:2:15)@taxi-in.js:4:8 controls(sim.js:1000:2)@sim.js:1002:23
+transfer <anonymous>(crew.js:294:16)@crew.js:363:2 <anonymous>(motion.js:2:15)@motion.js:349:2
+finish <anonymous>(crew.js:384:17)@crew.js:430:2 <anonymous>(assessment.js:355:17)@assessment.js:397:2
+row recoveryBrief(operations.js:163:1)@operations.js:167:2 assessment.js:289:6@assessment.js:326:10 pathRows(stations.js:272:2)@stations.js:274:9
+task taxiRecovery(operations.js:335:1)@operations.js:338:8 <anonymous>(sim.js:3:12)@sim.js:440:2 <anonymous>(briefing.js:2:12)@briefing.js:401:2 nextTask(coach.js:2:1)@coach.js:22:8
+number importedRoute(operations.js:426:1)@operations.js:431:8 fdr.js:175:6@fdr.js:266:10
+update <anonymous>(operations.js:635:17)@operations.js:661:2 <anonymous>(physics.js:2:12)@physics.js:153:2 <anonymous>(sim.js:3:12)@sim.js:1220:2
+toggle <anonymous>(operations.js:635:17)@operations.js:675:2 <anonymous>(fdr.js:2:12)@fdr.js:31:2
+act <anonymous>(operations.js:759:12)@operations.js:777:2 rampView(systems.js:385:1)@systems.js:387:8
+fail act(operations.js:777:2)@operations.js:780:9 systems.js:191:23@systems.js:195:9 <anonymous>(fdr.js:2:12)@fdr.js:16:2 revise(briefing.js:219:2)@briefing.js:225:9
+polar stripRun(operations.js:832:1)@operations.js:838:8 <anonymous>(physics.js:2:12)@physics.js:40:2
+segment vectorBurn(operations.js:879:1)@operations.js:886:2 profile(physics.js:83:2)@physics.js:87:3 freePitchStep(motion.js:645:2)@motion.js:648:3
+status readinessView(operations.js:1151:1)@operations.js:1154:8 <anonymous>(sim.js:3:12)@sim.js:1162:2 <anonymous>(dispatch.js:2:12)@dispatch.js:249:2
+end <anonymous>(deck.js:148:41)@deck.js:159:8 <anonymous>(physics.js:2:12)@physics.js:16:2 <anonymous>(taxi-in.js:2:15)@taxi-in.js:6:8
+profile <anonymous>(physics.js:2:12)@physics.js:83:2 <anonymous>(motion.js:2:15)@motion.js:140:2
+get <anonymous>(physics.js:2:12)@physics.js:144:8 fdr.js:175:6@fdr.js:201:10
+assignment <anonymous>(physics.js:2:12)@physics.js:160:2 <anonymous>(sim.js:3:12)@sim.js:136:2
+phase <anonymous>(physics.js:2:12)@physics.js:183:2 <anonymous>(motion.js:2:15)@motion.js:213:2
+schedule <anonymous>(physics.js:192:19)@physics.js:193:2 <anonymous>(dispatch.js:2:12)@dispatch.js:148:2
+start <anonymous>(practice.js:2:24)@practice.js:10:2 <anonymous>(sim.js:3:12)@sim.js:566:2
+approach <anonymous>(assessment.js:1:19)@assessment.js:31:2 <anonymous>(motion.js:2:15)@motion.js:13:8
+sample <anonymous>(assessment.js:1:19)@assessment.js:58:2 <anonymous>(fdr.js:2:12)@fdr.js:75:2
+open <anonymous>(assessment.js:123:19)@assessment.js:125:2 <anonymous>(fdr.js:2:12)@fdr.js:4:2 <anonymous>(stations.js:2:19)@stations.js:7:2 <anonymous>(briefing.js:2:12)@briefing.js:263:2 <anonymous>(dispatch.js:2:12)@dispatch.js:6:2
+capture <anonymous>(assessment.js:123:19)@assessment.js:133:2 <anonymous>(motion.js:2:15)@motion.js:445:2
+request <anonymous>(assessment.js:123:19)@assessment.js:200:2 <anonymous>(dispatch.js:2:12)@dispatch.js:57:2
+restore <anonymous>(assessment.js:123:19)@assessment.js:229:2 <anonymous>(stations.js:2:19)@stations.js:142:2
+delta assessment.js:289:6@assessment.js:295:10 <anonymous>(motion.js:2:15)@motion.js:12:8
+begin <anonymous>(assessment.js:355:17)@assessment.js:379:2 <anonymous>(taxi-in.js:2:15)@taxi-in.js:14:2
+advance <anonymous>(motion.js:2:15)@motion.js:339:2 <anonymous>(fdr.js:433:17)@fdr.js:438:5
+sync <anonymous>(motion.js:2:15)@motion.js:375:2 patchDeck(stations.js:393:1)@stations.js:404:2
+x motionND(instruments.js:53:1)@instruments.js:56:8 fdr.js:175:6@fdr.js:267:10
+side <anonymous>(taxi-in.js:2:15)@taxi-in.js:7:8 ground(sim.js:493:2)@sim.js:499:9 finalHint(sim.js:1152:2)@sim.js:1156:9
+call <anonymous>(taxi-in.js:2:15)@taxi-in.js:23:2 <anonymous>(sim.js:3:12)@sim.js:132:2
+show <anonymous>(fdr.js:2:12)@fdr.js:12:2 fdr.js:175:6@fdr.js:269:4
+stop <anonymous>(fdr.js:2:12)@fdr.js:30:2 fdr.js:175:6@fdr.js:268:4 <anonymous>(sim.js:3:12)@sim.js:541:2
+frame <anonymous>(fdr.js:2:12)@fdr.js:39:2 <anonymous>(sim.js:3:12)@sim.js:1275:2
+add approachRows(sim.js:362:2)@sim.js:364:9 timeline(dispatch.js:18:2)@dispatch.js:20:9
+project sim.js:806:8@sim.js:808:10 draw(dispatch.js:325:2)@dispatch.js:332:9
+axis axes(sim.js:870:2)@sim.js:872:9 <anonymous>(sim.js:3:12)@sim.js:891:2
+review <anonymous>(sim.js:3:12)@sim.js:1191:2 <anonymous>(dispatch.js:2:12)@dispatch.js:254:2
+paint <anonymous>(stations.js:2:19)@stations.js:216:2 draw(dispatch.js:325:2)@dispatch.js:359:9
+zoom <anonymous>(stations.js:2:19)@stations.js:229:2 <anonymous>(briefing.js:2:12)@briefing.js:295:2
+cdu scene(stations.js:324:2)@stations.js:337:9 nextTask(coach.js:2:1)@coach.js:29:8
+stamp operationsDesk(briefing.js:26:2)@briefing.js:28:9 <anonymous>(briefing.js:2:12)@briefing.js:422:8 <anonymous>(dispatch.js:2:12)@dispatch.js:248:8
+issue <anonymous>(briefing.js:2:12)@briefing.js:52:2 <anonymous>(dispatch.js:2:12)@dispatch.js:223:2
+Conflicts: []
+Shared names 74 global functions 355
+Chromium 360x780. Initial smoke test requested radio panel in default stage 0 where unavailable. Repeated from stage 8 via practice selector. tests/bindings171.py and tests/loss165.py passed. FDR 14 rows, both NAV1 swaps ROLL/PITCH.
+355 global functions identical online and offline, independent practice and SIM loaded

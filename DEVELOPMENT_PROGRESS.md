@@ -187,3 +187,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 168 · إغلاق 35.29 فقط. 95 إلى 96/200، لا إعادة فتح. أدلة tests/evidence/import168.txt. ربط 68 بلاغاً في FEEDBACK.md. المتبقي 104 حسب CLOSURE.md. الحالي A27-P2 لنقص مصفوفة ترقية جميع الإصدارات. إصلاح ترقيم BETA وعزل الحفظ.
 169 · A27-P2 closed 96→97/200. None reopened. 103 remaining per CLOSURE.md. tests/evidence/migration169.txt. Next A31-P1 isolated rollback.
 170 · A31-P1 closed 97→98/200, none reopened. tests/evidence/rollback170.txt. 102 open per CLOSURE.md. A28-P1 needs original VAW773, A01-P1 needs real quota interruption and resumed run. Recheck both next cycle. Next independent A02-P1.
+171 · A02-P1 closed 98→99/200. None reopened. 101 open per CLOSURE.md. No VAW773 original or quota interruption evidence found. A02-P2 needs function classification and coverage map. No operational code changes.
