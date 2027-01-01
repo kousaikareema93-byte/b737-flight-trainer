@@ -3,12 +3,18 @@
 const Company=(()=>{
  function challenge(f,role){
   const s=f.sys,q=f.tq||{parkingBrake:true},rev=f.packet?.rev||1;
+  if(role==='load'){
+   if(!f.packet?.received||f.completed||f.motion?.time||!f.loadsheet?.ok)return null;
+   const l=f.loadsheet,{a,b,c,front}=classroomLoad(l);
+   const body='REV '+rev+' PAX '+l.pax+' A '+a+' B '+b+' C '+c+' FWD '+front+' AFT '+(l.cargo-front)+' ZFW '+l.zfw+' TOW '+l.tow;
+   return ['Load Control',f.no+', confirm load in kg · '+body,f.no+' '+body];
+  }
   if(role==='cabin'){
    if(!f.packet?.received||f.completed)return null;
    return ['Cabin crew',`${f.no}, confirm passenger count ${f.pax}`,`${f.no} PAX ${f.pax}`];
   }
   if(role==='dispatch')return f.packet?.received?['Dispatch',`${f.no}, confirm release revision ${rev}, block ${f.ofp.block} kilograms`,`${f.no} REV ${rev} BLOCK ${f.ofp.block}`]:null;
-  if(!s||!q||f.motion?.air||f.motion?.gs>0)return null;
+  if(role!=='ground'||!s||!q||f.motion?.air||f.motion?.gs>0)return null;
   const brake=q.parkingBrake?'SET':'RELEASED';
   return ['Ground crew',`${f.no}, confirm parking brake ${brake}`,`${f.no} BRAKE ${brake}`];
  }
@@ -28,7 +34,7 @@ const Company=(()=>{
   const words=c[2].split(' ').slice(1),forms=[words.join(' ')];
   if(m.role==='dispatch')forms.push(words.slice(2).concat(words.slice(0,2)).join(' '));
   if(m.role==='cabin')forms.push(f.pax+' passengers');
-  m.issue=checkReply(f.no,value,forms);m.ok=!m.issue;
+  m.issue=m.role==='load'&&/[-−]\s*\d/u.test(value)?'CHECK LOAD':checkReply(f.no,value,forms);m.ok=!m.issue;
   if(m.ok)delete m.draft;
   m.retry=!m.ok;
   if(m.role==='cabin'&&m.ok)f.cabinKey=releaseKey(f);
@@ -39,9 +45,10 @@ const Company=(()=>{
   const m=f.company;
   return `<section class="card" id="company"><b>SIM · Ground Crew / Dispatch</b>
   <button class="btn" onclick="Company.send('cabin')">Cabin crew</button>
+  ${challenge(f,'load')?'<button class="btn" onclick="Company.send(\'load\')">Load Control</button>':''}
   <button class="btn" onclick="Company.send('ground')">Brake check</button>
   <button class="btn" onclick="Company.send('dispatch')">Fuel order</button>
-  ${m?`<p dir="ltr">${escCdu(m.call)}</p>${m.ok?'READBACK OK':`${exam(f)?'':m.role==='cabin'?'راجع عدد الركاب في Loadsheet ثم أعد النداء و PAX والعدد.':m.role==='ground'?'راجع ذراع فرامل الوقوف. أعد النداء ثم BRAKE والحالة.':'راجع رقم النسخة في OFP والكمية في Fuel Order. أعد النداء ثم REV ورقم النسخة ثم BLOCK والكمية.'}
+  ${m?`<p dir="ltr">${escCdu(m.call)}</p>${m.ok?'READBACK OK':`${exam(f)?'':m.role==='load'?'أعد النداء ثم رقم المراجعة وأعداد الركاب في المناطق الثلاث والشحن الأمامي والخلفي والوزنين كما في الرسالة.':m.role==='cabin'?'راجع عدد الركاب في Loadsheet ثم أعد النداء و PAX والعدد.':m.role==='ground'?'راجع ذراع فرامل الوقوف. أعد النداء ثم BRAKE والحالة.':'راجع رقم النسخة في OFP والكمية في Fuel Order. أعد النداء ثم REV ورقم النسخة ثم BLOCK والكمية.'}
   <input value="${escCdu(m.draft||'')}" id="companyReply" dir="ltr" aria-label="Company readback" maxlength="90"><button class="btn" onclick="Company.reply()">Read back</button>${m.retry?escCdu(m.issue||'CHECK'):''}`}`:''}</section>`;
  }
  return {view,send,reply};

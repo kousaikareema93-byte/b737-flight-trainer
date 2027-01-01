@@ -2,7 +2,7 @@
 Group identical payloads by content, retaining every source/destination pair.
 Run from the repository root. Requires full ground31 history.
 """
-import base64,gzip,json,subprocess,re,tempfile,hashlib
+import sys,base64,gzip,json,subprocess,re,tempfile,hashlib
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from functools import partial
@@ -47,6 +47,8 @@ def run():
     assert git('rev-parse','--is-shallow-repository').strip()==b'false'
     versions=git('log','--format=%H','--','tests/build_beta.py').decode().splitlines()
     assert versions[-1].startswith('aace430')
+    # Numbered releases since 169 share a build script, but not the runtime.
+    versions=list(dict.fromkeys([git('rev-parse',x).decode().strip() for x in sys.argv[1:]]+versions))
     initial=fixture()
     with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         root=Path(tmp)

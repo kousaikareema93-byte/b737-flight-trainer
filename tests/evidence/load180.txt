@@ -1,0 +1,14 @@
+180 A07-P1. Offline touch. VAW314 Load Control, 3 actual releases. Old approval removed on cargo-only change. Rejected stale payload with correct revision, pending draft invalidated on next amendment. Wrong callsign, negative load, and each of 9 fields wrong individually rejected. Fresh response persisted. Classroom passenger and cargo split only.
+VAW314 REV 1 PAX 145 A 36 B 58 C 51 FWD 600 AFT 400 ZFW 55150 TOW 66081
+VAW314 REV 2 PAX 145 A 36 B 58 C 51 FWD 569 AFT 380 ZFW 55099 TOW 66023
+VAW314 REV 3 PAX 128 A 32 B 51 C 45 FWD 427 AFT 284 ZFW 53331 TOW 64071
+Cross-check, fault correction, failure gates, manual review, revision, inbox, 6 PDF downloads, cockpit and resume passed
+Cabin readback, twelve system failures, gear drag, LVL CHG command and reversion passed
+consistency.py toggled an already open scenario closed and sampled while systems clock advanced sysTime and IRS units. Reopen only when hidden and pause before full equality check.
+Cold, wind, manual tuning, route, alternate, limits, independent saves passed
+python tests/beta169.py 7694495 b829846 d881e11 82c9d10 then python tests/extend179.py. Archived runtimes with a 16-flight bundle. See matrix174.txt.
+5e9e1b3 read 5 66a7c904cb36
+cbccd3f read 5 66a7c904cb36
+5e9e1b3 read 50 ac1818ba0cee
+cbccd3f read 50 ac1818ba0cee
+PASS 57 builds 3249 directed pairs via identical payloads

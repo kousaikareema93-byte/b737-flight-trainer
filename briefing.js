@@ -251,6 +251,10 @@ const Bag=(()=>{
   if(departure!==f.plan.departure&&f.fmc.dep)f.fmc.dep=false;
   f.pax=trial.pax;f.cargo=trial.cargo;f.plan=trial.plan;f.disp.extra=extra;f.ofp=trial.ofp;f.loadsheet=trial.loadsheet;
   invalidateFlight(f);resetEfbTrust(f);invalidate(f.disp,DT);
+  if(['load','cabin','dispatch'].includes(f.company?.role)){
+   logCrew(f,'REVISION','Expired '+f.company.role+' REV '+b.rev);
+   delete f.company;
+  }
   b.rev++;b.draft={};b.release=references(f);
   send(f,'OFP Revision',summary(b.release),'OFP');
   send(f,'Updated Loadsheet','TOW '+f.loadsheet.tow+' KG','LOAD');

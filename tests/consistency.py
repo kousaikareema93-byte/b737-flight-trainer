@@ -83,12 +83,15 @@ with sync_playwright() as pw:
       const f=f0(),i={...efbInputs(f),tow:String(f.loadsheet.tow+1)};
       return efbValidate(f,i).some(e=>e.includes('Load Sheet')||e.includes('خارج نطاق'));
     }""")
+    # Freeze the independent systems clock before capturing the exact save.
+    E("if(!f0().pauseSys)runClock()")
+    assert E("f0().pauseSys&&!clockId")
     saved = E("f0()")
     E("go('assign')")
     p.locator("#scenario summary").tap()
     p.locator("#via").fill("XXXX")
     tap("assignCustom()")
-    p.locator("#scenario summary").tap()
+    if not p.locator("#via").is_visible():p.locator("#scenario summary").tap()
     assert E("Object.keys(S.flights).length") == 1
     p.locator("#via").fill("othh")
     tap("assignCustom()")
