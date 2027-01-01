@@ -398,7 +398,7 @@ const Motion=(()=>{
   }
   if(!busPower(s)){disconnect(d);return}
   if((d.lat==='LOC'||d.vert==='G/S')&&!d.app)cancelApp(d);
-  if(d.app&&!Crew.deviations(f)&&!flareContinuation(f)){cancelApp(d);record(d,'SIM APP LOST')}
+  if(d.app&&!Crew.deviations(f)&&!flareContinuation(f)){loseApp(f)}
   if(d.armNav){
    if(!navReady(f)||d.app)d.armNav=false;
    else if(captures(f)){d.armNav=false;d.lat='LNAV';record(d,'LNAV CAPTURE')}
@@ -422,6 +422,11 @@ const Motion=(()=>{
   return d.alt-rw.elev<=100&&(d.along-f.nm)*1852<rw.length-rw.displaced&&
    Math.abs(d.cross)*1852<=rw.width/2&&canFlare(f,null);
  }
+ function loseApp(f){
+  const d=f.motion,reason=Crew.signalIssue(f)||(!d.ap?'CMD OFF':'NO SIGNAL');
+  cancelApp(d);
+  record(d,'SIM APP LOST • '+reason);
+ }
  function cancelApp(d){
   d.app=false;
   if(d.lat==='LOC'){d.lat='ROLL';d.roll=d.bank}
@@ -441,7 +446,7 @@ const Motion=(()=>{
   const d=f.motion;
   if(!d.app||flareContinuation(f))return;
   const e=Crew.deviations(f);
-  if(!e||!d.ap){cancelApp(d);record(d,'SIM APP LOST');return}
+  if(!e||!d.ap){loseApp(f);return}
   const gate=approachGate(d,e);
   if(d.lat!=='LOC'&&gate.loc==='READY'){
    d.lat='LOC';record(d,'SIM LOC CAPTURE');

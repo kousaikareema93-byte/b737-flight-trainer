@@ -179,3 +179,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 162 · PARTIAL SIM ILS. tests/view158.py 13 via MCP panel (all-panels selector unavailable) and nav161.py passed offline. tests/evidence/landing162.txt. Signal gates shared with APP. No connected trial.
 163 · PARTIAL ALT INTV + auto T/D. tests/intv156.py detached cases PASS rejection above staged Tower, release after Departure, inhibit below Arrival, resume at intercept. No connected trial.
 163b · 68b2535498 · SIM ILS VAW757 recovery assisted only, not published approach or dual autopilot. tests/evidence/rejoin163.txt. Updated evidence A19-V1/V2, 35.24, 35.27. tests/trace21.py checks 200 frozen requirements. 95/200.
+164 · PARTIAL SIM APP loss. tests/nav161.py and tests/ils158.js passed. See tests/evidence/loss164.txt. Connected loss and Android pending.

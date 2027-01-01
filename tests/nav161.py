@@ -49,6 +49,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
       Object.assign(d,{air:true,ap:true,app:false,ga:false,channel:'A',arrStep:2,along:f.nm-5});
       Object.assign(s,{irsAligned:true,ilsExercise:true});
       if(!Crew.deviations(f)||!Crew.deviations(f,1))throw Error('no signal');
+      function checkLoss(channel,vertical,change,reason){
+        const trial=structuredClone(f),m=trial.motion;
+        Object.assign(m,{channel,time:90,app:true,lat:'LOC',vert:vertical,events:[],bank:3,armNav:false});
+        change(trial);
+        Motion.sync(trial);
+        if(m.app||m.lat!=='ROLL'||m.roll!==3||m.vert!==(vertical==='G/S'?'PITCH':vertical))
+          throw Error('fallback '+JSON.stringify(m.events));
+        Motion.sync(trial);
+        const lost=m.events.filter(x=>x.includes('SIM APP LOST'));
+        if(lost.length!==1||!lost[0].includes(reason))throw Error(JSON.stringify(m.events));
+      }
+      checkLoss('A','V/S',x=>x.sys.navSim.active[0]=10820,'NAV1 ACTIVE');
+      checkLoss('B','G/S',x=>x.mcp.courseR=(x.mcp.courseR+1)%360,'MCP COURSE R');
       s.navSim.active[0]=s.navSim.active[0]===10810?10815:10810;
       if(Crew.deviations(f)||!Crew.deviations(f,1)||!Motion.select(f,'APP')?.includes('NAV1 ACTIVE'))throw Error('isolation');
       d.channel='B';
@@ -57,6 +70,6 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
       if(Crew.deviations(f))throw Error('wrong course');
       delete s.navSim;
       if(!Crew.deviations(f))throw Error('legacy');
-      return 'Receiver isolation, APP rejection/arm, wrong course and legacy passed';
+      return 'LOC and G/S loss, receiver isolation, APP rejection/arm, wrong course and legacy passed';
     }"""))
     b.close()

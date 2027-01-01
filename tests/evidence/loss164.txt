@@ -1,0 +1,2 @@
+Offline Chromium 360x780 NAV1/2 tuning, transfer and reload passed. Detached Motion.sync after LOC with NAV1 mistuned: ROLL, V/S retained. LOC + G/S with wrong COURSE R on B: ROLL/PITCH. Single reason event after two sync calls in each case.
+7 capture boundaries passed. trace21.py 95/200 unchanged. No flight law changes. VAW757 export unavailable, no connected FDR or physical Android test.
