@@ -195,3 +195,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 176 · 35.20 closed 102→103/200, none reopened. 97 outstanding per CLOSURE.md. tests/evidence/clock176.txt. Next IN7. اختبر نقل الحافلتين إلى GPU وAPU وفقد التغذية قبل الإطفاء والاسترداد.
 177 · IN7 closed 103→104/200, none reopened. 96 outstanding per CLOSURE.md. tests/evidence/buses177.txt. Next IN4. افصل الإطفاء العادي والطوارئ والتدريب الخاص وتحقق من كل نتيجة.
 178 · IN4 closed 104→105/200, none reopened. 95 outstanding per CLOSURE.md. tests/evidence/stop178.txt. Next IN8. تحقق من Turnaround وCold and Dark والأبواب والأوتاد والخدمات واستقلال التغذية.
+179 · IN8 closed 105→106/200, none reopened. 94 outstanding per CLOSURE.md. tests/evidence/services179.txt. Next A07-P1. اختبر تعديلات الأوزان والتوزيع ورفض رد الحمولة القديم.

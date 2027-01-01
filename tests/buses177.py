@@ -1,3 +1,4 @@
+import sys
 """Docked boundary. Exercise live source controls, transfer and engine shutdown."""
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
@@ -65,5 +66,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
         p.reload()
         assert E('grid(f0().sys).ac')==[source,source]
         assert E("f0().sys.eng1==='off'&&f0().sys.eng2==='off'")
+        if "--services" in sys.argv:
+            from services179 import verify
+            verify(p,source)
     assert not errors,errors
     b.close()

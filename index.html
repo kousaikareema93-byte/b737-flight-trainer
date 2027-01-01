@@ -1617,6 +1617,7 @@ function missionSteps(f){const m=fmc(f),s=f.sys||sysDefault();return [
  if(i===8&&(!f.motion?.air?departureIssues(f).length:!f.motion.rollVerified))return false;
  if(i>=4&&i<=8&&(!s.irsAligned||!m.pos||!validIRS(f,m.v.irsPos)))return false;
  if((i===7||i===8)&&(!fuelFeed(s,'1')||!fuelFeed(s,'2')))return false;
+ if(i===15&&standStatus(f)?.issues.length)return false;
  if(i===15&&([1,2].some(n=>startUnit(s,n).starter||startUnit(s,n).lever)||s.eng1!=='off'||s.eng2!=='off'||!tqState(f).parkingBrake))return false;
  return test()&&Sim.gate(f,i);
 }]);}
@@ -1628,7 +1629,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-tnvVxZUtwcRNLRQAYdKmNcBm40efVo/W8RIf0b1T058="></script>
 <script src="./operations.js?build=v32.36" integrity="sha256-SLDVjDyb6NOCRh5ksOeie9W4z1PKVyuBaP433Phaxik="></script>
-<script src="./systems.js?build=v32.36" integrity="sha256-YECY1cAav4VpBc5Q5r+N315yhHmTYiuqQrV6ONswxSY="></script>
+<script src="./systems.js?build=v32.36" integrity="sha256-tGtFV8iMu15nTqS741uwkjMWg8E7cs5r9PVp8bjRB5A="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
 <script src="./physics.js?build=v32.36" integrity="sha256-3YyvqkA88agE5mab6QVXRPVRptC0RfbMQogs3ADbJ0o="></script>
@@ -1642,7 +1643,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-j4YIhpGWiEx8WLd7ZIHPUEMXPYNoMyN9lCadZCbkzuc="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-pvjSujPfLDcFe64H1qm271dKlTKHmD8M8t5yL13giwU="></script>
-<script src="./coach.js?build=v32.36" integrity="sha256-o6B7JAAythd7Pd8Ke8S5cNJZ8HKGUDo2bXOs27JRKbA="></script>
+<script src="./coach.js?build=v32.36" integrity="sha256-slXpRKlj20qfEvcE9WLX4X+yvglHHVRvgfW8k1ESxlg="></script>
 <script>
 /* ===================== INIT ===================== */
 document.getElementById('app').addEventListener('click',deviceGuide,true);

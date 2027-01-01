@@ -3,7 +3,7 @@ const BUILD='v32.36', hashes={
  "assessment.js": "bGc70zgk9b9LQmLIasQdDbqS8LQK0VS3qSbw9uiZ0n4=",
  "briefing.css": "4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=",
  "briefing.js": "j4YIhpGWiEx8WLd7ZIHPUEMXPYNoMyN9lCadZCbkzuc=",
- "coach.js": "o6B7JAAythd7Pd8Ke8S5cNJZ8HKGUDo2bXOs27JRKbA=",
+ "coach.js": "slXpRKlj20qfEvcE9WLX4X+yvglHHVRvgfW8k1ESxlg=",
  "crew.js": "tnvVxZUtwcRNLRQAYdKmNcBm40efVo/W8RIf0b1T058=",
  "deck.css": "ZADlqm8yjhcIvcCvIC+F50oKvdkHoV9wxmPoJTM4tlk=",
  "deck.js": "UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c=",
@@ -11,7 +11,7 @@ const BUILD='v32.36', hashes={
  "fdr.js": "LiIcZMhPy9Iwd8wLh24u7BYaxCqrJIQ7l1UuvGac8UA=",
  "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
  "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
- "index.html": "0WuPBr/cr6ro2kulfrxhmAN525L5FdI8vtI0Aaw2ClU=",
+ "index.html": "0PVqx5uEOxPdR9R8/CLMDeoy1PsoUCst7THI1AYnqic=",
  "instruments.js": "u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI=",
  "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
  "motion.js": "AYahLM9IQGf+i1lnQS9UAjOStU9sdRJETtmo3PDUols=",
@@ -21,7 +21,7 @@ const BUILD='v32.36', hashes={
  "sim.js": "4NieLP6WO1u4fLRethsWN4g1w6zmeUudVSNHVisVAIM=",
  "stations.css": "S4utOxH/MkUZf6dSUTCVIB0hUHag/JemqCJ+D9AqgRM=",
  "stations.js": "WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84=",
- "systems.js": "YECY1cAav4VpBc5Q5r+N315yhHmTYiuqQrV6ONswxSY=",
+ "systems.js": "tGtFV8iMu15nTqS741uwkjMWg8E7cs5r9PVp8bjRB5A=",
  "taxi-in.js": "sOjW4kJYRMj6MnJaYOQYCtOPhQa4I0pn8uBTIPEbAZU="
 };
 // Shell runtime

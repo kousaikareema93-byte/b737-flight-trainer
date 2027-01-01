@@ -1,0 +1,8 @@
+179 IN8. python tests/buses177.py --services. Offline docked practice fixture after actual bus transfers, loss, recovery, shutdown and reload. Reject doors before chocks or with beacon. Touch open, confirm powered turnaround, tie loss cancels readiness, recover and close doors. Both GPU removal handshake and APU cooldown required. AC/DC, standby, battery and load checks independently observed. Negative source and load mutations on copies only. Secure after reload. Not an uninterrupted flight.
+['EXT', [['IDG 1', 'IDG 2'], ['IDG 1', 'IDG 2'], ['EXT', 'IDG 2'], ['EXT', 'EXT'], [None, None], [None, None], ['IDG 2', 'IDG 2'], ['EXT', 'IDG 2'], ['EXT', 'EXT'], [None, None], ['EXT', 'EXT']]]
+['EXT', [None, None], [False, False], [False, False], {'ready': False, 'issues': []}]
+['APU', [['IDG 1', 'IDG 2'], ['IDG 1', 'IDG 2'], ['APU', 'IDG 2'], ['APU', 'APU'], [None, None], [None, None], ['IDG 2', 'IDG 2'], ['APU', 'IDG 2'], ['APU', 'APU'], [None, None], ['APU', 'APU']]]
+['APU', [None, None], [False, False], [False, False], {'ready': False, 'issues': []}]
+PASS DRILL
+PASS EMERGENCY
+Cabin readback, twelve system failures, gear drag, LVL CHG command and reversion passed

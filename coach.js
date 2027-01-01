@@ -177,6 +177,21 @@ function nextTask(f){
  if(i>=14){const n=[1,2].find(k=>startUnit(s,k).starter&&!startUnit(s,k).lever);if(n)return ov('eng'+n,'أوقف محاولة البدء المتبقية في النموذج.')}
  if(i===14)return !q.parkingBrake?brake():lever(s.eng1==='run'?1:2);
  if(i===15){
+  const a=f.motion?.inbound;
+  if(a){
+   const ground=(k,label)=>task('cockpit',button("rampAct('"+k+"')"),label,'SIM GROUND · راجع الأوتاد والأبواب والخدمات قبل التأمين.');
+   if(!a.chocks)return ground('chocks','WHEEL CHOCKS');
+   if(s.lights?.beacon)return ground('beacon','BEACON OFF');
+   if(!s.closed)return ground('doors','CLOSE DOORS');
+   if(a.requestGPU)return ground('attachGPU','GPU REQUEST');
+   const light=Object.keys(exterior).find(k=>s.lights?.[k]);
+   if(light)return ground(['position','strobe'].includes(light)?'positionOff':light,'LIGHTS OFF');
+   for(const k of ['irsL','irsR','apuBleed','packL','packR'])
+    if(k.startsWith('irs')?(s[k]||s.irsMode||'OFF')!=='OFF':s[k])return ov(k,'SECURE · OFF');
+   if(!s.gpu&&gpuBlocked(s))return ground(s.gpuPending?'clear':'remove','GPU CLEAR');
+   if(s.apuTicks)return task('cockpit',button('pulse(4)'),'APU · WAIT','انتظر اكتمال عداد الوحدة.');
+   if(!s.apuRun&&s.apuSelector==='ON')return ov('apuSelector','SECURE · OFF');
+  }
   const pump=Object.keys(s.fuelSwitches||{}).find(k=>s.fuelSwitches[k]&&Object.hasOwn(ovHelp,k));
   const k=pump||['hydElecA','hydElecB','gen1','gen2','apuRun','gpu','bat'].find(k=>s[k]);
   if(k)return ov(k==='apuRun'?'apuSelector':k,'راجع فصل المصادر في قائمة التأمين.');

@@ -383,13 +383,33 @@ function rampAct(k){
  else return reject('GROUND • CHECK PREREQUISITES');
  logCrew(f,'GROUND',k+' • '+(k==='positionOff'||s.lights?.[k]===false?'OFF':'OK'));saveF(f);render();
 }
+// Arrival services and final power isolation are different observable states.
+function standStatus(f){
+ const s=f.sys,a=f.motion?.inbound,g=grid(s);
+ if(!a)return null;
+ const issues=[];
+ if(a.stopMode||a.phase!=='DOCKED'||f.motion.radio!==10||f.motion.gs||!f.tq.parkingBrake)issues.push('STAND / PARK BRAKE');
+ if(!a.chocks)issues.push('WHEEL CHOCKS');
+ if([1,2].some(i=>s['eng'+i]!=='off'||startUnit(s,i).starter||startUnit(s,i).lever))issues.push('ENGINE / START');
+ if(s.lights?.beacon)issues.push('BEACON');
+ const ready=!issues.length&&s.closed===false&&g.ac.every(x=>x==='EXT'||x==='APU')&&g.dc.every(Boolean);
+ if(!s.closed)issues.push('CLOSE DOORS');
+ if(gpuBlocked(s)||a.requestGPU)issues.push('GPU CABLE');
+ if(s.apuTicks||s.apuRun||s.apuGen||s.apuSelector&&s.apuSelector!=='OFF')issues.push('APU');
+ if(s.bat||s.gen1||s.gen2||s.gpu||g.any||g.dc.some(Boolean)||g.switched||g.standby.some(Boolean))issues.push('AC / DC / BAT');
+ if(s.pumpL||s.pumpR||Object.values(s.fuelSwitches||{}).some(Boolean))issues.push('FUEL PUMPS');
+ for(const k of ['hydElecA','hydElecB','apuBleed','packL','packR'])if(s[k])issues.push(k);
+ for(const k of ['irsL','irsR'])if((s[k]||s.irsMode||'OFF')!=='OFF')issues.push(k);
+ if(Object.keys(exterior).some(k=>s.lights?.[k]))issues.push('LIGHTS');
+ return {ready,issues};
+}
 function rampView(f){
- const s=f.sys;
+ const s=f.sys,status=standStatus(f);
  const act=(k,t)=>`<button class="btn" onclick="rampAct('${k}')">${t}</button>`;
  return `<section id="ramp" dir="ltr"><b>SIM · GROUND</b> GPU ${gpuAttached(s)?'CABLE ATTACHED':'CABLE CLEAR'} · ${grid(s).available?'AVAILABLE':'UNAVAILABLE'} · ${grid(s).ac.includes('EXT')?'ON BUS':'OFF BUS'}
- ${[14,15].includes(f.missionStep)&&f.motion?.inbound?.phase==='DOCKED'?`<div data-ramp-service>SIM ${TaxiIn.stand(f.motion.inbound)} · AC ${grid(s).ac.map(v=>v||'OFF').join('/')} · ${s.eng1==='off'&&s.eng2==='off'&&grid(s).ac.every(Boolean)?'POWERED TURNAROUND · SECURE STILL PENDING':''}
+ ${[14,15].includes(f.missionStep)&&f.motion?.inbound?.phase==='DOCKED'?`<div data-ramp-service>SIM ${TaxiIn.stand(f.motion.inbound)} · AC ${grid(s).ac.map(v=>v||'OFF').join('/')} · ${status.ready?'POWERED TURNAROUND · SECURE STILL PENDING':''} · ${status.issues.length?'SECURE · '+status.issues.join(' / '):'SIM COLD & DARK'}
  ${!f.tq.parkingBrake||f.motion.radio!==10?'SET PARK BRAKE AFTER PARKING APPROVAL':!f.motion.inbound.chocks?act('chocks','Ground · Confirm wheel chocks'):
- 'CHOCKS SET '+(!gpuAttached(s)?f.motion.inbound.requestGPU?act('attachGPU','Ground · Confirm GPU attached'):act('requestGPU','Request GPU'):'')+(s.closed?act('openCabin','Open doors · ENG / BEACON OFF'):'DOORS OPEN')}</div>`:''}
+ 'CHOCKS SET '+(!gpuAttached(s)?f.motion.inbound.requestGPU?act('attachGPU','Ground · Confirm GPU attached'):act('requestGPU','Request GPU'):'')+(s.closed?act('openCabin','Open doors · ENG / BEACON OFF'):'DOORS OPEN '+act('doors','Cabin · Close doors and hatches'))}</div>`:''}
  ${s.gpuPending?act('clear','Ground crew · Confirm cable removed & clear'):gpuAttached(s)?act('remove','Request GPU removal'):''}
  ${(f.missionStep||0)<=6?`<div>${s.closed?'DOORS CLOSED':act('doors','Cabin · Confirm doors & hatches closed')} ${s.clearCrew?'CREW CLEAR':act('crew','Ground · Check start area clear')} ${f.motion?'ATC · Ground':s.startOK?'START APPROVED':act('permit','SIM · Request stand start approval')}</div>`:''}</section>`;
 }
