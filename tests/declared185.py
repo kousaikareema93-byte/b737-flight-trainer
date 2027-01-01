@@ -21,11 +21,11 @@ def audit(rows):
     return data
 
 rows=[]
-for name in ['uae184','gulf185']:
+for name in ['uae184','gulf185','sa186']:
     with Path('tests/evidence',name+'.csv').open() as src:
         rows.extend(list(csv.reader(src))[1:])
 data=audit(rows)
-assert Counter(k[0] for k in data)==dict(OMDB=48,OMAA=21,OMSJ=4,OTHH=31,OBBI=4,OJAI=4)
+assert Counter(k[0] for k in data)==dict(OMDB=48,OMAA=21,OMSJ=4,OTHH=31,OBBI=4,OJAI=4,OERK=14,OEDF=7,OEJN=14,OEMA=4)
 for a in {k[0] for k in data}:
     assert {r for k,r,e in data if k==a and e=='FULL'}==set(fields[a]['ends'])
 assert [data['OTHH',r,'A6'][0] for r in ['16L','34R']]==[2497,2386]
@@ -51,3 +51,7 @@ for bad in [rows+[rows[-1]],rows+[['OBBI','30L','X','2531','3130','2531','']],
     except ValueError:continue
     raise AssertionError('invalid data passed')
 print(len(data),'rows, 4 negative controls. Missing',sorted(set(fields)-{k[0] for k in data}))
+assert data['OERK','15R','RH']==(3500,3500,3500,None)
+assert data['OEDF','16R','FULL']==(4000,4000,4120,4000)
+assert data['OEJN','34C','G2']==(3800,3800,3800,None)
+assert data['OEMA','36','FULL']==(3050,3290,3050,3050)

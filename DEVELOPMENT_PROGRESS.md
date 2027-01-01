@@ -202,3 +202,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 183 · A10-P1 closed 108→109/200, none reopened. 91 outstanding per CLOSURE.md. tests/evidence/time183.txt. Next A10-P2. راجع مصادر المسافات المعلنة لكل اتجاه وتقاطع ومدى صلاحيتها.
 184 · A10-P2 ongoing. 108→109 in 183, 109→109 now, no reopening. Historical UAE audit only. Resolve OMSJ 12 and remaining airports per REFERENCE_MATRIX.md. BETA 183 offline and 59-runtime matrix verified.
 185 · A10-P2 open. 109→109/200, none reopened. 39 further historical rows, coordinate cross-check, four rejection cases. Continue coverage, validity and conflict checks per REFERENCE_MATRIX.md. No runtime change.
+186 · A10-P2 open, 109→109/200, none reopened. Reference comparison, import checks, round trip through 183 and Saudi historical tables. Next missing airports, validity and conflicts per CLOSURE. No operational authorization.

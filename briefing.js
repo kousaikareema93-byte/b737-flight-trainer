@@ -342,12 +342,50 @@ const Bag=(()=>{
   if(Date.now()<Date.parse(r.from)||Date.now()>=Date.parse(r.until))return 'OUT OF DATE';
   return '';
  }
+ function declaredKey(f){
+  return {type:'DECLARED',units:'M',flight:f.no,registration:f.reg,revision:f.packet.rev,airport:f.dep,runway:f.plan.departure};
+ }
+ function declaredIssue(f,r){
+  if(!r||!Object.entries(declaredKey(f)).every(([k,v])=>r[k]===v))return 'FLIGHT / RUNWAY / REV / UNITS';
+  if(!['source','edition','section'].every(x=>typeof r[x]==='string'&&r[x].trim()&&r[x].length<=120))return 'METADATA';
+  const date=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+  if(!date(r.from)||!date(r.until)||r.from>=r.until)return 'DATES';
+  const valid=t=>Date.parse(r.from)<=t&&t<Date.parse(r.until);
+  if(!valid(Date.now())||f.office&&!valid(Date.parse(f.office.date+'T00:00Z')+f.office.minutes*60000))return 'OUT OF DATE';
+  if(!Array.isArray(r.entries)||!r.entries.length||r.entries.length>64)return 'ENTRIES';
+  const full=r.entries.find(x=>x?.entry==='FULL'),seen=new Set();
+  if(!full||!(full.lda>0&&Number.isFinite(full.lda)&&full.lda<=r.length))return 'FULL / LDA';
+  if(!Number.isFinite(r.length)||r.length!==Air.end(f,false).length)return 'GEOMETRY CONFLICT';
+  for(const x of r.entries){
+   if(typeof x?.entry!=='string'||!/^[A-Z0-9]{1,12}$/.test(x.entry)||seen.has(x.entry))return 'ENTRY';
+   seen.add(x.entry);
+   if(x!==full&&x.lda!=null)return 'INTERSECTION LDA';
+   if(!['tora','toda','asda'].every(k=>Number.isFinite(x[k])&&x[k]>0&&x[k]<=full[k]&&x[k]<=30000)||
+      x.tora>Math.min(x.toda,x.asda,r.length))return 'DISTANCES';
+  }
+  return '';
+ }
+ function declaredView(f){
+  const r=f.packet?.declared;
+  if(!r)return '';
+  const why=declaredIssue(f,r);
+  if(why)return '<p data-declared>DECLARED · CHECK · '+why+'</p>';
+  return `<section data-declared dir="ltr" style="overflow-wrap:anywhere"><b>REFERENCE ONLY · ${esc(r.airport)} ${esc(r.runway)} · M</b>
+   <p>${esc(r.source)} · ${esc(r.edition)} · ${esc(r.section)} · ${r.from} ≤ UTC &lt; ${r.until}</p>
+   ${r.entries.map(x=>`<div>${x.entry} · TORA ${x.tora} · TODA ${x.toda} · ASDA ${x.asda} · LDA ${x.lda??'—'}</div>`).join('')}
+   <p dir="rtl">للمقارنة فقط. لا تثبت إتاحة التقاطع ولا تغيّر حسابات الأداء التدريبية.</p></section>`;
+ }
  async function addSource(el){
   const f=f0(),file=el.files[0],rev=f.packet.rev;
   if(!file)return;
   let r;
   try{if(file.size<=10000)r=JSON.parse(await file.text())}catch{}
   if(f!==f0()||rev!==f.packet.rev)return;
+  if(r?.type==='DECLARED'){
+   const problem=declaredIssue(f,r);
+   if(problem){el.value='';return note('DECLARED · '+problem)}
+   f.packet.declared=r;saveF(f);return open('DATA');
+  }
   const why=checkSource(f,r?.type,r);
   if(why){el.value='';return note('ملف غير متوافق • '+why)}
   f.packet.sources??={};f.packet.sources[r.type]=r;
@@ -367,6 +405,8 @@ const Bag=(()=>{
     for(const field of Object.keys(schemas[k]))if(field!=='units')example[field]=null;
     return `<details dir="ltr"><summary>${k} · ${r?esc(checkSource(f,k,r)||'MATCH · REFERENCE ONLY'):'JSON TEMPLATE'}</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(r||example,null,2))}</pre></details>`;
    }).join('')}
+   ${declaredView(f)}
+   <details dir="ltr"><summary>DECLARED · Departure · JSON</summary><pre id="declaredTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,false).length,entries:[{entry:'FULL',tora:null,toda:null,asda:null,lda:null},{entry:'A1',tora:null,toda:null,asda:null}]},null,2))}</pre></details>
    ${evidence.map(([k,v])=>btn(k)+item(titles[k],v||'NO FILE')).join('')}
    ${btn('WX')}${(b.reports||[]).map(r=>item(r.station+' '+r.type,stamp(r.time)+' · '+r.raw)).join('')}`;
  }
@@ -502,6 +542,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {declaredView,declaredIssue,timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

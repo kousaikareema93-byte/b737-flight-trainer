@@ -1,0 +1,9 @@
+OMSJ 12 approx offset m 299.5 local 0
+OMSJ 30 approx offset m 299.6 local 300
+151 rows, 4 negative controls. Missing ['HECA', 'OKKK', 'OLBA', 'OSAP', 'OSDI']
+PASS current -> 183 -> current with declared distances
+PASS offline import, 12 invalid fixtures, expiry at STD, isolation, reload and stale revision
+5 source packages, 25 rejection checks, manual FMC, refresh, explorer and generator isolation passed
+VAW314 REV 1 PAX 145 A 36 B 58 C 51 FWD 600 AFT 400 ZFW 55150 TOW 66081
+VAW314 REV 2 PAX 145 A 36 B 58 C 51 FWD 569 AFT 380 ZFW 55099 TOW 66023
+VAW314 REV 3 PAX 128 A 32 B 51 C 45 FWD 427 AFT 284 ZFW 53331 TOW 64071

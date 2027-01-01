@@ -969,6 +969,7 @@ function compareLab(f,i){
  const limit=chosen?stripLimit(f,i):null;
  const run=chosen?stripRun(f,i,f.loadsheet.tow,'LAB2'):null;
  return `${limit?`<p dir="ltr">SIM · acceleration ${run.accelerate} m · stop case ${run.stop} m · weight ceiling ${limit.kg} KG · ${limit.factor}</p><p>حد للكتلة والأرض فقط مع وقود الخطة الحالي. أي تعديل للحمولة يتطلب إعادة حساب التوازن والوقود.</p>`:''}<details><summary>مقارنة الرفارف والدفع · SIM ONLY</summary>
+ ${Bag.declaredView(f)}
  <p dir="ltr">737-800 NG · CFM56-7B virtual · ${end.elev} FT THR · level strip · ${i.intersection||'FULL'} · LDA unknown</p>
  <p>مصدر الطول الهندسي OurAirports وفق لقطة المشروع. مسافات التمرين متساوية على شريط مستوٍ افتراضي. SIM-500 يخصم 500 م من بدايته. لا تتوفر بيانات عوائق أو أعطال محرك أو قيود تشغيلية. المقارنة لا تعدّل الأجهزة.</p>
  ${chosen?`<p>تأثير الحرارة وحدها عند ضغط ثابت مقارنة ببطاقة 20°C. للتجربة فقط، لا تتغير النشرة أو البطاقة أو أجواء الرحلة.</p><p dir="ltr">${[0,20,40].map(t=>{

@@ -149,3 +149,13 @@ Publisher HTML tables and one numbered PDF page reviewed 2027-01-01 UTC. [Additi
 - [Sharjah AD 2.12 and 2.13](https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMSJ-en-GB.html) UAE GCAA 2026-P12. Spherical start-to-displaced-threshold check with radius 6371 km yields 299.5 m and 299.6 m. Both agree with 300 m to within 2 m. Project end 12 still records zero. Preserve the runtime geometry pending effective data and regression on historical flights.
 
 Nine airports lack even historical coverage. Also require current dates, intersection restrictions, slopes and performance integration before acceptance.
+
+## 186 · A10-P2 · Saudi SANS historical eAIP
+
+[39 rows in metres](tests/evidence/sa186.csv). Publisher edition paths reviewed 2027-01-01 UTC. Section numbers identify HTML tables. Direction rows and listed intersections only. No assumption about unlisted entries, validity today, NOTAM or ATC permission.
+- [OERK AD 2.13](https://aimss.sans.com.sa/assets/FileManagerFiles/AIP%20AMDT%2011_26_2026_12_10/eAIP/AD%202%20OERK%20RIYADH%20-%20KING%20KHALED%20INTERNATIONAL-en-US.html) · 2026-12-10
+- [OEDF AD 2.13](https://aimss.sans.com.sa/assets/FileManagerFiles/AIRAC%20AIP%20AMDT%2011_26_2026_10_29/eAIP/AD%202%20OEDF%20DAMMAM%20-%20KING%20FAHD%20INTERNATIONAL-en-US.html?amdt=show) · 2026-10-29
+- [OEJN AD 2.13](https://aimss.sans.com.sa/assets/FileManagerFiles/AIRAC%20AIP%20AMDT%2011_26_2026_10_29/eAIP/AD%202%20OEJN%20JEDDAH%20-%20KING%20ABDULAZIZ%20INTERNATIONAL-en-US.html) · 2026-10-29
+- [OEMA AD 2.13](https://aimss.sans.com.sa/assets/FileManagerFiles/AIRAC%20AIP%20AMDT%2010_26_2026_10_01/eAIP/AD%202%20OEMA%20MADINAH%20-%20PRINCE%20MOHAMMAD%20BIN%20ABDULAZIZ%20INTERNATIONAL-en-US.html) · 2026-10-01
+
+The Data Source Manager accepts a separate DECLARED comparison for a flight, registration, packet revision and departure end. Require matching physical length, unique entry labels, FULL with LDA, no intersection LDA, UTC validity at import/display and scheduled departure where available. Source authenticity and completeness cannot be inferred. Reference data do not replace calculated values, remove performance gates or constitute 35.12. The historical CSV files are never loaded by the app.
