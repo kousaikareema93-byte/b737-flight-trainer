@@ -181,3 +181,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 163b · 68b2535498 · SIM ILS VAW757 recovery assisted only, not published approach or dual autopilot. tests/evidence/rejoin163.txt. Updated evidence A19-V1/V2, 35.24, 35.27. tests/trace21.py checks 200 frozen requirements. 95/200.
 164 · PARTIAL SIM APP loss. tests/nav161.py and tests/ils158.js passed. See tests/evidence/loss164.txt. Connected loss and Android pending.
 165 · PARTIAL SIM ILS. tests/loss165.py VAW140 offline connected final segment and exported NAV event modes passed after sampling correction. tests/evidence/loss165.txt. Android pending.
+166 · 35.24 PARTIAL. Preserve ATC draft during retuning. Offline tests/radio157.py and tests/loss165.py passed. tests/evidence/radio166.txt.

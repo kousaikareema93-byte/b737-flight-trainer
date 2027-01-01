@@ -64,6 +64,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
     assert p.evaluate('spoken')==msg
     click('Sim.radioPlay()')
     assert p.evaluate('spoken')==msg*2
+    answer=line.inner_text()
+    p.locator('#reply').fill(answer)
     click("go('cockpit')")
     click("FlightDeck.open('all')")
     click("pedSet('swap1')")
@@ -71,5 +73,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
     click("Sim.readback()")
     assert 'TRANSFER' in status() and line.is_visible()
     assert p.evaluate('spoken')==msg*2
+    assert p.input_value('#reply')==answer
+    click("go('cockpit')")
+    click("FlightDeck.open('all')")
+    click("pedSet('swap1')")
+    click("go('sim')")
+    assert p.input_value('#reply')==answer
+    click("Sim.readback()")
+    assert not p.locator('#reply').count(),panel.inner_text()
+    assert p.evaluate('()=>!f0().motion.draft && f0().motion.clearanceHistory.at(-1).answer')==answer
     assert not errors,errors
     b.close()

@@ -346,7 +346,7 @@ const Sim=(()=>{
   ${!d.useImport&&Fields[f.dep]&&Fields[f.arr]&&f.nm>100?`<label><input id="geoDeparture" type="checkbox" ${d.geoDeparture?'checked':''}> SIM DCT · مسار جغرافي تدريبي. اختر ارتفاع التسارع ثم اعتمد Staged climb. يحافظ LNAV على اتجاه المدرج حتى ارتفاع الانعطاف.</label>`:''}
   <button class="btn" onclick="Sim.control('STEP CLIMB')">Staged climb</button>`:''}
   ${!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
-  ${r?`${d.requested?`<div data-transmission ${radioText?'':'hidden'} dir="ltr">${escCdu(f.no)}, ${escCdu(d.pendingCall?.text||instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" dir="ltr" maxlength="180" aria-label="ATC readback" autocomplete="off">`:''}
+  ${r?`${d.requested?`<div data-transmission ${radioText?'':'hidden'} dir="ltr">${escCdu(f.no)}, ${escCdu(d.pendingCall?.text||instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" oninput="f0().motion.draft=this.value" dir="ltr" maxlength="180" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   ${vectorPanel(f)}
   <span class="warn">${escCdu(d.issue)}</span>

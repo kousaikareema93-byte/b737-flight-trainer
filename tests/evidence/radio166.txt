@@ -1,0 +1,2 @@
+VAW140 offline Chromium touch 360x780. Before fix, corrected Tower reply reverted after cockpit visit. After fix, wrong active COM1 blocked ACK and retained corrected draft. Restoring 123.450 allowed ACK, recorded exact reply and cleared draft. Voice sink stub. No Android claim.
+Arrival regression loss165.py passed, 14 FDR rows, both NAV1 swaps ROLL/PITCH. trace21.py 95/200.

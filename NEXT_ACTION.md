@@ -1,3 +1,4 @@
+166 · Tower draft survives COM1 retuning. Next manual landing and changed ATC clearance. 95/200. No main.
 165 · VAW140 offline final capture, NAV1 loss, retune, APP recapture and FDR passed. Next manual landing and ATC changes. 95/200. No main.
 164 · SIM APP loss reasons tested on detached states. Next connected loss during approach, manual landing and ATC changes. 95/200. No main.
 163b · Preview 68b2535498. Offline VAW757 manual receiver tuning + SIM FLARE from overshoot through secure PASS. tests/evidence/rejoin163.txt. Next test loss during capture, manual landing and ATC changes. No main.
