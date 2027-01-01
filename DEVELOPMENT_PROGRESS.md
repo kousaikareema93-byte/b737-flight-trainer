@@ -200,3 +200,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 181 · A07-P2 closed 107→108/200, none reopened. 92 outstanding per CLOSURE.md. tests/evidence/maint181.txt. Next A03-P1. استكمل مصفوفة المصادر الرسمية وإصدارها وصلاحيتها وحدود تطبيقها.
 182 · A03-P1 and dependent A03-P2 blocked. 108→108/200, none reopened. Official EASA and Boeing planning documents checked per REFERENCE_MATRIX.md. Recheck each cycle for effectivity, AFM, W&B and complete authorized manuals. A10-P1 next. BETA 181 verified offline and 58 runtimes via identical save payloads.
 183 · A10-P1 closed 108→109/200, none reopened. 91 outstanding per CLOSURE.md. tests/evidence/time183.txt. Next A10-P2. راجع مصادر المسافات المعلنة لكل اتجاه وتقاطع ومدى صلاحيتها.
+184 · A10-P2 ongoing. 108→109 in 183, 109→109 now, no reopening. Historical UAE audit only. Resolve OMSJ 12 and remaining airports per REFERENCE_MATRIX.md. BETA 183 offline and 59-runtime matrix verified.

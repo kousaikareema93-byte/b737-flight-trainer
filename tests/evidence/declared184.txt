@@ -1,0 +1,21 @@
+OMDB 12R physical/offset 4447 715 declared (4315, 4375, 4504, 3600)
+OMDB 30L physical/offset 4447 132 declared (4447, 4507, 4682, 4315)
+OMDB 12L physical/offset 4351 450 declared (4050, 4110, 4176, 3600)
+OMDB 30R physical/offset 4351 300 declared (4300, 4360, 4361, 4000)
+OMAA 13R physical/offset 4106 0 declared (4106, 4526, 4106, 4106)
+OMAA 31L physical/offset 4106 0 declared (4106, 4486, 4106, 4106)
+OMAA 13L physical/offset 4100 0 declared (4100, 4400, 4100, 4100)
+OMAA 31R physical/offset 4100 0 declared (4100, 4400, 4100, 4100)
+OMSJ 12 physical/offset 4060 0 declared (4060, 4060, 4060, 3760)
+OMSJ 30 physical/offset 4060 300 declared (4060, 4060, 4060, 3760)
+Missing airports ['HECA', 'OBBI', 'OEDF', 'OEJN', 'OEMA', 'OERK', 'OJAI', 'OKKK', 'OLBA', 'OSAP', 'OSDI', 'OTHH']
+PASS 181 -> 183 0af14fe05189a71faa99752f45825ac6d8507f61
+5e9e1b3 read 5 66a7c904cb36
+cbccd3f read 5 66a7c904cb36
+5fce544 read 5 66a7c904cb36
+0af14fe read 5 66a7c904cb36
+5e9e1b3 read 50 ac1818ba0cee
+cbccd3f read 50 ac1818ba0cee
+5fce544 read 50 ac1818ba0cee
+0af14fe read 50 ac1818ba0cee
+PASS 59 builds 3481 directed pairs via identical payloads

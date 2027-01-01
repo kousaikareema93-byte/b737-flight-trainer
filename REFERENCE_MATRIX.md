@@ -128,3 +128,13 @@ Verified 2027-01-01 UTC against the following publisher downloads. Recheck if th
 |[Same Boeing ACAP, 5-5 and 5-11](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737NG_REV_C.pdf#page=135)|PDF 135 and 141, §§5.1.4 and 5.2.4. Typical turnaround for 737-800 and -800W.|IN8, 34.26 and A08-P2. Planning illustrations cannot establish operator roles, required service intervals, duty limits or an electrical procedure.|
 
 [Licensed manuals catalogue](https://services.boeing.com/training-solutions/flight-training/licensed-manuals) is an acquisition lead only. No accessible matched FCOM set beyond the earlier chapter 11 notes, option list, FCTM, operator SOP or aircraft-specific W&B was found. Preserve the historical page dates separately from the user-specified 2002 revision. A03-P1 and A03-P2 stay open. Recheck on receipt of authorized documents or an updated publisher edition. No new simulator constants derived.
+
+## 184 · A10-P2 · UAE GCAA eAIP historical comparison only
+
+Edition 2026-P12, reviewed 2027-01-01 UTC. HTML AD 2.13 tables, metres. [Fixture](tests/evidence/uae184.csv) and [comparison](tests/evidence/declared184.txt). Not current, no NOTAM review or operational validity. Never load this test fixture into performance calculations. Blank LDA is unspecified for intersection departures. FULL denotes the direction row and does not mean physical pavement length or standard entry.
+
+- [OMDB](https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMDB-en-GB.html) AD 2.13 notes 1–3 and 2.13.1. 48 rows. K9 unavailable on 30L. Full rows for 30R and 30L reference M15A/N12 and K17/M20 respectively. Entry restrictions and standard performance points differ. Example 12L physical 4351, direction TORA 4050, M1C TORA 3576.
+- [OMAA](https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMAA-en-GB.html) AD 2.13. 21 rows. Keep 31L E6 and H separate despite their similar declared distances.
+- [OMSJ](https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMSJ-en-GB.html) AD 2.13. Four rows. Both direction rows record 300 m displacement and 3760 m LDA. Project runway 12 records zero displacement, 30 records 300. Reconcile AD 2.12 and current declarations before any runtime correction.
+
+Remaining airports listed by the audit. Before closure obtain dated effective editions, reconcile displaced thresholds, runway gradients and restrictions, then validate selection and invalidation in the EFB. Direction-level TORA cannot substitute for an intersection.
