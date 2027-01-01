@@ -1,0 +1,11 @@
+35.29 / batch 168, baseline 599e028. Disposable mobile Chromium 360x780 offline plus separate desktop contexts. Synthetic VAW140 only. No modifications to personal storage. No claim of VAW702/302/773 original recovery, device acceptance, cross-tab concurrency or OS crash recovery.
+tests/import168.py: file picker and export via UI. Compare persisted and live flights, active ID and IndexedDB points before/after each refusal and reload. Reject incomplete review, empty bundle, missing route, truncated JSON, missing departure, repeated point, conflicting existing ID after a valid new flight, quota failure and late IndexedDB abort. Before fix the last case falsely reported rejection but added a flight. Now restore prior storage only if this import is still current. If rollback itself fails, report uncertainty.
+Accepted merges preserve both independent flight IDs, unchanged active flight and exact snapshots. Identical repeat, download and restore in fresh context passed. Forked start, mid and GA with unchanged source, independent ID, motion and lineage. GA triggered in UI, mid via production capture API. No invented points for standalone legacy flight. Duplicate instructor review cloned with explicit confirmation. Initial test harness corrected DOM message lookup and IO navigation after reload.
+tests/points168.py: Stage 0 defaults via ??0. Initial equality failed on stages 0–4, EFB reset created absent null fields. Retained validity checks, preserved absent fields. Two imports and offline reloads now match all fields across 16 entries and 26 points including two mid captures per airborne stage 9–13 (API calls, no elapsed-time claim).
+Regression tests/radio157.py and tests/loss165.py passed, 14 FDR samples, both NAV1 swaps ROLL/PITCH. FDR voice sink simulated.
+Runtime file hashes and two final test flight hashes follow.
+6c673bd33824f5bf4b4262c86ac41d0dba92f0b40ad154b7a926f0f6e899d27e  assessment.js
+aebd18f2afc9a0df726e2f2e106a2e7c337fb017bc1500208f930e3eae1b2e5e  index.html
+c28700ab8e79444ce831281dffa4676b612d80125b57be32440eb56818c7faf6  sw.js
+VAW140 8 fab5964bcf553b610aa5ac094c0bc51a303325f9bab942125fed949a42ed8e88
+VAW140 12 8638634f76a9027e187eddc70a7b860a4b2e9cb9720ae3c75cfa14635d9bbb5d

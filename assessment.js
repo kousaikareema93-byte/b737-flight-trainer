@@ -239,10 +239,25 @@ const StageRetry=(()=>{
   if(!keys.length){mergeImport(data);return 0}
   const connection=await open();
   const tx=connection.transaction('points','readwrite'),store=tx.objectStore('points');
-  let reason;
+  let reason,before,previous,merged,written;
   const complete=new Promise((resolve,reject)=>{
    tx.oncomplete=()=>resolve(keys.length);
-   tx.onabort=()=>reject(reason||Error('تعذر حفظ نقاط الاستعادة'));
+   tx.onabort=()=>{
+    // A request can succeed before IndexedDB aborts at commit time.
+    // Undo only this import, never overwrite a subsequent save.
+    if(merged){
+     try{
+      if(S!==merged||localStorage.getItem(KEY)!==written)throw Error();
+      if(previous===null)localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY,previous);
+      S=before;
+     }catch{
+      reject(Error('تعذر التراجع عن الدمج. تحقق من الرحلات قبل المتابعة.'));
+      return;
+     }
+    }
+    reject(reason||Error('تعذر حفظ نقاط الاستعادة'));
+   };
   });
   // Check and insert in one transaction. Abort every insert on merge failure.
   keys.forEach((k,i)=>{
@@ -254,7 +269,12 @@ const StageRetry=(()=>{
     }
     if(!req.result)store.add(p,k);
     if(i===keys.length-1)store.count().onsuccess=()=>{
-     try{mergeImport(data)}catch(e){reason=e;tx.abort()}
+     try{
+      before=S;
+      previous=localStorage.getItem(KEY);
+      written=mergeImport(data);
+      merged=S;
+     }catch(e){reason=e;tx.abort()}
     };
    };
   });

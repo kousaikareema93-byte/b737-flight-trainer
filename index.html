@@ -663,18 +663,26 @@ function mergeImport(d){
     if(f.disp && (!Number.isFinite(f.disp.extra)||f.disp.extra<0))throw Error(id+': الوقود الإضافي غير صالح');
     if(Object.hasOwn(next.flights,id)){if(JSON.stringify(next.flights[id])===JSON.stringify(f))continue; throw Error(id+': معرّف مكرر بمحتوى مختلف');}
     if(f.packet&&!validDerived(f))throw Error("بيانات الملف لا تطابق خطة التشغيل");
-    computeOFP(f); restoreRelease(f); migrateSystems(f); next.flights[id]=f;
+    computeOFP(f);
+    // Still invalidate stale performance. Keep absent optional fields absent
+    // so an untouched early-stage export can be imported twice.
+    const originalEfbKeys=new Set(Object.keys(f.efb||{}));
+    restoreRelease(f);
+    for(const k of ['result','resSig','acceptedSig']){
+      if(!originalEfbKeys.has(k)&&f.efb?.[k]===null)delete f.efb[k];
+    }
+    migrateSystems(f); next.flights[id]=f;
     if(!next.active)next.active=id;
   }
   if(chooseImported)next.active=d.active;
   if(storageIssue)throw Error('الحفظ المحلي محظور؛ صدّر العمل الحالي أولاً');
-  next.updated=Date.now(); try{localStorage.setItem(KEY,JSON.stringify(next));}catch(e){throw Error('تعذر كتابة الحفظ المحلي');} S=next;
+  next.updated=Date.now(); const payload=JSON.stringify(next); try{localStorage.setItem(KEY,payload);}catch(e){throw Error('تعذر كتابة الحفظ المحلي');} S=next;return payload;
 }
 function importFile(inp){
   if(!inp.files||!inp.files[0])return;
   const r=new FileReader();
   r.onload=async()=>{try{const count=await StageRetry.restore(JSON.parse(r.result)); UI.inspect=false; UI.sp=''; UI.cduError=''; UI.cduPage='IDENT'; UI.efb=effOf(f0()); note('تم دمج الرحلات دون حذف الرحلات الحالية · نقاط الاستعادة '+count);}
-  catch(e){note('استيراد مرفوض: '+escCdu(e instanceof SyntaxError?'JSON غير صالح':e.message)+'؛ لم تُستبدل الرحلات الحالية.');} finally{inp.value='';}};
+  catch(e){note('استيراد مرفوض: '+escCdu(e instanceof SyntaxError?'JSON غير صالح':e.message));} finally{inp.value='';}};
   r.onerror=()=>note('تعذر قراءة الملف'); r.readAsText(inp.files[0]);
 }
 
@@ -1613,7 +1621,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
 <script src="./physics.js?build=v32.36" integrity="sha256-3YyvqkA88agE5mab6QVXRPVRptC0RfbMQogs3ADbJ0o="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
-<script src="./assessment.js?build=v32.36" integrity="sha256-4J/JTMAcfl/x4JnadmCiGO8Fv3FW++X9elbzA+XlNsU="></script>
+<script src="./assessment.js?build=v32.36" integrity="sha256-bGc70zgk9b9LQmLIasQdDbqS8LQK0VS3qSbw9uiZ0n4="></script>
 <script src="./motion.js?build=v32.36" integrity="sha256-AYahLM9IQGf+i1lnQS9UAjOStU9sdRJETtmo3PDUols="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-u+T8bW5KroGTV50rzd4DBcOkW6QIAZxe4Ow93yX1AMI="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-1FrYhtY6yLxesr1PtgUcC7NLtXO/UWqExhuAcQKV3G8="></script>

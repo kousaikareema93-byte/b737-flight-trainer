@@ -39,3 +39,10 @@ if __name__=='__main__':
     print(check(trace,queue))
     print('Closed since baseline:',[r[0] for r in trace if r[3]!=r[5] and r[3]=='مفتوح'])
     print('Reopened since baseline:',[r[0] for r in trace if r[3]!=r[5] and r[5]=='مفتوح'])
+    feedback=table('FEEDBACK.md')[2:]
+    issues={r[0] for r in table('RECURRING_ISSUES.md') if r[0].startswith('R') and r[0][1:].isdigit()}
+    mapped={i for row in feedback for i in row[0].split()}
+    assert len(issues)>=68 and issues==mapped,issues^mapped
+    for row in feedback:
+        assert set(row[1].split())<={r[0] for r in trace},row
+    print(len(mapped),'field reports mapped')
