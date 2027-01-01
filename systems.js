@@ -300,6 +300,10 @@ function migrateSystems(f){
  if(s.starts)advanceStarts(f,0);
 }
 function validSystems(s){
+ if(s&&'navSim' in s){
+  const n=s.navSim;
+  if(!n||typeof n.manual!=='boolean'||![n.active,n.standby].every(a=>Array.isArray(a)&&a.length===2&&a.every(x=>Number.isInteger(x)&&x>=10810&&x<=11195&&[10,15,30,35,50,55,70,75,90,95].includes(x%100))))return false;
+ }
  if(!s)return true;
  if('lights' in s&&(!s.lights||typeof s.lights!=='object'||Array.isArray(s.lights)||Object.values(s.lights).some(x=>typeof x!=='boolean')))return false;
  if(['cable','gpuPending','closed','clearCrew','startOK','packLHigh','packRHigh','fireSim','fireTest','ice1','ice2','ilsExercise'].some(k=>k in s&&typeof s[k]!=='boolean'))return false;

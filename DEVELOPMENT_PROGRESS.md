@@ -175,3 +175,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 159 · PARTIAL FMC speed intervention. tests/intv156.py isolated controller PTH 240 → SPD 210 → PTH 240. LEGS warning and inactive route isolation. Android pending.
 159 · 35.24 PARTIAL. COM1 tuning guidance on ATC and pedestal. Offline touch tests/radio157.py passed. tests/evidence/radio159.txt. Android pending.
 160 · Integrated d424c3b COM1 and a30360a speed limits. tests/radio157.py and tests/intv156.py PASS. 95/200.
+161 · PARTIAL SIM ILS. tests/nav161.py → tests/evidence/nav161.txt. Offline touch tuning and reload. Detached signal/APP checks only. Manual training channels hash airport/runway onto 40 simulated frequencies. Exact rounded true course required. No actual navaids or autoland.

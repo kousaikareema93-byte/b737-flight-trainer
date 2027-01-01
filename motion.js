@@ -494,6 +494,7 @@ const Motion=(()=>{
    if(!d.air)return 'APP • ON GROUND';
    if(!f.sys.irsAligned)return 'APP • IRS NO NAV';
    if(!grid(f.sys).any)return 'APP • AC OFF';
+   if(Crew.navReason(f))return 'APP • '+Crew.navReason(f);
    if(d.arrStep<2)return 'APP • WAIT SIM FINAL';
    if(!Crew.deviations(f))return 'APP • FINAL AXIS 0–10 NM · NOW '+(f.nm-d.along).toFixed(1)+' NM';
    d.armNav=false;d.app=true;return;

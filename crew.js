@@ -142,13 +142,57 @@ const Crew=(()=>{
  function anti(s){
   return [1,2].map(i=>`<div>${button('ice'+i,'ENG '+i,s['ice'+i])}<small>${heated(s,i)?'SUPPLY':s['ice'+i]?'NO AIR':'OFF'}</small></div>`).join('');
  }
- function deviations(f){
+ // Fictional odd-tenth ILS channels. Never use these for navigation.
+ function navStation(f){
+  if(!f.plan?.arrival)return null;
+  const id=f.arr+' '+f.plan.arrival;
+  const i=Array.from(id).reduce((n,c)=>(n*31+c.charCodeAt(0))%40,0);
+  return {id,freq:10810+20*Math.floor(i/2)+5*(i%2),course:Math.round(Air.end(f).heading)%360};
+ }
+ function navReason(f,i=f.motion?.channel==='B'?1:0){
+  const nav=f.sys.navSim;
+  if(!nav?.manual)return '';
+  const r=navStation(f);
+  if(!r)return 'SIM ILS • NO RUNWAY';
+  if(nav.active[i]!==r.freq)return 'NAV'+(i+1)+' ACTIVE '+(nav.active[i]/100).toFixed(2)+' → '+(r.freq/100).toFixed(2)+' MHz';
+  const side=i?'R':'L',actual=f.mcp?.['course'+side]??0;
+  return actual===r.course?'':'MCP COURSE '+side+' '+actual+' → '+r.course+'°T';
+ }
+ function navSet(action,i,v){
+  const f=f0();
+  if(!navStation(f)||!['manual','standby','swap'].includes(action)||![0,1].includes(i))return;
+  const n=f.sys.navSim||{manual:false,active:[10810,10810],standby:[10815,10815]};
+  if(action==='manual')n.manual=!n.manual;
+  if(action==='standby'){
+   if(!/^(10[89]|11[01])\.[13579][05]$/.test(v)){render();return note('SIM ILS • 108.10–111.95 · .10 / .15 / .30 / .35 / .50 / .55 / .70 / .75 / .90 / .95')}
+   n.standby[i]=Math.round(Number(v)*100);
+  }
+  if(action==='swap')[n.active[i],n.standby[i]]=[n.standby[i],n.active[i]];
+  f.sys.navSim=n;
+  if(f.motion){
+   const event='SIM NAV'+(i+1)+' '+action+' '+n.active[i]+'/'+n.standby[i]+' manual='+n.manual;
+   Motion.record(f.motion,event);FDR.sample(f,event);
+  }
+  saveF(f);render();
+ }
+ function navPanel(f){
+  const r=navStation(f),n=f.sys.navSim;
+  if(!r)return '';
+  return `<section class="ov-panel" data-sim-nav><b>SIM ILS · ${escCdu(r.id)} · ${(r.freq/100).toFixed(2)} MHz · ${r.course}°T</b>
+   <p dir="rtl">تردد افتراضي للتدريب فقط. فعّل SIM LOC / GS للتمرين. الضبط اليدوي يربط CMD A بالمستقبل 1 وCMD B بالمستقبل 2. طابق COURSE على MCP قبل APP.</p>
+   <button class="btn" aria-pressed="${!!n?.manual}" onclick="Crew.navSet('manual',0)">NAV TUNING · ${n?.manual?'MANUAL':'AUTO SIM'}</button>
+   ${n?.manual?[0,1].map(i=>`<div>NAV${i+1} ACT ${(n.active[i]/100).toFixed(2)}
+   <label>STBY <input aria-label="NAV${i+1} STBY" inputmode="decimal" maxlength="6" value="${(n.standby[i]/100).toFixed(2)}" onchange="Crew.navSet('standby',${i},this.value)"></label>
+   <button class="btn" onclick="Crew.navSet('swap',${i})">TRANSFER ${i+1}</button>
+   <output>${escCdu(navReason(f,i)||'TUNED · CHECK SIGNAL')}</output></div>`).join(''):''}</section>`;
+ }
+ function deviations(f,receiver){
   const d=f.motion,remaining=f.nm-d.along;
-  if(!f.sys.ilsExercise||!d.air||!f.sys.irsAligned||!grid(f.sys).any||remaining<=0||remaining>10||d.ga)return null;
+  if(!f.sys.ilsExercise||navReason(f,receiver)||!d.air||!f.sys.irsAligned||!grid(f.sys).any||remaining<=0||remaining>10||d.ga)return null;
   return {loc:Math.atan2(d.cross,remaining)*180/Math.PI,gs:Math.atan2(d.alt-Air.end(f).elev,remaining*6076.11549)*180/Math.PI-3};
  }
  function bars(f,side){
-  const d=f.motion,m=mcpState(f),x=deviations(f),lim=v=>Air.clamp(v,-54,54);
+  const d=f.motion,m=mcpState(f),x=deviations(f,side==='R'?1:0),lim=v=>Air.clamp(v,-54,54);
   const fd=m[side==='R'?'fdR':'fdL']&&d.air&&d.director&&loads(f.sys).controls;
   return `${fd?`<path stroke="#ff59f8" stroke-width="3" d="M${142+lim(d.director.bank-d.bank)} 94v72 M105 ${130-lim((d.director.pitch-d.pitch)*3)}h74"/>`:''}
   ${x?`<g fill="none" stroke="#fff"><path d="M84 197h116 M221 72v116"/><path stroke="#fa6fff" stroke-width="3" d="M${142-lim(x.loc*22)} 190l6 7 -6 7 -6 -7Z M214 ${130+lim(x.gs*60)}l7 -6 7 6 -7 6Z"/></g><text x="143" y="183">SIM LOC / GS</text>`:''}`;
@@ -157,7 +201,7 @@ const Crew=(()=>{
   document.querySelectorAll('[data-gear]').forEach(x=>x.textContent=gearText(f));
   document.querySelectorAll('[data-alerts]').forEach(x=>x.textContent=alertState(f).join(' · '));
  }
- return {level,choose,menu,coach,gear,selectGear,tick,gearText,gearView,alertState,fire,anti,set,button,deviations,bars,refresh};
+ return {navSet,navPanel,navReason,level,choose,menu,coach,gear,selectGear,tick,gearText,gearView,alertState,fire,anti,set,button,deviations,bars,refresh};
 })();
 
 // Optional retrieval practice. Never sets an aircraft control or unlocks a phase.

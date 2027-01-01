@@ -1,3 +1,4 @@
+161 · Manual SIM tuning via Center Pedestal. See tests/nav161.py. Pending connected interception, Android, 95/200.
 159 · COM1 active/standby and code guidance tested offline. Next FMC constraints. LAB-PWR152 isolated. 95/200. No main.
 158 · Operational branch. 156–158 tests in TRACE_200.md. Next FMC constraints and radio tuning. Keep LAB-PWR152 isolated. 95/200.
 155 · N1 indication tests passed. Next test loaded schedule through reduction and cruise, paired power and fuel. Use git log -1. No main.

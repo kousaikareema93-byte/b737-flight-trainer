@@ -1,0 +1,2 @@
+Offline NAV1 NAV2, invalid channel, transfers, CRS L/R and reload passed 110.35 81
+Receiver isolation, APP rejection/arm, wrong course and legacy passed
