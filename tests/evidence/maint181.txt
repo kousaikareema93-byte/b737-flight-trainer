@@ -1,0 +1,7 @@
+181 A07-P2. Chromium touch VAW314 ground. Report active IDG fault, reject, preserve hold over reload and StageRetry import into independent context. Inhibit mission steps, release readiness and Sim.start. Reject another fault after release, uploaded TECH HOLD and unchecked REVIEW, stale approval after real load revision. New TECH review, resubmit and acknowledge. Simulated disposition only, no real MEL authority.
+['A6-VAW77 REV 1 idg1 REPORTED', 'A6-VAW77 REV 1 idg1 REJECTED', 'A6-VAW77 REV 1 idg1 REPORTED', 'A6-VAW77 REV 1 idg1 RELEASED', 'A6-VAW77 REV 1 idg1 REJECTED', 'A6-VAW77 REV 1 idg1 REPORTED', 'A6-VAW77 REV 1 idg1 REJECTED', 'A6-VAW77 REV 1 idg1 REPORTED', 'A6-VAW77 REV 1 idg1 REJECTED', 'A6-VAW77 REV 1 idg1 REPORTED', 'A6-VAW77 REV 1 idg1 RELEASED', 'A6-VAW77 REV 1 idg1 REJECTED', 'A6-VAW77 REV 2 idg1 REPORTED', 'A6-VAW77 REV 2 idg1 RELEASED', 'A6-VAW77 REV 2 idg1 RETURNED']
+TECH + NOTAM hold, corrected review, persistence and revision passed
+Cabin readback, twelve system failures, gear drag, LVL CHG command and reversion passed
+Cross-check, fault correction, failure gates, manual review, revision, inbox, 6 PDF downloads, cockpit and resume passed
+VAW314 REV 3 PAX 128 A 32 B 51 C 45 FWD 427 AFT 284 ZFW 53331 TOW 64071
+PASS merge, duplicate, isolation, offline reload and fresh restore

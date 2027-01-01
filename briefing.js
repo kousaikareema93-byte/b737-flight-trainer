@@ -179,7 +179,7 @@ const Bag=(()=>{
  function issues(f){
   const i={...weatherCard,wdir:String(f.plan.direction),wspd:String(f.plan.wind),rwyDes:f.plan.departure,
    rwyLen:String(Air.runwayLength(f)),tow:String(f.loadsheet.tow)};
-  return [...pending(f).map(k=>titles[k]+' • REVIEW / HOLD'),...f.loadsheet.violations,...efbValidate(f,i)];
+  return [...(FaultLab.held(f)?['MAINT HOLD']:[]),...pending(f).map(k=>titles[k]+' • REVIEW / HOLD'),...f.loadsheet.violations,...efbValidate(f,i)];
  }
  function ready(f){
   return f.packet.received&&docs.every(k=>reviewed(f,k))&&!issues(f).length&&validDerived(f);
@@ -488,6 +488,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

@@ -1138,6 +1138,7 @@ function pendingReviews(f,i){
  return 'PM · راجع الحالة ثم أكّد الاستجابة المتبقية — '+labels.filter((_,j)=>!f.checks?.['review_'+i+'_'+j]).join(' • ');
 }
 function phaseBlock(f,i){
+ if(FaultLab.held(f))return "SIM MAINT HOLD · راجع تسليم الصيانة في قائمة المرحلة";
  if(i===12&&!exam(f)){
   const failed=Sim.approachRows(f).filter(r=>!r.ok);
   if(failed.length)return failed.map(r=>escCdu(r.label+' '+r.actual+' → '+r.need+' · '+r.where)).join(' • ');

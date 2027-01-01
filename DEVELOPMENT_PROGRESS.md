@@ -197,3 +197,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 178 · IN4 closed 104→105/200, none reopened. 95 outstanding per CLOSURE.md. tests/evidence/stop178.txt. Next IN8. تحقق من Turnaround وCold and Dark والأبواب والأوتاد والخدمات واستقلال التغذية.
 179 · IN8 closed 105→106/200, none reopened. 94 outstanding per CLOSURE.md. tests/evidence/services179.txt. Next A07-P1. اختبر تعديلات الأوزان والتوزيع ورفض رد الحمولة القديم.
 180 · A07-P1 closed 106→107/200, none reopened. 93 outstanding per CLOSURE.md. tests/evidence/load180.txt. Next A07-P2. تحقق من تسليم العطل للصيانة والمنع عند الرفض وإعادة التسليم.
+181 · A07-P2 closed 107→108/200, none reopened. 92 outstanding per CLOSURE.md. tests/evidence/maint181.txt. Next A03-P1. استكمل مصفوفة المصادر الرسمية وإصدارها وصلاحيتها وحدود تطبيقها.

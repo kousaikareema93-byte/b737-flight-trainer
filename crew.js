@@ -403,6 +403,45 @@ const FaultLab=(()=>{
   leak:['CABIN LEAK','راقب تقارب ارتفاع المقصورة من ارتفاع الطائرة في المحاكاة الحركية.'],
   irsR:['IRS R','قارن بيانات اليمين باليسار وراقب أثرها على FCC B.']
  };
+ // Training handover only. Never replace or release an imported TECH restriction.
+ const codes=f=>Object.keys(cases).filter(k=>f.sys?.loss?.[k]);
+ const held=f=>!!f.maintenance&&f.maintenance.state!=='RETURNED';
+ const eligible=f=>f.packet?.received&&!f.completed&&!f.drill&&!f.motion?.air&&
+  !f.motion?.gs&&!Sim.running(f)&&f.tq?.parkingBrake&&(f.missionStep||0)<=7;
+ function validReport(r){
+  return r===undefined||!!r&&['REPORTED','REJECTED','RELEASED','RETURNED'].includes(r.state)&&
+   Array.isArray(r.faults)&&r.faults.length>0&&r.faults.length<=Object.keys(cases).length&&
+   r.faults.every(k=>typeof k==='string'&&Object.hasOwn(cases,k))&&
+   typeof r.reg==='string'&&Number.isSafeInteger(r.rev)&&r.rev>0;
+ }
+ function handover(action){
+  const f=f0(),keys=codes(f);
+  if(!eligible(f)||UI.inspect)return;
+  let r=f.maintenance;
+  const reject=()=>keys.length||r.reg!==f.reg||r.rev!==f.packet.rev||Bag.techBlocked(f);
+  if(action==='report'&&(!r||r.state==='RETURNED'||r.state==='REJECTED')&&(keys.length||held(f))){
+   r=f.maintenance={reg:f.reg,rev:f.packet.rev,faults:keys.length?keys:r.faults,state:'REPORTED'};
+  }else if(action==='review'&&r?.state==='REPORTED'){
+   r.state=reject()?'REJECTED':'RELEASED';
+  }else if(action==='accept'&&r?.state==='RELEASED'){
+   r.state=reject()?'REJECTED':'RETURNED';
+  }else return;
+  const text=[r.reg,'REV',r.rev,...r.faults,r.state].join(' ');
+  logCrew(f,'MAINT',text);
+  f.packet.mail.unshift({title:'SIM Maintenance',body:text,key:'TECH',rev:f.packet.rev,time:Date.now()});
+  saveF(f);render();
+ }
+ function maintenance(f){
+  const r=f.maintenance;
+  if(!held(f)&&!eligible(f))return '';
+  if(!r&&!codes(f).length)return '';
+  const action=r?.state==='REPORTED'?'review':r?.state==='RELEASED'?'accept':'report';
+  const labels={review:'Maintenance · Check',accept:'Crew · Accept return',report:'Crew · Report to maintenance'};
+  return `<div class="card" id="maintenance">SIM MAINT · ${r?escCdu(r.reg)+' REV '+r.rev+' · '+r.faults.map(k=>cases[k][0]).join(' / ')+' · '+r.state:''}
+  ${held(f)?'<b>HOLD</b>':''}
+  ${!eligible(f)?'PARK BRAKE · STOP':held(f)||codes(f).length?`<button class="btn" onclick="FaultLab.handover('${action}')">${labels[action]}</button>`:''}
+  ${r?.state==='REJECTED'?'راجع الأعطال النشطة وقيود TECH والمراجعة ثم أعد التسليم.':''}</div>`;
+ }
  function set(k){
   const f=f0(),s=f.sys;
   if(!s||!Object.hasOwn(cases,k)||Crew.level(f)!==4&&!s.loss?.[k])return;
@@ -417,7 +456,7 @@ const FaultLab=(()=>{
  // Only draw from observable, initially healthy systems; an exercise never resets the aircraft.
  function challenge(hard=false){
   const f=f0(),s=f.sys;
-  if(Crew.level(f)!==4||f.drill||Object.values(s.loss||{}).some(Boolean))return;
+  if(held(f)||Crew.level(f)!==4||f.drill||Object.values(s.loss||{}).some(Boolean))return;
   const ok={idg1:onlineGen(s,1),idg2:onlineGen(s,2),hydA:hydPressure(s,'A'),hydB:hydPressure(s,'B'),
    ductL:startAir(s,1),ductR:startAir(s,2),feedL:pumpPath(s,1)!=null,feedR:pumpPath(s,2)!=null,
    packL:packActive(s,'packL'),packR:packActive(s,'packR'),irsR:inertial(s,'R').nav};
@@ -454,14 +493,14 @@ const FaultLab=(()=>{
   if(!s)return '';
   if(f.drill&&Object.hasOwn(cases,f.drill.key))return exercise(f.drill);
   const present=Object.keys(cases).filter(k=>s.loss?.[k]);
-  if(Crew.level(f)!==4&&!present.length)return '';
-  return `<section class="card"><b>SIM · أعطال الأنظمة</b>
+  if(Crew.level(f)!==4&&!present.length)return maintenance(f);
+  return `${maintenance(f)}<section class="card"><b>SIM · أعطال الأنظمة</b>
    ${!present.length?`<button class="btn" onclick="FaultLab.challenge()">تشخيص مع تلميح</button><button class="btn" onclick="FaultLab.challenge(true)">عطل مفاجئ دون تلميح</button>`:''}
    <p>التفعيل يسحب المورد من النموذج ولا يحرّك مفتاح الطيار. إعادة المورد لا تعيد المحاذاة المفقودة. في نموذج الكهرباء يعود المولد المتاح للتغذية إذا بقي GEN محدداً. هذا تمرين تشخيص دون إجراءات طوارئ.</p>
    <div class="faultGrid" dir="ltr">${Object.entries(cases).filter(([k])=>Crew.level(f)===4||s.loss?.[k]).map(([k,[label]])=>`<button class="btn" aria-pressed="${!!s.loss?.[k]}" onclick="FaultLab.set('${k}')">${label} · ${s.loss?.[k]?'RESET':'FAIL'}</button>`).join('')}</div>
    ${present.map(k=>`<p>${cases[k][0]} · ${exam(f)?'SIM':cases[k][1]}</p>`).join('')}</section>`;
  }
- return {set,view,challenge,answer,finish};
+ return {set,view,challenge,answer,finish,held,handover,validReport};
 })();
 
 function progressLedger(list){
