@@ -692,11 +692,19 @@ const ambience=(()=>{
   const voices=synth?.getVoices().filter(v=>v.localService&&/^en(-|$)/i.test(v.lang));
   if(!voices?.length||!entry?.text)return fail();
   const station=String(entry.station||'ATC');
-  const index=Array.from(station).reduce((a,c)=>a+c.charCodeAt(0),0)%voices.length;
+  // Rotate by English locale, independent of device order and duplicate voices.
+  const locales=new Map();
+  for(const voice of voices){
+   const key=voice.lang.toLowerCase(),old=locales.get(key);
+   if(!old||String(voice.voiceURI||voice.name)<String(old.voiceURI||old.name))locales.set(key,voice);
+  }
+  const choices=[...locales.keys()].sort();
+  const slot=['Clearance Delivery','Ground','Tower','Departure','Center','Arrival','Approach','Arrival Ground'].indexOf(station);
+  const selected=locales.get(choices[Math.max(0,slot)%choices.length]);
   const phrase=[station,entry.callsign,entry.text].join(', ').replace(/\d+/g,n=>' '+n.split('').join(' ')+' ').replace(/runway ([\d ]+)([LRC])\b/gi,(_,n,k)=>'runway '+n+({L:'left',R:'right',C:'center'})[k.toUpperCase()]);
   stopRadio();
   const a=transmission=new SpeechSynthesisUtterance(phrase);
-  a.voice=voices[index];a.lang=a.voice.lang;
+  a.voice=selected;a.lang=a.voice.lang;
   a.onend=()=>{if(transmission===a)transmission=null};
   a.onerror=()=>{if(transmission===a){transmission=null;fail()}};
   synth.speak(a);
