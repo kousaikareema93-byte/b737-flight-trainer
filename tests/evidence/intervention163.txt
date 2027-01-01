@@ -1,0 +1,2 @@
+[['VNAV PTH', 240], ['VNAV SPD', 210], ['VNAV PTH', 240]]
+tests/intv156.py Chromium offline, 68b2535. Detached checks only. LEGS 200 restored. Tower 5000 → 10000 held until Departure. Arrival intercept minus 100 ft rejected, at intercept released.

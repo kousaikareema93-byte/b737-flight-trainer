@@ -143,6 +143,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as srv,sync_p
             go('cockpit')
             p.select_option('#jumpPanel','mcp')
             click("Crew.set('ilsExercise')")
+            if os.getenv('NAV_MANUAL'):
+                p.select_option('#jumpPanel','all')
+                panel=p.locator('[data-sim-nav]:visible').first
+                freq,course=re.search(r'(\d+\.\d+) MHz · (\d+)°T',panel.inner_text()).groups()
+                click("Crew.navSet('manual',0)")
+                for i,side in [(1,'L'),(2,'R')]:
+                    for key,value in [(f'NAV{i} STBY',freq),('COURSE '+side,course)]:
+                        x=p.locator(f'[aria-label="{key}"]:visible').first
+                        x.fill(value)
+                        x.blur()
+                    click(f"Crew.navSet('swap',{i-1})")
+                assert panel.inner_text().count('TUNED')==2
+                print('SIM tuned',freq,course)
             go('sim')
             click("Sim.control('APP')")
             advance(16)

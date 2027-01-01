@@ -35,4 +35,15 @@ for key,(axis,passed,label) in criteria.items():
 if __name__=='__main__':
     path=Path('TRACE_200.md')
     if not path.exists():path.write_text('\n'.join(lines)+'\n')
-    else:assert path.read_text().splitlines()==lines
+    else:
+        actual=path.read_text().splitlines()
+        if any(line.startswith('|المعرف|') and 'الحالة الحالية' in line for line in actual):
+            # The expanded matrix adds evidence columns and a running log.
+            # Compare every original identifier, requirement, baseline and job.
+            table=[line.split('|')[1:-1] for line in actual if line.startswith('|')][2:]
+            assert len(table)==len(criteria)==200
+            for row,expected in zip(table,lines[-len(criteria):]):
+                assert len(row)==11 and row[:5]==expected.split('|')[1:-1],row[0]
+            print('200 original criteria and job mappings match')
+        else:
+            assert actual==lines

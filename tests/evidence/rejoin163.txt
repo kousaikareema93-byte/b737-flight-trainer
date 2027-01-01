@@ -1,0 +1,14 @@
+68b2535498 · Chromium offline · APP_SIM=1 NAV_MANUAL=1 python tests/rejoin101.py "b737-flights-only _2_.json"
+First run stopped on missing all-panel button. Retried using jumpPanel dropdown. No aircraft state injection. Assisted SIM FLARE, not Autoland or manual validation.
+ACK Expect approach at OEJN
+ACK Cleared to land runway 34C
+SIM tuned 109.30 340
+SIM ILS capture LOC G/S 125.25633674327587 340.00067359669174 -7.23197053398173e-05
+ACK Exit right runway 34C
+ACK Taxi via Bravo to stand S1
+ACK Parking approved at OEJN
+Stage 16
+Complete Re23e57e2-a435-4ec4-8806-57ca118dbd61 [('contactFuel', 4188.374476720783), ('impact', 315.81557553774576), ('lateral', -0.284392588983037), ('offset', 193.9221729807923), ('stop', 445.6141397928491), ('fuel', 4163.147508737222)]
+verified 25 files
+offline OK 9
+offline OK 9

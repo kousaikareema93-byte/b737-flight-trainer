@@ -1,3 +1,4 @@
+163b · Preview 68b2535498. Offline VAW757 manual receiver tuning + SIM FLARE from overshoot through secure PASS. tests/evidence/rejoin163.txt. Next test loss during capture, manual landing and ATC changes. No main.
 163 · ALT INTV and T/D floors. Next connected approach with NAV1/2, intervention tests, Android. Keep 95/200. main protected.
 161 · Manual SIM tuning via Center Pedestal. See tests/nav161.py. Pending connected interception, Android, 95/200.
 159 · FMC intervention tested on detached data. Continue radio tuning. 95/200.
