@@ -4,3 +4,16 @@ PASS tests/fix191.py actual CDU handlers, EXEC 090/20 on OMDB and OSDI, offline 
 PASS tests/link27.py paired 20 x 0.1 s LNAV ticks identical motion, bank and sequence, then invalidation. Second fixture uses projected route, not VAW678.
 PASS tests/entry190.py and tests/transfer171_183.py. No personal data.
 Training only. True north. Airport coordinates, not synthetic DWPS. No projection on special taxi/GA diagrams or relative-only airborne states. No Android device acceptance, no full FIX closure.
+Pinned beta-191 c89cd0c9c0df8f86095673a0f72862dc661dd269: header and offline reload verified, independent of 159. PASS fix191 against hosted assets, 183 -> 191 practice, 171 -> 191 synthetic VAW678 shared and isolated JSON.
+extend179.py 5fce544 0af14fe c89cd0c
+5e9e1b3 read 5 66a7c904cb36
+cbccd3f read 5 66a7c904cb36
+5fce544 read 5 66a7c904cb36
+0af14fe read 5 66a7c904cb36
+c89cd0c read 5 66a7c904cb36
+5e9e1b3 read 50 ac1818ba0cee
+cbccd3f read 50 ac1818ba0cee
+5fce544 read 50 ac1818ba0cee
+0af14fe read 50 ac1818ba0cee
+c89cd0c read 50 ac1818ba0cee
+PASS 60 builds 3600 directed pairs via identical payloads
