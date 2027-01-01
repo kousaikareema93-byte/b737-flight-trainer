@@ -1,0 +1,3 @@
+OMSJ 12 approx offset m 299.5 local 0
+OMSJ 30 approx offset m 299.6 local 300
+112 rows, 4 negative controls. Missing ['HECA', 'OEDF', 'OEJN', 'OEMA', 'OERK', 'OKKK', 'OLBA', 'OSAP', 'OSDI']

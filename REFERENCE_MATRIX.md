@@ -138,3 +138,14 @@ Edition 2026-P12, reviewed 2027-01-01 UTC. HTML AD 2.13 tables, metres. [Fixture
 - [OMSJ](https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMSJ-en-GB.html) AD 2.13. Four rows. Both direction rows record 300 m displacement and 3760 m LDA. Project runway 12 records zero displacement, 30 records 300. Reconcile AD 2.12 and current declarations before any runtime correction.
 
 Remaining airports listed by the audit. Before closure obtain dated effective editions, reconcile displaced thresholds, runway gradients and restrictions, then validate selection and invalidation in the EFB. Direction-level TORA cannot substitute for an intersection.
+
+## 185 · Historical declarations audit · A10-P2
+
+Publisher HTML tables and one numbered PDF page reviewed 2027-01-01 UTC. [Additional rows](tests/evidence/gulf185.csv) use metres and the same FULL convention as 184. Historical snapshots only. Effective dates do not establish continued validity on the simulated date. No current NOTAM reconciliation, runtime import or operational use.
+
+- [Qatar AIM OTHH AD 2.13](https://aim.gov.qa/AIP/03-SEP-2026/AIP-30/2026-10-01-000000/html/eAIP/QA-AD-2-OTHH-mobile-en-GB.html) effective 1 Oct 2026, four threshold rows plus 27 intersection rows. Same entry A6 differs by 111 m between opposite directions. The intersection note requires pilot initiation and ATC approval subject to traffic and continuous visual contact. No automatic permission from a table row.
+- [Bahrain AIM OBBI AD 2.13](https://aim.mtt.gov.bh/eAIP/2026-07-09-AIRAC/html/eAIP/OB-AD-2.OBBI-en-BH.html) 9 Jul 2026 edition. Four direction rows only. TORA 3964 m exceeds local length by 8 m on 12L and 30R. Keep the discrepancy visible. Do not clamp the publication or relax the EFB guard.
+- [Jordan CARC OJAI AD 2.13](https://www.carc.gov.jo/sites/default/files/inline-files/airac-aip-amdt-26-2026.pdf#page=26) AIRAC AMDT 26/2026, printed AD 2.OJAI-14 dated 14 May 2026. Four direction rows. 08L and 26R TORA exceed the project length by 8 m. Neither this nor the Bahrain direction table establishes intersection availability.
+- [Sharjah AD 2.12 and 2.13](https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMSJ-en-GB.html) UAE GCAA 2026-P12. Spherical start-to-displaced-threshold check with radius 6371 km yields 299.5 m and 299.6 m. Both agree with 300 m to within 2 m. Project end 12 still records zero. Preserve the runtime geometry pending effective data and regression on historical flights.
+
+Nine airports lack even historical coverage. Also require current dates, intersection restrictions, slopes and performance integration before acceptance.
