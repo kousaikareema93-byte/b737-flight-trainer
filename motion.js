@@ -50,6 +50,9 @@ const Motion=(()=>{
   if(('reduceCue' in d||'accelCue' in d||'cueStep' in d)&&
      (!Number.isInteger(d.reduceCue)||!Number.isInteger(d.accelCue)||d.reduceCue<=50||d.reduceCue>=d.accelCue||
       !d.initialClear||d.accelCue>=d.initialClear||![undefined,1,2].includes(d.cueStep)))return false;
+  if(['redAFE','accAFE','eoCue','stepAFE'].some(k=>k in d)&&
+     (![d.redAFE,d.accAFE,d.eoCue].every(n=>Number.isInteger(n)&&n>=400&&n<=9999)||
+      d.redAFE<800||d.redAFE>d.accAFE||![undefined,1,2].includes(d.stepAFE)))return false;
   if(d.initialClear!=null&&(!Number.isInteger(d.initialClear)||d.initialClear<=0||d.initialClear>=45000))return false;
   if(['geoDeparture','geoTurn','manualClb','ltoGround','initialReached','alphaLong','alphaStop','rto','rtoArmed','rtoActive','atArm','takeoffPower','speedInt','spdDescent','autoStop','reverse','revDecay'].some(k=>k in d&&typeof d[k]!=='boolean'))return false;
   if('vnavLevel' in d&&(!Number.isFinite(d.vnavLevel)||d.vnavLevel<0||d.vnavLevel>42000))return false;
@@ -246,13 +249,32 @@ const Motion=(()=>{
   const vs=Math.min(0,Math.max(need??idle,idle));
   return {remaining,reserve,need,vs,idle,drag:need===null||need<idle};
  }
+ function flapCue(f){
+  const d=f.motion,sel=f.tq.flaps;
+  if(!d.eoCue||!sel||!d.air||f.missionStep!==9||d.ga)return '';
+  if(d.alt-Fields[f.dep].elev<accelerationHeight(f))return 'SIM · WAIT ACCEL HT';
+  if(d.flapActual!==sel)return 'SIM · FLAPS TRANSIT';
+  if(!hydraulic(f.sys,'B').press)return 'SIM · CHECK HYD B';
+  const next=({25:15,15:5,10:5,5:1,1:0})[sel];
+  if(next===undefined)return 'SIM · CHECK FLAPS';
+  const first=sel===+f.fmc.v.flaps&&sel!==1;
+  const min=first?+f.fmc.v.v2+15:Arrival.speeds(f,40).ref+({15:20,5:30,1:50})[sel];
+  if(!Number.isFinite(min))return 'SIM · CHECK SPEED DATA';
+  return 'SIM · '+(first?'V2 + 15':'EST F'+sel)+' · '+min+' KT · '+
+   (d.speed>=min&&d.vs>0&&d.speedRising?'REVIEW FLAPS '+(next||'UP'):'WAIT IAS ↑ / CLIMB');
+ }
+ function accelerationHeight(f){
+  const d=f.motion;
+  return d.eoCue&&[1,2].filter(i=>powered(f.sys,d,i)).length===1?d.eoCue:(d.accAFE??d.accelCue);
+ }
  function target(f,previewRelease=false){
   const d=f.motion,m=mcpState(f),v=f.fmc.v;
   const econ=EnergyPlan.active(f)&&f.missionStep>=9&&f.missionStep<=11&&!d.ga?EnergyPlan.schedule(f):null;
   const coupled=d.ap&&d.vert==='VNAV',level=coupled&&!previewRelease&&Number.isFinite(d.vnavLevel);
   const final=!level&&f.missionStep===13&&!d.ga&&m.altitude<=Air.end(f).elev;
   let alt=m.altitude,ias=m.ias,restricted=false;
-  if(d.ap&&d.vert==='VNAV'){
+  const fdClimb=!d.ap&&d.air&&(m.fdL||m.fdR)&&f.missionStep===9&&!d.ga&&d.vert==='VNAV';
+  if(coupled||fdClimb){
    if(d.ga){alt=f.ofp.intercept||3000;ias=165}
    else if(final){alt=Air.end(f).elev;ias=m.ias}
    else if(alt<d.alt-5&&!(level&&d.vnavLevel===+v.crzFL*100)){
@@ -262,9 +284,14 @@ const Motion=(()=>{
     alt=Math.min(alt,+v.crzFL*100,f.plan?f.ofp.fl*100:42000);
     ias=d.alt<(+v.clbAlt||10000)?+v.clbIAS||250:econ?.climb||270;
     if((econ||+v.crzMach)&&phase(f)==='CRZ')ias=399;
-    if(econ&&d.alt-Air.end(f,false).elev<d.accelCue&&f.efb?.external?.v2)ias=Math.min(ias,+f.efb.external.v2+15);
+    if(econ&&d.alt-(d.eoCue?Fields[f.dep].elev:Air.end(f,false).elev)<accelerationHeight(f)&&f.efb?.external?.v2)ias=Math.min(ias,+f.efb.external.v2+15);
+    if(fdClimb&&!econ)ias=m.ias;
+    if(d.eoCue&&d.alt<10000)ias=Math.min(ias,250);
    }
   }
+  // A legacy initial clearance is not permission to accelerate to CLB IAS.
+  if(f.missionStep===9&&d.radio===4&&d.initialClear&&!d.ga&&!(d.accAFE??d.accelCue)&&
+     (coupled||fdClimb)&&m.altitude===d.initialClear)ias=Math.min(ias,m.ias);
   let legSpeed=0;
   if(coupled&&d.lat==='LNAV'&&!d.ga&&!d.useImport&&!d.geo29&&!final){
    const limit=legLimit(f.fmc.limits?.[d.leg]||'',v.crzFL);
@@ -296,7 +323,7 @@ const Motion=(()=>{
   }
   if(coupled&&(d.speedInt||level&&f.missionStep>=12))ias=m.ias;
   const descent=coupled&&!level&&!path&&!final?descentPlan(f,alt,ias):null;
-  const mode=!coupled?d.vert:level?(d.vnavLevel===+v.crzFL*100?'VNAV PTH':'VNAV ALT'):final?'VNAV PTH':
+  const mode=fdClimb?(Math.abs(alt-d.alt)<4?'VNAV ALT':'VNAV SPD'):!coupled?d.vert:level?(d.vnavLevel===+v.crzFL*100?'VNAV PTH':'VNAV ALT'):final?'VNAV PTH':
    !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue||path.mcpStop)&&
     (alt>d.alt||!descent&&d.speedInt)?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
@@ -314,10 +341,10 @@ const Motion=(()=>{
  // LNAV capture envelope for the local training leg (11.31.10).
  function departure(f){
   const d=f.motion,a=Fields[f.dep]?.coords,b=Fields[f.arr]?.coords;
-  if(!d?.geoDeparture||d.useImport||!a||!b||!d.accelCue)return null;
+  if(!d?.geoDeparture||d.useImport||!a||!b||!(d.accAFE??d.accelCue))return null;
   const rw=Air.end(f,false),g=sphereLeg(a,b,a);
   const turn=delta(g.bearing,rw.heading);
-  return {heading:rw.heading,bearing:g.bearing,side:turn<0?'left':'right',turnAt:rw.elev+d.accelCue};
+  return {heading:rw.heading,bearing:g.bearing,side:turn<0?'left':'right',turnAt:rw.elev+(d.accAFE??d.accelCue)};
  }
  function captures(f){
   const d=f.motion,c=routeCue(f),s=c?.slope||0;
@@ -406,7 +433,7 @@ const Motion=(()=>{
   if(!navReady(f)&&d.lat==='LNAV'){d.roll=d.bank;d.lat='ROLL';record(d,'LNAV LOST')}
   if(!f.fmc?.perf&&d.vert==='VNAV'){if(!engineering(f))d.stick=d.pitch;d.vert='PITCH';record(d,'VNAV LOST')}
   if(![1,2].some(i=>s['eng'+i]==='run'&&fuelFeed(s,String(i)))||d.fuel<=0)d.at=false;
-  if(d.vert==='LVL CHG'&&(!d.at||!d.ap)){
+  if(d.vert==='LVL CHG'&&(!d.at||!d.ap&&!f.mcp?.fdL&&!f.mcp?.fdR)){
    if(!engineering(f))d.stick=d.pitch;d.vert='PITCH';record(d,'LVL CHG LOST');
   }
   if(!d.ap||d.vert!=='VNAV')resetIntervention(d);
@@ -529,7 +556,7 @@ const Motion=(()=>{
    if(k==='LVL CHG'){
     const missing=[];
     if(!d.air)missing.push('AIR · الطائرة على الأرض');
-    if(!d.ap)missing.push('CMD OFF · الطيار الآلي غير متصل');
+    if(!d.ap&&!m.fdL&&!m.fdR)missing.push('CMD OFF · SELECT F/D OR CMD');
     if(!d.at)missing.push('A/T INACTIVE · الدفع الآلي غير نشط');
     if(Math.abs(m.altitude-d.alt)<4)missing.push('ALT · الارتفاع المختار يطابق الحالي ضمن 4 أقدام');
     if(missing.length)return 'LVL CHG • '+missing.join(' / ');
@@ -589,7 +616,7 @@ const Motion=(()=>{
  function coupledCap(f,t,count){
   const d=f.motion;
   return EnergyPlan.active(f)&&d.air&&d.ap&&d.at&&!d.ga&&f.missionStep===9&&count===2&&
-   ['VNAV','LVL CHG'].includes(d.vert)&&t.alt>d.alt+4&&d.alt-Air.end(f,false).elev>=d.reduceCue?EnergyPlan.schedule(f):null;
+   ['VNAV','LVL CHG'].includes(d.vert)&&t.alt>d.alt+4&&d.alt-(d.eoCue?Fields[f.dep].elev:Air.end(f,false).elev)>=(d.redAFE??d.reduceCue)?EnergyPlan.schedule(f):null;
  }
  function climbIndication(f,t){
   const d=f.motion;
@@ -597,7 +624,7 @@ const Motion=(()=>{
   const ref='CLB REF '+EnergyPlan.schedule(f).n1+'%';
   if(d.takeoffPower)return ref+' · TO POWER / CLB INACTIVE';
   const hand=manualCap(f);
-  if(hand)return ref+' · A/T TARGET '+hand.n1+'%';
+  if(hand)return ref+' · A/T CAP '+hand.n1+'%';
   const cap=coupledCap(f,t,[1,2].filter(i=>powered(f.sys,d,i)).length);
   return ref+(cap?' · A/T CAP '+cap.n1+'%':' · CLB INACTIVE');
  }
@@ -847,7 +874,7 @@ const Motion=(()=>{
       d.hold=d.alt;d.vert='ALT HOLD';cmd=0;d.errors++;d.stats.modes++;record(d,'V/S INHIBITED • ALT HOLD');
      }
      cmd=clip(cmd,-Math.abs(err)*6,Math.abs(err)*6);
-     if(d.ap&&!t.restricted&&Math.abs(err)<4&&d.vert!=='ALT HOLD'){
+     if((d.ap||d.vert==='LVL CHG')&&!t.restricted&&Math.abs(err)<4&&d.vert!=='ALT HOLD'){
       if(d.vert==='VNAV'&&!d.ga&&d.air&&t.alt===Number(f.fmc.v.crzFL)*100&&t.alt>0&&t.alt<=m.altitude){
        d.vnavLevel=t.alt;delete d.spdDescent;
        record(d,'VNAV CRZ CAPTURE • '+t.alt+' FT • VNAV PTH');
@@ -899,12 +926,22 @@ const Motion=(()=>{
  function updateDeparture(f){
   const d=f.motion;
   const dep=departure(f);
+  // A level-off terminates takeoff thrust even on old saves without climb cues.
+  const left=mcpState(f).altitude-d.alt;
+  if(d.air&&!d.ga&&d.at&&d.vs>0&&left<=Math.max(4,d.vs/60*4)&&
+     (d.takeoffPower||d.manualClb)&&['VNAV','LVL CHG','ALT HOLD'].includes(d.vert)){
+   delete d.takeoffPower;delete d.manualClb;record(d,'SIM MCP LEVEL OFF • SPEED');
+  }
   if(dep&&d.air&&!d.geoTurn&&d.alt>=dep.turnAt&&d.radio>=4){
    d.geoTurn=true;
    record(d,'SIM DEPARTURE • '+dep.side+' • INTERCEPT '+dep.bearing.toFixed(1)+' T');
   }
+  if(d.takeoffPower&&d.air&&d.eoCue&&[1,2].filter(i=>powered(f.sys,d,i)).length===1&&
+     d.alt-Fields[f.dep].elev>=d.eoCue){
+   delete d.takeoffPower;record(d,'SIM EO ACCEL • CHECK SPEED');
+  }
   if(d.takeoffPower&&d.air&&!d.ap&&d.at&&f.missionStep===9&&
-     d.alt-Air.end(f,false).elev>=d.reduceCue&&takeoffN1Ready(f)){
+     d.alt-(d.eoCue?Fields[f.dep].elev:Air.end(f,false).elev)>=(d.redAFE??d.reduceCue)&&takeoffN1Ready(f)){
    d.manualClb=true;
    if(manualCap(f)){
     delete d.takeoffPower;
@@ -912,12 +949,13 @@ const Motion=(()=>{
    }else delete d.manualClb;
   }
   if(d.manualClb&&!manualCap(f)){delete d.manualClb;record(d,'SIM CLB N1 END')}
-  if(d.takeoffPower&&(!d.at||!takeoffN1Ready(f)||f.missionStep>9||d.air&&d.ap&&['VNAV','LVL CHG'].includes(d.vert)&&(!EnergyPlan.active(f)||d.alt-Air.end(f,false).elev>=d.reduceCue))){
+  if(d.takeoffPower&&(!d.at||!takeoffN1Ready(f)||f.missionStep>9||d.air&&d.ap&&['VNAV','LVL CHG'].includes(d.vert)&&(!EnergyPlan.active(f)||d.alt-(d.eoCue?Fields[f.dep].elev:Air.end(f,false).elev)>=(d.redAFE??d.reduceCue)))){
    delete d.takeoffPower;record(d,'SIM TAKEOFF POWER END • '+d.vert);
   }
  }
  function tick(f,h){
   const d=f.motion,s=f.sys,q=tqState(f);
+  const beforeSpeed=d.speed;
   const taxi=f.missionStep===7&&!d.air,roll=f.missionStep===8&&!d.air&&!d.touch;
   if((taxi||roll)&&typeof Sim!=='undefined'&&Sim.runwayIssue(f)){if(roll){d.rollStop='RUNWAY CLEARANCE';d.rollVerified=false}else d.groundStop='RUNWAY CLEARANCE';return}
   if(taxi&&s.cart){d.groundStop='GROUND AIR CONNECTED';return}
@@ -997,8 +1035,8 @@ const Motion=(()=>{
   const drift=d.air&&d.vs<0&&(t.descent||t.path?.speed&&!d.speedInt&&t.ias===t.path.speed)?
    Air.tas(t.ias,Air.atmosphere(d.alt+d.vs/60))-Air.tas(t.ias,a):0;
   let acceleration=gravity+drift*knot+(Air.tas(t.ias,a)-d.tas)*knot*speedGain;
-  if(t.mode==='VNAV SPD')acceleration=g*nominalVS/Math.max(30,d.tas*knot);
-  if(d.vert==='LVL CHG'){
+  if(t.mode==='VNAV SPD'&&d.ap&&!(f.missionStep===9&&Math.abs(t.alt-d.alt)<400))acceleration=g*nominalVS/Math.max(30,d.tas*knot);
+  if(d.vert==='LVL CHG'&&d.ap){
    // Match the pitch loop's nominal climb/descent, including the change
    // in target TAS over one simulated second at constant indicated speed.
    // In climb, pitch sheds excess IAS. Preserve nominal climb power.
@@ -1015,7 +1053,7 @@ const Motion=(()=>{
   const climbPlan=coupledCap(f,t,count);
   // Use remaining climb power for acceleration only below the speed target.
   const assist=climbPlan&&t.mode==='VNAV SPD'?mass*Math.max(0,Air.tas(t.ias,a)-d.tas)*knot*speedGain/max:0;
-  const command=d.takeoffPower?1:handPlan?(handPlan.n1-20)/80:count===1?Math.min(1,2*demand):climbPlan?Math.min(demand+assist,(climbPlan.n1-20)/80):demand;
+  const command=d.takeoffPower?1:handPlan?Math.min(demand,(handPlan.n1-20)/80):count===1?Math.min(1,2*demand):climbPlan?Math.min(demand+assist,(climbPlan.n1-20)/80):demand;
   // Explicit two-engine SIM FLARE aid. Never move a manual lever.
   const flareAT=!!(dynamic&&d.ap&&d.at&&d.flareArm&&d.flare&&!d.ga&&count===2);
   const retard=flareAT&&d.vs<0&&d.alt-Air.end(f).elev<=-2*d.vs/60;
@@ -1199,10 +1237,10 @@ const Motion=(()=>{
   }
   while(d.leg<5&&d.along>=f.nm*(d.leg+1)/5&&Math.abs(leg?.error??d.cross)<=3)d.leg++;
   // Reflect crossings in a paused frame as well as on the next RUN.
-  if(f.missionStep===9&&d.air)updateDeparture(f);
+  if(f.missionStep===9&&d.air){if(d.eoCue)d.speedRising=d.speed>beforeSpeed;updateDeparture(f)}
   cabinTick(f,h);d.time+=h;Assessment.sample(f,h);
   if(landingRoll&&d.gs<1){if(d.autoStop)autoDisarm='ROLL END';delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,autoTarget,autoDisarm,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {pointAt,approachGate,autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {flapCue,accelerationHeight,pointAt,approachGate,autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

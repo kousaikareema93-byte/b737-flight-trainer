@@ -5,6 +5,7 @@ function nextTask(f){
  const recovery=taxiRecovery(f);if(recovery)return recovery;
  if(i===8&&!f.motion?.air){
   const reasons=departureIssues(f);
+  if(reasons.some(x=>x.startsWith('CDU • TAKEOFF REF 2')))return {screen:'cdu',page:'TAKEOFF REF 2',selector:`[onclick="cduLsk('3L')"]`,label:'TAKEOFF REF 2 · FT AFE',why:'راجع ارتفاع خفض الدفع 3L والتسارع 3R والتسارع بمحرك واحد 4L بالقدم فوق المطار وفق بيانات التمرين ثم EXEC. لا تغيّر الرفارف آلياً.'};
   if(f.motion&&groundFlaps(f))return {screen:'sim',selector:'#flapStep',label:'FLAPS ACT '+f.motion.flapActual.toFixed(1)+' → '+f.tq.flaps,why:'الرفارف تتحرك بضغط النظام B. اضغط SYSTEMS +1 أثناء الوقوف حتى يطابق ACT الاختيار SEL، ثم قارن ببطاقة EFB.'};
   if(f.motion&&holdIssues(f).some(x=>x.startsWith('HDG Δ')))return {screen:'sim',selector:'[data-lineup]',label:'RWY ALIGN · ≤ 3°',why:'راجع فرق الاتجاه واتجاه التصحيح في خريطة المدرج. بعد تصريح البرج استخدم TILLER للتوجيه البطيء ثم أوقف الطائرة وراجع باقي الشروط.'};
   if(reasons[0]?.startsWith('CDU • CG'))return {screen:'cdu',page:'TAKEOFF REF',selector:`[onclick="cduLsk('3L')"]`,label:'TAKEOFF REF · 3L',why:'راجع CG من LOAD ثم أدخله عبر 3L وراجع التعديلات قبل EXEC.'};

@@ -272,6 +272,8 @@ function departureIssues(f,pm=true,groundOnly=false){
  need(f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f)),'Dispatch / Loadsheet');
  need(!s.cart,'GROUND AIR • DISCONNECT');
  need(efbAccepted(f),'EFB • ACCEPT PERFORMANCE');
+ if(f.missionStep===8&&d&&!d.air&&!d.gs&&!d.takeoffPower&&!d.runwayMetres&&!d.rto&&f.plan?.version===3)
+  need(heightReady(f),'CDU • TAKEOFF REF 2 · REVIEW HEIGHTS / EXEC');
  const referenceIssue=departureReferenceIssue(f,r);
  if(referenceIssue)out.push('DECLARED • '+referenceIssue);
  need(balanceOK(f,r),'T/O CG + TRIM • تقرير الاتزان وحدوده');

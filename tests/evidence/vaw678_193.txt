@@ -1,0 +1,5 @@
+VAW678 BETA 183 · original files not committed. Run tests/vaw678_193.py with the FDR and save paths.
+1507 rows, 54 parts. 11 LVL CHG rejections at the same paused timestamp, not 11 separate flight segments. Final sample agrees with save at t=129.6 s, 4729.54 ft, 206.84 kt, +5912 fpm. Both FDs, A/T, THR HLD and VNAV, no CMD, no reviewed heights.
+PASS isolated import and offline reload deep equality active/flights/practice. FD LVL CHG accepted on detached copy, no CMD engagement. Separate CMD A VNAV experiment 120 simulated seconds, level latch 5000, peak 5005.82, final IAS 163.85. No claim of manual capture.
+Reconstructed stopped departure on a copy. Trainer first required taxi recovery until hold state was set. PASS height review, invalid input, EXEC, reload, edit and ERASE. At 1680 AFE with 1000/2000/1500 synthetic heights target 179, one engine target 245, both engines above ACC target 245. SIM CLB N1, manual 5 to 1 transit and UP cue. Not an engine-out performance validation.
+PASS systems20 performance36 energy3227 entry190 fix191 intv156 link27 transfer171_183. No real-device signoff.

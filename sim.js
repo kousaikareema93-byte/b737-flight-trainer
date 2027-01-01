@@ -366,8 +366,8 @@ const Sim=(()=>{
   <p>الخطة تستخدم الوزن دون الوقود مع وقود المغادرة المخطط (BLOCK). الحساب الحي يستخدم الوقود المتبقي. تُحسب السرعة قبل تقريب العقدة والماخ، وقد تتغير مع الوزن. تحقق من مؤشر التكلفة ومستوى التحليق في PERF INIT قبل الاعتماد.</p></details>
   <details><summary>توقفات الصعود الاختيارية · SIM ONLY</summary>
   ارتفاعات تدريبية يحددها المتدرب فوق مطار المغادرة، وليست قيماً معتمدة. يتوقف الزمن للمراجعة دون تحريك أدوات التحكم.
-  <label>Thrust Reduction · مراجعة خفض الدفع (ft)<input type="number" id="reduceSIM" value="${d.reduceCue||''}"></label>
-  <label>Acceleration · بدء التسارع (ft)<input type="number" id="accelSIM" value="${d.accelCue||''}"></label></details>
+  <label>Thrust Reduction · مراجعة خفض الدفع (ft)<input type="number" id="reduceSIM" value="${d.redAFE??d.reduceCue??''}"></label>
+  <label>Acceleration · بدء التسارع (ft)<input type="number" id="accelSIM" value="${d.accAFE??d.accelCue??''}"></label></details>
   ${!d.useImport&&Fields[f.dep]&&Fields[f.arr]&&f.nm>100?`<label><input id="geoDeparture" type="checkbox" ${d.geoDeparture?'checked':''}> SIM DCT · مسار جغرافي تدريبي. اختر ارتفاع التسارع ثم اعتمد Staged climb. يحافظ LNAV على اتجاه المدرج حتى ارتفاع الانعطاف.</label>`:''}
   <button class="btn" onclick="Sim.control('STEP CLIMB')">Staged climb</button>`:''}
   ${inboundRevision(f)||!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
@@ -491,7 +491,7 @@ const Sim=(()=>{
  function enable(){
   const f=f0();if(!f||f.motion||(f.missionStep||0)>7)return;
   if(f.ofp.short)return note('المسافة قصيرة لمنحنى الحركة. يتاح التدريب الإجرائي فقط.');
-  f.motion=Motion.initial(f);f.sys??=sysDefault();overheadState(f.sys);fmc(f);tqState(f);mcpState(f);
+  f.motion=Motion.initial(f);if(f.fmc?.heightReview)applyHeights(f);f.sys??=sysDefault();overheadState(f.sys);fmc(f);tqState(f);mcpState(f);
   saveF(f);go('sim');
  }
  // SIM-only straight apron exercise, a separate local coordinate system in NM.
@@ -629,7 +629,7 @@ const Sim=(()=>{
  function canReviewEnergy(f){
   const d=f.motion;
   return !!(f.plan?.version===3&&d.radio===4&&d.initialClear&&!d.rto&&!d.ga&&
-   !d.reduceCue&&!d.accelCue&&!d.cueStep&&!d.initialReached&&!d.touch&&
+   !d.redAFE&&!d.reduceCue&&!d.accelCue&&!d.cueStep&&!d.initialReached&&!d.touch&&
    ((f.missionStep===8&&!d.air)||(f.missionStep===9&&d.air&&d.takeoffPower)));
  }
  function control(k,v,drag=false){
@@ -654,6 +654,7 @@ const Sim=(()=>{
    if(!canReviewEnergy(f)||running(f))return note('PAUSE • CHECK INITIAL CLEARANCE / EXISTING CUES');
    if(!takeoffN1Ready(f))return note('CHECK ACT N1 / EXEC');
   }
+  if(k==='ENERGY'&&d.eoCue)return note('EDIT TAKEOFF REF 2');
   if(review||k==='ENERGY'&&d.radio===3&&!d.requested&&f.missionStep===8&&!d.air&&!d.gs){
    const p=EnergyPlan.schedule(f);
    if(!p||!f.fmc.perf||+f.fmc.v.ci!==p.ci||+f.fmc.v.crzFL!==p.fl||p.red<=50||p.acc<=p.red)return note('CHECK PERF INIT / CI / FL');
@@ -676,9 +677,11 @@ const Sim=(()=>{
    const geo=!!document.getElementById('geoDeparture')?.checked;
    if(geo&&(!red||!acc||d.gs||d.useImport||!f.fmc.rte))return note('SIM DCT • STOP / RTE ACT / RED + ACCEL');
    if(red||acc){
-    if(!Number.isInteger(red)||!Number.isInteger(acc)||red<=50||red>=acc||acc>=alt-Air.end(f,false).elev-4)return note('SIM • 50 FT < REDUCTION < ACCELERATION < INITIAL ABOVE FIELD');
-    d.reduceCue=red;d.accelCue=acc;
-   }else{delete f.fmc.energy;delete d.reduceCue;delete d.accelCue}
+    if(!Number.isInteger(red)||!Number.isInteger(acc)||red<=50||(!d.eoCue&&(red>=acc||acc>=alt-Air.end(f,false).elev-4)))return note('SIM • 50 FT < REDUCTION < ACCELERATION < INITIAL ABOVE FIELD');
+    if(d.eoCue&&(red!==d.redAFE||acc!==d.accAFE))return note('EDIT TAKEOFF REF 2');
+    if(!d.eoCue){d.reduceCue=red;d.accelCue=acc}
+   }else if(d.eoCue)return note('EDIT TAKEOFF REF 2');
+   else{delete f.fmc.energy;delete d.reduceCue;delete d.accelCue}
    delete d.cueStep;
    if(geo)d.geoDeparture=true;else delete d.geoDeparture;
    delete d.geoTurn;
@@ -1113,10 +1116,10 @@ const Sim=(()=>{
   const turn=Math.abs(correction)<2?'راقب ثبات الاتجاه':correction>0?'يميناً':'يساراً';
   const steering=d.ap?'CMD · '+escCdu(d.lat)+' / '+escCdu(d.vert):'Pilot Flying · الطيار المتحكم · ROLL للميل الجانبي ثم أعد الأجنحة للمستوى';
   const fd=m.fdL||m.fdR?'Flight Director · مؤشرات التوجيه مفعّلة ولا تحرّك الطائرة وحدها':'Flight Director · مؤشرات التوجيه متوقفة';
-  const q=tqState(f),next=[30,25,15,10,5,2,1,0].find(x=>x<q.flaps);
-  const review=!d.reduceCue?'':`SIM · ${Math.round(d.alt-Air.end(f,false).elev)} FT فوق المغادرة · THR RED ${d.reduceCue} / ACCEL ${d.accelCue} FT · ${!d.cueStep?'راقب الصعود حتى مراجعة الدفع':d.cueStep===1?
-    (EnergyPlan.active(f)?'THR REVIEW · SIM CLB N1 '+EnergyPlan.schedule(f).n1+'% · من الوزن والارتفاع والسرعة ومؤشر التكلفة. '+(Motion.manualCap(f)?'هدف الدفع الآلي. تحكم بالميل يدوياً وراقب السرعة.':'حد تدريبي للصعود الموجّه، راقب N1 الفعلي ووضع الدفع.'):'THR REVIEW · لم تُعتمد بطاقة SIM ENERGY. تحقق من وضع الدفع على FMA وقارن N1 ببطاقة التمرين.'):
-    'ACCEL REVIEW · راجع سرعة MCP حسب التمرين. '+(d.flapActual!==q.flaps?'انتظر تطابق الموضع الفعلي مع المطلوب':!q.flaps?'FLAPS UP':!hydraulic(f.sys,'B').press?'تحقق من الضغط الهيدروليكي B':d.speed<Number(f.fmc.v.v2)||d.vs<=0?'تحقق من سرعة V2 ومعدل الصعود':'بعد التحقق من سرعة السحب المناسبة للتمرين، الدرجة التالية على FLAPS SEL هي '+next+'، ولا يكفي تجاوز V2 لتحديد سرعة السحب.')}`;
+  const q=tqState(f),next=[30,25,15,10,5,1,0].find(x=>x<q.flaps);
+  const review=!(d.redAFE??d.reduceCue)?'SIM · لا توجد ارتفاعات معتمدة في الحفظ. راجع سرعة MCP وFMA.':`SIM · ${Math.round(d.alt-(d.eoCue?Fields[f.dep].elev:Air.end(f,false).elev))} FT فوق المغادرة · THR RED ${(d.redAFE??d.reduceCue)} / ACCEL ${Motion.accelerationHeight(f)} FT · ${!(d.stepAFE??d.cueStep)?'راقب الصعود حتى مراجعة الدفع':(d.stepAFE??d.cueStep)===1?
+    (EnergyPlan.active(f)?'THR REVIEW · SIM CLB N1 '+EnergyPlan.schedule(f).n1+'% · من الوزن والارتفاع والسرعة ومؤشر التكلفة. '+(Motion.manualCap(f)?'حد الدفع الآلي. تحكم بالميل يدوياً وراقب السرعة.':'حد تدريبي للصعود الموجّه، راقب N1 الفعلي ووضع الدفع.'):'THR REVIEW · لم تُعتمد بطاقة SIM ENERGY. تحقق من وضع الدفع على FMA وقارن N1 ببطاقة التمرين.'):
+    Motion.flapCue(f)||'ACCEL REVIEW · راجع سرعة MCP حسب التمرين. '+(d.flapActual!==q.flaps?'انتظر تطابق الموضع الفعلي مع المطلوب':!q.flaps?'FLAPS UP':!hydraulic(f.sys,'B').press?'تحقق من الضغط الهيدروليكي B':d.speed<Number(f.fmc.v.v2)||d.vs<=0?'تحقق من سرعة V2 ومعدل الصعود':'بعد التحقق من سرعة السحب المناسبة للتمرين، الدرجة التالية على FLAPS SEL هي '+next+'، ولا يكفي تجاوز V2 لتحديد سرعة السحب.')}`;
   const gear=Crew.gear(f),rate=d.vs>0?'POSITIVE RATE':'CHECK RATE';
   const step=!f.gearExercise?'تحقق من التهيئة':!gear?'GEAR UP · راقب السرعة والارتفاع قبل تغيير الرفارف':
     !loads(f.sys).gear?'HYD A · افحص ضغط النظام الهيدروليكي قبل حركة العجلات':
@@ -1202,7 +1205,7 @@ const Sim=(()=>{
   ${d.rto?'<strong data-rto-info>'+rtoInfo(d)+'</strong>':''}
   ${d.air&&f.missionStep===13?'<p data-final>'+(d.flareArm?(d.flare?'SIM FLARE ACTIVE':'SIM FLARE ARMED'):'MANUAL FLARE · استلم التحكم للتسوية قبل الملامسة. VNAV وAPP لا ينفذان الهبوط الآلي.')+(d.forceModel&&d.flareArm&&d.at?' · SIM A/T عند التسوية بمحركين يمنع زيادة الدفع ويطلب الخمول عندما يتبقى نحو ثانيتين للملامسة حسب الارتفاع ومعدل النزول. راقب N1.':'')+' عند اللمس ينفصل CMD وA/T. اخفض الدفع واستخدم الفرامل. المساعدة التدريبية لا تكبح الطائرة.</p>':''}
   ${d.rollout?'SIM ROLLOUT · STEERING ONLY':''}
-  ${EnergyPlan.active(f)&&[9,10,11].includes(f.missionStep)?`<p data-econ dir="ltr">${EnergyPlan.label(f)} · ${Motion.climbIndication(f,Motion.target(f))} · IAS TGT ${Math.round(Motion.target(f).ias)}<br>سرعات تدريبية من الوزن ومؤشر التكلفة والارتفاع. حد الدفع من مقاومة الهواء وطاقة الصعود. راقب N1 الفعلي مع VNAV أو LVL CHG والدفع الآلي. تخفيض الدفع والتسارع فوق المطار عند ${d.reduceCue} و${d.accelCue} قدم.</p>`:''}
+  ${EnergyPlan.active(f)&&[9,10,11].includes(f.missionStep)?`<p data-econ dir="ltr">${EnergyPlan.label(f)} · ${Motion.climbIndication(f,Motion.target(f))} · IAS TGT ${Math.round(Motion.target(f).ias)}<br>سرعات تدريبية من الوزن ومؤشر التكلفة والارتفاع. حد الدفع من مقاومة الهواء وطاقة الصعود. راقب N1 الفعلي مع VNAV أو LVL CHG والدفع الآلي. تخفيض الدفع والتسارع فوق المطار عند ${(d.redAFE??d.reduceCue)} و${d.accelCue} قدم.</p>`:''}
   ${landingCoach(f)}
   ${handoff(f)?'<strong data-handoff>SIM HOLD · 100 FT AGL · أوقفنا الزمن للتدريب قبل الملامسة. افصل CMD للتحكم بالميل والدفع أو سلّح SIM FLARE ثم استأنف. لا ينفذ VNAV أو G/S التسوية تلقائياً.</strong>':''}
   ${missedFuel(f)}
@@ -1331,10 +1334,10 @@ const Sim=(()=>{
    if(i===9&&d.air&&Motion.thrustHold(d)&&beforeIAS<caution&&d.speed>=caution){
     Motion.record(d,'SIM FLAP MARGIN • THR HLD');pause();return;
    }
-   if(i===9&&d.air&&d.reduceCue&&d.vs>0&&(d.cueStep||0)<2){
-    const index=d.cueStep||0;
-    if(d.alt-Air.end(f,false).elev>=(index?d.accelCue:d.reduceCue)){
-     d.cueStep=index+1;Motion.record(d,index?'SIM ACCEL REVIEW':'SIM THR REDUCTION REVIEW');pause();return;
+   if(i===9&&d.air&&(d.redAFE??d.reduceCue)&&d.vs>0&&((d.stepAFE??d.cueStep)||0)<2){
+    const index=(d.stepAFE??d.cueStep)||0;
+    if(d.alt-(d.eoCue?Fields[f.dep].elev:Air.end(f,false).elev)>=(index?Motion.accelerationHeight(f):(d.redAFE??d.reduceCue))){
+     d[d.eoCue?"stepAFE":"cueStep"]=index+1;Motion.record(d,index?'SIM ACCEL REVIEW':'SIM THR REDUCTION REVIEW');pause();return;
     }
    }
    if(i===9&&d.radio===4&&d.initialClear&&!d.initialReached&&d.air&&Math.abs(d.alt-d.initialClear)<4&&Math.abs(d.vs)<150){

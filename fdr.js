@@ -54,7 +54,7 @@ const FDR=(()=>{
     speedIntervention:!!d.speedInt,leg:d.leg,fix:d.fixIndex,clbIAS:f.fmc.v.clbIAS,desIAS:f.fmc.v.desIAS}:null;
    return {fms,ilsExercise:!!s.ilsExercise,ils:d.air&&s.ilsExercise?Crew.deviations(f):null,
     tankKg:tanks(f),apuState:s.apuSelector,apuPhase:s.apuPhase,apuSeconds:s.apuTicks,buses:grid(s).ac,leverN1:d.takeoffPower?[1,2].map(i=>Motion.takeoffDemand(f,i)):null,atArmed:!!d.atArm,takeoffPower:!!d.takeoffPower,thrustHold:Motion.thrustHold(d),n1Limit:f.fmc?.n1?+f.fmc.v.n1to:null,pitchRate:d.longitudinal?.rate,cg:d.longitudinal?.cg,energyJkg:9.80665*h*.3048+.5*(tas*1852/3600)**2,aoaDeg:d.forceModel&&path!==null?d.pitch-path:null,pathDeg:path,pitchMinusPathDeg:path===null?null:d.pitch-path,
-    pitchTerms:event?undefined:d.longitudinal?.terms,reduceFtAGL:d.reduceCue??null,accelFtAGL:d.accelCue??null,
+    pitchTerms:event?undefined:d.longitudinal?.terms,reduceFtAGL:d.redAFE??d.reduceCue??null,accelFtAGL:Motion.accelerationHeight(f)??null,eoAccelFtAFE:d.eoCue??null,
     energyApproved:!!(f.fmc?.energy&&EnergyPlan.active(f)),manualClb:!!d.manualClb,
     elevator:d.longitudinal?.elevator,moment:d.longitudinal?.moment,time:d.time,systems:f.sysTime||0,stage:f.missionStep+1,event:event||'TICK',
     air:d.air,ias:d.speed,tas:d.tas,gs:d.gs,mach:d.mach,altFt:d.alt,fieldHeightFt:h,vsFpm:d.vs,

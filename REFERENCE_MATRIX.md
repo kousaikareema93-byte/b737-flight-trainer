@@ -187,3 +187,8 @@ Named entries from valid DECLARED references are selectable for external reports
 
 ### 192 · A10-P2 · Cairo historical cross-check
 [DIRCAM, Manuel en route Afrique, AER 3.5.3 CAB-CAI, page 1, 07 SEP 23, HECA AGA Piste](https://www.dircam.dsae.defense.gouv.fr/images/Stories/Doc/ERA/4_AER_3.5.3-Lettre_C.pdf#page=1), reviewed 2027-01-01 UTC. [Six directions](tests/evidence/heca192.csv) in metres, published in pairs. Secondary dated page only. No verified end date, intersections or current Egyptian AD 2.13. Do not apply as live data. Four one-metre differences require reconciliation. The [inventory](tests/evidence/catalog192.txt) compares exact identifiers only. A TORA shorter than physical pavement can be intentional. No tolerance, automatic renaming or inference of distances from length.
+
+### 193 · VAW678 · R075–R081
+- [737 NG FCTM Rev 21, 30 Jun 2022, 3.33, PDF p.133](https://p7aviation.com/LMS/wp-content/uploads/2023/03/B737-NG-FCTM_Rev_21.pdf#page=133). Training sequence for flaps 5 is 1 then UP, with increasing IAS. No automatic flap movement. Later speed cue uses the simulator estimate of VREF40, not certified speeds.
+- [GEK 116823 U10.8A, 13 Feb 2009, pp. 2-95–96](https://studylib.net/doc/27625416/737-fms-pilot-guide-u10.8a-size-modified) covers editable acceleration and engine-out heights. [Secondary NG FCOM 11.40 discussion](https://aviation.stackexchange.com/questions/81689/) for AFE and numeric limits. Not proof of exact operator software. No airline defaults inferred.
+- SIM conventions: 3L/3R/4L with EXEC, reduction 800–9999 ft, both acceleration entries 400–9999 ft, RED <= ACC. EO range and single-engine control, FMA, MCP anticipation, N1 cap and energy model require matched reference validation. No operational use.

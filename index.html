@@ -934,6 +934,38 @@ const worksheets={
  FIX:[['FIX','refFix'],['RADIAL','refRad'],['DIST NM','refDist']],
  FIX2:[['FIX','refFix2'],['RADIAL','refRad2'],['DIST NM','refDist2']]
 };
+// Training heights in feet above the origin airport. Never infer past approvals.
+const heightKeys={'3L':'thrRed','3R':'accHt','4L':'eoHt'};
+function heightSignature(f){
+ return JSON.stringify([f.dep,f.plan?.departure,f.packet?.rev,f.efb?.acceptedSig,f.fmc.v.ci,f.fmc.v.crzFL]);
+}
+function heightError(v){
+ for(const key of Object.values(heightKeys)){
+  if(!/^\d{3,4}$/.test(v[key])||+v[key]<(key==='thrRed'?800:400))return 'CHECK '+key.toUpperCase()+' FT';
+ }
+ return +v.thrRed>+v.accHt?'SIM RED > ACCEL':'';
+}
+function heightReady(f){
+ const m=f.fmc,d=f.motion,v=m.v;
+ return m.heightReview===heightSignature(f)&&!heightError(v)&&
+  !Object.values(heightKeys).some(k=>m.p?.[k]!==undefined)&&
+  (!d||d.redAFE===+v.thrRed&&d.accAFE===+v.accHt&&d.eoCue===+v.eoHt)&&EnergyPlan.active(f);
+}
+function applyHeights(f){
+ const d=f.motion,v=f.fmc.v;
+ if(!d||d.air||d.gs||d.takeoffPower||f.fmc.heightReview!==heightSignature(f)||heightError(v))return;
+ d.redAFE=+v.thrRed;d.accAFE=+v.accHt;d.eoCue=+v.eoHt;
+ delete d.stepAFE;delete d.reduceCue;delete d.accelCue;delete d.cueStep;
+}
+function approveHeights(f,g){
+ const m=f.fmc,d=f.motion;
+ if(d?.air||d?.gs||d?.takeoffPower||f.missionStep>8)return 'GROUND STOP REQUIRED';
+ if(!m.perf||!efbAccepted(f)||+m.v.ci!==planCI(f)||+m.v.crzFL!==f.ofp.fl)return 'CHECK PERF INIT / EFB';
+ const v=Object.fromEntries(Object.values(heightKeys).map(k=>[k,g(k)]));
+ const error=heightError(v);if(error)return error;
+ Object.assign(m.v,v);m.energy=1;m.heightReview=heightSignature(f);applyHeights(f);
+}
+FIELD['TAKEOFF REF 2']=heightKeys;
 FIELD.ARRIVALS={'1R':'arrivalRwy'};
 const pageGroups=[['TAKEOFF REF','TAKEOFF REF 2'],['RTE','RTE REF'],['LEGS','LEGS REF'],['POS INIT','POS REF'],['DEP/ARR INDEX','DEP/ARR'],['CLB','CRZ','DES'],['FIX','FIX2']];
 for(const [page,rows] of Object.entries(worksheets)){
@@ -1018,7 +1050,7 @@ function clearHold(){
 }
 function refAdvice(pg){
  if(pg==='N1 LIMIT')return '11.32.2–4 · يحسب FMC الحقيقي مرجع الدفع. هنا نراجع N1 من بطاقة EFB يدوياً لأغراض التدريب. TO-1 وTO-2 تصنيفان مخفّضان ثابتان. SEL TEMP حرارة مفترضة أعلى من الفعلية وتتطلب بيانات أداء مناسبة. لا تستنتج CLB N1 من هدف الإقلاع، إذ يتغير مع الارتفاع والتخفيض المختار.';
- if(pg==='TAKEOFF REF 2')return '11.40.58 · أدخل رياح السطح DDD/KT والميل الموثق U أو D ثم النسبة. بدّل حالة السطح من 1R. حقول مراجعة مستقلة عن حساب CLASSROOM ولا تعتمد الأداء.';
+ if(pg==='TAKEOFF REF 2')return 'SIM FT AFE · 3L THR REDUCTION 800–9999، 3R ACCEL HT و4L EO ACCEL HT 400–9999. أدخل قيم التمرين على الأرض ثم EXEC. لا تسبق ACCEL خفض الدفع في هذا النموذج. 11.40.58 · أدخل رياح السطح DDD/KT والميل الموثق U أو D ثم النسبة. بدّل حالة السطح من 1R. حقول مراجعة مستقلة عن حساب CLASSROOM ولا تعتمد الأداء.';
  const partial='لقيد موجود فقط، لتعديل السرعة اكتب 230/ أو الارتفاع /FL180 ثم المفتاح الأيمن وراجع MOD قبل EXEC. أمثلة تدريبية. ';
  if(pg==='LEGS'&&f0()?.motion?.geo29)return partial+'11.42.9 · أدخل القيد على يمين نقطة وسيطة ثم EXEC. راقب معدل العبور على LEGS. أثناء الطيران انسخ اسم نقطة لاحقة بمفتاحها الأيسر ثم 1L. راجع DIRECT قبل EXEC أو تراجع عبر ERASE. يقفز المسار فوق النقاط المتوسطة. لا يدعم التمرين اعتراض مسار محدد.';
  if(pg==='POS REF')return 'SIM DR تقدير من إحداثيات المطار عند بدء الطيران، يتراكم من السرعة الأرضية والاتجاه فوق الأرض. لا تستخدمه كموقع GPS أو كإحداثيات للموقف.';
@@ -1088,7 +1120,10 @@ function cduView(f){
  else if(pg==='TAKEOFF REF 2'){
   put(1,'RW WIND '+(m.wind29||'---/---'),'RW COND '+(m.cond29||'---'));
   put(2,'SLOPE '+(m.slope29||'---'),'HDG '+(f.plan?.version===3?Air.end(f,false).heading+'T':'---'));
-  put(5,'REF ONLY','NO RECALC');put(6,'<INDEX',efbAccepted(f)?'EFB LINKED':'EFB PENDING');
+  put(3,'THR REDUCTION '+(fmcVal(m,'thrRed')||'---'),'ACCEL HT '+(fmcVal(m,'accHt')||'---'));
+  put(4,'EO ACCEL HT '+(fmcVal(m,'eoHt')||'---'),'FT AFE');
+  put(5,'SIM HEIGHTS',heightReady(f)?'ACT':cduPending(f)?'MOD · EXEC':'REVIEW');
+  put(6,'<INDEX',cduPending(f)?'ERASE>':'');
  }
  else if(pg==='LEGS'){const cue=routeCue(f),arr=f.motion?.arrStep!=null&&Motion.arrivalPlan(f);
   if(arr){
@@ -1215,6 +1250,15 @@ function cduLsk(id){
    else {m.v.irsPos=trainingPos(f);delete m.p.irsPos;alignUnits(f,0,m.v.irsPos);UI.sp=''}
   }else if(pg==='TAKEOFF REF 2'){
    if(id==='6L')UI.cduPage='INDEX';
+   else if(id==='6R'){for(const k of Object.values(heightKeys))delete m.p[k];UI.sp=''}
+   else if(heightKeys[id]){
+    const key=heightKeys[id];
+    if(f.motion?.air||f.motion?.gs||f.motion?.takeoffPower||f.missionStep>8)UI.cduError='GROUND STOP REQUIRED';
+    else if(!UI.sp)UI.sp=fmcVal(m,key)||'';
+    else if(UI.sp==='DELETE'){delete m.p[key];UI.sp=''}
+    else if(!/^\d{3,4}$/.test(UI.sp)||+UI.sp<(key==='thrRed'?800:400))UI.cduError='INVALID HEIGHT';
+    else {m.p[key]=UI.sp;UI.sp=''}
+   }
    else if(id==='1R')m.cond29=({DRY:'WET',WET:'SK-R','SK-R':'DRY'})[m.cond29]||'DRY';
    else if(['1L','2L'].includes(id)){
     const wind=id==='1L',field=wind?'wind29':'slope29';
@@ -1355,6 +1399,7 @@ function fmcExec(f){
    else {m.limits=m.legMod;delete m.legMod}
   }else if(pg==='RTE REF')err=routeSheetExec(f,m);
   else if(pg==='ARRIVALS'){if(!m.rte)err='ACTIVATE RTE FIRST';else if(!f.plan||g('arrivalRwy')!==f.plan.arrival)err='CHECK ARR RWY / OFP';}
+  else if(pg==='TAKEOFF REF 2')err=approveHeights(f,g);
   else if(worksheets[pg])err=checkWorksheet(f,pg,g);
   else if(pg==='POS INIT'){ const r=g('posRef'); if(!Object.hasOwn(AP,r)) err='UNKNOWN REF AIRPORT'; else if(r!==f.dep) err='REF AIRPORT MISMATCH'; else if(!validIRS(f,g('irsPos')))err='ENTER VALID IRS COORDINATES'; else if(!['L','R'].some(k=>['ALIGN','NAV'].includes(f.sys?.['irs'+k]))||!busPower(f.sys))err='SELECT IRS NAV / AC POWER'; else {alignUnits(f,0,g('irsPos'));} }
   else if(pg==='RTE'){ const o=g('rteO'), d=g('rteD'); if(!o||!d) err='ENTRY REQUIRED'; else if(o!==f.dep||d!==f.arr) err='ROUTE NOT = DISPATCH'; else if(f.trainingVersion===18&&g('fltNo')!==f.no)err='CHECK FLT NO';else if(m.p.routeRW&&!runwaysFor(f.dep,f).includes(m.p.routeRW))err='CHECK RUNWAY';
@@ -1637,22 +1682,22 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-JL2fst6QocNmQ+yu/gze7vQ2Hxbw3UKLT157G435rk4="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-AhJDZl2X2aa3UzgoTwvJvz21xStayXF63i5XmgJZJGc="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-yNUOGQSt19lTl329hVyrk1G1qX8MUG8ORp+V7uY/BjA="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-tGtFV8iMu15nTqS741uwkjMWg8E7cs5r9PVp8bjRB5A="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-mpAbUzMm5KYZR4+ggbIJQyBtm4/xfewMpPcJH9UpSYs="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
 <script src="./physics.js?build=v32.36" integrity="sha256-3YyvqkA88agE5mab6QVXRPVRptC0RfbMQogs3ADbJ0o="></script>
 <script src="./practice.js?build=v32.36" integrity="sha256-+hxzQYl29HsG7MPfFr1IBrALJSepKiYCWCnLeqzqFSY="></script>
 <script src="./assessment.js?build=v32.36" integrity="sha256-bGc70zgk9b9LQmLIasQdDbqS8LQK0VS3qSbw9uiZ0n4="></script>
-<script src="./motion.js?build=v32.36" integrity="sha256-u2muQoP1oLbM6hCyrAoHy/C3T2Zj6RJCnsrJqvNQEqU="></script>
+<script src="./motion.js?build=v32.36" integrity="sha256-cSI48jqg3x6tND80UBD3TSnDS8LT/Ozl6rbYEePc3Ug="></script>
 <script src="./instruments.js?build=v32.36" integrity="sha256-lbfqFMflqePprPMlbD5Gg5qgKKDD+bWX2ZLUDpTdisE="></script>
 <script src="./taxi-in.js?build=v32.36" integrity="sha256-sOjW4kJYRMj6MnJaYOQYCtOPhQa4I0pn8uBTIPEbAZU="></script>
-<script src="./fdr.js?build=v32.36" integrity="sha256-LiIcZMhPy9Iwd8wLh24u7BYaxCqrJIQ7l1UuvGac8UA="></script>
-<script src="./sim.js?build=v32.36" integrity="sha256-Z6pE/j7lNR9GP1IvoXBl2GD7pRbkvUd1uh06Vv0FsXs="></script>
+<script src="./fdr.js?build=v32.36" integrity="sha256-gasvHzOydk4MOxNm/GJ9aFMqLy00QK4JoqYgqDraj2w="></script>
+<script src="./sim.js?build=v32.36" integrity="sha256-KMkl3nacMg07sj0zPLrKOkAm3sRRIuEedinoQwTdKZY="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
 <script src="./briefing.js?build=v32.36" integrity="sha256-u49uPfX+YkJIgf+8T2mo4Xa5Ss/U3+/pmtdUkpwFazo="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-ba8n1MJY33IU+1aQR7HZPU8RmtEIWnz8qHfDThCJCL4="></script>
-<script src="./coach.js?build=v32.36" integrity="sha256-slXpRKlj20qfEvcE9WLX4X+yvglHHVRvgfW8k1ESxlg="></script>
+<script src="./coach.js?build=v32.36" integrity="sha256-ofCVsHCYi+41YfNcjiiOVfJQk/WBplPxLNo49Eb0KT8="></script>
 <script>
 /* ===================== INIT ===================== */
 document.getElementById('app').addEventListener('click',deviceGuide,true);

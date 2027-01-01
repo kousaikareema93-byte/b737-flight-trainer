@@ -84,6 +84,13 @@ R055 exact live mismatch 2.82°, different from reported 3.03°. R057 confirmed 
 |R072|مراجعة|Android · إفادة المستخدم|CLB/CRZ/DES|لم يرد وصف عطل محدد أو ملف للجهاز|مفتوح|تتبع أهداف VNAV والسرعة والارتفاع الفعليين خلال انتقال المراحل|intv156 جزئي|—|
 |R073|مراجعة|Android · إفادة المستخدم|قيود LEGS|لم يرد وصف عطل محدد أو ملف للجهاز|مفتوح|تحقق من عبور قيود متتالية وتعديلها وإلغائها وأثرها على المسار|مطلوب|—|
 |R074|مراجعة|Android · إفادة المستخدم|قاعدة SID/STAR/APP|لم يرد وصف عطل محدد أو ملف للجهاز|مفتوح|تحقق من دورة البيانات المرخصة وتوافق المدرج والوصلات ومسار LNAV بعد التنفيذ|مطلوب|—|
+|R075|مراجعة|Android VAW678 BETA 183|حقول الارتفاع الثلاثة|تحليل FDR وحفظ متطابقين|جزئي|اختبار MOD وERASE وEXEC ورفض التعديل جواً|tests/evidence/vaw678_193.txt|193|
+|R076|مراجعة|Android VAW678 BETA 183|تخطّي مراجعة المدرب|تحليل FDR وحفظ متطابقين|جزئي|مراجعة المدرب عند الوقوف قبل الإقلاع|tests/evidence/vaw678_193.txt|193|
+|R077|مراجعة|Android VAW678 BETA 183|استمرار THR HLD|تحليل FDR وحفظ متطابقين|جزئي|تتبع TO إلى CLB وN1 الفعلي وحد الدفع|tests/evidence/vaw678_193.txt|193|
+|R078|مراجعة|Android VAW678 BETA 183|تسارع VNAV وEO ACCEL|تحليل FDR وحفظ متطابقين|جزئي|توقيت التسارع وأثر فقد محرك وتوجيه FD|tests/evidence/vaw678_193.txt|193|
+|R079|مراجعة|Android VAW678 BETA 183|رفض LVL CHG مع FD|تحليل FDR وحفظ متطابقين|جزئي|فصل CMD والتحقق من التوجيه وFMA|tests/evidence/vaw678_193.txt|193|
+|R080|مراجعة|Android VAW678 BETA 183|التقاط MCP والتسارع|تحليل FDR وحفظ متطابقين|جزئي|قياس الاستقرار عند 5000 قدم وسرعة MCP|tests/evidence/vaw678_193.txt|193|
+|R081|مراجعة|Android VAW678 BETA 183|تسلسل سحب الرفارف|تحليل FDR وحفظ متطابقين|جزئي|تحقق من السرعة وحركة النظام B وموضع UP|tests/evidence/vaw678_193.txt|193|
 R068 remains open. See tests/evidence/r068.csv for the entire paired series. Balloon and idle drag losses isolated, F40 and sensitivity not accepted.
 
 ### 72 · Post-beta · ground31
