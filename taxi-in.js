@@ -20,11 +20,11 @@ const TaxiIn=(()=>{
  function valid(a){
   return a&&['chocks','requestGPU','left'].every(k=>!(k in a)||typeof a[k]==='boolean')&&phases.includes(a.phase)&&['x','y','metres','start','fuel','axis'].every(k=>Number.isFinite(a[k]))&&a.metres>=0&&a.fuel>=0;
  }
- function call(f){
+ function call(f,phase=active(f)?.phase){
   const a=active(f);
   if(!a)return;
-  if(a.phase==='EXIT REQUEST')return [14,'Tower',a.left?'Exit left runway':'Exit right runway',a.left?'مخرج W · انعطف يساراً وتوقف عند H':'مخرج E · انعطف يميناً وتوقف عند H',()=>f.plan?.arrival||'SIM'];
-  if(a.phase==='VACATED')return [14,'Arrival Ground',a.left?'Taxi via Charlie to stand':'Taxi via Bravo to stand','بعد إخلاء المدرج توقف في الموقف التدريبي',()=>stand(a)];
+  if(phase==='EXIT REQUEST')return [14,'Tower',a.left?'Exit left runway':'Exit right runway',a.left?'مخرج W · انعطف يساراً وتوقف عند H':'مخرج E · انعطف يميناً وتوقف عند H',()=>f.plan?.arrival||'SIM'];
+  if(phase==='VACATED')return [14,'Arrival Ground',a.left?'Taxi via Charlie to stand':'Taxi via Bravo to stand','بعد إخلاء المدرج توقف في الموقف التدريبي',()=>stand(a)];
  }
  function ack(f){
   const a=active(f);
@@ -135,7 +135,7 @@ const TaxiIn=(()=>{
   ${!d.gs&&recovery(f)&&!a.tow?'<button class="btn" onclick="TaxiIn.requestTow()">SIM TOW · استعادة تدريبية</button>':''}
   ${UI.msg?'<div role="alert">'+escCdu(UI.msg)+'</div>':''}
   <div data-inbound>HDG Δ ${hdg.toFixed(1)}° / ${sign*90}° · XTK ${offset.toFixed(1)} m · LEFT ${left.toFixed(1)} m · GS ${d.gs.toFixed(1)} / ${limit} KT</div>
-  <div class="arrivalATC">HDG ${Math.round(d.heading)}° · ${escCdu(d.clearanceHistory?.at(-1)?.text||'ATC —')} · ${Sim.running(f)?'RUN':'PAUSE'}</div>
+  <div class="arrivalATC">HDG ${Math.round(d.heading)}° · ${escCdu(Sim.runwayIssue(f)?'CHECK ATC':Sim.clearance(f)?.text||'ATC —')} · ${Sim.running(f)?'RUN':'PAUSE'}</div>
   <div class="arrivalStats">${a.metres.toFixed(1)} m · ${Math.round(d.time-a.start)} s · BURN ${(a.fuel-d.fuel).toFixed(1)} kg · BRAKE L/R ${d.toeL||0}/${d.toeR||0}% · BUS ${grid(f.sys).ac.join('/')}</div>
   <svg viewBox="${frame}" style="width:100%;max-height:220px;background:#102431">
    <g transform="${a.left?'translate(0 '+(dest+12)+') scale(1 -1)':''}">

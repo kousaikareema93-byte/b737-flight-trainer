@@ -1,0 +1,12 @@
+174 IN6. Offline Chromium 360x780. Stage 14 disposable stopped fixtures. Rejected previous and mixed replies, detuned COM, moving or unbraked renewals, disabled stale replay, preserved history. Actual running clock pause on exit revision. Not a full taxi or Android run.
+EXIT REQUEST VAW140, Exit right runway 08L -> VAW140, Exit right runway 26R
+VACATED VAW140, Taxi via Charlie to stand N2 -> VAW140, Taxi via Bravo to stand S1
+VACATED VAW140, Taxi via Bravo to stand S1 -> VAW140, Taxi via Charlie to stand N2
+PASS live clock stopped on changed exit
+ground22 separate simulated physical axis reset and clearance mismatch. Hold uses midpoint of Alpha stop zone.
+Roll panel widths and recovery priorities passed
+Stale Tower clearance blocked, reacquisition at hold passed
+Taxi clearance, overspeed, protected hold, incomplete readbacks, axes and blocked takeoff passed
+PASS changed clearance, wrong spoken squawk, both exit and stand channels, no voice
+radio157 and loss165 passed
+14 [('ROLL', 'PITCH'), ('ROLL', 'PITCH')]

@@ -101,6 +101,10 @@ with sync_playwright() as pw:
     }""")
     # Fixture revision only. Re-clear through the rendered Ground channel.
     E("f0().plan.departure='30R';render()")
+    assert E("staleTaxiAxis(f0())&&requiresGroundReset(f0())&&!!Sim.runwayIssue(f0())")
+    assert "CLEARANCE CANCELLED" in p.inner_text("#radioBox")
+    # Isolate stale clearance from the independent physical axis interlock.
+    E("f0().motion.heading=f0().motion.course=Air.end(f0(),false).heading;render()")
     assert "CHECK RWY" in p.inner_text("#radioBox")
     assert E("!Sim.gate(f0(),7)&&groundReasons(f0()).some(x=>x.includes('CDU'))")
     E("f0().fmc.v.rwy='30R';render()")
@@ -124,7 +128,7 @@ with sync_playwright() as pw:
     slide('tiller',90)
     p.locator('[data-axis=tiller]').dispatch_event('pointerup')
     assert E("f0().motion.tiller===0")
-    E("()=>{const f=f0();f.missionStep=8;f.motion.radio=4;f.motion.atHold=true;render()}")
+    E("()=>{const f=f0();f.missionStep=8;f.motion.radio=4;const d=f.motion;d.alphaStop=true;d.taxi=(Motion.alpha(d).start+Motion.alpha(d).end)/3704;d.atHold=true;d.gs=0;render()}")
     tap('Sim.start()')
     assert E("!Sim.running(f0())&&!f0().motion.air&&nextTask(f0()).selector==='#departure'")
     # Isolate a Tower runway mismatch after the hold exercise.

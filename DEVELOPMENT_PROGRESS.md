@@ -190,3 +190,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 171 · A02-P1 closed 98→99/200. None reopened. 101 open per CLOSURE.md. No VAW773 original or quota interruption evidence found. A02-P2 needs function classification and coverage map. No operational code changes.
 172 · A02-P2 closed 99→100/200, none reopened. 100 outstanding per CLOSURE.md. tests/evidence/catalog172.txt. Next 35.24. اختبر تغيير التصريح والرمز والتردد واستقلال النص والصوت عبر المحطات.
 173 · 35.24 closed 100→101/200, none reopened. 99 outstanding per CLOSURE.md. tests/evidence/atc173.txt. Next IN6. تحقق من رفض القديم والملتبس بعد تعديل المدرج والموقف وأعد الاتصال بالمحطة الصحيحة.
+174 · IN6 closed 101→102/200, none reopened. 98 outstanding per CLOSURE.md. tests/evidence/stand174.txt. Next A06-P2. تحقق من اللهجات المحلية والنداء والأرقام وفقد الصوت.

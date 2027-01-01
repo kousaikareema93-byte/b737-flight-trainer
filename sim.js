@@ -200,6 +200,7 @@ const Sim=(()=>{
   const d=f.motion,i=d.radio-1,r=radio[i];
   if(!r)return null;
   const stored=d.clearanceHistory?.at(-1);
+  if(stored?.index===9&&TaxiIn.active(f)&&d.radio===9&&TaxiIn.call(f)?.[1]===stored.station)return null;
   if(stored?.index===i||TaxiIn.active(f)&&stored?.index===9)return stored;
   // v30.1 saves carry an acknowledged radio cursor. Never advance it on load.
   if(!d.clearanceHistory&&i===2&&d.radio===3&&f.missionStep===7){
@@ -209,8 +210,20 @@ const Sim=(()=>{
   return null;
  }
  // Training interlock. Historic messages are immutable even after a runway revision.
+ function inboundRevision(f){
+  const a=TaxiIn.active(f),d=f.motion;
+  if(!a||d.radio!==9)return null;
+  const phase=a.phase==='EXIT'?'EXIT REQUEST':a.phase==='TAXI'?'VACATED':null;
+  if(!phase)return null;
+  const r=TaxiIn.call(f,phase),ack=d.clearanceHistory?.at(-1);
+  if(ack?.index===9&&ack.station===r[1]&&ack.text===instruction(f,r)&&
+     (ack.callsign===undefined||ack.callsign===f.no))return null;
+  return {phase,station:r[1]};
+ }
  function runwayIssue(f){
   const d=f.motion;
+  const revised=d&&inboundRevision(f);
+  if(revised)return 'تصريح الحركة لا يطابق المدرج أو الموقف. توقف وثبّت PARK BRAKE واطلب إعادة الإصدار من '+revised.station;
   if(!d||d.air||d.touch||![7,8].includes(f.missionStep)||d.radio<2||d.radio>4)return '';
   const selected=f.fmc?.v?.rwy,planned=f.plan?.departure;
   if(planned&&planned!==selected)return 'راجع CDU وDispatch. المدرج المختار '+(selected||'—')+' والمخطط '+planned;
@@ -224,6 +237,16 @@ const Sim=(()=>{
  }
  function renew(){
   const f=f0(),d=f.motion;
+  const revised=inboundRevision(f);
+  if(revised){
+   // Use the same stopped-arrival threshold as available(f,14).
+   if(running(f)||d.gs>=1||!f.tq.parkingBrake)return note('STOP · PARK BRAKE SET');
+   d.inbound.phase=revised.phase;
+   d.requested=false;d.issue='';delete d.pendingCall;delete d.draft;
+   ambience.stopRadio();
+   Motion.record(d,'ATC • REISSUE '+revised.station);
+   saveF(f);render();return;
+  }
   if(requiresGroundReset(f)||!runwayIssue(f)||![2,3].includes(d.radio-1)||!f.fmc.v.rwy||
      (f.plan?.departure&&f.plan.departure!==f.fmc.v.rwy))return;
   if(running(f)||d.gs||!f.tq.parkingBrake)return note('STOP · PARK BRAKE SET');
@@ -240,7 +263,7 @@ const Sim=(()=>{
   if(taxiRecovery(f))return '<article class="clearance31" dir="ltr">SIM · CLEARANCE CANCELLED · RESET ALPHA</article>';
   return `<article class="clearance31" dir="ltr">
    <b>SIM · ${station} · COM1 ${escCdu(f.ped?.com1||'—')}</b>
-   ${last?`<div>${issue?'CHECK RWY':taxi&&d.atHold?'FULFILLED':last.index+5<f.missionStep?'LAST':'ACTIVE'} · ${escCdu(last.station)} · ACK ${last.legacy?'(v30 cursor)':''}</div><strong>${escCdu(last.text)}</strong>`:''}
+   ${last?`<div>${issue?(TaxiIn.active(f)?'CHECK ATC':'CHECK RWY'):taxi&&d.atHold?'FULFILLED':last.index+5<f.missionStep?'LAST':'ACTIVE'} · ${escCdu(last.station)} · ACK ${last.legacy?'(v30 cursor)':''}</div><strong>${escCdu(last.text)}</strong>`:''}
    ${issue?'<div dir="rtl" class="warn">'+escCdu(issue)+'</div>':''}
    ${!issue&&taxi&&!d.atHold?`<div dir="rtl">${f.tq.parkingBrake?'فرامل الوقوف مثبتة. راجع الجاهزية قبل تحريرها.':'اتبع ALPHA وتوقف داخل المنطقة الخضراء قبل الخط الأصفر.'}</div>`:''}
   </article>`;
@@ -306,7 +329,8 @@ const Sim=(()=>{
  }
  let radioVoice=false,radioText=true;
  function radioPlay(){
-  const d=f0().motion,entry=d.pendingCall||d.clearanceHistory?.at(-1);
+  if(inboundRevision(f0()))return note(runwayIssue(f0()));
+  const d=f0().motion,entry=d.pendingCall||clearance(f0());
   if(!entry)return note('ATC · لا توجد رسالة سابقة');
   const failed=()=>{
    if(f0()?.motion!==d)return;
@@ -333,7 +357,7 @@ const Sim=(()=>{
   return `<section id="radioBox"><b>ATC • SIM ONLY · سيناريو افتراضي فقط، لا اتصال حي</b>${clearanceBar(f)}${channel(f)}
   <button class="btn" onclick="Sim.radioOption(this,'voice')">ATC VOICE ${radioVoice?'ON':'OFF'}</button>
   <button class="btn" data-text onclick="Sim.radioOption(this,'text')">ATC TEXT ${radioText?'ON':'OFF'}</button>
-  <button class="btn" onclick="Sim.radioPlay()" ${d.pendingCall||d.clearanceHistory?.length?'':'disabled'}>REPLAY ATC</button>
+  <button class="btn" onclick="Sim.radioPlay()" ${!inboundRevision(f)&&(d.pendingCall||clearance(f))?'':'disabled'}>REPLAY ATC</button>
   <div>${escCdu(f.no)} · ${d.radio}/${radio.length} · ${r?r[1]:d.radio===radio.length?'انتهى الاتصال':clearance(f)?'تم تأكيد الرد':'انتظر المرحلة التالية'}</div>
   ${d.radio===3&&!d.requested&&f.missionStep===8?`<label>تمرين اختياري · حدّد ارتفاعاً أولياً بالقدم قبل طلب Tower. المصدر إعداد التمرين. بدونه يكون الصعود مباشراً.<input id="initialSIM" type="number" step="100" value="${d.initialClear||''}"></label>
   <button class="btn" onclick="Sim.control('ENERGY')">LOAD SIM ENERGY · ${EnergyPlan.label(f)}</button>
@@ -346,7 +370,7 @@ const Sim=(()=>{
   <label>Acceleration · بدء التسارع (ft)<input type="number" id="accelSIM" value="${d.accelCue||''}"></label></details>
   ${!d.useImport&&Fields[f.dep]&&Fields[f.arr]&&f.nm>100?`<label><input id="geoDeparture" type="checkbox" ${d.geoDeparture?'checked':''}> SIM DCT · مسار جغرافي تدريبي. اختر ارتفاع التسارع ثم اعتمد Staged climb. يحافظ LNAV على اتجاه المدرج حتى ارتفاع الانعطاف.</label>`:''}
   <button class="btn" onclick="Sim.control('STEP CLIMB')">Staged climb</button>`:''}
-  ${!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
+  ${inboundRevision(f)||!requiresGroundReset(f)&&runwayIssue(f)&&d.radio>=3&&f.fmc.v.rwy===f.plan?.departure?'<button class="btn" onclick="Sim.renew()">طلب إعادة إصدار التصريح</button>':''}
   ${r?`${d.requested?`<div data-transmission ${radioText?'':'hidden'} dir="ltr">${escCdu(f.no)}, ${escCdu(d.pendingCall?.text||instruction(f,r))}</div>${exam(f)?'':r[3]}<input value="${escCdu(d.draft||'')}" id="reply" oninput="f0().motion.draft=this.value" dir="ltr" maxlength="180" aria-label="ATC readback" autocomplete="off">`:''}
   <button class="btn" onclick="Sim.readback()">${d.requested?'إرسال الرد':'طلب الاتصال'}</button>`:''}
   ${vectorPanel(f)}
@@ -1277,6 +1301,7 @@ const Sim=(()=>{
   if(!owner)return;
   const f=f0();
   if(!running(f)||!f.motion||document.hidden){stop();save(true);return}
+  if(inboundRevision(f)){pause();return}
   const d=f.motion,i=f.missionStep||0,now=performance.now();
   carry+=Math.min(.25,(now-last)/1000)*d.rate;last=now;
   let met=physical(f,i);
