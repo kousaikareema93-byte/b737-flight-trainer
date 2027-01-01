@@ -202,7 +202,8 @@ const Motion=(()=>{
      d.vnavLevel!==Number(f.fmc.v.crzFL)*100||!Number.isFinite(f.ofp.tod))return null;
   const toGo=d.arrStep!=null?0:tod(f)-d.along,mcp=mcpState(f).altitude;
   const ack=d.radio===7,lower=mcp<d.vnavLevel;
-  return {toGo,mcp,ack,lower,ready:ack&&lower&&toGo<=0};
+  const floor=f.ofp.intercept||3000;
+  return {toGo,mcp,ack,lower,floor,ready:ack&&lower&&mcp>=floor&&toGo<=0};
  }
  function cruisePreselect(f){
   if(!f.motion||f.missionStep!==10)return false;
@@ -479,8 +480,10 @@ const Motion=(()=>{
     if(!Number.isFinite(d.vnavLevel))return 'ALT INTV • VNAV ALT REQUIRED';
     if(Math.abs(m.altitude-d.vnavLevel)<5)return 'ALT INTV • MCP '+m.altitude+' FT · HOLD '+d.vnavLevel+' FT · اضبط الارتفاع المصرح به على MCP قبل التحرير';
     if(m.altitude>Number(f.fmc.v.crzFL)*100)return 'ALT INTV • MCP '+m.altitude+' FT ABOVE FMC CRZ FL'+f.fmc.v.crzFL;
+    if(d.radio===4&&d.initialClear&&m.altitude>d.initialClear)return 'ALT INTV • TOWER '+d.initialClear+' FT · MCP '+m.altitude+' FT · CONFIRM DEPARTURE';
     const release=descentRelease(f);
     if(release?.lower&&!release.ack)return 'ALT INTV • SIM ARRIVAL ACK REQUIRED · انتظر تصريح النزول وأكّد القراءة في ATC';
+    if(d.radio===7&&m.altitude<d.vnavLevel&&m.altitude<(f.ofp.intercept||3000))return 'ALT INTV • MCP '+m.altitude+' FT BELOW ARRIVAL '+(f.ofp.intercept||3000)+' FT';
     record(d,'ALT INTV • RELEASE '+d.vnavLevel+' → '+m.altitude);
     delete d.vnavLevel;
    }

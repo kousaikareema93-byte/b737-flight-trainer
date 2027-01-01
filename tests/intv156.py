@@ -1,4 +1,4 @@
-"""Use the included start-of-takeoff practice point, no injected state."""
+"""Detached unit cases on a cruise practice copy. No grading or live state writes."""
 import json,re
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
@@ -47,6 +47,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
       if(!Motion.select(f,'ALT INTV')?.includes('HOLD 5000')||d.vnavLevel!==5000)throw Error('release');
       d.ap=false;
       if(Motion.select(f,'SPD INTV')!=='SPD INTV • CMD OFF')throw Error('CMD');
+      d.ap=true;d.radio=4;d.initialClear=5000;m.altitude=10000;
+      if(!Motion.select(f,'ALT INTV')?.includes('CONFIRM DEPARTURE')||d.vnavLevel!==5000)throw Error('tower');
+      d.radio=5;
+      if(Motion.select(f,'ALT INTV')||d.vnavLevel!=null)throw Error('departure');
+      d.radio=7;d.vnavLevel=Number(f.fmc.v.crzFL)*100;d.arrStep=0;
+      const crz=d.vnavLevel;
+      m.altitude=(f.ofp.intercept||3000)-100;
+      if(Motion.descentRelease(f)?.ready!==false||!Motion.select(f,'ALT INTV')?.includes('BELOW ARRIVAL')||d.vnavLevel!==crz)throw Error('arrival floor');
+      m.altitude+=100;
+      if(!Motion.descentRelease(f)?.ready||Motion.select(f,'ALT INTV')||d.vnavLevel!=null)throw Error('authorized descent');
       return seq
     }"""))
     assert not errors,errors

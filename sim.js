@@ -1040,6 +1040,7 @@ const Sim=(()=>{
    const next=[];
    if(toGo>0)next.push('تابع التحليق إلى نقطة النزول المحسوبة في OFP.');
    if(!ack)next.push(call(f)?.[1]==='Arrival'?'من ATC راجع تصريح Arrival وأكّد القراءة قبل النزول.':'انتظر تصريح النزول من Arrival.');
+   if(ack&&lower&&mcp<release.floor)next.push('BLOCKING · MCP ALT '+mcp+' FT أدنى من تصريح Arrival. اضبط ALTITUDE على '+release.floor+' FT ثم راجع VNAV.');
    if(lower&&!ack)next.push('اختيار ارتفاع أدنى مسبقاً لا يمنح تصريح النزول.');
    if(lower&&f.missionStep===10&&!Motion.cruisePreselect(f))next.push('راجع ارتفاع الاعتراض في OFP. الحد الأدنى للاختيار المسبق '+intercept(f)+' FT.');
    if(!lower)next.push('بعد التصريح، اضبط ALTITUDE على لوحة MCP إلى الارتفاع المصرح به.');

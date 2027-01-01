@@ -177,3 +177,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 160 · Integrated d424c3b COM1 and a30360a speed limits. tests/radio157.py and tests/intv156.py PASS. 95/200.
 161 · PARTIAL SIM ILS. tests/nav161.py → tests/evidence/nav161.txt. Offline touch tuning and reload. Detached signal/APP checks only. Manual training channels hash airport/runway onto 40 simulated frequencies. Exact rounded true course required. No actual navaids or autoland.
 162 · PARTIAL SIM ILS. tests/view158.py 13 via MCP panel (all-panels selector unavailable) and nav161.py passed offline. tests/evidence/landing162.txt. Signal gates shared with APP. No connected trial.
+163 · PARTIAL ALT INTV + auto T/D. tests/intv156.py detached cases PASS rejection above staged Tower, release after Departure, inhibit below Arrival, resume at intercept. No connected trial.

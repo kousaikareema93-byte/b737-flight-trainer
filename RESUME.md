@@ -1,3 +1,4 @@
+163 · ALT INTV and T/D floors. Next connected approach with NAV1/2, intervention tests, Android. Keep 95/200. main protected.
 161 · Manual SIM tuning via Center Pedestal. See tests/nav161.py. Pending connected interception, Android, 95/200.
 159 · FMC intervention tested on detached data. Continue radio tuning. 95/200.
 159 · COM1 active/standby and code guidance tested offline. Next FMC constraints. LAB-PWR152 isolated. 95/200. No main.
