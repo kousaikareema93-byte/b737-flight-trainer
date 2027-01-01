@@ -168,3 +168,13 @@ Initial edition SY-AIP-20261028T002236Z-cdec0a9a92c4 effective 28 Oct 2026 00:00
 - [OSAP AD 2.13](https://eaip.gaca.gov.sy/public/eaip/SY-AIP-20261028T002236Z-cdec0a9a92c4/section/60) has two parallel pairs. Preserve A0157/25 on 09L and 27R. Different ASDA on 09R and 27L. Legacy 09 and 27 cannot be assigned a suffix from length or heading alone. Never silently migrate these saved routes.
 
 The ten-airport audit reports missing exact catalog coverage. The Syria audit separately counts historical tables, including six unmatched rows. HECA, OKKK and OLBA remain without verified tables.
+
+## 188 · A10-P2 · partial rows, never active performance inputs
+
+Reviewed 2027-01-01 UTC. [Quarantined table](tests/evidence/partial188.csv) in metres, with explicit exclusions. Neither item establishes current validity or completes coverage.
+
+- [Kuwait DGCA SUP 17/24, 4 Dec 2024, page 1](https://dgcawebappstg.blob.core.windows.net/upload/AIPSubPDF/live/120/SUP%2017-24.pdf#page=1) replaces [16/24](https://dgcawebappstg.blob.core.windows.net/upload/AIPSubPDF/live/119/AIP%20SUP%2016-24.pdf#page=1) for AD 2.OKKK-8 §2.13. Four direction rows only. Do not assign a single intersection remark to all three takeoff fields. No 16/34 coverage. Verify supersession against the current AIP.
+- [Lebanon DGCA AIRAC 1/2021, 25 Mar 2021, AD 2.OLBA-6 §2.13](https://lb.ivao.aero/wp-content/uploads/2023/12/LB-AD-2.OLBA-en-GB.pdf#page=6) is a third-party training mirror. Provisional comparison only. Preserve NOT USED for 16 departure and 34 arrival. Do not infer declared values from geometry.
+- HECA remains missing. The [JICA layout appendix](https://openjicareport.jica.go.jp/pdf/12065942.pdf#page=91) cites older Egypt AD 1.3 and does not establish AD 2.13.
+
+ARRIVAL_LDA is an optional, independent reference attached to the destination end. Imported values are checked against current UTC and scheduled STD and ETA when available. Without a dated schedule only current validity is checked. No changes to landing approvals, FMC, aircraft state or runway identity. Mismatches are advisory until conflict and source review is complete.

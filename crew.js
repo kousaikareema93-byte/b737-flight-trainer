@@ -355,6 +355,7 @@ const Arrival=(()=>{
    <p>الوزن الحالي من وزن الطائرة دون وقود ZFW والوقود المتبقي. سرعة الهبوط المرجعية VREF تساوي 1.3 من سرعة الانهيار النظرية لنموذج الرفع في مستوى البحر، بالتقريب للأعلى. تضاف نصف الرياح الأمامية التدريبية بالتقريب لأقرب عقدة ضمن 5–15 عقدة. مركبة الريح الأمامية على محور الوصول ${speeds(f,30).head.toFixed(1)} عقدة، والإضافة ${speeds(f,30).add}. أدخل الرفارف والسرعة المرجعية فقط في 4R بصيغة 30/${speeds(f,30).ref} أو 40/${speeds(f,40).ref} عند عدم اختيار ملف خارجي. لا تشمل هبات الرياح أو مسافة التوقف. ليست بيانات Boeing. قارن مع APPROACH REF واضبط السرعة بنفسك.</p>
    <p>استورد نتيجة خارجية مصرحاً بها للمراجعة فقط. يقارن التطبيق هوية الرحلة والمسافة والوزن المخطط. لا يتحقق من صلاحية الأداء أو الطقس الفعلي. لا يملأ CDU.</p>
    <details><summary>قالب JSON</summary><pre dir="ltr" style="white-space:pre-wrap">${escCdu(JSON.stringify(template(f),null,2))}</pre></details>
+   ${Bag.arrivalDistance(f)}
    <input type="file" id="arrivalFile" accept=".json" onchange="Arrival.read(this)">
    ${valid(f,r)?`<p dir="ltr">${escCdu(r.source)} · ${r.condition} · FLAPS ${r.flaps} / VREF ${r.vref} KT · REQUIRED ${r.required} / LDA ${r.lda} M</p>
    ${active(f)?'تمت مراجعة الملف. أدخل FLAPS/VREF يدوياً من INIT REF → APPROACH REF.':'<button onclick="Arrival.accept()">مراجعة النتيجة الخارجية واعتمادها للتمرين</button>'}`:'لا تتوفر نتيجة متطابقة.'}</section>`;

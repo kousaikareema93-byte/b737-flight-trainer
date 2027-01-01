@@ -342,16 +342,23 @@ const Bag=(()=>{
   if(Date.now()<Date.parse(r.from)||Date.now()>=Date.parse(r.until))return 'OUT OF DATE';
   return '';
  }
- function declaredKey(f){
+ function declaredKey(f,arrival=false){
+  if(arrival)return {type:'ARRIVAL_LDA',units:'M',flight:f.no,registration:f.reg,revision:f.packet.rev,airport:f.arr,runway:f.plan.arrival};
   return {type:'DECLARED',units:'M',flight:f.no,registration:f.reg,revision:f.packet.rev,airport:f.dep,runway:f.plan.departure};
  }
- function declaredIssue(f,r){
-  if(!r||!Object.entries(declaredKey(f)).every(([k,v])=>r[k]===v))return 'FLIGHT / RUNWAY / REV / UNITS';
+ function declaredIssue(f,r,arrival=false){
+  if(!r||!Object.entries(declaredKey(f,arrival)).every(([k,v])=>r[k]===v))return 'FLIGHT / RUNWAY / REV / UNITS';
   if(!['source','edition','section'].every(x=>typeof r[x]==='string'&&r[x].trim()&&r[x].length<=120))return 'METADATA';
   const date=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
   if(!date(r.from)||!date(r.until)||r.from>=r.until)return 'DATES';
   const valid=t=>Date.parse(r.from)<=t&&t<Date.parse(r.until);
   if(!valid(Date.now())||f.office&&!valid(Date.parse(f.office.date+'T00:00Z')+f.office.minutes*60000))return 'OUT OF DATE';
+  if(arrival){
+   if(f.office&&!valid(Date.parse(f.office.date+'T00:00Z')+(f.office.minutes+f.ofp.ete)*60000))return 'OUT OF DATE AT ETA';
+   if(!Number.isFinite(r.length)||r.length!==Air.end(f,true).length)return 'GEOMETRY CONFLICT';
+   if(r.lda!=='NOT USED'&&!(Number.isFinite(r.lda)&&r.lda>0&&r.lda<=r.length))return 'LDA';
+   return '';
+  }
   if(!Array.isArray(r.entries)||!r.entries.length||r.entries.length>64)return 'ENTRIES';
   const full=r.entries.find(x=>x?.entry==='FULL'),seen=new Set();
   if(!full||!(full.lda>0&&Number.isFinite(full.lda)&&full.lda<=r.length))return 'FULL / LDA';
@@ -364,6 +371,16 @@ const Bag=(()=>{
       x.tora>Math.min(x.toda,x.asda,r.length))return 'DISTANCES';
   }
   return '';
+ }
+ function arrivalDistance(f){
+  const r=f.packet?.arrivalLda;
+  if(!r)return '';
+  const why=declaredIssue(f,r,true);
+  if(why)return '<p data-arrival-lda>LDA · CHECK · '+why+'</p>';
+  const report=f.landing?.report;
+  const mismatch=report&&report.lda!==r.lda;
+  return `<section data-arrival-lda dir="ltr" style="overflow-wrap:anywhere">REFERENCE ONLY · ${esc(r.airport)} ${esc(r.runway)} · LDA ${r.lda==='NOT USED'?'NOT USED':r.lda+' M'}
+   ${mismatch?' · CHECK LDG REPORT':''}<br>${esc(r.source)} · ${esc(r.edition)} · ${esc(r.section)} · ${r.from} ≤ UTC &lt; ${r.until}</section>`;
  }
  function declaredView(f){
   const r=f.packet?.declared;
@@ -381,10 +398,10 @@ const Bag=(()=>{
   let r;
   try{if(file.size<=10000)r=JSON.parse(await file.text())}catch{}
   if(f!==f0()||rev!==f.packet.rev)return;
-  if(r?.type==='DECLARED'){
-   const problem=declaredIssue(f,r);
+  if(r?.type==='DECLARED'||r?.type==='ARRIVAL_LDA'){
+   const arrival=r.type==='ARRIVAL_LDA',problem=declaredIssue(f,r,arrival);
    if(problem){el.value='';return note('DECLARED · '+problem)}
-   f.packet.declared=r;saveF(f);return open('DATA');
+   f.packet[arrival?'arrivalLda':'declared']=r;saveF(f);return open('DATA');
   }
   const why=checkSource(f,r?.type,r);
   if(why){el.value='';return note('ملف غير متوافق • '+why)}
@@ -407,6 +424,8 @@ const Bag=(()=>{
    }).join('')}
    ${declaredView(f)}
    <details dir="ltr"><summary>DECLARED · Departure · JSON</summary><pre id="declaredTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,false).length,entries:[{entry:'FULL',tora:null,toda:null,asda:null,lda:null},{entry:'A1',tora:null,toda:null,asda:null}]},null,2))}</pre></details>
+   ${arrivalDistance(f)}
+   <details dir="ltr"><summary>ARRIVAL_LDA · M or NOT USED · JSON</summary><pre id="arrivalLdaTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f,true),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,true).length,lda:null},null,2))}</pre></details>
    ${evidence.map(([k,v])=>btn(k)+item(titles[k],v||'NO FILE')).join('')}
    ${btn('WX')}${(b.reports||[]).map(r=>item(r.station+' '+r.type,stamp(r.time)+' · '+r.raw)).join('')}`;
  }
@@ -542,6 +561,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {declaredView,declaredIssue,timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {arrivalDistance,declaredView,declaredIssue,timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

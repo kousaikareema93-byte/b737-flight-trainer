@@ -1,0 +1,10 @@
+OMSJ 12 approx offset m 299.5 local 0
+OMSJ 30 approx offset m 299.6 local 300
+151 rows, 4 negative controls. Missing ['HECA', 'OKKK', 'OLBA', 'OSAP', 'OSDI']
+10 partial rows. No OKKK 16/34. OLBA 16 excludes takeoff, 34 excludes landing in historical source.
+Historical rows 159 exact end IDs 153 quarantined 6
+No table: ['HECA', 'OKKK', 'OLBA']
+PASS arrival isolation, ETA expiry, 8 invalid cases, report mismatch, reload and NOT USED
+PASS current -> 183 -> current with declared distances
+PASS offline import, 12 invalid fixtures, expiry at STD, isolation, reload and stale revision
+5 source packages, 25 rejection checks, manual FMC, refresh, explorer and generator isolation passed
