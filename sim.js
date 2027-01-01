@@ -1,7 +1,7 @@
 const rejectedMode=new WeakMap();
 // The clock belongs to the active browser session, never to a saved flight.
 const Sim=(()=>{
- let owner=null,last=0,checkpoint=0,carry=0;
+ let owner=null,last=0,checkpoint=0,carryMs=0;
  const cruise=f=>f.plan?f.ofp.fl*100:mcpState(f).altitude;
  const intercept=f=>f.ofp.intercept||3000;
  const radio=[
@@ -563,7 +563,7 @@ const Sim=(()=>{
  }
  function clockLabel(f){return !f.pauseSys&&ticking(f)?'Ⅱ SYSTEMS':'▶ SYSTEMS'}
  function running(f){return !!owner&&owner===f?.id}
- function stop(){FDR.flush();releaseBrake();owner=null;carry=0}
+ function stop(){FDR.flush();releaseBrake();owner=null;carryMs=0}
  function pause(){
   const f=f0();
   if(f?.motion&&running(f))clockEvent(f,'PAUSE');
@@ -620,7 +620,7 @@ const Sim=(()=>{
   }
   if(f.missionStep===9&&d.initialClear&&d.radio===4&&mcpState(f).altitude!==d.initialClear)return reject('MCP ALT • TOWER '+d.initialClear+' FT');
   clockEvent(f,'RUN');
-  owner=f.id;last=checkpoint=performance.now();carry=0;render();
+  owner=f.id;last=checkpoint=performance.now();carryMs=0;render();
  }
  // Legacy saves can have an acknowledged initial altitude without the later
  // optional energy schedule. Never infer a past action or overwrite a cue.
@@ -1303,16 +1303,16 @@ const Sim=(()=>{
   if(!running(f)||!f.motion||document.hidden){stop();save(true);return}
   if(inboundRevision(f)){pause();return}
   const d=f.motion,i=f.missionStep||0,now=performance.now();
-  carry+=Math.min(.25,(now-last)/1000)*d.rate;last=now;
+  carryMs+=Math.min(250,now-last)*d.rate;last=now;
   let met=physical(f,i);
-  while(carry>=.1){
+  while(carryMs>=100){
    const warnings=Motion.warnings(f);
    const beforeIAS=d.speed;
    const wasAir=d.air,wasFuel=d.fuel,wasAP=d.ap;
    const slot=Math.floor(d.time/300);
    const legBefore=d.ga;
    const held=d.vnavLevel,vertical=d.vert;
-   const forces=Motion.tick(f,.1);carry-=.1;
+   const forces=Motion.tick(f,.1);carryMs-=100;
    if(vertical==='VNAV'&&d.vert!=='VNAV')FDR.sample(f,'VNAV EXIT '+d.vert+' '+(d.events.at(-1)||'UNKNOWN'));
    else if(d.vert==='VNAV'&&held!==d.vnavLevel&&Number.isFinite(d.vnavLevel))FDR.sample(f,'VNAV CAPTURE '+d.vnavLevel);
    if(forces)FDR.sample(f,wasAir&&!d.air?'CONTACT':!wasAir&&d.air?'LIFTOFF':'',forces);

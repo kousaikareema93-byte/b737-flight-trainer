@@ -1,4 +1,4 @@
-175 · الحالي 35.20. راجع مانعي A28-P1 وA01-P1 في [خطة الإغلاق](CLOSURE.md) و[الملاحظات](FEEDBACK.md). 102/200. ground31 فقط.
+176 · الحالي IN7. راجع مانعي A28-P1 وA01-P1 في [خطة الإغلاق](CLOSURE.md) و[الملاحظات](FEEDBACK.md). 103/200. ground31 فقط.
 
 166 · Tower draft survives COM1 retuning. Next manual landing and changed ATC clearance. 95/200. No main.
 165 · VAW140 offline final capture, NAV1 loss, retune, APP recapture and FDR passed. Next manual landing and ATC changes. 95/200. No main.

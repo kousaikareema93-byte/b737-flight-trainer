@@ -1,0 +1,20 @@
+176 · 35.20 Offline Chromium. Real Sim and system handlers under deterministic timing. Before correction 100 ms x16 yielded only 1.5 s before pause. After switching accumulator to ms each rate matched the exact number of 0.1 s ticks. Rows show rate, elapsed, integrated engine and APU fuel kg, N1 left/right. Both engineData objects (including N2, EGT, FF) and all tanks checked against fixed steps. No double burn on concurrent pulse(4). Stage 7 system clock 1x and 4x plus manual +4 while paused. Reload and resume. No physical engine calibration or full-route audit claimed.
+[10, 5, 1353.6999999998643, True, 6151.340930918737, 1395.39479752907, 53.991462550495875, 'run', True, {'frequency': '123.600', 'code': '2214'}, [['frame', 100], ['', 900000]]]
+[1, 0.09999999999990905, 0.08102436791337503, 53.97506699506652, 53.97506699506652]
+[2, 0.1999999999998181, 0.16200933068392653, 53.958842108208735, 53.958842108208735]
+[4, 0.3999999999996362, 0.32386267835016946, 53.926897250507146, 53.926897250507146]
+[8, 0.7999999999992724, 0.6471142881083002, 53.864978593871314, 53.864978593871314]
+[16, 1.5999999999985448, 1.291883534361298, 53.74865151434632, 53.74865151434632]
+[32, 3.1999999999970896, 2.575125475296315, 53.54326910254813, 53.54326910254813]
+[64, 6.399999999994179, 5.120810086973012, 53.2225815419134, 53.2225815419134]
+[256, 25.599999999976717, 21.72140995061586, 58.68480977517029, 58.68480977517029]
+[1024, 102.39999999990687, 83.74432631511395, 52.74834845417758, 52.74834845417758]
+PASS persistence, fractional frames and resume
+['SYSTEM', 1, 0.17711273187276078]
+['SYSTEM', 4, 0.7084509274910431]
+Regression start140, loss165 and stand174
+crew None approval None starter False
+crew True approval None starter False
+crew True approval True starter True
+16 [('ROLL', 'PITCH'), ('ROLL', 'PITCH')]
+PASS live clock stopped on changed exit
