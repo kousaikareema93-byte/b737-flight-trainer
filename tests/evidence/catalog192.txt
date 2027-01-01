@@ -1,0 +1,7 @@
+175 historical rows; 64 directions; 111 intersections
+Local directions without exact record [('OKKK', '16'), ('OKKK', '34'), ('OSAP', '09'), ('OSAP', '27')]
+Unmapped published directions [('OSAP', '09L'), ('OSAP', '09R'), ('OSAP', '27L'), ('OSAP', '27R'), ('OSDI', '05L'), ('OSDI', '23R')]
+TORA minus physical length (m), review only [(('HECA', '05C'), -1), (('HECA', '05L'), 1), (('HECA', '23C'), -1), (('HECA', '23R'), 1), (('OBBI', '12L'), 8), (('OBBI', '30R'), 8), (('OEDF', '16L'), 4), (('OEDF', '34R'), 4), (('OEMA', '18'), -10), (('OEMA', '36'), -10), (('OJAI', '08L'), 8), (('OJAI', '26R'), 8), (('OLBA', '17'), -30), (('OLBA', '35'), -30), (('OMDB', '12L'), -301), (('OMDB', '12R'), -132), (('OMDB', '30R'), -51)]
+PASS declared185, syria187, partial188, catalog192. Exact end matching only. No current authority inferred.
+PASS entry190.py expired after acceptance: 4R rejected, TO/GA returned expiry, no takeoff power. Revalidated and missing-entry controls, unchanged EFB, FMC values and plan.
+PASS takeoff189, review189, declared186 (including 183 round trip), fix191 (synthetic VAW678), link27. Disposable Chromium, no Android approval.

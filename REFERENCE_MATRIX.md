@@ -184,3 +184,6 @@ Imported references only. Block new departure approval on a missing exact entry,
 
 ### 190 · A10-P2
 Named entries from valid DECLARED references are selectable for external reports. Entry IDs alone do not establish physical offsets. No SIM-500 substitution or new airport coverage. Still need documented intersection coordinates, usable direction and valid declarations for all ends, including HECA, OKKK and OLBA.
+
+### 192 · A10-P2 · Cairo historical cross-check
+[DIRCAM, Manuel en route Afrique, AER 3.5.3 CAB-CAI, page 1, 07 SEP 23, HECA AGA Piste](https://www.dircam.dsae.defense.gouv.fr/images/Stories/Doc/ERA/4_AER_3.5.3-Lettre_C.pdf#page=1), reviewed 2027-01-01 UTC. [Six directions](tests/evidence/heca192.csv) in metres, published in pairs. Secondary dated page only. No verified end date, intersections or current Egyptian AD 2.13. Do not apply as live data. Four one-metre differences require reconciliation. The [inventory](tests/evidence/catalog192.txt) compares exact identifiers only. A TORA shorter than physical pavement can be intentional. No tolerance, automatic renaming or inference of distances from length.

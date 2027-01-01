@@ -1176,6 +1176,7 @@ function cduLsk(id){
   }else if(pg==='TAKEOFF REF'&&id==='4R'){
    if(f.motion?.air||f.motion?.gs||f.completed)UI.cduError='GROUND STOP REQUIRED';
    else if(!efbAccepted(f))UI.cduError='ACCEPT EFB FIRST';
+   else if(departureReferenceIssue(f,f.efb.external))UI.cduError='CHECK DECLARED';
    else if(UI.sp||Object.values(FIELD[pg]).some(k=>m.p[k]!==undefined))UI.cduError='CHECK SCRATCHPAD / MOD';
    else {
     const r=f.efb.external;
@@ -1636,7 +1637,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-JL2fst6QocNmQ+yu/gze7vQ2Hxbw3UKLT157G435rk4="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-aHBRp6FUAU3hExoYOIxQp/vNc4cOsn9yN39NL47iIFc="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-AhJDZl2X2aa3UzgoTwvJvz21xStayXF63i5XmgJZJGc="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-tGtFV8iMu15nTqS741uwkjMWg8E7cs5r9PVp8bjRB5A="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-mpAbUzMm5KYZR4+ggbIJQyBtm4/xfewMpPcJH9UpSYs="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>

@@ -272,6 +272,8 @@ function departureIssues(f,pm=true,groundOnly=false){
  need(f.disp?.status==='accepted'&&f.loadsheet.ok&&(!f.packet||Bag.ready(f)),'Dispatch / Loadsheet');
  need(!s.cart,'GROUND AIR • DISCONNECT');
  need(efbAccepted(f),'EFB • ACCEPT PERFORMANCE');
+ const referenceIssue=departureReferenceIssue(f,r);
+ if(referenceIssue)out.push('DECLARED • '+referenceIssue);
  need(balanceOK(f,r),'T/O CG + TRIM • تقرير الاتزان وحدوده');
  if(labCard(f))need(cgMatches(f,v.toCG)&&!cduPendingTo(m),'CDU • CG / EXEC ← FINAL LOAD');
  if(labCard(f))need(q.labTrim===r.trim,'STAB TRIM • Quadrant ← TAKEOFF REF');

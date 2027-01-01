@@ -59,6 +59,25 @@ with sync_playwright() as pw:
     assert E('efbAccepted(f0())')
     p.reload()
     assert E('efbAccepted(f0())')
+    assert E("""()=>{
+        const f=f0(),ref=f.packet.declared,until=ref.until;
+        const snapshot=JSON.stringify([f.efb,f.fmc.v,f.plan]);
+        UI.cduPage='TAKEOFF REF';UI.sp='';UI.cduError='';
+        ref.until='2021-01-01';
+        cduLsk('4R');
+        if(UI.cduError!=='CHECK DECLARED'||f.fmc.p.v2)throw Error('stale transfer');
+        const g=structuredClone(f);
+        g.motion=Motion.initial(g);g.missionStep=8;g.motion.atArm=true;
+        const result=Motion.select(g,'TO/GA');
+        if(!result?.includes('DECLARED • OUT OF DATE')||g.motion.takeoffPower)throw Error(result);
+        g.packet.declared.until=until;
+        if(departureIssues(g).some(x=>x.startsWith('DECLARED')))throw Error('valid rejected');
+        g.packet.declared.entries.pop();
+        if(!departureIssues(g).includes('DECLARED • ENTRY NOT DECLARED'))throw Error('missing entry');
+        ref.until=until;
+        return JSON.stringify([f.efb,f.fmc.v,f.plan])===snapshot
+    }""")
+    print('PASS stale CDU/TOGA rejection, restored validity, missing intersection and unchanged data')
     E("UI.cduPage='TAKEOFF REF';UI.sp='';UI.cduError='';cduLsk('4R')")
     assert E('f0().fmc.p.v2')=='145',E('[UI.cduError,f0().fmc.p]')
     E("efbSet('intersection','FULL')")
