@@ -1,0 +1,6 @@
+177 IN7. Offline Chromium isolated practice 14 docked boundary. Normal lever cutoff blocked before transfer, after EXT supply loss or APU stop, after source restoration without selection, on IDG 2 crossfeed alone and after second source disconnect between engine cutoffs. Both AC and DC checked at each transition. Both engines off with both buses restored after reload.
+['EXT', [['IDG 1', 'IDG 2'], ['IDG 1', 'IDG 2'], ['EXT', 'IDG 2'], ['EXT', 'EXT'], [None, None], [None, None], ['IDG 2', 'IDG 2'], ['EXT', 'IDG 2'], ['EXT', 'EXT'], [None, None], ['EXT', 'EXT']]]
+['APU', [['IDG 1', 'IDG 2'], ['IDG 1', 'IDG 2'], ['APU', 'IDG 2'], ['APU', 'APU'], [None, None], [None, None], ['IDG 2', 'IDG 2'], ['APU', 'IDG 2'], ['APU', 'APU'], [None, None], ['APU', 'APU']]]
+Cancel retains APU power. BLEED OFF then APU OFF, cooldown complete.
+Cabin readback, twelve system failures, gear drag, LVL CHG command and reversion passed
+Emergency path separate under IN4. Turnaround remains IN8.

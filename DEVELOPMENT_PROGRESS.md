@@ -193,3 +193,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 174 · IN6 closed 101→102/200, none reopened. 98 outstanding per CLOSURE.md. tests/evidence/stand174.txt. Next A06-P2. تحقق من اللهجات المحلية والنداء والأرقام وفقد الصوت.
 175 · A06-P2 open. 102→102/200, none reopened. Chromium returned zero local voices. Recheck each cycle and resume immediately with two audible English locales per tests/evidence/voices175.txt. Alternate 35.20.
 176 · 35.20 closed 102→103/200, none reopened. 97 outstanding per CLOSURE.md. tests/evidence/clock176.txt. Next IN7. اختبر نقل الحافلتين إلى GPU وAPU وفقد التغذية قبل الإطفاء والاسترداد.
+177 · IN7 closed 103→104/200, none reopened. 96 outstanding per CLOSURE.md. tests/evidence/buses177.txt. Next IN4. افصل الإطفاء العادي والطوارئ والتدريب الخاص وتحقق من كل نتيجة.
