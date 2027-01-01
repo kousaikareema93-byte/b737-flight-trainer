@@ -75,13 +75,41 @@ function audit(units) {
           const id=n.type==='FunctionDeclaration'?n.id.name:parent?.id?.name;
           if(id)globals[id]=code.slice(n.start,n.end);
         }
-        records.push([name,s.label,at(n)]);
+        records.push({name,scope:s.label,location:at(n),file,offset,start:n.start,end:n.end,
+          type:n.type,async:n.async,params:n.params.map(p=>code.slice(p.start,p.end)),
+          parent:parent.type,owner:parent.callee===n?'factory':parent.callee?.property?.name,
+          sources:[],effects:[]});
+
         s=scope(name+'('+at(n)+')',s,true);
+        s.record=records.at(-1);
         n.params.forEach(p=>bind(s,p,'parameter'));
       }else if(n.type==='CatchClause'){
         s=scope(at(n),s);bind(s,n.param,'catch');
       }else if(['BlockStatement','ForStatement','ForOfStatement','ForInStatement','SwitchStatement','StaticBlock'].includes(n.type)
         &&!(n.type==='BlockStatement'&&parent?.body===n&&/Function/.test(parent.type)))s=scope(at(n),s,n.type==='StaticBlock');
+      if(process.argv.includes('--catalog')){
+        let frame=s;
+        while(frame&&!frame.record)frame=frame.parent;
+        if(frame){
+          const r=frame.record,add=(list,key)=>{if(!list.includes(key))list.push(key)};
+          if(n.type==='MemberExpression'&&n.object.type==='Identifier'){
+            add(r.sources,n.object.name+'.'+(n.computed?'[]':n.property.name));
+          }
+          if(n.type==='CallExpression'&&n.callee.type==='Identifier')add(r.sources,n.callee.name+'()');
+          if(n.type==='Identifier'&&parent.id!==n&&
+             !(parent.type==='MemberExpression'&&parent.property===n&&!parent.computed)&&
+             !(parent.key===n&&!parent.computed&&!parent.shorthand)&&
+             !parent.params?.includes(n)&&parent.callee!==n){
+            let owner=s;
+            while(owner&&!owner.bindings.has(n.name))owner=owner.parent;
+            if(!owner||owner.record!==r)add(r.sources,n.name);
+          }
+          if(n.type==='AssignmentExpression'||n.type==='UpdateExpression'){
+            const target=n.left||n.argument;
+            if(target.type==='MemberExpression')add(r.effects,code.slice(target.start,target.end));
+          }
+        }
+      }
       if(n.type==='ObjectExpression')properties(n.properties);
       if(n.type==='ClassBody')properties(n.body);
       if(n.type==='AssignmentExpression'&&n.left.type==='MemberExpression'&&
@@ -112,7 +140,10 @@ const units=Array.from(html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi),
 units.push(unit(read('sw.js'),'sw.js','worker'));
 assert.deepEqual(units.map(u=>u.file).filter(x=>x.endsWith('.js')).sort(),fs.readdirSync('.').filter(x=>x.endsWith('.js')).sort());
 const result=audit(units);
-if(process.argv.includes('--globals')){
+if(process.argv.includes('--catalog')){
+  assert.equal(result.conflicts.length,0);
+  process.stdout.write(JSON.stringify(result.records));
+}else if(process.argv.includes('--globals')){
   assert.equal(result.conflicts.length,0);
   process.stdout.write(JSON.stringify(result.globals));
   process.exitCode=0;

@@ -1,0 +1,11 @@
+A02-P2, runtime b829846. Node 24 Acorn static inventory and Chromium precise function coverage, tests/catalog172.py. See functions172.tsv for one row per unique source location and scope. Interfaces denote owning surface, not exclusive callers. Classification describes syntactic role. Direct references include member access, named calls and potential captures. A dash indicates no detected input or write, not purity. No aircraft state mutation to simulate coverage.
+Observed labels use practice indices 8 and 13, nine screens each, offline, plus startup and reload. Exact V8 script offset and start/end range match. Opening cockpit alone did not call cockpitView. Explicitly opened all panels and reran. Assertions require render, cockpitView, cduView, missionView and ioView hits, negative control readback absent. Worker is a separate target, 16 entries unprofiled. Not observed means no exact hit here, not dead code. Coverage does not imply functional acceptance. Prior 171 duplicate tests rerun, zero conflicts. Archive describes this build only.
+render [('index.html:208:1', 22)]
+newState [('index.html:85:1', 1)]
+view [('crew.js:38:2', 4), ('crew.js:253:2', 4), ('crew.js:343:2', 0), ('crew.js:445:2', 8), ('assessment.js:425:2', 0), ('taxi-in.js:127:2', 0), ('sim.js:1211:2', 2), ('stations.js:47:2', 2), ('briefing.js:390:2', 4), ('dispatch.js:264:2', 0)]
+start [('practice.js:10:2', 2), ('sim.js:566:2', 0)]
+restore [('assessment.js:229:2', 0), ('stations.js:142:2', 22)]
+ioView [('index.html:565:1', 2)]
+readback [('sim.js:167:2', 0)]
+total 1643 hit 634 worker 16
+Counter({'declared routine': 510, 'callback map': 252, 'property writer': 246, 'arrow helper': 189, 'callback some': 68, 'callback every': 63, 'callback filter': 63, 'assigned handler': 45, 'callback forEach': 34, 'callback find': 29, 'callback addEventListener': 25, 'module initializer': 24, 'callback argument': 19, 'object method': 16, 'callback reduce': 13, 'callback sort': 10, 'callback from': 9, 'async function': 8, 'callback replace': 6, 'callback flatMap': 6, 'callback then': 2, 'callback catch': 2, 'callback findLast': 2, 'callback findIndex': 1, 'callback radio': 1})
