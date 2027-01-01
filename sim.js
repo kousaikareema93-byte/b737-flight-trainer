@@ -144,7 +144,11 @@ const Sim=(()=>{
  }
  function channel(f){
   const a=assignment(f);
-  return a?`<div dir="ltr">SIM ONLY · ${call(f)[1]} · COM1 ${a.frequency} MHz ${a.code?' · SQUAWK '+a.code:''}</div>`:'';
+  if(!a)return '';
+  const ped=pedState(f),task=tuneTask(f);
+  return `<div dir="ltr">SIM ONLY · ${call(f)[1]} · COM1 ${a.frequency} MHz ${a.code?' · SQUAWK '+a.code:''}</div>
+  <div dir="ltr" data-com-status>ACTIVE ${escCdu(ped.com1)} · STBY ${escCdu(ped.com1Standby)} · XPDR ${escCdu(ped.squawk||'----')}
+  <b>${task?escCdu(task.label):'COM1 / CODE MATCH'}</b></div>`;
  }
  function tuneTask(f){
   const a=assignment(f);if(!a)return null;

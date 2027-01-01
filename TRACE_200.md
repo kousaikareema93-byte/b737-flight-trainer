@@ -241,3 +241,5 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 157 · PARTIAL ATC voice. tests/radio157.py offline touch Tower practice: tune, hide, request, show, reject without repeat, replay. OS speech stub only. tests/evidence/ops156.txt. Android pending.
 158 · PARTIAL SIM ILS and runway views. tests/ils158.js 7 capture cases, slope114.js 10 boundaries, view158.py 8 and 13 touch offline 6 scene switches. tests/evidence/ils158.txt. No receiver, Autoland or real-device approval.
 159 · PARTIAL FMC speed intervention. tests/intv156.py isolated controller PTH 240 → SPD 210 → PTH 240. LEGS warning and inactive route isolation. Android pending.
+159 · 35.24 PARTIAL. COM1 tuning guidance on ATC and pedestal. Offline touch tests/radio157.py passed. tests/evidence/radio159.txt. Android pending.
+160 · Integrated d424c3b COM1 and a30360a speed limits. tests/radio157.py and tests/intv156.py PASS. 95/200.

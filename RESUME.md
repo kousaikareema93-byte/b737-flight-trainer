@@ -1,4 +1,5 @@
 159 · FMC intervention tested on detached data. Continue radio tuning. 95/200.
+159 · COM1 active/standby and code guidance tested offline. Next FMC constraints. LAB-PWR152 isolated. 95/200. No main.
 158 · Operational branch. 156–158 tests in TRACE_200.md. Next FMC constraints and radio tuning. Keep LAB-PWR152 isolated. 95/200.
 155 · N1 indication tests passed. Next test loaded schedule through reduction and cruise, paired power and fuel. Use git log -1. No main.
 154 · ground31 · LIVE vs PLAN weights verified offline. 153 isolated LAB-PWR152 remains excluded. Next check N1 reference vs applied cap, then paired power runs. 95/200. No main.
