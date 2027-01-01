@@ -50,6 +50,36 @@ function motionPFD(f,side='L'){
  <text x="43" y="249" fill="#95efb5">${e.std?'STD':e.baro+' HPA'}</text>
  <text x="257" y="248">${e.meters?round(d.alt*.3048)+' M':'FT'}</text></svg>`;
 }
+// North-up, aircraft-centred azimuthal equidistant projection. Read ACT only.
+function fixOverlay(f,e){
+ if(!['MAP','PLAN'].includes(e.mode))return '';
+ const d=f.motion,v=f.fmc?.v;
+ if(!v||d?.relativeDR||(!d?.dr&&(d?.air||Math.abs(d?.along||0)>.1)))return '';
+ const pos=d?.dr||Fields[f.dep]?.coords;
+ if(!pos)return '';
+ const scale=106/e.range,rad=Math.PI/180;
+ const project=p=>{
+  const g=sphereLeg(pos,p,pos),a=g.bearing*rad;
+  return [150+scale*g.dist*Math.sin(a),138-scale*g.dist*Math.cos(a)];
+ };
+ return ['','2'].map((suffix,i)=>{
+  const name=v['refFix'+suffix],course=Number(v['refRad'+suffix]),nm=Number(v['refDist'+suffix]);
+  if(![f.dep,f.arr].includes(name)||!Number.isInteger(course)||course<1||course>360||
+     !Number.isFinite(nm)||nm<=0||nm>Math.PI*3440.065)return '';
+  const origin=Fields[name]?.coords;
+  if(!origin)return '';
+  const distance=sphereLeg(pos,origin,pos).dist;
+  if(distance>e.range+nm)return '';
+  const [x,y]=project(origin);
+  const path=(n,fn)=>'M'+Array.from({length:n+1},(_,j)=>project(fn(j/n)).join(' ')).join('L');
+  const ring=distance<.001?`<circle cx="${x}" cy="${y}" r="${nm*scale}"/>`:
+   Math.abs(distance-nm)<=e.range?`<path d="${path(180,t=>Motion.pointAt(origin,t*360,nm))}Z"/>`:'';
+  const line=path(16,t=>Motion.pointAt(origin,course,t*nm));
+  return `<g data-nd-fix="${i+1}" stroke="${i?'#51faff':'#63ff87'}" fill="none" stroke-width="2.6" stroke-dasharray="6 3">
+   ${ring}<path data-radial="${course}" d="${line}"/>
+   <text x="${x}" y="${y+(i?25:-25)}" fill="${i?'#51faff':'#63ff87'}" stroke="none" font-size="11">${escCdu(name)} ${course}°T / ${nm}</text></g>`;
+ }).join('');
+}
 function motionND(f,side){
  if(f.missionStep===7&&!f.motion.air)return Sim.taxiSvg(f);
  const d=f.motion,e=efis(f),scale=106/e.range,sign=1;
@@ -92,6 +122,7 @@ function motionND(f,side){
    const offset=leg?a.y+(b.y-a.y)*(nm-a.x)/(b.x-a.x):0;
    return `<g transform="translate(${x(nm)} ${y+offset*scale}) rotate(${90-d.course})"><circle r="4" stroke="#5aff87" fill="none"/><text y="-8" font-size="10" fill="#5aff87">${k==='toc'?'T/C':'T/D'}</text></g>`;
  }).join(''):''}</g>
+ ${fixOverlay(f,e)}
  <path transform="translate(150 138) rotate(${d.heading})" d="M0 -14L2 -3 12 3 12 5 2 3 1 9 5 12 -5 12 -1 9 -2 3 -12 5 -12 3 -2 -3Z" fill="white" stroke="black"/>
  </g><text x="150" y="229" fill="#87d7e8">${leg?.corridor?'SIM FINAL · 20 NM':!leg&&nav&&d.air&&[12,13].includes(f.missionStep)&&d.attempts>0&&Math.abs(d.cross)<.05&&Math.abs((d.trackT-d.course+540)%360-180)<3?'SIM FINAL · AXIS':leg?(leg.geo?'GEO SIM ':'SIM IMPORT ')+next+'/'+(labels.length-1):'LEG '+d.leg+'/5'}</text>
  <text x="150" y="262" fill="#91d7f0">${nav?('TRK '+(d.air&&Number.isFinite(d.trackT)?Math.round(d.trackT)%360+'°T':'---')+' · XTK '+((leg?.error??d.cross)/Math.hypot(1,leg?.geo?0:leg?.slope||0)).toFixed(2)+' NM'):'NAV UNAVAILABLE'}</text></svg>`;

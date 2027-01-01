@@ -1,0 +1,6 @@
+R071 / A09-P2 / 35.26 / 35.19. Synthetic VAW678, isolated touch Chromium, OSDI -> OMDB.
+Before: FIX/FIX2 stored in FMC but absent from both ND renderers.
+PASS tests/fix191.py actual CDU handlers, EXEC 090/20 on OMDB and OSDI, offline reload, SVG raster pixel controls in static and motion MAP/PLAN at 10/20/40/80 NM. Radius 106 at 20, 53 at 40; east true. OMDB outside scope at OSDI. Moved centre 10 NM east of OMDB, tested projection, MOD, independent edit and delete.
+PASS tests/link27.py paired 20 x 0.1 s LNAV ticks identical motion, bank and sequence, then invalidation. Second fixture uses projected route, not VAW678.
+PASS tests/entry190.py and tests/transfer171_183.py. No personal data.
+Training only. True north. Airport coordinates, not synthetic DWPS. No projection on special taxi/GA diagrams or relative-only airborne states. No Android device acceptance, no full FIX closure.

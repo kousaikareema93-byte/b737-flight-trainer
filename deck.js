@@ -85,8 +85,15 @@ function pfd(f){
  <text x="150" y="254" fill="#ec96ff">${padHeading(m.heading)}°</text><text x="41" y="234" fill="#ef96ff">HDG SEL</text>
  <text x="252" y="234" fill="#75edaa">${e.std?'STD':e.baro+' HPA'}</text></svg>`;
 }
-function nd(f){
+function nd(f,side){
  const e=efis(f),m=mcpState(f),s=f.sys,route=f.fmc?.rte;
+ const fixes=(side?inertial(s,side).nav:s.irsAligned)?fixOverlay(f,e):'';
+ if(fixes)return `<svg viewBox="0 0 300 270" aria-label="ND">
+ <text x="150" y="20">${e.mode} · N↑ · ${e.range} NM</text>
+ <defs><clipPath id="fixScope"><circle cx="150" cy="138" r="106"/></clipPath></defs>
+ <circle cx="150" cy="138" r="106" fill="none" stroke="#637688"/>
+ <g clip-path="url(#fixScope)">${fixes}</g><circle cx="150" cy="138" r="4" fill="white"/>
+ <text x="150" y="262" fill="#95ddef">FIX · ${escCdu(f.dep)} ARP</text></svg>`;
  const plan=e.mode==='PLAN',radio=['VOR','APP'].includes(e.mode);
  return `<svg viewBox="0 0 300 270" aria-label="ND">
  <text x="46" y="24" fill="#fff">${e.mode}</text><text x="238" y="24" fill="#fff">${e.range} NM</text>

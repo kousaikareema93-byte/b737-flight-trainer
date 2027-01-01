@@ -72,7 +72,15 @@ with sync_playwright() as pw:
       d.course=d.heading=Air.end(f).heading;
       f.sys.irsAligned=true;delete f.sys.units;
       if(Motion.select(f,'LNAV'))return false;
-      Motion.tick(f,.1);
+      d.dr=[...Fields[f.dep].coords];
+      const control=structuredClone(f);
+      Object.assign(f.fmc.v,{refFix:f.dep,refRad:'090',refDist:'20',refFix2:f.dep,refRad2:'180',refDist2:'10'});
+      f.efis={mode:'MAP',range:40};
+      for(let n=0;n<20;n++){
+       if(!motionND(f).includes('data-nd-fix="2"'))throw Error('missing overlay');
+       Motion.tick(f,.1);Motion.tick(control,.1);
+       if(d.lat!=='LNAV'||JSON.stringify(d)!==JSON.stringify(control.motion))throw Error('FIX affected LNAV '+n);
+      }
       if(!d.bank||d.fixIndex!==1||!motionND(f).includes('TEST2'))throw Error(JSON.stringify([d.bank,d.lat,d.fixIndex,d.ap]));
       f.referencePlan.points[0]=null;Motion.tick(f,.1);
       return !routeCue(f)&&d.lat==='ROLL';
