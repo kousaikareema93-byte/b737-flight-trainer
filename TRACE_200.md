@@ -244,3 +244,4 @@ A14-V2 related pneumatic source · VAW883-02 · tests/apu139.py · tests/evidenc
 159 · 35.24 PARTIAL. COM1 tuning guidance on ATC and pedestal. Offline touch tests/radio157.py passed. tests/evidence/radio159.txt. Android pending.
 160 · Integrated d424c3b COM1 and a30360a speed limits. tests/radio157.py and tests/intv156.py PASS. 95/200.
 161 · PARTIAL SIM ILS. tests/nav161.py → tests/evidence/nav161.txt. Offline touch tuning and reload. Detached signal/APP checks only. Manual training channels hash airport/runway onto 40 simulated frequencies. Exact rounded true course required. No actual navaids or autoland.
+162 · PARTIAL SIM ILS. tests/view158.py 13 via MCP panel (all-panels selector unavailable) and nav161.py passed offline. tests/evidence/landing162.txt. Signal gates shared with APP. No connected trial.

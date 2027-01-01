@@ -186,9 +186,23 @@ const Crew=(()=>{
    <button class="btn" onclick="Crew.navSet('swap',${i})">TRANSFER ${i+1}</button>
    <output>${escCdu(navReason(f,i)||'TUNED · CHECK SIGNAL')}</output></div>`).join(''):''}</section>`;
  }
- function deviations(f,receiver){
+ function signalIssue(f,receiver){
   const d=f.motion,remaining=f.nm-d.along;
-  if(!f.sys.ilsExercise||navReason(f,receiver)||!d.air||!f.sys.irsAligned||!grid(f.sys).any||remaining<=0||remaining>10||d.ga)return null;
+  if(!f.sys.ilsExercise)return 'SIM ILS OFF';
+  if(!d.air)return 'ON GROUND';
+  if(d.ga)return 'GO AROUND';
+  if(!f.sys.irsAligned)return 'IRS NO NAV';
+  if(!grid(f.sys).any)return 'AC OFF';
+  const tuning=navReason(f,receiver);
+  if(tuning)return tuning;
+  if(d.arrStep!=null&&d.arrStep<2)return 'WAIT SIM FINAL';
+  if(!Number.isFinite(remaining)||!Number.isFinite(d.cross)||!Number.isFinite(d.alt))return 'POSITION UNAVAILABLE';
+  if(remaining<=0)return 'PAST THRESHOLD';
+  return remaining>10?'RANGE '+remaining.toFixed(1)+' NM > 10 NM':'';
+ }
+ function deviations(f,receiver){
+  if(signalIssue(f,receiver))return null;
+  const d=f.motion,remaining=f.nm-d.along;
   return {loc:Math.atan2(d.cross,remaining)*180/Math.PI,gs:Math.atan2(d.alt-Air.end(f).elev,remaining*6076.11549)*180/Math.PI-3};
  }
  function bars(f,side){
@@ -201,7 +215,7 @@ const Crew=(()=>{
   document.querySelectorAll('[data-gear]').forEach(x=>x.textContent=gearText(f));
   document.querySelectorAll('[data-alerts]').forEach(x=>x.textContent=alertState(f).join(' · '));
  }
- return {navSet,navPanel,navReason,level,choose,menu,coach,gear,selectGear,tick,gearText,gearView,alertState,fire,anti,set,button,deviations,bars,refresh};
+ return {signalIssue,navStation,navSet,navPanel,navReason,level,choose,menu,coach,gear,selectGear,tick,gearText,gearView,alertState,fire,anti,set,button,deviations,bars,refresh};
 })();
 
 // Optional retrieval practice. Never sets an aircraft control or unlocks a phase.

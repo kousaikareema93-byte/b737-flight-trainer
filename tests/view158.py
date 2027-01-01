@@ -22,7 +22,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
     p.select_option('#practiceStage',str(stage))
     click('PracticeLibrary.start()')
     p.locator('.progress19 bdi').filter(has_text=f'{stage+1} / 16 · ').first.wait_for()
+    if stage==13:
+        click("go('cockpit')")
+        p.select_option('#jumpPanel','mcp')
+        click("Crew.set('ilsExercise')")
     click("go('sim')")
+    if stage==13:
+        status=p.locator('#rwLive [data-ils-status]').inner_text()
+        print(status)
+        assert 'SIM ILS · NAV' in status
     for mode in ('SIDE','FWD','TOP'):
         p.locator(f'[data-scene="{mode}"]:visible').first.tap()
         svg=p.locator('#rwLive svg').first.inner_html()

@@ -827,6 +827,9 @@ const Sim=(()=>{
    ${far>near?`<polygon points="${project(-w,near)} ${project(w,near)} ${project(w,far)} ${project(-w,far)}" stroke="white" fill="#454b57"/>
    ${edges.join('')}`:''}</g>`;
   }
+  const monitor=landing&&d.air&&f.sys.ilsExercise;
+  const issue=monitor&&(Crew.signalIssue(f)||(!path?'WAIT SIM FINAL':''));
+  const station=monitor&&Crew.navStation(f);
   const ils=path&&Crew.deviations(f);
   const gate=ils&&Motion.approachGate(d,ils);
   const loc=d.lat==='LOC'?'CAP':!d.app?'RAW':'ARM '+gate?.loc;
@@ -839,6 +842,7 @@ const Sim=(()=>{
   <svg viewBox="0 0 320 130" style="width:100%;height:19vh;background:#183632">${art}</svg>
   ${valid?`RWY ${length}×${rw.width} m · ${x<0?'THR '+fmt(-x):'USED '+fmt(x)} m · LEFT ${fmt(Math.max(0,length-Math.max(0,x)))} m · XTK ${y.toFixed(1)} m<br>`:''}
   ${path&&x<0?`SIM 3° · ${angle.toFixed(2)}° · ${angle>3.2?'HIGH':angle<2.8?'LOW':'ON PATH'}<br>`:''}
+  ${monitor?'<span data-ils-status>SIM ILS · NAV'+(d.channel==='B'?2:1)+' · '+(issue?escCdu(issue):station?escCdu(station.id)+' · '+(f.sys.navSim?.manual?(station.freq/100).toFixed(2)+' MHz':'AUTO SIM'):'SIM AXIS')+'</span><br>':''}
   ${ils?'SIM LOC '+ils.loc.toFixed(2)+'° '+loc+' · G/S '+ils.gs.toFixed(2)+'° '+gs+'<br>':''}
   IAS ${fmt(d.speed)} GS ${fmt(d.gs)} kt · N1 ${fmt(d.n1)}/${fmt(d.n2)}% · VS ${fmt(d.vs)} fpm<br>
   ALT ${fmt(d.alt)} MSL · SIM RWY +${fmt(h)} ft · HDG ${fmt(d.heading)%360}°T<br>PITCH ${d.pitch.toFixed(1)}° · q ${d.longitudinal?.rate?.toFixed(2)??'—'}°/s<br>

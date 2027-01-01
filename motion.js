@@ -491,12 +491,8 @@ const Motion=(()=>{
    if(d.ga)return 'APP • '+Assessment.missed(f).label+' · انتظر التقاط المحور عبر LNAV';
    if(!f.sys.ilsExercise)return 'APP • SIM ILS OFF · استخدم مسار التدريب LNAV / VNAV';
    if(!d.ap)return 'APP • CMD OFF';
-   if(!d.air)return 'APP • ON GROUND';
-   if(!f.sys.irsAligned)return 'APP • IRS NO NAV';
-   if(!grid(f.sys).any)return 'APP • AC OFF';
-   if(Crew.navReason(f))return 'APP • '+Crew.navReason(f);
-   if(d.arrStep<2)return 'APP • WAIT SIM FINAL';
-   if(!Crew.deviations(f))return 'APP • FINAL AXIS 0–10 NM · NOW '+(f.nm-d.along).toFixed(1)+' NM';
+   const issue=Crew.signalIssue(f);
+   if(issue)return 'APP • '+issue;
    d.armNav=false;d.app=true;return;
   }
   if(k==='LOC'||k==='G/S')return 'CAPTURE ONLY';
