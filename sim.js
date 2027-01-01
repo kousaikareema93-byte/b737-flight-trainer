@@ -182,7 +182,7 @@ const Sim=(()=>{
   const expected=r[4](f);
   const now=callRecord(f,r);
   if(d.pendingCall&&Object.keys(now).some(k=>!(k==='callsign'&&d.pendingCall[k]===undefined)&&d.pendingCall[k]!==now[k])){
-   delete d.pendingCall;d.requested=false;d.issue='تغيرت بيانات التصريح. اطلب تصريحاً جديداً.';
+   delete d.pendingCall;delete d.draft;ambience.stopRadio();d.requested=false;d.issue='تغيرت بيانات التصريح. اطلب تصريحاً جديداً.';
   }else if(!expected){d.issue='راجع إعداد الارتفاع على MCP قبل الرد.'}
   else if(match(f,r,answer)){
    const entry={...now,answer};delete d.awaitingTower;
@@ -308,11 +308,12 @@ const Sim=(()=>{
  function radioPlay(){
   const d=f0().motion,entry=d.pendingCall||d.clearanceHistory?.at(-1);
   if(!entry)return note('ATC · لا توجد رسالة سابقة');
-  ambience.radio(entry,()=>{
-   radioText=true;const panel=document.getElementById('radioBox');
-   if(panel){panel.querySelector('[data-transmission]')?.removeAttribute('hidden');const btn=panel.querySelector('[data-text]');if(btn)btn.textContent='ATC TEXT ON'}
-   note('ATC · تعذر النطق المحلي بالإنجليزية. تحقق من أصوات الجهاز.');
-  });
+  const failed=()=>{
+   if(f0()?.motion!==d)return;
+   note('ATC · تعذر النطق المحلي بالإنجليزية. تحقق من أصوات الجهاز.'+
+    (radioText?'':' اضغط ATC TEXT لعرض الرسالة.'));
+  };
+  try{ambience.radio(entry,failed)}catch{ambience.stopRadio();failed()}
  }
  function radioOption(btn,key){
   if(key==='voice'){

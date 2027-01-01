@@ -1,0 +1,15 @@
+173 · 35.24 and R029. Offline Chromium 360x780 practice stages 5–14. All ten calls: automatic voice with hidden text, both off, text only, wrong transponder, detuned active COM1, wrong callsign, ambiguous suffix rejected, recovery with spoken digits. Additional fixtures: staged Tower pending 5000 -> 6000 expired previous answer and required fresh request, wrong spoken Delivery squawk, Tower exit and Arrival Ground stand at both route boundaries. Changed altitude and VACATED boundary simulated in disposable state; no claim of taxi integration. No local voices and throwing speech sink previously forced text ON; now user preference retained with recovery hint. Old draft previously persisted after expired instruction; now discarded. Voice is an OS sink stub, not a dialect or physical phone test.
+5 ['Clearance Delivery', 'Cleared to OJAI, squawk 2214', '123.300']
+6 ['Ground', 'Start approved', '123.375']
+7 ['Ground', 'Taxi via Alpha, hold short runway 16', '123.375']
+8 ['Tower', 'Runway 16, cleared for takeoff', '123.450']
+9 ['Departure', 'Climb to 35000', '123.525']
+10 ['Center', 'Maintain 35000', '123.600']
+11 ['Arrival', 'Descend to 5400', '123.675']
+12 ['Approach', 'Expect approach at OJAI', '123.750']
+13 ['Tower', 'Cleared to land runway 08L', '123.825']
+14 ['Ground', 'Parking approved at OJAI', '123.900']
+PASS changed clearance, wrong spoken squawk, both exit and stand channels, no voice
+R029: 8 accepted, 9 rejected
+radio157.py touch regression passed. loss165.py connected final and NAV1 fallback passed, FDR rows and swap modes:
+15 [('ROLL', 'PITCH'), ('ROLL', 'PITCH')]
