@@ -369,6 +369,15 @@ function departureCard(f){
 
 // Unmarked historical cards always use the original density-only rating.
 const issuedRating='STATIC1';
+function departureReferenceIssue(f,r){
+ const ref=f.packet?.declared;
+ if(!ref||!r)return '';
+ const issue=Bag.declaredIssue(f,ref);
+ if(issue)return issue;
+ const row=ref.entries.find(x=>x.entry===r.intersection);
+ if(!row)return 'ENTRY NOT DECLARED';
+ return ['tora','toda','asda'].filter(k=>r[k]!==row[k]).join(' / ').toUpperCase();
+}
 function perfValid(f,r){
  const rating=r?.ratingVersion===undefined?'STATIC1':r.ratingVersion;
  if(rating!=='STATIC1'&&rating!==issuedRating)return false;

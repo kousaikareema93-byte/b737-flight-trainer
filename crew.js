@@ -320,6 +320,10 @@ const Arrival=(()=>{
    landingKg:f.loadsheet.ldw,units:'KG/M/KT',source:'',condition:'',flaps:null,vref:null,lda:null,required:null};
  }
  function valid(f,r){
+  const ref=f.packet?.arrivalLda;
+  return matchesReport(f,r)&&(!ref||(!Bag.declaredIssue(f,ref,true)&&ref.lda===r.lda));
+ }
+ function matchesReport(f,r){
   if(!f.packet||!f.plan||!r||!f.loadsheet.ok)return false;
   const a=template(f);
   return ['flight','registration','revision','airport','runway','landingKg','units'].every(k=>r[k]===a[k])&&
@@ -361,7 +365,10 @@ const Arrival=(()=>{
    ${active(f)?'تمت مراجعة الملف. أدخل FLAPS/VREF يدوياً من INIT REF → APPROACH REF.':'<button onclick="Arrival.accept()">مراجعة النتيجة الخارجية واعتمادها للتمرين</button>'}`:'لا تتوفر نتيجة متطابقة.'}</section>`;
  }
  function entered(f){
-  const a=f.landing,r=active(f);
+  const a=f.landing;
+  // UTC expiry blocks new reviews and transfers, never erases an entered speed.
+  const r=a?.accepted&&matchesReport(f,a.report)&&
+   (!f.packet.arrivalLda||f.packet.arrivalLda.lda===a.report.lda)?a.report:null;
   if(r)return a.entry===r.flaps+'/'+r.vref?r:null;
   if(a?.report||!a?.sim||a.airport!==f.arr||a.runway!==f.plan?.arrival||a.rev!==f.packet?.rev)return null;
   if(![30,40].includes(a.flaps))return null;

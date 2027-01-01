@@ -1,0 +1,9 @@
+189 ground31 · isolated Chromium, synthetic data, no Android sign-off
+PASS takeoff189.py acceptance, re-review, three distances, missing entry, takeoff-only strip and reload
+PASS review189.py offline legacy, re-review, expiry, mismatch, NOT USED, recovery and reload
+PASS arrival188.py isolation, ETA expiry, 8 invalid cases, mismatch, reload and NOT USED
+PASS declared186.py current -> 183 -> current; 12 invalid fixtures, STD expiry, isolation, stale revision
+PASS audit21.py 5 source packages, 25 rejections, manual FMC, refresh and isolation
+link27.py initially failed on null options from Playwright. Normalize options in motion_checks.js. Rerun PASS cart, longitudinal checks, saved path, discontinuity, steering, ND, sequence and invalidation.
+PASS transfer171_183.py shared origin offline and separate profile JSON, 2 practice points. Synthetic VAW678; stage 10 belongs to a second flight.
+No real airport validation or operational approval. A10-P2 remains open.

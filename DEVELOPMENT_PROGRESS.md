@@ -205,3 +205,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 186 · A10-P2 open, 109→109/200, none reopened. Reference comparison, import checks, round trip through 183 and Saudi historical tables. Next missing airports, validity and conflicts per CLOSURE. No operational authorization.
 187 · A10-P2 open. 109→109/200, none reopened. Six unmatched directions quarantined. Missing HECA, OKKK and OLBA. Continue effective coverage and conflict audit. No change to saved runway IDs.
 188 · A10-P2 open, 109→109/200. None reopened. Independent arrival LDA reference and ETA checks. Ten provisional rows, no operational use. See REFERENCE_MATRIX.md for gaps and conflicts.
+
+189 · A10-P2 مفتوح 109/200. مقارنة مسافات الإقلاع والهبوط عند الاعتماد وإعادة المراجعة عند استبدال المرجع. لا مسح للسرعات المدخلة بانتهاء الوقت. إصلاح استقبال null من Playwright في فحص الحركة دون تغيير العتبات. راجع tests/evidence/review189.txt.

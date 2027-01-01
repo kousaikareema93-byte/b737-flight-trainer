@@ -1543,6 +1543,7 @@ function efbAcceptPerf(){
   if(!r||f.efb.resSig!==sig){ UI.msg='لا يمكن الاعتماد: يجب الحساب بعد آخر تغيير'; }
   else if(f.loadsheet.violations.length){ UI.msg='لا يمكن الاعتماد: توجد مخالفات في Load Sheet'; }
   else if(!r.ok||!perfValid(f,f.efb.external)){ UI.msg='يلزم مصدر أداء خارجي مطابق'; }
+  else if(departureReferenceIssue(f,f.efb.external)){ UI.msg='CHECK DECLARED · '+departureReferenceIssue(f,f.efb.external); }
   else { f.efb.acceptedSig=sig; f.efbDone=true; UI.msg='تم اعتماد نتيجة EFB التدريبية'; }
   saveF(f); render();
 }
@@ -1573,7 +1574,8 @@ function efbView(f){
   </div>
   ${errs}
   <div class="row"><button class="btn pri" onclick="efbCalculate()">تحقق واحسب الرياح</button><button class="btn" onclick="reviewSetup()" ${fresh&&configMatch(i)&&!e.external?'':'disabled'}>تأكيد التهيئة فقط</button>
-  <button class="btn" onclick="efbAcceptPerf()" ${fresh&&perfValid(f,e.external)?'':'disabled'}>ACCEPT PERFORMANCE</button></div>
+  <button class="btn" onclick="efbAcceptPerf()" ${fresh&&perfValid(f,e.external)&&!departureReferenceIssue(f,e.external)?'':'disabled'}>ACCEPT PERFORMANCE</button></div>
+  ${departureReferenceIssue(f,e.external)?'<p role="alert" dir="ltr">CHECK DECLARED · '+departureReferenceIssue(f,e.external)+'</p>':''}
   ${res}
   <section class="card"><b>Dispatch × Load Control · CLASSROOM 2</b>
   <p>تمرين افتراضي فقط. المسافات والسرعات والدفع والاتزان تخص نموذجاً تعليمياً ومدرجاً افتراضياً بطول السيناريو. لا تصلح لطائرة حقيقية.</p>
@@ -1629,8 +1631,8 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 هذه مراحل تمرين وليست قائمة تشغيل معتمدة لشركة. يشمل التجهيز الأولي الطاقة ثم إعداد CDU ومراجعة الأداء. السحب تمرين اختياري على محور افتراضي. تندمج مراجعة ما قبل التحرك والإقلاع في مرحلتي Taxi وTakeoff، وإعادة التهيئة بعد الهبوط ضمن Landing. الإطفاء والتأمين جزئيان.</details>${Training.last(f)}${StageRetry.panel(f)}${trainingReport(f)}${examSummary(f,steps)}<div class="progress19"><progress max="16" value="${i}"></progress><bdi>${Math.min(i+1,16)} / 16 · ${escCdu(steps[i]?.[0]||'Complete')}</bdi></div><details><summary>عرض تسلسل المراحل</summary><ol>${steps.map((a,j)=>`<li class="${j<i?'ok':''}">${escCdu(a[0])} — ${j<i?'تم التأكيد':j===i?'الحالية':'قيد الانتظار'}</li>`).join('')}</ol></details>${i<steps.length?`${readinessView(f)}${checklist(f,i)}${exam(f)||!steps[i][2]()?'':`<div class="hint">تحققت حالة المرحلة. راجع استجابات الطاقم قبل الانتقال.</div>`}${i===10?`<label>Expected arrival fuel (kg)<input type="number" value="${Number.isFinite(f.missionFuel)?f.missionFuel:''}" onchange="missionFuelSet(this.value)"></label>`:''}<button class="btn pri" ${steps[i][2]()&&crewReady(f,i)?'':'disabled'} onclick="missionAdvance()">تأكيد إتمام المرحلة</button>${i===12&&!exam(f)?approachBoard(f):''}<p id="phaseReason" class="warn" role="status">${phaseReason(f,i,steps[i][2]())}</p>`:'<div class="ok">اكتملت الرحلة الإجرائية</div>'}</div>`;}
 
 </script>
-<script src="./crew.js?build=v32.36" integrity="sha256-VQa1+KXaPrc6VcehZ/TfkAJjlCKHIDU8kuRnH0UabCs="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-xZahZibsNnjBfdBINk3NcKJvkA9CFD2Vy7x8bpePrRM="></script>
+<script src="./crew.js?build=v32.36" integrity="sha256-JL2fst6QocNmQ+yu/gze7vQ2Hxbw3UKLT157G435rk4="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-2/1a41TG5GuREosmm85ifhejxfYYn5+jJVNmh0gDNko="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-tGtFV8iMu15nTqS741uwkjMWg8E7cs5r9PVp8bjRB5A="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>
@@ -1643,7 +1645,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 <script src="./fdr.js?build=v32.36" integrity="sha256-LiIcZMhPy9Iwd8wLh24u7BYaxCqrJIQ7l1UuvGac8UA="></script>
 <script src="./sim.js?build=v32.36" integrity="sha256-Z6pE/j7lNR9GP1IvoXBl2GD7pRbkvUd1uh06Vv0FsXs="></script>
 <script src="./stations.js?build=v32.36" integrity="sha256-WIfP3fF7J1RdTrOa0E8UR4zt9LivLvjvDjbdhz6gX84="></script>
-<script src="./briefing.js?build=v32.36" integrity="sha256-YTcArHZD4hp3ZdG9/KjI6Jmuv8nhRzPIIqxukMcwsWQ="></script>
+<script src="./briefing.js?build=v32.36" integrity="sha256-u49uPfX+YkJIgf+8T2mo4Xa5Ss/U3+/pmtdUkpwFazo="></script>
 <script src="./dispatch.js?build=v32.36" integrity="sha256-ba8n1MJY33IU+1aQR7HZPU8RmtEIWnz8qHfDThCJCL4="></script>
 <script src="./coach.js?build=v32.36" integrity="sha256-slXpRKlj20qfEvcE9WLX4X+yvglHHVRvgfW8k1ESxlg="></script>
 <script>

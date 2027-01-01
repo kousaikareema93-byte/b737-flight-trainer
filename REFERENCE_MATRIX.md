@@ -178,3 +178,6 @@ Reviewed 2027-01-01 UTC. [Quarantined table](tests/evidence/partial188.csv) in m
 - HECA remains missing. The [JICA layout appendix](https://openjicareport.jica.go.jp/pdf/12065942.pdf#page=91) cites older Egypt AD 1.3 and does not establish AD 2.13.
 
 ARRIVAL_LDA is an optional, independent reference attached to the destination end. Imported values are checked against current UTC and scheduled STD and ETA when available. Without a dated schedule only current validity is checked. No changes to landing approvals, FMC, aircraft state or runway identity. Mismatches are advisory until conflict and source review is complete.
+
+### 189 · A10-P2
+Imported references only. Block new departure approval on a missing exact entry, stale source or any TORA/TODA/ASDA discrepancy. FULL LDA can explicitly say NOT USED. Arrival review rejects a different LDA, NOT USED or expired applicability. A UTC rollover does not erase previously entered speeds. No new authoritative coverage. Named real intersections still need supported selection and geometry. HECA, current complete Kuwait and Beirut tables and prior direction conflicts remain open.

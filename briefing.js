@@ -361,7 +361,7 @@ const Bag=(()=>{
   }
   if(!Array.isArray(r.entries)||!r.entries.length||r.entries.length>64)return 'ENTRIES';
   const full=r.entries.find(x=>x?.entry==='FULL'),seen=new Set();
-  if(!full||!(full.lda>0&&Number.isFinite(full.lda)&&full.lda<=r.length))return 'FULL / LDA';
+  if(!full||full.lda!=='NOT USED'&&!(full.lda>0&&Number.isFinite(full.lda)&&full.lda<=r.length))return 'FULL / LDA';
   if(!Number.isFinite(r.length)||r.length!==Air.end(f,false).length)return 'GEOMETRY CONFLICT';
   for(const x of r.entries){
    if(typeof x?.entry!=='string'||!/^[A-Z0-9]{1,12}$/.test(x.entry)||seen.has(x.entry))return 'ENTRY';
@@ -380,7 +380,7 @@ const Bag=(()=>{
   const report=f.landing?.report;
   const mismatch=report&&report.lda!==r.lda;
   return `<section data-arrival-lda dir="ltr" style="overflow-wrap:anywhere">REFERENCE ONLY · ${esc(r.airport)} ${esc(r.runway)} · LDA ${r.lda==='NOT USED'?'NOT USED':r.lda+' M'}
-   ${mismatch?' · CHECK LDG REPORT':''}<br>${esc(r.source)} · ${esc(r.edition)} · ${esc(r.section)} · ${r.from} ≤ UTC &lt; ${r.until}</section>`;
+   ${mismatch?' · CHECK LDG REPORT':''}<br>${esc(r.source)} · ${esc(r.edition)} · ${esc(r.section)} · ${r.from} ≤ UTC &lt; ${r.until}<br><span dir="rtl">تغيير المرجع يتطلب مراجعة تقرير الهبوط مجدداً. التعارض أو انتهاء الصلاحية يمنع اعتماد التقرير.</span></section>`;
  }
  function declaredView(f){
   const r=f.packet?.declared;
@@ -401,6 +401,17 @@ const Bag=(()=>{
   if(r?.type==='DECLARED'||r?.type==='ARRIVAL_LDA'){
    const arrival=r.type==='ARRIVAL_LDA',problem=declaredIssue(f,r,arrival);
    if(problem){el.value='';return note('DECLARED · '+problem)}
+   if(!arrival&&f.efb?.acceptedSig&&!f.motion?.air&&(f.missionStep||0)<9&&
+      JSON.stringify(f.packet.declared)!==JSON.stringify(r)){
+    delete f.efb.acceptedSig;
+    f.efbDone=false;
+   }
+   if(arrival&&f.landing?.report&&f.landing.accepted){
+    const old=f.packet.arrivalLda;
+    if(!old||r.lda!==f.landing.report.lda||Object.keys(r).some(k=>r[k]!==old[k])){
+     f.landing.accepted=false;
+    }
+   }
    f.packet[arrival?'arrivalLda':'declared']=r;saveF(f);return open('DATA');
   }
   const why=checkSource(f,r?.type,r);

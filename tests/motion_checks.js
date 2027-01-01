@@ -1,5 +1,6 @@
 // Run on isolated copies after engine start, without changing the browser flight.
-({airOnly=false}={}) => {
+options => {
+ const {airOnly=false}=options??{};
  const sample=()=>structuredClone(f0());
  const advance=(f,n)=>{for(let i=0;i<n;i++)Motion.tick(f,.1)};
  const check=(condition,label)=>{if(!condition)throw Error(label)};
