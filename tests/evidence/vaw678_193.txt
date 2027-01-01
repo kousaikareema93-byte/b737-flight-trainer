@@ -3,3 +3,19 @@ VAW678 BETA 183 · original files not committed. Run tests/vaw678_193.py with th
 PASS isolated import and offline reload deep equality active/flights/practice. FD LVL CHG accepted on detached copy, no CMD engagement. Separate CMD A VNAV experiment 120 simulated seconds, level latch 5000, peak 5005.82, final IAS 163.85. No claim of manual capture.
 Reconstructed stopped departure on a copy. Trainer first required taxi recovery until hold state was set. PASS height review, invalid input, EXEC, reload, edit and ERASE. At 1680 AFE with 1000/2000/1500 synthetic heights target 179, one engine target 245, both engines above ACC target 245. SIM CLB N1, manual 5 to 1 transit and UP cue. Not an engine-out performance validation.
 PASS systems20 performance36 energy3227 entry190 fix191 intv156 link27 transfer171_183. No real-device signoff.
+Pinned beta-193 2d87196913f8fe0cd83107de992e1d8abc95ba42. Header and offline reload, 159 key isolation, 191 practice upgrade and complete VAW678 test passed against served assets.
+Original BETA 183 save: import/export in fresh profiles on 193 -> 183 -> 191 -> 193. Exact equality of active, flights and practice after every offline reload/export. Original unchanged.
+extend179.py 5fce544 0af14fe c89cd0c 2d87196913f8fe0cd83107de992e1d8abc95ba42
+5e9e1b3 read 5 66a7c904cb36
+cbccd3f read 5 66a7c904cb36
+5fce544 read 5 66a7c904cb36
+0af14fe read 5 66a7c904cb36
+c89cd0c read 5 66a7c904cb36
+2d87196913f8fe0cd83107de992e1d8abc95ba42 read 5 66a7c904cb36
+5e9e1b3 read 50 ac1818ba0cee
+cbccd3f read 50 ac1818ba0cee
+5fce544 read 50 ac1818ba0cee
+0af14fe read 50 ac1818ba0cee
+c89cd0c read 50 ac1818ba0cee
+2d87196913f8fe0cd83107de992e1d8abc95ba42 read 50 ac1818ba0cee
+PASS 61 builds 3721 directed pairs via identical payloads
