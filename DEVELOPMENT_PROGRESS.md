@@ -207,3 +207,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 188 · A10-P2 open, 109→109/200. None reopened. Independent arrival LDA reference and ETA checks. Ten provisional rows, no operational use. See REFERENCE_MATRIX.md for gaps and conflicts.
 
 189 · A10-P2 مفتوح 109/200. مقارنة مسافات الإقلاع والهبوط عند الاعتماد وإعادة المراجعة عند استبدال المرجع. لا مسح للسرعات المدخلة بانتهاء الوقت. إصلاح استقبال null من Playwright في فحص الحركة دون تغيير العتبات. راجع tests/evidence/review189.txt.
+
+190 · A10-P2 مفتوح 109/200. ربط اختيار التقاطع بالتقرير ونقل السرعات إلى MOD وإبطالها بالتغيير. سجلت محاور Android الستة R069–R074 للتحقق، دون افتراض أعطال أو إغلاق. راجع tests/evidence/entry190.txt.

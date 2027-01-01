@@ -229,7 +229,7 @@ function manualReport(f){
  const names={source:'Report source & edition',v1:'V1 KT',vr:'VR KT',v2:'V2 KT',n1:'N1 %',required:'Required m',tora:'TORA m',toda:'TODA m',asda:'ASDA m',zfw:'ZFW KG',block:'Block KG',minCG:'Min CG %MAC',cg:'T/O CG %MAC',maxCG:'Max CG %MAC',minTrim:'Min trim units',trim:'Stab trim units',maxTrim:'Max trim units'};
  return `<details id="reportEntry"><summary>نقل تقرير أداء واتزان خارجي دون JSON</summary>
  <p>انقل القيم وحدود الوزن الحالي من تقرير تدريبي مأذون يطابق هذه الرحلة والطقس والتهيئة. لا يمكن إثبات صحة المصدر هنا. لا تخمّن القيم. تتوفر مراجعة التهيئة وحدها للتدريب الأرضي.</p>
- <b dir="ltr">${escCdu(f.no)} · REV ${f.packet?.rev||1} · ${escCdu(f.dep)} FULL · ${escCdu(efbInputs(f).rwyDes)}</b>
+ <b dir="ltr">${escCdu(f.no)} · REV ${f.packet?.rev||1} · ${escCdu(f.dep)} ${escCdu(efbInputs(f).intersection||'FULL')} · ${escCdu(efbInputs(f).rwyDes)}</b>
  <form dir="ltr" onsubmit="event.preventDefault();enterPerformance(this)">
  ${Object.entries(names).map(([k,l])=>`<label>${l}<input required maxlength="100" name="${k}" ${k==='source'?'':'type="number" step="any"'}></label>`).join('')}
  <button class="btn">Review report</button><p role="alert"></p></form></details>`;
@@ -369,9 +369,14 @@ function departureCard(f){
 
 // Unmarked historical cards always use the original density-only rating.
 const issuedRating='STATIC1';
+function departureEntries(f){
+ const ref=f.packet?.declared;
+ return !ref||Bag.declaredIssue(f,ref)?['FULL','SIM-500']:ref.entries.map(row=>row.entry);
+}
 function departureReferenceIssue(f,r){
  const ref=f.packet?.declared;
- if(!ref||!r)return '';
+ if(!r)return '';
+ if(!ref)return ['FULL','SIM-500'].includes(r.intersection)?'':'ENTRY NOT DECLARED';
  const issue=Bag.declaredIssue(f,ref);
  if(issue)return issue;
  const row=ref.entries.find(x=>x.entry===r.intersection);
@@ -395,7 +400,7 @@ function perfValid(f,r){
  (r.n1===undefined||Number.isFinite(r.n1)&&r.n1>0&&r.n1<=100)&&!efbValidate(f,i).length&&f.loadsheet.ok);
 }
 function perfTemplate(f){
- return {source:'',flight:f.no,registration:f.reg,airport:f.dep,revision:f.packet?.rev||1,units:'KG/M/KT',windReference:'TRUE',intersection:'FULL',inputs:efbInputs(f),v1:null,vr:null,v2:null,required:null,tora:null,toda:null,asda:null};
+ return {source:'',flight:f.no,registration:f.reg,airport:f.dep,revision:f.packet?.rev||1,units:'KG/M/KT',windReference:'TRUE',intersection:efbInputs(f).intersection||'FULL',inputs:efbInputs(f),v1:null,vr:null,v2:null,required:null,tora:null,toda:null,asda:null};
 }
 async function readPerformance(el){
  const f=f0(),file=el.files[0];if(!file)return;
@@ -423,7 +428,7 @@ function perfView(f){
  if(!e.result||e.resSig!==efbSig(f,i))return '';
  return `<div class="letter" dir="ltr">RWY ${escCdu(i.rwyDes)} · ${Air.end(f,false).heading}°T · ${i.rwyLen} m physical · THR ${Air.end(f,false).elev} ft
  <p>${+r.headwind<0?'Tailwind':'Headwind'} ${Math.abs(+r.headwind)} KT · Crosswind ${Math.abs(+r.cross)} KT ${Air.windSide(-r.cross)||'NONE'}</p>
- ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>N1 ${x.n1??'—'}% · ${balanceOK(f,x)?'CG '+x.cg+' %MAC / TRIM '+x.trim:'CG / TRIM MISSING'}<br>${x.model?'SIM STRIP · '+x.intersection+' · ':''}Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">اطلب بطاقة CLASSROOM أو استورد تقريراً مطابقاً. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
+ ${perfValid(f,x)?`<strong>SIM · ${escCdu(x.source)}</strong><p>V1 ${x.v1} · VR ${x.vr} · V2 ${x.v2} KT</p>N1 ${x.n1??'—'}% · ${balanceOK(f,x)?'CG '+x.cg+' %MAC / TRIM '+x.trim:'CG / TRIM MISSING'}<br>${x.model?'SIM STRIP · '+escCdu(x.intersection)+' · ':'ENTRY · '+escCdu(x.intersection)+' · '}Required ${x.required} m · TORA ${x.tora} / TODA ${x.toda} / ASDA ${x.asda} m`:'<p dir="rtl">اطلب بطاقة CLASSROOM أو استورد تقريراً مطابقاً. طول المدرج الفيزيائي لا يثبت المسافات المعلنة.</p>'}</div>`;
 }
 function efbCalc(f,i){
  const w=Air.wind({plan:{direction:+i.wdir,wind:+i.wspd}},Air.end(f,false).heading);
@@ -848,6 +853,7 @@ function classroomReport(f,i=efbInputs(f),model='LAB2',rating=issuedRating){
 }
 function stripRun(f,i,weight,model,comparisonOAT=20,measure=false,rating=issuedRating){
  const entry=i.intersection||'FULL';
+ if(!['FULL','SIM-500'].includes(entry))return null;
  const end=Air.end(f,false),air=Air.atmosphere(end.elev),wind=Air.wind(f,end.heading);
  // Compare to LAB2 baseline at constant pressure. The flight itself retains the original ISA profile.
  const ratio=(273.15+comparisonOAT)/293.15;
@@ -974,6 +980,9 @@ function ratingLever(i){
 function compareLab(f,i){
  if(!f.plan||efbValidate(f,i).length||f.disp.status!=='accepted')return '';
  const end=Air.end(f,false);
+ if(!['FULL','SIM-500'].includes(i.intersection||'FULL')){
+  return Bag.declaredView(f)+'<p>التقاطع المحدد يتطلب تقريراً خارجياً مطابقاً. لا توجد هندسة موثقة لنقل موقع الطائرة إلى التقاطع.</p>';
+ }
  const chosen=classroomReport(f,i);
  const limit=chosen?stripLimit(f,i):null;
  const run=chosen?stripRun(f,i,f.loadsheet.tow,'LAB2'):null;

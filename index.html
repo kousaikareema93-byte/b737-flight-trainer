@@ -1503,6 +1503,7 @@ function efbValidate(f,i){
   if(!runwaysFor(f.dep,f).includes(i.rwyDes)) e.push('المدرج غير موجود في قائمة مطار المغادرة');
   if(!num(i.rwyLen)||+i.rwyLen<1000||+i.rwyLen>5000) e.push('طول المدرج غير صالح (1000 إلى 5000 م)');
   else if(+i.rwyLen!==Air.runwayLength(f)) e.push('طول المدرج '+i.rwyLen+' م لا يطابق بيانات السيناريو ('+Air.runwayLength(f)+' م)');
+  if(i.intersection&&!/^(?:[A-Z0-9]{1,12}|SIM-500)$/.test(i.intersection))e.push('CHECK ENTRY');
   if(!EFB_OPTS.rwyCond.includes(i.cond)) e.push('حالة سطح المدرج غير مدخلة');
   if(!num(i.wdir)||+i.wdir<0||+i.wdir>360) e.push('اتجاه الرياح غير صالح (0 إلى 360)');
   if(!num(i.wspd)||+i.wspd<0||+i.wspd>80) e.push('سرعة الرياح غير صالحة (0 إلى 80 kt)');
@@ -1560,7 +1561,7 @@ function efbView(f){
    <div><label>Departure Airport</label><input value="${f.dep}" disabled></div>
    <div><label>Departure Runway</label><select onchange="efbSet('rwyDes',this.value)"><option value="">--</option>${rwys}</select></div>
    ${inp('rwyLen','Physical length (m)','1000-5000')}
-   ${sel('intersection',['FULL','SIM-500'],'Virtual strip entry · default FULL')}
+   ${sel('intersection',departureEntries(f),'Runway entry · default FULL')}
    ${sel('cond',EFB_OPTS.rwyCond,'Runway Condition')}
   </div>
   <div class="row">
@@ -1632,7 +1633,7 @@ function missionView(f){const steps=missionSteps(f),i=Number.isInteger(f.mission
 
 </script>
 <script src="./crew.js?build=v32.36" integrity="sha256-JL2fst6QocNmQ+yu/gze7vQ2Hxbw3UKLT157G435rk4="></script>
-<script src="./operations.js?build=v32.36" integrity="sha256-2/1a41TG5GuREosmm85ifhejxfYYn5+jJVNmh0gDNko="></script>
+<script src="./operations.js?build=v32.36" integrity="sha256-aHBRp6FUAU3hExoYOIxQp/vNc4cOsn9yN39NL47iIFc="></script>
 <script src="./systems.js?build=v32.36" integrity="sha256-tGtFV8iMu15nTqS741uwkjMWg8E7cs5r9PVp8bjRB5A="></script>
 <script src="./deck.js?build=v32.36" integrity="sha256-UFIlJCCC27YJUdglbXivuYYXNhDU4mSrsISy7Q1Hy2c="></script>
 <script src="./airports.js?build=v32.36" integrity="sha256-b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE="></script>

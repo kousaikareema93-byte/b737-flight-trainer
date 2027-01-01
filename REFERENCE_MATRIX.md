@@ -181,3 +181,6 @@ ARRIVAL_LDA is an optional, independent reference attached to the destination en
 
 ### 189 · A10-P2
 Imported references only. Block new departure approval on a missing exact entry, stale source or any TORA/TODA/ASDA discrepancy. FULL LDA can explicitly say NOT USED. Arrival review rejects a different LDA, NOT USED or expired applicability. A UTC rollover does not erase previously entered speeds. No new authoritative coverage. Named real intersections still need supported selection and geometry. HECA, current complete Kuwait and Beirut tables and prior direction conflicts remain open.
+
+### 190 · A10-P2
+Named entries from valid DECLARED references are selectable for external reports. Entry IDs alone do not establish physical offsets. No SIM-500 substitution or new airport coverage. Still need documented intersection coordinates, usable direction and valid declarations for all ends, including HECA, OKKK and OLBA.

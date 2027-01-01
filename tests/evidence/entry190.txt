@@ -1,0 +1,9 @@
+190 · isolated Chromium. Synthetic A1, not an airport source.
+PASS entry190.py rejected FULL distances on A1, blocked fictional strip, accepted matching external report, reloaded offline, transferred V2 145 to CDU MOD, cleared on FULL. No proof of EXEC or physical alignment.
+PASS classroom23.py LAB2 comparison, trim, wind, integrity, input and revision rejection.
+PASS takeoff189.py review189.py declared186.py reference changes, invalid data, expiry, save reload and current to 183 and back.
+PASS link27.py longitudinal checks, projected steering, discontinuity, ND, sequence, invalidation.
+PASS intv156.py controller VNAV PTH 240 -> VNAV SPD 210 -> VNAV PTH 240.
+PASS performance36.py detached dynamics, 6 weight/CI combinations. At 68000 kg CI 30 vs 100 climb targets 280 vs 293, simulated IAS 278.435 vs 291.272. Does not prove page-to-flight integration.
+PASS transfer171_183.py shared origin offline, separate JSON profile, two practice points. Synthetic VAW678 only.
+R069–R074 remain open, Android device not tested. A10-P2 blocked on remaining source coverage and geometry.
