@@ -1,0 +1,7 @@
+178 IN4. Offline Chromium 360x780. Independent stage 14 fixtures. Actual touch cancel and accept. Emergency at stationary EXIT with no external power stops both engines, AC OFF/OFF. Practice-only single-engine exercise at DOCKED with parking approval and chocks leaves IDG1 on both buses. Reject moving, unbraked, thrust, insufficient tie, wrong stage and missing approval/chocks. Repeated stop and restart blocked, one log entry, no normal credit after reload. Synthetic terminal training outcomes only, no aircraft emergency procedure.
+PASS DRILL
+PASS EMERGENCY
+['EXT', [['IDG 1', 'IDG 2'], ['IDG 1', 'IDG 2'], ['EXT', 'IDG 2'], ['EXT', 'EXT'], [None, None], [None, None], ['IDG 2', 'IDG 2'], ['EXT', 'IDG 2'], ['EXT', 'EXT'], [None, None], ['EXT', 'EXT']]]
+['APU', [['IDG 1', 'IDG 2'], ['IDG 1', 'IDG 2'], ['APU', 'IDG 2'], ['APU', 'APU'], [None, None], [None, None], ['IDG 2', 'IDG 2'], ['APU', 'IDG 2'], ['APU', 'APU'], [None, None], ['APU', 'APU']]]
+PASS live clock stopped on changed exit
+crew True approval True starter True

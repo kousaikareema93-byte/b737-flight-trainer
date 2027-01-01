@@ -593,6 +593,7 @@ const Sim=(()=>{
   if(!d||f.completed)return;
   if(running(f)){pause();return}
   const reject=reason=>{clockEvent(f,"RUN REJECT • "+reason);saveF(f);note(reason)};
+  if(TaxiIn.active(f)?.stopMode)return reject(TaxiIn.shutdown(f));
   if(handoff(f))return reject("SIM HOLD · CMD OFF / SIM FLARE");
   if((f.missionStep||0)<7){
    f.pauseSys=!!(!f.pauseSys&&ticking(f));f.systemsOnly=!f.pauseSys;saveF(f);render();return

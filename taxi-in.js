@@ -18,7 +18,7 @@ const TaxiIn=(()=>{
  }
  const phases=['EXIT REQUEST','EXIT','VACATED','TAXI','DOCKED'];
  function valid(a){
-  return a&&['chocks','requestGPU','left'].every(k=>!(k in a)||typeof a[k]==='boolean')&&phases.includes(a.phase)&&['x','y','metres','start','fuel','axis'].every(k=>Number.isFinite(a[k]))&&a.metres>=0&&a.fuel>=0;
+  return a&&(!('stopMode' in a)||['EMERGENCY','DRILL'].includes(a.stopMode))&&['chocks','requestGPU','left'].every(k=>!(k in a)||typeof a[k]==='boolean')&&phases.includes(a.phase)&&['x','y','metres','start','fuel','axis'].every(k=>Number.isFinite(a[k]))&&a.metres>=0&&a.fuel>=0;
  }
  function call(f,phase=active(f)?.phase){
   const a=active(f);
@@ -42,9 +42,47 @@ const TaxiIn=(()=>{
  function power(f){
   return grid({...f.sys,gen1:false,gen2:false}).ac.every(Boolean);
  }
+ function stopResult(a){
+  return 'SIM '+a.stopMode+' · '+(a.stopMode==='DRILL'?'تدريب محرك واحد':'إيقاف طارئ')+' · لا يُحتسب تأميناً عادياً. أعد المحاولة من نقطة الحفظ.';
+ }
+ function canStop(f,mode){
+  const a=active(f),d=f.motion,s=f.sys,q=f.tq;
+  if(!a||a.stopMode||f.completed||UI.inspect||Sim.running(f)||d.air||!d.touch||
+     d.gs!==0||!q.parkingBrake||q.thrust1!==0||q.thrust2!==0)return false;
+  if(mode==='EMERGENCY')return s.eng1==='run'||s.eng2==='run';
+  return mode==='DRILL'&&f.practiceStage===14&&!exam(f)&&a.phase==='DOCKED'&&
+   d.radio===10&&a.chocks&&s.eng1==='run'&&s.eng2==='run'&&
+   grid({...s,gen2:false}).ac.every(Boolean);
+ }
+ function stopExercise(mode){
+  const f=f0();
+  if(!canStop(f,mode))return;
+  const prompt=mode==='DRILL'?'تمرين منفصل لإيقاف المحرك 2 فقط':'إيقاف طارئ للمحركين مع احتمال فقد التغذية';
+  if(!confirm('SIM ONLY · '+prompt+' · سينتهي التمرين دون نجاح المرحلة. متابعة؟'))return;
+  const d=f.motion,s=f.sys;
+  d.inbound.stopMode=mode;
+  f.pauseSys=true;
+  for(const i of mode==='DRILL'?[2]:[1,2]){
+   s['eng'+i]='off';s.starts??={};s.starts[i]={step:0,starter:false,lever:false};
+   d['ff'+i]=d['n'+i]=0;
+  }
+  settle(s);
+  const result='SIM '+mode+' · '+grid(s).ac.map(x=>x||'OFF').join('/');
+  logCrew(f,'STOP',result);Motion.record(d,result);FDR.sample(f,result);
+  saveF(f);render();
+ }
+ function stopPanel(f,a){
+  if(a.stopMode)return '<p role="alert" dir="rtl">'+stopResult(a)+'</p>';
+  return `<details><summary>SIM · إيقاف استثنائي</summary>
+   <p dir="rtl">للمحاكاة فقط. أوقف الزمن والحركة، صفّر الدفع وثبّت فرامل الوقوف. ينتهي التمرين دون نجاح المرحلة.</p>
+   <button class="btn" onclick="TaxiIn.stopExercise('EMERGENCY')" ${canStop(f,'EMERGENCY')?'':'disabled'}>SIM EMERGENCY STOP</button>
+   ${f.practiceStage===14&&!exam(f)?`<p dir="rtl">تدريب خاص عند الموقف بعد التصريح والأوتاد مع استمرار تغذية الحافلتين دون GEN 2.</p>
+   <button class="btn" onclick="TaxiIn.stopExercise('DRILL')" ${canStop(f,'DRILL')?'':'disabled'}>SIM ENG 2 DRILL</button>`:''}</details>`;
+ }
  function shutdown(f){
   const a=active(f);
   if(!a)return '';
+  if(a.stopMode)return stopResult(a);
   if(a.phase!=='DOCKED')return 'TAXI IN · أكمل السير إلى الموقف والتوقف أولاً';
   if(f.motion.radio!==10)return 'RAMP · اطلب موافقة الوقوف';
   if(!f.tq.parkingBrake)return 'PARK BRAKE · SET';
@@ -111,6 +149,7 @@ const TaxiIn=(()=>{
  }
  function guide(f){
   const a=active(f),{hdg,offset,left,limit}=pose(f);
+  if(a.stopMode)return stopResult(a);
   if(a.phase==='DOCKED')return shutdown(f)||'تحقق من تغذية الحافلتين ثم أوقف المحركين من START LEVERS.';
   if(a.phase==='EXIT REQUEST')return a.left?'Tower · اطلب تصريح الخروج يساراً قبل الحركة.':'Tower · اطلب تصريح الخروج يميناً قبل الحركة.';
   if(a.phase==='VACATED')return 'RUNWAY VACATED · اطلب تصريح Arrival Ground إلى '+stand(a);
@@ -131,6 +170,7 @@ const TaxiIn=(()=>{
   const frame=zoom===1?'0 0 210 '+(dest+20):
     [x-70/zoom,(a.left?dest+12-y:y)-90/zoom,200/zoom,180/zoom].join(' ');
   return `<section class="card" id="taxiIn" dir="ltr"><b>SIM ONLY · ${a.phase} · ${a.phase==='TAXI'||a.phase==='DOCKED'?'STAND '+stand(a):'EXIT '+(a.left?'W':'E')+' → HOLD H'}</b>
+  ${stopPanel(f,a)}
   ${a.phase==='EXIT REQUEST'&&!d.requested?`<div><button class="btn" onclick="TaxiIn.choose(false)">E · BRAVO · S1</button><button class="btn" onclick="TaxiIn.choose(true)">W · CHARLIE · N2</button></div>`:''}
   ${!d.gs&&recovery(f)&&!a.tow?'<button class="btn" onclick="TaxiIn.requestTow()">SIM TOW · استعادة تدريبية</button>':''}
   ${UI.msg?'<div role="alert">'+escCdu(UI.msg)+'</div>':''}
@@ -146,5 +186,5 @@ const TaxiIn=(()=>{
    <g fill="white" font-size="10">${[[33,'RWY · SIM'],[56,a.left?'W':'E'],[96,'H · STOP'],[128,a.left?'CHARLIE':'BRAVO'],[dest,stand(a)+' · STOP']].map(([at,label])=>`<text x="60" y="${a.left?dest+12-at:at}">${label}</text>`).join('')}</g>
   </svg><p dir="rtl">SIM ·  ${exam(f)?'':guide(f)}</p></section>`;
  }
- return {powerAdvice,requestTow,towStep,choose,stand,hold,active,begin,valid,call,ack,tick,view,shutdown,guide};
+ return {stopExercise,powerAdvice,requestTow,towStep,choose,stand,hold,active,begin,valid,call,ack,tick,view,shutdown,guide};
 })();

@@ -155,6 +155,7 @@ function starter(s,i){
  s.starts[i]={step:0,starter:true,lever:false};
 }
 function leverAction(f,i){
+ if(TaxiIn.active(f)?.stopMode)return TaxiIn.shutdown(f);
  const s=f.sys,u=startUnit(s,i);
  if(u.lever&&f.motion?.touch&&f.missionStep===13)return 'LANDING ROLL · TAXI IN REQUIRED';
  if(u.lever&&f.motion?.inbound&&TaxiIn.shutdown(f))return TaxiIn.shutdown(f);
