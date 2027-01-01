@@ -185,3 +185,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 
 167 · مراجعة إغلاق عند 7f66dfd. قبل 95/200 وبعد 95/200. مغلق 0، معاد فتحه 0. أسباب الـ105 واعتماداتها في CLOSURE.md. 35.29 أولاً لغياب إثبات سلامة الدمج عند التكرار والنقص وفشل التخزين. لا تغيير تشغيلي أو بيانات رحلات. trace21 وclosure نجحا، ورفض الفحص في الذاكرة نقص الصف والتكرار والاعتماد الدائري والإغلاق الفارغ والدليل المفقود. تحقق العد المتغير ببيانات مؤقتة فقط.
 168 · إغلاق 35.29 فقط. 95 إلى 96/200، لا إعادة فتح. أدلة tests/evidence/import168.txt. ربط 68 بلاغاً في FEEDBACK.md. المتبقي 104 حسب CLOSURE.md. الحالي A27-P2 لنقص مصفوفة ترقية جميع الإصدارات. إصلاح ترقيم BETA وعزل الحفظ.
+169 · A27-P2 closed 96→97/200. None reopened. 103 remaining per CLOSURE.md. tests/evidence/migration169.txt. Next A31-P1 isolated rollback.

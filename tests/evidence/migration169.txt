@@ -1,0 +1,94 @@
+A27-P2 · 169 on de3980b970 · isolated Chromium, no personal data. Scope flight JSON v1 + practice v1, legacy no plan, plan 2/3. Not FDR files, mobile hardware, or proof for arbitrary corrupted data.
+beta169.py on historical HEAD de3980b. 16 stage fixtures per importer, restart and compare flights, active ID and all start points. Real historical web assets with ?engineering=1, service workers blocked in matrix. Equal outgoing payloads reused for every destination. Historical slots absent versus explicit null ONLY for three unset EFB fields normalized for comparison. Entries below are version, Git prefix and output fingerprint prefix.
+batch-168 de3980b970 66a7c904cb36
+v32.36.163 68b2535498 ac1818ba0cee
+v32.36.162 c7de616b71 ac1818ba0cee
+v32.36.161 306558b824 ac1818ba0cee
+v32.36.160 0943e5b562 ac1818ba0cee
+v32.36.159 a30360a42c ac1818ba0cee
+v32.36.158 449f31cb9a ac1818ba0cee
+v32.36.155 16ce5cf8d2 ac1818ba0cee
+v32.36.154 4a201f759d ac1818ba0cee
+v32.36.149 259f5f70fc ac1818ba0cee
+v32.36.145 bd69db0eca ac1818ba0cee
+v32.36.144 5d3a7776ef ac1818ba0cee
+v32.36.143 ac1f9f3255 ac1818ba0cee
+v32.36.141 ab1ced8591 ac1818ba0cee
+v32.36.140 c98beb0008 ac1818ba0cee
+v32.36.136 8df7ddbfbd ac1818ba0cee
+v32.36.135 02547177ff ac1818ba0cee
+v32.36.132 d94657f44a ac1818ba0cee
+v32.36.130 51bdee2a49 ac1818ba0cee
+v32.36.128 48a5cb6834 ac1818ba0cee
+v32.36.127 ad7aa42a16 ac1818ba0cee
+v32.36.126 fb2c1f6739 ac1818ba0cee
+v32.36.125 242ed5251e ac1818ba0cee
+v32.36.116 68b149c355 ac1818ba0cee
+v32.36.111 057af5e5e8 ac1818ba0cee
+v32.36.110 48a2e402b9 ac1818ba0cee
+v32.36.108 b52698d060 ac1818ba0cee
+v32.36.106 c68f42e83d ac1818ba0cee
+v32.36.105 23dcd31b87 ac1818ba0cee
+v32.36.104 118245b816 ac1818ba0cee
+v32.36.103 5abd003fea ac1818ba0cee
+v32.36.100 e65c2fccd7 ac1818ba0cee
+v32.36.96 ec4518dc89 ac1818ba0cee
+v32.36.94 da0f4cccdd ac1818ba0cee
+v32.36.93 a96490acf0 ac1818ba0cee
+v32.36.90 8a40a516ed ac1818ba0cee
+v32.36.88 eccd5bfe1e ac1818ba0cee
+v32.36.87 16a53ce138 ac1818ba0cee
+v32.36.86 7e2cf4dcab ac1818ba0cee
+v32.36.85 21ac6533c4 ac1818ba0cee
+v32.36.84 26581088b2 ac1818ba0cee
+v32.36.83 2d59a50643 ac1818ba0cee
+v32.36.82 412452de96 ac1818ba0cee
+v32.36.81 ce03ce55a7 ac1818ba0cee
+v32.36.80 2da9a2620b ac1818ba0cee
+v32.36.79 8c7b456ac0 ac1818ba0cee
+v32.36.76 d1a15688a0 ac1818ba0cee
+v32.36.74 394bc21c88 ac1818ba0cee
+v32.36.73 95c8397a74 ac1818ba0cee
+v32.36.72 b199fe8d06 ac1818ba0cee
+v32.36 aace430196 ac1818ba0cee
+PASS 51 builds 2 distinct payloads 2601 directed pairs incl self
+routes169.py · one real OMAA–OEJN assignment and one point per historical runtime group plus candidate. Batched all sources in each fresh destination. Includes self. Initial harness failed to trigger Air.update after airport selection, corrected. Equality includes IDs, active, all flight fields and snapshots, same null exception.
+historical revisions 114 runtime groups 74
+created 1
+created 11
+created 21
+created 31
+created 41
+created 51
+created 61
+created 71
+verified 1
+verified 11
+verified 21
+verified 31
+verified 41
+verified 51
+verified 61
+verified 71
+PASS 5625 directed runtime pairs including self and working tree
+upgrade169.py · historical save -> current, offline reload twice. Compare final pre-navigation save after beforeunload, not earlier draft. Legacy recalculation retains recovery backup. Only listed derived fields or new gate flag allowed.
+3799329 None ['loadsheet', 'missionGateVersion', 'ofp']
+64caa36 None ['missionGateVersion']
+cdf295e 2 []
+b0290a5 3 []
+62a466b 3 []
+3d2608e 3 []
+cddf50e 3 []
+9ea4817 3 []
+be095a4 3 []
+37c8763 3 []
+5ed4642 3 []
+4b3252c 3 []
+bba8371 3 []
+roundtrip169.py · initial failure when returning from 163 to nonempty current. Fixed comparison only, preserving originals and actual differences. UI JSON offline.
+PASS offline repeat, 3 true conflicts refused, original and all points unchanged
+PASS merge, duplicate, isolation, offline reload and fresh restore
+PASS all flight and snapshot fields after import and restart
+Mixed assets rejected, connection retry, flight preserved, automatic home upgrade and offline resume passed
+e08e18707059205adc49749aa857238186e85d7c8068f0f7ad1abfcf176629ee  index.html
+ad148a2c828c5846973b8ab13b4655fa163c0386b1e6b4f681ea32afee5c7603  sw.js

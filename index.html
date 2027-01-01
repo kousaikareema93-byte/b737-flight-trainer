@@ -638,6 +638,17 @@ function validDerived(x){
    same(l,x.loadsheet,['zfw','pax','cargo','fuel','tow','ldw','ramp'])&&
    (x.plan?.version!==3||x.ofp.fuel&&same(o.fuel,x.ofp.fuel,Object.keys(o.fuel))&&l.ok===x.loadsheet.ok&&o.altNm===x.ofp.altNm);
 }
+function sameImportedFlight(saved,incoming){
+  // Older BETA importers add null slots to an uncalculated EFB.
+  // Compare copies so the original representation remains untouched.
+  function comparable(f){
+    if(!f.efb)return JSON.stringify(f);
+    const efb={...f.efb};
+    for(const key of ['result','resSig','acceptedSig'])if(efb[key]===null)delete efb[key];
+    return JSON.stringify({...f,efb});
+  }
+  return comparable(saved)===comparable(incoming);
+}
 function mergeImport(d){
   if(!d||typeof d!=='object') throw Error('بيانات الملف غير صالحة');
   if(d.type==='b737-training-review'){
@@ -661,7 +672,7 @@ function mergeImport(d){
     const reason=validateFlight(x); if(reason)throw Error(id+': '+reason);
     const f=JSON.parse(JSON.stringify(x));
     if(f.disp && (!Number.isFinite(f.disp.extra)||f.disp.extra<0))throw Error(id+': الوقود الإضافي غير صالح');
-    if(Object.hasOwn(next.flights,id)){if(JSON.stringify(next.flights[id])===JSON.stringify(f))continue; throw Error(id+': معرّف مكرر بمحتوى مختلف');}
+    if(Object.hasOwn(next.flights,id)){if(sameImportedFlight(next.flights[id],f))continue; throw Error(id+': معرّف مكرر بمحتوى مختلف');}
     if(f.packet&&!validDerived(f))throw Error("بيانات الملف لا تطابق خطة التشغيل");
     computeOFP(f);
     // Still invalidate stale performance. Keep absent optional fields absent
