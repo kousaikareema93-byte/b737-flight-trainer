@@ -1,0 +1,29 @@
+A31-P1 isolated rollback / tests/rollback170.py. Real pinned builds 168 and 169 on one disposable HTTP origin, fresh Chromium touch context. Compared entire active ID, both VAW140 flights and start points in stages 8 and 13. Checked full header revisions, worker readiness, cache identities, offline reload. No main or device claim.
+Normal 168 -> 169 -> 168 -> 169 passed. Added damaged 168 sim.js. Bad assets rejected correctly; rapid retry timed out twice while rewriting at the same URL. Forced fresh responses passed. Distinct Last-Modified seconds passed with normal conditional requests below. Keep production previews immutable by path; never substitute different bytes with stale validators. No claim about other HTTP servers.
+/sim.js?build=v32.36.168 ('200', '-')
+/sw.js ('200', '-')
+/sim.js?build=v32.36.168 ('200', '-')
+v32.36.168 de3980b970 ['pinned-de3980b970-v32.36.168']
+/sw.js ('200', '-')
+active v32.36.168
+v32.36.169 82c9d10505 ['pinned-de3980b970-v32.36.168', 'pinned-82c9d10505-v32.36.169']
+v32.36.169 82c9d10505 ['pinned-de3980b970-v32.36.168', 'pinned-82c9d10505-v32.36.169']
+/sw.js ('304', '-')
+/sw.js ('200', '-')
+/sim.js?build=v32.36.168 ('200', '-')
+/sim.js?build=v32.36.168 ('200', '-')
+v32.36.169 82c9d10505 ['pinned-de3980b970-v32.36.168', 'pinned-82c9d10505-v32.36.169']
+PASS failed rollback protected current build and both saves
+/sw.js ('200', '-')
+/sw.js ('200', '-')
+active v32.36.169
+/sim.js?build=v32.36.168 ('200', '-')
+v32.36.168 de3980b970 ['pinned-de3980b970-v32.36.168', 'pinned-82c9d10505-v32.36.169']
+v32.36.168 de3980b970 ['pinned-de3980b970-v32.36.168', 'pinned-82c9d10505-v32.36.169']
+/sw.js ('304', '-')
+/sw.js ('200', '-')
+active v32.36.168
+v32.36.169 82c9d10505 ['pinned-de3980b970-v32.36.168', 'pinned-82c9d10505-v32.36.169']
+v32.36.169 82c9d10505 ['pinned-de3980b970-v32.36.168', 'pinned-82c9d10505-v32.36.169']
+/sw.js ('304', '-')
+PASS upgrade, rollback with newer flight and re-upgrade, offline identity and exact storage
