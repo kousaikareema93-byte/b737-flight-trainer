@@ -1,0 +1,10 @@
+c817f0822cbbd1da64ba0901d3a87ce584a6514ba20a6780355f9803e35aa5b9 verified PDF pages [1, 26, 27, 28, 29]
+22b1746201262dc34bb3ea46ae710b8802aff5c7df45ee73106f6f5ce9eb65bf verified PDF pages [1, 25, 34, 119, 135, 141]
+PASS 179 -> 181 5fce544ff958a4d90e16e50880f314a9e3317cae
+5e9e1b3 read 5 66a7c904cb36
+cbccd3f read 5 66a7c904cb36
+5fce544 read 5 66a7c904cb36
+5e9e1b3 read 50 ac1818ba0cee
+cbccd3f read 50 ac1818ba0cee
+5fce544 read 50 ac1818ba0cee
+PASS 58 builds 3364 directed pairs via identical payloads
