@@ -182,3 +182,5 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 164 · PARTIAL SIM APP loss. tests/nav161.py and tests/ils158.js passed. See tests/evidence/loss164.txt. Connected loss and Android pending.
 165 · PARTIAL SIM ILS. tests/loss165.py VAW140 offline connected final segment and exported NAV event modes passed after sampling correction. tests/evidence/loss165.txt. Android pending.
 166 · 35.24 PARTIAL. Preserve ATC draft during retuning. Offline tests/radio157.py and tests/loss165.py passed. tests/evidence/radio166.txt.
+
+167 · مراجعة إغلاق عند 7f66dfd. قبل 95/200 وبعد 95/200. مغلق 0، معاد فتحه 0. أسباب الـ105 واعتماداتها في CLOSURE.md. 35.29 أولاً لغياب إثبات سلامة الدمج عند التكرار والنقص وفشل التخزين. لا تغيير تشغيلي أو بيانات رحلات. trace21 وclosure نجحا، ورفض الفحص في الذاكرة نقص الصف والتكرار والاعتماد الدائري والإغلاق الفارغ والدليل المفقود. تحقق العد المتغير ببيانات مؤقتة فقط.

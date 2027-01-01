@@ -1,3 +1,5 @@
+من 167 · اتبع [خطة الإغلاق](CLOSURE.md) أولاً. الحالي 35.29 حماية الرحلات. استمر عليه حتى القبول أو اعتماد تقني موثّق. الأولويات القديمة تاريخية. ground31 فقط.
+
 166 · Tower draft survives COM1 retuning. Next manual landing and changed ATC clearance. 95/200. No main.
 165 · VAW140 offline final capture, NAV1 loss, retune, APP recapture and FDR passed. Next manual landing and ATC changes. 95/200. No main.
 164 · SIM APP loss reasons tested on detached states. Next connected loss during approach, manual landing and ATC changes. 95/200. No main.
