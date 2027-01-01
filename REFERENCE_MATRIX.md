@@ -159,3 +159,12 @@ Nine airports lack even historical coverage. Also require current dates, interse
 - [OEMA AD 2.13](https://aimss.sans.com.sa/assets/FileManagerFiles/AIRAC%20AIP%20AMDT%2010_26_2026_10_01/eAIP/AD%202%20OEMA%20MADINAH%20-%20PRINCE%20MOHAMMAD%20BIN%20ABDULAZIZ%20INTERNATIONAL-en-US.html) · 2026-10-01
 
 The Data Source Manager accepts a separate DECLARED comparison for a flight, registration, packet revision and departure end. Require matching physical length, unique entry labels, FULL with LDA, no intersection LDA, UTC validity at import/display and scheduled departure where available. Source authenticity and completeness cannot be inferred. Reference data do not replace calculated values, remove performance gates or constitute 35.12. The historical CSV files are never loaded by the app.
+
+## 187 · Syria GACA historical eAIP · A10-P2
+
+Initial edition SY-AIP-20261028T002236Z-cdec0a9a92c4 effective 28 Oct 2026 00:00 UTC. Reviewed 2027-01-01. The publisher offers a newer edition. These eight [direction records](tests/evidence/syria187.csv) are historical only. No operational validity, NOTAM clearance, intersection or geometry equivalence inferred.
+
+- [OSDI AD 2.13](https://eaip.gaca.gov.sy/public/eaip/SY-AIP-20261028T002236Z-cdec0a9a92c4/section/59) normalizes the space in 05 R. The project includes 05R and 23L only. Quarantine 05L and 23R despite equal distances.
+- [OSAP AD 2.13](https://eaip.gaca.gov.sy/public/eaip/SY-AIP-20261028T002236Z-cdec0a9a92c4/section/60) has two parallel pairs. Preserve A0157/25 on 09L and 27R. Different ASDA on 09R and 27L. Legacy 09 and 27 cannot be assigned a suffix from length or heading alone. Never silently migrate these saved routes.
+
+The ten-airport audit reports missing exact catalog coverage. The Syria audit separately counts historical tables, including six unmatched rows. HECA, OKKK and OLBA remain without verified tables.

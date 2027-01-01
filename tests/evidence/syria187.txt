@@ -1,0 +1,5 @@
+OMSJ 12 approx offset m 299.5 local 0
+OMSJ 30 approx offset m 299.6 local 300
+151 rows, 4 negative controls. Missing ['HECA', 'OKKK', 'OLBA', 'OSAP', 'OSDI']
+Historical rows 159 exact end IDs 153 quarantined 6
+No table: ['HECA', 'OKKK', 'OLBA']
