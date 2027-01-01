@@ -264,11 +264,13 @@ const Motion=(()=>{
     if(econ&&d.alt-Air.end(f,false).elev<d.accelCue&&f.efb?.external?.v2)ias=Math.min(ias,+f.efb.external.v2+15);
    }
   }
-  if(d.ap&&d.vert==='VNAV'&&d.lat==='LNAV'&&!d.ga&&!d.useImport&&!final){
+  let legSpeed=0;
+  if(coupled&&d.lat==='LNAV'&&!d.ga&&!d.useImport&&!d.geo29&&!final){
    const limit=legLimit(f.fmc.limits?.[d.leg]||'',v.crzFL);
    if(limit){
     const original=alt;
-    if(limit.speed)ias=Math.min(ias,limit.speed);
+    legSpeed=limit.speed;
+    if(legSpeed)ias=Math.min(ias,legSpeed);
     if(alt>d.alt&&limit.type!=='A')alt=Math.min(alt,Math.max(d.alt,limit.upper??limit.feet));
     if(alt<d.alt&&limit.type!=='B')alt=Math.max(alt,Math.min(d.alt,limit.feet));
     restricted=alt!==original;
@@ -297,7 +299,16 @@ const Motion=(()=>{
    !d.ga&&d.air&&Math.abs(alt-d.alt)>4&&(!path||path.issue||path.mcpStop)&&
     (alt>d.alt||!descent&&d.speedInt)?'VNAV SPD':'VNAV PTH';
   const a=Air.atmosphere(d.alt);
-  return {mode,descent,limit:path?.gates?.[0],path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
+  const speedLimits=[];
+  if(coupled&&d.speedInt&&!d.ga){
+   if(path?.speed||legSpeed)speedLimits.push(['LEGS',path?.speed||legSpeed]);
+   if(econ&&d.alt<10000)speedLimits.push(['SIM TRANS',250]);
+   const configured=flapLimit({flapActual:Math.max(d.flapActual,f.tq.flaps)});
+   if(Number.isFinite(configured))speedLimits.push(['FLAPS',configured]);
+  }
+  const conflicts=speedLimits.filter(([,kt])=>m.ias>kt);
+  const intervention=conflicts.length?'SPD INTV • MCP '+m.ias+' KT > '+conflicts.map(([src,kt])=>src+' '+kt+' KT').join(' / ')+' • CHECK MCP IAS':'';
+  return {mode,descent,intervention,limit:path?.gates?.[0],path:level?null:path,restricted,alt:d.vert==='ALT HOLD'?d.hold:alt,ias:Math.min(d.air&&f.missionStep===9?flapLimit(d)-5:Infinity,clip(ias,100,399),Air.ias(a.a*Math.min(.82,+v.crzMach||econ?.mach||.78),a)),final:final&&d.vert==='VNAV'};
  }
  // LNAV capture envelope for the local training leg (11.31.10).
  function departure(f){
@@ -603,6 +614,7 @@ const Motion=(()=>{
   if(d.speed>flapLimit(d))a.push('FLAP OVERSPEED • MAX '+flapLimit(d)+' KT');
   if(!busPower(s))a.push('AC BUS OFF');
   const plan=target(f);
+  if(plan.intervention)a.push(plan.intervention);
   if(plan.descent?.drag&&d.alt-plan.alt>100)a.push('SIM DRAG REQUIRED • CHECK SPEED BRAKE');
   if(d.air&&!d.ga&&d.along>=f.nm&&f.missionStep===11&&!(d.arrStep<2))a.push('PAST THRESHOLD • REVIEW APPROACH');
   const conflict=plan.path?.issue;

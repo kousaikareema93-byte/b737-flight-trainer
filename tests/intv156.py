@@ -34,6 +34,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
        seq.push(target());
       }
       if(JSON.stringify(seq)!==JSON.stringify([['VNAV PTH',240],['VNAV SPD',210],['VNAV PTH',240]]))throw Error(JSON.stringify(seq));
+      d.lat='LNAV';d.useImport=false;d.geo29=false;d.leg=0;d.gs=0;
+      f.fmc.limits={0:'200/090B'};
+      if(Motion.target(f).ias!==200)throw Error('active leg');
+      Motion.select(f,'SPD INTV');
+      if(!Motion.target(f).intervention.includes('LEGS 200 KT'))throw Error('missing limit');
+      Motion.select(f,'SPD INTV');
+      if(Motion.target(f).intervention||Motion.target(f).ias!==200)throw Error('release');
+      d.geo29=true;
+      if(Motion.target(f).ias!==240)throw Error('inactive route leak');
       d.vnavLevel=m.altitude;
       if(!Motion.select(f,'ALT INTV')?.includes('HOLD 5000')||d.vnavLevel!==5000)throw Error('release');
       d.ap=false;

@@ -172,3 +172,4 @@ Backup backup/pre98-c75c3fd. See ANDROID95.md. VAW757 scheduled power UI and two
 156 · PARTIAL VNAV intervention. tests/intv156.py detached controller Chromium offline PTH 240 → SPD 210 → PTH 240. Same altitude and CMD OFF rejected. geo29.py blocked earlier at airOnly line 44. No flight acceptance.
 157 · PARTIAL ATC voice. tests/radio157.py offline touch Tower practice: tune, hide, request, show, reject without repeat, replay. OS speech stub only. tests/evidence/ops156.txt. Android pending.
 158 · PARTIAL SIM ILS and runway views. tests/ils158.js 7 capture cases, slope114.js 10 boundaries, view158.py 8 and 13 touch offline 6 scene switches. tests/evidence/ils158.txt. No receiver, Autoland or real-device approval.
+159 · PARTIAL FMC speed intervention. tests/intv156.py isolated controller PTH 240 → SPD 210 → PTH 240. LEGS warning and inactive route isolation. Android pending.
