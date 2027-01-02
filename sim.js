@@ -816,6 +816,7 @@ const Sim=(()=>{
   const fmt=n=>Number.isFinite(n)?Math.round(n):'—';
   const perf=f.efb?.external,flap=Arrival.entered(f)?.flaps??(f.tq.flaps===40?40:30);
   const v=landing?Arrival.speeds(f,flap):null;
+  const margin=Motion.runwayMargin(f);
   const label=landing?'LANDING VIEW':'TAKEOFF VIEW';
   const mode=UI.runwayMode||'TOP';
   const bank=d.bank||0,err=((d.heading-rw.heading+540)%360)-180;
@@ -870,7 +871,8 @@ const Sim=(()=>{
   if(path&&d.air&&x<0&&x>=-10*1852&&Math.abs(err)<90&&mode==='FWD')art+=slopeLights(angle);
   return `<b>${label} · SIM ${landing?f.plan.arrival:f.plan.departure} · ${rw.heading}°T</b>
   <svg viewBox="0 0 320 130" style="width:100%;height:19vh;background:#183632">${art}</svg>
-  ${valid?`RWY ${length}×${rw.width} m · ${x<0?'THR '+fmt(-x):'USED '+fmt(x)} m · LEFT ${fmt(Math.max(0,length-Math.max(0,x)))} m · XTK ${y.toFixed(1)} m<br>`:''}
+  ${valid?`RWY ${length}×${rw.width} m · ${x<0?'THR '+fmt(-x):'USED '+fmt(x)} m · ${margin?'FRAME ':''}LEFT ${fmt(Math.max(0,length-Math.max(0,x)))} m · XTK ${y.toFixed(1)} m<br>`:''}
+  ${margin?`<b data-runway-margin>${margin.name} · ${margin.leftM==null?escCdu(margin.status):margin.limitM+' m · '+(margin.leftM < -1e-6?'EXCEEDED ':'LEFT ')+fmt(Math.abs(margin.leftM))+' m'}</b><br>`:''}
   ${path&&x<0?`SIM 3° · ${angle.toFixed(2)}° · ${angle>3.2?'HIGH':angle<2.8?'LOW':'ON PATH'}<br>`:''}
   ${monitor?'<span data-ils-status>SIM ILS · NAV'+(d.channel==='B'?2:1)+' · '+(issue?escCdu(issue):station?escCdu(station.id)+' · '+(f.sys.navSim?.manual?(station.freq/100).toFixed(2)+' MHz':'AUTO SIM'):'SIM AXIS')+'</span><br>':''}
   ${ils?'SIM LOC '+ils.loc.toFixed(2)+'° '+loc+' · G/S '+ils.gs.toFixed(2)+'° '+gs+'<br>':''}
@@ -1361,5 +1363,5 @@ const Sim=(()=>{
  }
  setInterval(frame,100);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)pause()});
- return {radioPlay,radioOption,focusRunway,runwayMode,vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
+ return {runwayView,radioPlay,radioOption,focusRunway,runwayMode,vector,zoomGround,focusGround,approachRows,holdingBrake,renew,runwayIssue,taxiSvg,ground,clearance,axis,match,assignment,channel,goAround,review,enable,running,stop,start,control,panel,controls,view,gate,task,readback,atc};
 })();

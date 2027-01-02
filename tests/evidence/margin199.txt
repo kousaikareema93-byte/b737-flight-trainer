@@ -1,0 +1,7 @@
+199 · A10-P2 · partial · R021 / R014
+Isolated Chromium, shell v32.36
+entry190.py PASS synthetic A1 TORA 4151 m vs ASDA 4201 m, 50 m remaining at TORA on reject, signed overrun, display and FDR.
+lda197.py PASS frozen LDA 1800 m, 1850 m from threshold gives -50 m. Missing and stale source cases covered.
+Regression PASS takeoff189.py review189.py link27.py
+vaw678_193.py PASS offline exact save, 1507 FDR samples, 11 rejections. Private inputs excluded.
+No Android signoff or new source validation. Kuwait 16/34 AD 2.13, currency and intersection geometry remain open.

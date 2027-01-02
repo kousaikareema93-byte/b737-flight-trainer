@@ -42,6 +42,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
       check(probe(300,'NOT USED').motion.findings.includes('LANDING NOT USED'),'excluded');
       check(probe(1900,'expired').motion.contactLda==='UNVERIFIED','expired');
       check(probe(1900,null).motion.contactLda===undefined,'legacy');
+      const margin=FDR.frame(f,'TICK').runwayMargin;
+      check(margin.name==='LDA'&&margin.limitM===1800&&Math.abs(margin.leftM+50)<.001,'FDR LDA');
+      check(Sim.runwayView(f).includes('LDA · 1800 m · EXCEEDED 50 m'),'view LDA');
+      check(Motion.runwayMargin(probe(1900,'expired')).leftM===null,'expired margin');
+      check(!Motion.runwayMargin(probe(1900,null)),'legacy margin');
       const copy=JSON.parse(JSON.stringify(f));
       check(Assessment.landing(copy)===Assessment.landing(f),'restore');
       Training.finish(copy);

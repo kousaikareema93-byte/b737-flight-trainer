@@ -639,6 +639,22 @@ const Motion=(()=>{
   const asda=!!(f.motion?.rto&&efbAccepted(f)&&!departureReferenceIssue(f,r));
   return {name:asda?'ASDA':'TORA',metres:asda?r.asda:r?.tora};
  }
+ // Signed margins retain overruns. Keep the threshold and roll origin distinct.
+ function runwayMargin(f){
+  const d=f.motion;
+  if(!d||!f.plan)return;
+  if(f.missionStep===8&&!d.air){
+   const {name,metres}=rollLimit(f),used=d.runwayMetres??0;
+   if(!Number.isFinite(metres))return;
+   return {name,limitM:metres,usedM:used,leftM:metres-used,entry:f.efb.external.intersection,runway:f.plan.departure};
+  }
+  if(f.missionStep===13&&d.touch&&d.contactLda!==undefined){
+   const used=d.stop==null?(d.along-f.nm)*1852:d.offset+d.stop;
+   const known=Number.isFinite(d.contactLda);
+   return {name:'LDA',limitM:known?d.contactLda:null,status:known?undefined:d.contactLda,
+    usedM:used,leftM:known?d.contactLda-used:null,runway:f.plan.arrival};
+  }
+ }
  function taxiLimit(d){
   const yaw=(d.tiller||0)*.12+(d.rudder||0)*.03+((d.toeR||0)-(d.toeL||0))*.04;
   return Math.abs(d.tiller||0)>20||Math.abs(yaw)>2.4?10:20;
@@ -1253,5 +1269,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){if(d.autoStop)autoDisarm='ROLL END';delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,autoTarget,autoDisarm,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {rollLimit,flapCue,accelerationHeight,pointAt,approachGate,autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {runwayMargin,rollLimit,flapCue,accelerationHeight,pointAt,approachGate,autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

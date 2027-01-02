@@ -68,6 +68,7 @@ const FDR=(()=>{
     ga:d.ga,gaStep:d.gaFlow?.step,flare:!!d.flare,rollout:!!d.rollout,spoiler:q.speedBrake,reverse:!!d.reverse,
     ground:d.inbound?{...d.inbound}:null,tiller:d.tiller,rudder:d.rudder,park:q.parkingBrake,lock:d.brake,pedal:Sim.holdingBrake(d),
     rtoActive:!!d.rtoActive,rtoArmed:!!d.rtoArmed,autoBrake:!!d.autoStop,autoLevel:Motion.autoSetting(d),brakeL:d.toeL,brakeR:d.toeR,
+    runwayMargin:Motion.runwayMargin(f),
     runwayContact:event==='CONTACT'&&f.plan?{runway:f.plan.arrival,arr:f.arr,alongM:d.offset,crossM:d.lateral,
      lengthM:Air.end(f).length-Air.end(f).displaced,widthM:Air.end(f).width,arrivalStep:d.arrStep}:undefined,
     impactFpm:event==='CONTACT'?d.impact:null};

@@ -69,7 +69,11 @@ with sync_playwright() as pw:
         gnd.tq.parkingBrake=false;
         Object.assign(gnd.sys,{cable:false,gpuPending:false,gpu:false,eng1:"run",eng2:"run",gen1:true,gen2:true,pumpL:true,pumpR:true,hydEngA:true,hydEngB:true});
         if(Motion.rollLimit(gnd).metres!==r.tora)throw Error('TORA');
+        if(FDR.frame(gnd,'TICK').runwayMargin.name!=='TORA')throw Error('FDR TORA');
         roll.rto=true;
+        const recorded=FDR.frame(gnd,'TICK').runwayMargin;
+        if(recorded.entry!=='A1'||recorded.name!=='ASDA'||Math.abs(recorded.leftM-50.1)>.001)throw Error('FDR ASDA');
+        if(!Sim.runwayView(gnd).includes('ASDA · '+r.asda+' m · LEFT 50 m'))throw Error('view ASDA');
         if(Motion.rollLimit(gnd).metres!==r.asda||!Sim.ground(gnd).includes('ASDA '+r.asda))throw Error('ASDA display');
         const stale=structuredClone(gnd);stale.packet.declared.until='2021-01-01';
         if(Motion.rollLimit(stale).metres!==r.tora)throw Error('stale extension');
@@ -85,6 +89,7 @@ with sync_playwright() as pw:
         roll.runwayMetres=r.asda-.1;
         Motion.tick(gnd,.1);
         if(roll.rollStop!=='SIM ASDA EXCEEDED'||roll.gs||roll.runwayMetres>=r.toda)throw Error('clearway');
+        if(!(FDR.frame(gnd,'TICK').runwayMargin.leftM<0)||!Sim.runwayView(gnd).includes('EXCEEDED'))throw Error('overrun');
         const snapshot=JSON.stringify([f.efb,f.fmc.v,f.plan]);
         UI.cduPage='TAKEOFF REF';UI.sp='';UI.cduError='';
         ref.until='2021-01-01';
