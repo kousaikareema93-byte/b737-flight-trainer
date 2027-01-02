@@ -50,6 +50,31 @@ with sync_playwright() as pw:
     tap('efbAcceptPerf()')
     p.reload()
     assert E('efbAccepted(f0())') and E('f0().efb.external')==perf
+    # Exclusions are explicit, never inferred from missing or zero distances.
+    blocked=dict(entry='FULL',tora='NOT USED',toda='NOT USED',asda='NOT USED',lda=3000)
+    closed=dict(entry='K9',tora='NOT USED',toda='NOT USED',asda='NOT USED')
+    E("go('efb');Bag.open('TO')")
+    for rows in [[dict(blocked,toda=0)],[dict(blocked,asda=None)],[blocked,dict(full,entry='A1',lda=None)],[full,closed,closed]]:
+        assert E("x=>!!Bag.declaredIssue(f0(),x)",dict(ref,entries=rows))
+    assert E("""x=>{const f=structuredClone(f0());f.packet.declared=x;
+      return departureEntries(f).join()==='FULL'&&departureReferenceIssue(f,{intersection:'K9'})==='ENTRY NOT USED'
+        &&!departureReferenceIssue(f,f.efb.external)}""",dict(ref,entries=[full,closed]))
+    saved=E('[f0().plan,f0().landing,f0().efb.external]')
+    upload(blocked)
+    E('efbAcceptPerf()')
+    assert not E('efbAccepted(f0())')
+    p.reload()
+    assert E("""()=>{const f=f0();return !departureEntries(f).length&&departureReferenceIssue(f,null)==='DEPARTURE NOT USED'&&
+      departureReferenceIssue(f,f.efb.external)==='DEPARTURE NOT USED'&&
+      departureIssues(f).includes('DECLARED • DEPARTURE NOT USED')&&
+      Bag.declaredView(f).includes('LDA 3000')}""")
+    assert saved==E('[f0().plan,f0().landing,f0().efb.external]')
+    E("go('efb');Bag.open('DATA')")
+    upload(full)
+    assert not E('efbAccepted(f0())')
+    tap('efbAcceptPerf()')
+    assert E('efbAccepted(f0())')
+    print('PASS landing-only, closed intersection, malformed exclusions, reload and explicit reapproval')
     assert not errors,errors
     print('PASS takeoff acceptance, re-review, three distances, missing entry, takeoff-only strip and reload')
     b.close()

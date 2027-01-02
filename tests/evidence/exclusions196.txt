@@ -1,0 +1,6 @@
+196 · A10-P2 / R069 · isolated Chromium
+Initial takeoff189 test insertion ran before fixture setup. Moved the cases after report approval and reran the full group.
+PASS takeoff189.py synthetic landing-only direction, retained LDA, closed intersection, four invalid declarations, rejection before and after report, reload, explicit reapproval.
+PASS entry190.py declared186.py aleppo195.py review189.py arrival188.py including current -> 183 -> current and expiry/TOGA/CDU checks.
+PASS vaw678_193.py 1507 FDR rows, exact offline save, separate CMD replay. No device signoff.
+PASS catalog192.py partial188.py trace21.py closure.py. Still missing OKKK 16/34 figures, verified validity and intersection geometry.

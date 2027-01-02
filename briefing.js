@@ -375,6 +375,9 @@ const Bag=(()=>{
    if(typeof x?.entry!=='string'||!/^[A-Z0-9]{1,12}$/.test(x.entry)||seen.has(x.entry))return 'ENTRY';
    seen.add(x.entry);
    if(x!==full&&x.lda!=null)return 'INTERSECTION LDA';
+   const unavailable=['tora','toda','asda'].every(k=>x[k]==='NOT USED');
+   if(unavailable)continue;
+   if(full.tora==='NOT USED')return 'DEPARTURE NOT USED';
    if(!['tora','toda','asda'].every(k=>Number.isFinite(x[k])&&x[k]>0&&x[k]<=full[k]&&x[k]<=30000)||
       x.tora>Math.min(x.toda,x.asda,r.length))return 'DISTANCES';
   }
@@ -455,7 +458,8 @@ const Bag=(()=>{
    }).join('')}
    ${runwayNote(f)}
    ${declaredView(f)}
-   <details dir="ltr"><summary>DECLARED · Departure · JSON</summary><pre id="declaredTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,false).length,entries:[{entry:'FULL',tora:null,toda:null,asda:null,lda:null},{entry:'A1',tora:null,toda:null,asda:null}]},null,2))}</pre></details>
+   <details dir="ltr"><summary>DECLARED · Departure · JSON</summary>
+   <p dir="rtl">عند منع الإقلاع صراحة في المرجع استخدم NOT USED في TORA وTODA وASDA معاً. لا تستخدمها للبيانات المجهولة. منع FULL يستبعد كل التقاطعات.</p><pre id="declaredTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,false).length,entries:[{entry:'FULL',tora:null,toda:null,asda:null,lda:null},{entry:'A1',tora:null,toda:null,asda:null}]},null,2))}</pre></details>
    ${runwayNote(f,true)}
    ${arrivalDistance(f)}
    <details dir="ltr"><summary>ARRIVAL_LDA · M or NOT USED · JSON</summary><pre id="arrivalLdaTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f,true),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,true).length,lda:null},null,2))}</pre></details>

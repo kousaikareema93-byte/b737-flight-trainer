@@ -375,16 +375,20 @@ function departureCard(f){
 const issuedRating='STATIC1';
 function departureEntries(f){
  const ref=f.packet?.declared;
- return !ref||Bag.declaredIssue(f,ref)?['FULL','SIM-500']:ref.entries.map(row=>row.entry);
+ if(!ref)return ['FULL','SIM-500'];
+ if(Bag.declaredIssue(f,ref))return [];
+ return ref.entries.filter(row=>row.tora!=='NOT USED').map(row=>row.entry);
 }
 function departureReferenceIssue(f,r){
  const ref=f.packet?.declared;
- if(!r)return '';
- if(!ref)return ['FULL','SIM-500'].includes(r.intersection)?'':'ENTRY NOT DECLARED';
+ if(!ref)return !r||['FULL','SIM-500'].includes(r.intersection)?'':'ENTRY NOT DECLARED';
  const issue=Bag.declaredIssue(f,ref);
  if(issue)return issue;
- const row=ref.entries.find(x=>x.entry===r.intersection);
+ if(ref.entries.some(x=>x.entry==='FULL'&&x.tora==='NOT USED'))return 'DEPARTURE NOT USED';
+ const row=ref.entries.find(x=>x.entry===(r?r.intersection:efbInputs(f).intersection||'FULL'));
  if(!row)return 'ENTRY NOT DECLARED';
+ if(row.tora==='NOT USED')return 'ENTRY NOT USED';
+ if(!r)return '';
  return ['tora','toda','asda'].filter(k=>r[k]!==row[k]).join(' / ').toUpperCase();
 }
 function perfValid(f,r){
