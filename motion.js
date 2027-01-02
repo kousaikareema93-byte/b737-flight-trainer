@@ -632,6 +632,13 @@ const Motion=(()=>{
   // Exercise cue, not a certified transition speed.
   return !!(d.takeoffPower&&d.at&&d.rollCalls?.includes('80 KNOTS'));
  }
+ // A clearway (TODA) provides no stopping credit. Only extend a
+ // rejected roll for the accepted entry with matching declared distances.
+ function rollLimit(f){
+  const r=f.efb?.external;
+  const asda=!!(f.motion?.rto&&efbAccepted(f)&&!departureReferenceIssue(f,r));
+  return {name:asda?'ASDA':'TORA',metres:asda?r.asda:r?.tora};
+ }
  function taxiLimit(d){
   const yaw=(d.tiller||0)*.12+(d.rudder||0)*.03+((d.toeR||0)-(d.toeL||0))*.04;
   return Math.abs(d.tiller||0)>20||Math.abs(yaw)>2.4?10:20;
@@ -1101,7 +1108,7 @@ const Motion=(()=>{
    // Integrate path length over the roll, not at end-of-step speed.
    // If braking reaches zero early, travel only until the stop.
    let meanGS=d.gs;
-   if(landingRoll){
+   if(landingRoll||roll&&d.rto){
     const decel=resistance-acc;
     const fraction=d.gs===0&&decel>0?Math.min(1,previousGS*knot/(decel*h)):1;
     meanGS=(previousGS+d.gs)*.5*fraction;
@@ -1110,7 +1117,7 @@ const Motion=(()=>{
     const dt=h*fraction;
     const spoilerCd=spoilerDrag(s,q);
     const spoiler=polar.drag*spoilerCd/polar.cd;
-    rolloutDelta={wheel:fullWheelAccel*braking*dt,rolling:rollingAccel*dt,
+    if(landingRoll)rolloutDelta={wheel:fullWheelAccel*braking*dt,rolling:rollingAccel*dt,
      drag:(polar.drag-spoiler)/mass*dt,spoiler:spoiler/mass*dt,
      reverse:Math.max(0,-thrust)/mass*dt,forward:-Math.max(0,thrust)/mass*dt,
      gravity:gravity*dt,auto:!!d.autoStop,dt};
@@ -1144,12 +1151,16 @@ const Motion=(()=>{
   }else if(roll){
    d.runwayMetres=(d.runwayMetres||0)+vx*h*1852/3600;
    d.taxiOffset=(d.taxiOffset||0)+vy*h/3600;
+   const limit=rollLimit(f);
+   const beyond=d.runwayMetres>limit.metres;
+   if(!Number.isFinite(limit.metres)||beyond||Math.abs(d.taxiOffset)>.005){
+    d.rollStop=beyond&&limit.name==='ASDA'?'SIM ASDA EXCEEDED':'SIM RUNWAY LIMIT';
+    if(d.rto){delete d.rtoActive;record(d,d.rollStop)}
+    d.gs=0;groundAir(f,d,a);d.taxiViolation=true;d.rollVerified=false;return;
+   }
    if(d.rto&&d.gs===0){
     delete d.rtoActive;
     d.rollStop='RTO STOP • RESET ALPHA';d.taxiViolation=true;d.rollVerified=false;record(d,d.rollStop);return;
-   }
-   if(d.runwayMetres>f.efb.external.tora||Math.abs(d.taxiOffset)>.005){
-    d.rollStop='SIM RUNWAY LIMIT';d.gs=0;groundAir(f,d,a);d.taxiViolation=true;d.rollVerified=false;return;
    }
   }else if(d.inbound&&f.missionStep===14){
    const angle=delta(d.wheelTrack??d.heading,d.inbound.axis)*rad;
@@ -1242,5 +1253,5 @@ const Motion=(()=>{
   if(landingRoll&&d.gs<1){if(d.autoStop)autoDisarm='ROLL END';delete d.autoStop;delete d.reverse}
   return {clbCapN1:handPlan?.n1??climbPlan?.n1,commandFraction:command,flareAT,retard,cl:polar.cl,cd:polar.cd,inducedCd:polar.induced,forceAoA:aoa,normal,groundRelief:polar.relief,liftN:polar.lift,dragN:polar.drag,thrustN:thrust,braking,targetIAS:t.ias,preContact,rolloutDelta,autoTarget,autoDisarm,limit:polar.limit,accelBeforeBrakes:acc};
  }
- return {flapCue,accelerationHeight,pointAt,approachGate,autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
+ return {rollLimit,flapCue,accelerationHeight,pointAt,approachGate,autoRates,autoSetting,flareContinuation,activeArrival,arrivalPlan,startArrival,tod,finalTrend,idleRate,cruisePreselect,descentRelease,phase,balance,engineering,interceptHeading,flapLimit,departure,climbIndication,manualCap,takeoffDemand,thrustHold,alpha,holdZone,groundAir,taxiLimit,resetIntervention,profile,captures,record,rates,initial,valid,select,sync,target,warnings,tick};
 })();

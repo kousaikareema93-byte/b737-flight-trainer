@@ -61,6 +61,30 @@ with sync_playwright() as pw:
     assert E('efbAccepted(f0())')
     assert E("""()=>{
         const f=f0(),ref=f.packet.declared,until=ref.until;
+        const gnd=structuredClone(f),r=gnd.efb.external;
+        gnd.missionStep=8;gnd.fmc.v.rwy=gnd.plan.departure;
+        const roll=gnd.motion=Motion.initial(gnd);
+        Object.assign(roll,{radio:4,gs:30,speed:30,time:50,runwayMetres:r.tora-.1,atHold:true});
+        delete roll.clearanceHistory;
+        gnd.tq.parkingBrake=false;
+        Object.assign(gnd.sys,{cable:false,gpuPending:false,gpu:false,eng1:"run",eng2:"run",gen1:true,gen2:true,pumpL:true,pumpR:true,hydEngA:true,hydEngB:true});
+        if(Motion.rollLimit(gnd).metres!==r.tora)throw Error('TORA');
+        roll.rto=true;
+        if(Motion.rollLimit(gnd).metres!==r.asda||!Sim.ground(gnd).includes('ASDA '+r.asda))throw Error('ASDA display');
+        const stale=structuredClone(gnd);stale.packet.declared.until='2021-01-01';
+        if(Motion.rollLimit(stale).metres!==r.tora)throw Error('stale extension');
+        Motion.tick(gnd,.1);
+        if(roll.rollStop||roll.runwayMetres<=r.tora||!roll.gs)throw Error('premature '+[roll.rollStop,roll.gs,roll.runwayMetres,r.tora,roll.heading,roll.course,roll.time,roll.groundStop,roll.speed]);
+        for(const gap of [.1,.00001]){
+          const stop=structuredClone(gnd),d=stop.motion;
+          Object.assign(d,{runwayMetres:r.asda-gap,gs:.2,brake:true,n1:0,n2:0});
+          Motion.tick(stop,.1);
+          if(d.gs!==0||d.runwayMetres<=r.asda-gap||d.rollStop!==(gap===.1?'RTO STOP • RESET ALPHA':'SIM ASDA EXCEEDED'))
+           throw Error('stop boundary '+[gap,d.gs,d.runwayMetres,d.rollStop]);
+        }
+        roll.runwayMetres=r.asda-.1;
+        Motion.tick(gnd,.1);
+        if(roll.rollStop!=='SIM ASDA EXCEEDED'||roll.gs||roll.runwayMetres>=r.toda)throw Error('clearway');
         const snapshot=JSON.stringify([f.efb,f.fmc.v,f.plan]);
         UI.cduPage='TAKEOFF REF';UI.sp='';UI.cduError='';
         ref.until='2021-01-01';
@@ -77,6 +101,7 @@ with sync_playwright() as pw:
         ref.until=until;
         return JSON.stringify([f.efb,f.fmc.v,f.plan])===snapshot
     }""")
+    print('PASS TORA / ASDA, stale reference, clearway exclusion, two braking boundaries')
     print('PASS stale CDU/TOGA rejection, restored validity, missing intersection and unchanged data')
     E("UI.cduPage='TAKEOFF REF';UI.sp='';UI.cduError='';cduLsk('4R')")
     assert E('f0().fmc.p.v2')=='145',E('[UI.cduError,f0().fmc.p]')

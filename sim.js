@@ -522,13 +522,13 @@ const Sim=(()=>{
   const roll=f.missionStep===8;
   const offset=(d.taxiOffset||0)*1852,angle=((d.heading-d.course+540)%360)-180;
   const side=v=>Math.abs(v)<.05?'CENTER':v>0?'RIGHT':'LEFT';
-  const tora=Number(f.efb?.external?.tora);
+  const {name:limitName,metres:available}=Motion.rollLimit(f);
   const a=Motion.alpha(d),m=d.taxi*1852;
   const long=!roll&&d.alphaLong;
   const slope=Math.tan(angle*Math.PI/180);
   const edge=(Math.sign(slope)*.005*1852-offset)/slope;
-  const drift=(roll||m>=a.start)&&Math.abs(angle)<90&&edge>0&&edge<tora-(d.runwayMetres||0);
-  const progress=roll?(tora>0?(d.runwayMetres||0)/tora:0):m/a.end;
+  const drift=(roll||m>=a.start)&&Math.abs(angle)<90&&edge>0&&edge<available-(d.runwayMetres||0);
+  const progress=roll?(available>0?(d.runwayMetres||0)/available:0):m/a.end;
   const x=20+Math.min(260,Math.max(0,progress*260)),y=long?23+(a.offset(m)+offset)*1.3:42+Math.max(-28,Math.min(28,(d.taxiOffset||0)*2600));
   return `<section id="groundMap" dir="ltr"><b>SIM • ${roll?"ROLL":"ALPHA → HOLD"} · RWY ${escCdu(f.plan?.departure||'—')}</b>
   ${f.groundStand||simGate(f)?'<small>START · '+escCdu(standLabel(f))+'</small>':''}
@@ -541,8 +541,8 @@ const Sim=(()=>{
   <path d="M20 29H280V55H20Z" stroke="white" fill="none"/>
   <path d="M20 42H280" stroke="white" stroke-dasharray="10 6"/>
   <g fill="white" font-size="11"><text x="10" y="15">SIM · RWY ${escCdu(f.plan?.departure)}</text>
-  <text x="190" y="15">TORA ${tora>0?tora+' m':'—'}</text>
-  <text x="10" y="77">${tora>0?Math.max(0,Math.round(tora-(d.runwayMetres||0)))+' m LEFT':'NO DISTANCE'} · HDG ${Math.round(d.heading)%360}°T</text></g>`:`
+  <text x="190" y="15">${limitName} ${available>0?available+' m':'—'}</text>
+  <text x="10" y="77">${available>0?Math.max(0,Math.round(available-(d.runwayMetres||0)))+' m LEFT':'NO DISTANCE'} · HDG ${Math.round(d.heading)%360}°T</text></g>`:`
   ${long?`<path d="M20 23L128 50L237 23H282" stroke="#435569" stroke-width="24" fill="none"/>
   <path d="M20 23L128 50L237 23H282" fill="none" stroke="gold" stroke-dasharray="6 3"/>
   <path d="M114 47L143 47M244 23H280" stroke="#66f7a9" stroke-width="20" opacity=".4"/>
