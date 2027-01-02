@@ -40,11 +40,27 @@ with sync_playwright() as pw:
         p.locator('#sourceFile').set_input_files(dict(name='ref.json',mimeType='application/json',buffer=json.dumps(dict(ref,entries=[row])).encode()))
         p.wait_for_function('x=>f0().packet.declared?.entries[0].tora===x',arg=row['tora'])
         E("Bag.open('TO')")
+    def blocked_offer(reason):
+        assert p.locator('[onclick="requestClassroom()"]').first.is_disabled()
+        assert reason in p.locator('[data-classroom-conflict]').first.inner_text()
+        assert not p.locator('[onclick="compareOptions(this)"]').count()
+        task=E('''()=>{const g=structuredClone(f0());g.missionStep=4;
+          g.sys.irsAligned=true;const m=fmc(g);m.pos=m.perf=true;m.v.irsPos=trainingPos(g);
+          delete g.efb.external;delete g.efb.reviewed;
+          return nextTask(g)}''')
+        assert task['selector']=='[data-classroom-conflict]',task
+        original=E('[f0().efb,f0().fmc]')
+        E('requestClassroom()')
+        assert original==E('[f0().efb,f0().fmc]')
     upload(dict(full,tora=full['tora']-1))
+    blocked_offer('TORA')
     assert p.locator('[onclick="efbAcceptPerf()"]').first.is_disabled()
     E('efbAcceptPerf()')
     assert not E('efbAccepted(f0())')
     upload(full)
+    assert p.locator('[onclick="requestClassroom()"]').first.is_enabled()
+    assert E('''()=>{const f=structuredClone(f0()),r=f.packet.declared;
+      r.until='2021-01-01';return classroomIssue(f)==='OUT OF DATE'}''')
     for key in ('tora','toda','asda','intersection'):
         assert E("k=>departureReferenceIssue(f0(),{...f0().efb.external,[k]:0})",key)==('ENTRY NOT DECLARED' if key=='intersection' else key.upper())
     tap('efbAcceptPerf()')
@@ -61,6 +77,7 @@ with sync_playwright() as pw:
         &&!departureReferenceIssue(f,f.efb.external)}""",dict(ref,entries=[full,closed]))
     saved=E('[f0().plan,f0().landing,f0().efb.external]')
     upload(blocked)
+    blocked_offer("DEPARTURE NOT USED")
     E('efbAcceptPerf()')
     assert not E('efbAccepted(f0())')
     p.reload()

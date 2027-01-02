@@ -899,8 +899,18 @@ function stripLimit(f,i){
  return {kg:lo,factor:lo===cap?factor:'SIM STRIP'};
 
 }
+// Keep historical reports readable. Gate new offers against the live declaration.
+function classroomIssue(f,i=efbInputs(f)){
+ if(!f.packet?.declared)return '';
+ const intersection=i.intersection||'FULL';
+ if(intersection!=='FULL')return 'EXTERNAL REPORT REQUIRED';
+ const strip=+i.rwyLen;
+ return departureReferenceIssue(f,{intersection,tora:strip,toda:strip,asda:strip});
+}
 function requestClassroom(){
- const f=f0(),r=classroomReport(f);
+ const f=f0(),issue=classroomIssue(f);
+ if(issue)return note('CLASSROOM · CHECK DECLARED · '+issue);
+ const r=classroomReport(f);
  if(!r||!perfValid(f,r)||!balanceOK(f,r))return note('راجع قبول الخطة ومدرج المغادرة والوزن الدقيق وتهيئة التمرين. قد تكون المسافة أو حدود الاتزان غير كافية.');
  storePerformance(f,{...r,ratingVersion:issuedRating});
 }
@@ -991,6 +1001,7 @@ function compareLab(f,i){
  if(!['FULL','SIM-500'].includes(i.intersection||'FULL')){
   return Bag.declaredView(f)+'<p>التقاطع المحدد يتطلب تقريراً خارجياً مطابقاً. لا توجد هندسة موثقة لنقل موقع الطائرة إلى التقاطع.</p>';
  }
+ if(classroomIssue(f,i))return Bag.declaredView(f);
  const chosen=classroomReport(f,i);
  const limit=chosen?stripLimit(f,i):null;
  const run=chosen?stripRun(f,i,f.loadsheet.tow,'LAB2'):null;
@@ -1309,6 +1320,7 @@ function compareOptions(button){
  const host=button.parentElement.querySelector('.labOptions');
  if(host.childElementCount){host.replaceChildren();button.setAttribute('aria-expanded','false');return}
  const f=f0(),i=efbInputs(f),rows=[];
+ if(classroomIssue(f,i))return note('CLASSROOM · CHECK DECLARED · '+classroomIssue(f,i));
  for(const flaps of ['5','10','15'])for(const thrust of ['TO','TO-1','TO-2'])
  for(const packs of ['ON','OFF'])for(const aice of ['OFF','ON']){
   const cfg={...i,flaps,thrust,packs,aice},r=classroomReport(f,cfg);

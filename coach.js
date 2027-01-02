@@ -118,6 +118,8 @@ function nextTask(f){
    const k=Object.keys(sources).find(k=>inputs[k]==='');
    if(k)return task('efb',`[onchange^="efbSet('${k}'"]`,'EFB • '+({rwyDes:'Runway',rwyLen:'Runway length',cond:'Surface',tow:'Takeoff weight',wdir:'Wind direction',wspd:'Wind speed',oat:'OAT',qnh:'QNH',flaps:'Flaps',packs:'Packs',aice:'Anti-ice',thrust:'Thrust rating'})[k],'مرجع هذا المدخل هو '+sources[k]+' لمراجعة تهيئة الإقلاع.');
    const ok=!!f.efb?.result;
+   if(ok&&classroomIssue(f,inputs)&&(!f.efb.external||departureReferenceIssue(f,f.efb.external)))
+    return task('efb','[data-classroom-conflict]','CHECK DECLARED','راجع صلاحية المرجع وإتاحة التقاطع ثم استورد تقرير أداء مطابقاً للمسافات المعلنة.');
    if(ok&&!f.efb.external&&classroomReport(f))return task('efb',button('requestClassroom()'),'Dispatch • CLASSROOM 2','اطلب بطاقة التمرين. طابق CG وTrim مع LOAD والوزن والمدرج مع OFP قبل الاعتماد. أدخل السرعات يدوياً في TAKEOFF REF.');
    return task('efb',button(ok?(f.efb.external?'efbAcceptPerf()':'reviewSetup()'):'efbCalculate()'),'EFB • '+(ok?'ACCEPT':'CALCULATE'),ok?'راجع النتيجة التدريبية قبل الاعتماد.':'تحقق من القيم والحدود وصحح أي خطأ قبل الحساب.');
   }
