@@ -30,3 +30,13 @@ print(len(rows),'historical rows;',len(full),'directions;',len(rows)-len(full),'
 print('Local directions without exact record',sorted(local.keys()-full.keys()))
 print('Unmapped published directions',sorted(full.keys()-local.keys()))
 print('TORA minus physical length (m), review only',sorted(diff.items()))
+# A0164/25 is an explicit identifier link, not a geometry correction.
+aliases={('OSAP','09'):('OSAP','09R'),('OSAP','27'):('OSAP','27L')}
+for key,pub in aliases.items():
+    assert key not in full and pub not in local
+    assert int(full[pub]['tora'])==local[key]==2910
+    assert int(full[pub]['asda'])==(3015 if key[1]=='09' else 2995)
+remaining=local.keys()-full.keys()-aliases.keys()
+assert remaining=={('OKKK','16'),('OKKK','34')}
+print('After A0164/25, local directions without documented ID',sorted(remaining))
+print('Published directions outside simulator',sorted(full.keys()-local.keys()-set(aliases.values())))

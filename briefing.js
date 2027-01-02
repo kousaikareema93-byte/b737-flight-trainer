@@ -342,12 +342,20 @@ const Bag=(()=>{
   if(Date.now()<Date.parse(r.from)||Date.now()>=Date.parse(r.until))return 'OUT OF DATE';
   return '';
  }
+ // Syrian GACA A0164/25, OSAP AD 2.2. Keep legacy flight and FMC IDs intact.
  function declaredKey(f,arrival=false){
-  if(arrival)return {type:'ARRIVAL_LDA',units:'M',flight:f.no,registration:f.reg,revision:f.packet.rev,airport:f.arr,runway:f.plan.arrival};
-  return {type:'DECLARED',units:'M',flight:f.no,registration:f.reg,revision:f.packet.rev,airport:f.dep,runway:f.plan.departure};
+  const airport=arrival?f.arr:f.dep,sim=arrival?f.plan.arrival:f.plan.departure;
+  const published=airport==='OSAP'&&(sim==='09'?'09R':sim==='27'?'27L':null);
+  return {type:arrival?'ARRIVAL_LDA':'DECLARED',units:'M',flight:f.no,registration:f.reg,
+   revision:f.packet.rev,airport,runway:published||sim,...(published?{simRunway:sim}:{})};
+ }
+ function runwayNote(f,arrival=false){
+  const k=declaredKey(f,arrival);
+  return k.simRunway?`<p dir="ltr">OSAP · SIM ${k.simRunway} → AIP ${k.runway} · A0164/25 · ID ONLY</p>`:'';
  }
  function declaredIssue(f,r,arrival=false){
   if(!r||!Object.entries(declaredKey(f,arrival)).every(([k,v])=>r[k]===v))return 'FLIGHT / RUNWAY / REV / UNITS';
+  if(r.simRunway!==declaredKey(f,arrival).simRunway)return 'SIM RUNWAY';
   if(!['source','edition','section'].every(x=>typeof r[x]==='string'&&r[x].trim()&&r[x].length<=120))return 'METADATA';
   const date=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
   if(!date(r.from)||!date(r.until)||r.from>=r.until)return 'DATES';
@@ -397,7 +405,7 @@ const Bag=(()=>{
   if(!r)return '';
   const entries=Array.isArray(r.entries)?r.entries.map(x=>[x?.entry,x?.tora,x?.toda,x?.asda,x?.lda])
    .sort((a,b)=>String(a[0]).localeCompare(String(b[0]))):null;
-  return JSON.stringify([r.type,r.units,r.flight,r.registration,r.revision,r.airport,r.runway,
+  return JSON.stringify([r.type,r.units,r.flight,r.registration,r.revision,r.airport,r.runway,r.simRunway,
    r.source,r.edition,r.section,r.from,r.until,r.length,r.lda,entries]);
  }
  async function addSource(el){
@@ -445,8 +453,10 @@ const Bag=(()=>{
     for(const field of Object.keys(schemas[k]))if(field!=='units')example[field]=null;
     return `<details dir="ltr"><summary>${k} · ${r?esc(checkSource(f,k,r)||'MATCH · REFERENCE ONLY'):'JSON TEMPLATE'}</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(r||example,null,2))}</pre></details>`;
    }).join('')}
+   ${runwayNote(f)}
    ${declaredView(f)}
    <details dir="ltr"><summary>DECLARED · Departure · JSON</summary><pre id="declaredTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,false).length,entries:[{entry:'FULL',tora:null,toda:null,asda:null,lda:null},{entry:'A1',tora:null,toda:null,asda:null}]},null,2))}</pre></details>
+   ${runwayNote(f,true)}
    ${arrivalDistance(f)}
    <details dir="ltr"><summary>ARRIVAL_LDA · M or NOT USED · JSON</summary><pre id="arrivalLdaTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f,true),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,true).length,lda:null},null,2))}</pre></details>
    ${evidence.map(([k,v])=>btn(k)+item(titles[k],v||'NO FILE')).join('')}
