@@ -1,0 +1,4 @@
+197 · A10-P2 · isolated Chromium. Synthetic ARRIVAL_LDA, no airport validity or Android signoff.
+PASS lda197.py: 300 m touchdown + 1550 m rollout = 1850 m from threshold. At 1800 m no finding, at 1801 m one LDA exceedance despite changing source after contact. Distinct from excursion. Late touchdown, NOT USED, expired and absent references, invalid snapshot, serialized report, normal stop and physical overrun checked. Unverified or exceeded declaration with no critical violation leaves grade pending review. Physical excursion still fails.
+PASS arrival188 review189 takeoff189 aleppo195 link27. PASS vaw678_193 exact offline restore with 1507 FDR samples and separate dynamics experiments.
+PASS trace21 and closure. No new operational source, no full landing acceptance.

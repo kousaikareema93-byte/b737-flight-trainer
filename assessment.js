@@ -8,6 +8,8 @@ const Assessment=(()=>{
  }
  function valid(d){
   if(!Object.hasOwn(d,'trace'))return !Object.hasOwn(d,'stats')&&!Object.hasOwn(d,'wheelTrack');
+  if(d.contactLda!==undefined&&!['NOT USED','UNVERIFIED'].includes(d.contactLda)&&
+     !(Number.isFinite(d.contactLda)&&d.contactLda>0))return false;
   if(d.wheelTrack!=null&&(!Number.isFinite(d.wheelTrack)||d.wheelTrack<0||d.wheelTrack>=360))return false;
   if(d.stats!=null&&!['air','cmd','at','lnav','vnav','radio','modes','mcp','throttle','pedestal'].every(k=>Number.isFinite(d.stats[k])&&d.stats[k]>=0))return false;
   return [d.gs,d.tas,d.mach,d.margin,d.attempts].every(x=>Number.isFinite(x)&&x>=0)&&d.gs<1000&&d.tas<1000&&d.mach<=1.1&&
@@ -43,6 +45,11 @@ const Assessment=(()=>{
   if(Math.abs(agl-318*(f.nm+.22-d.along))>150)flag(d,'APP PATH');
   if(![30,40].includes(d.flapActual??q.flaps)||q.speedBrake!=='ARMED')flag(d,'APP CONFIG');
  }
+ function checkLda(d,metres){
+  if(d.contactLda==='NOT USED')flag(d,'LANDING NOT USED');
+  // Threshold-relative position, not distance rolled since touchdown.
+  if(Number.isFinite(d.contactLda)&&metres-d.contactLda>1e-6)flag(d,'LDA EXCEEDED');
+ }
  function touchdown(f){
   const d=f.motion,r=Air.end(f);
   d.offset=(d.along-f.nm)*1852;d.lateral=d.cross*1852;
@@ -51,6 +58,11 @@ const Assessment=(()=>{
    d.offset>=0&&d.offset<=r.length-r.displaced&&Math.abs(d.lateral)<=r.width/2:
    Math.hypot(f.nm-d.along,d.cross)<=5);
   d.miss=!d.touch;
+  const ref=f.packet?.arrivalLda;
+  if(d.touch&&f.plan&&ref){
+   d.contactLda=Bag.declaredIssue(f,ref,true)?'UNVERIFIED':ref.lda;
+   checkLda(d,d.offset);
+  }
   if(d.miss){flag(d,'RWY MISS');Training.mark(f,'MISS');Training.finish(f)}
   if(d.impact>900)flag(d,'TOUCHDOWN RATE');
   Motion.record(d,'CONTACT '+Math.round(d.impact)+' FPM');
@@ -69,6 +81,7 @@ const Assessment=(()=>{
   }
   if(d.touch&&d.stop==null&&d.offset!=null){
    const x=(d.along-f.nm)*1852,y=d.cross*1852;
+   checkLda(d,x);
    const over=x>r.length-r.displaced,side=Math.abs(y)>r.width/2;
    if(f.plan&&(over||side)&&!d.findings.includes('RWY EXCURSION')){
     d.excursion={x,y,time:d.time,over,side};
@@ -88,11 +101,14 @@ const Assessment=(()=>{
   const d=f.motion;
   if(!d||(!d.touch&&!d.miss))return '';
   const r=Air.end(f),e=d.excursion;
-  const failed=d.miss||d.findings?.some(x=>['RWY MISS','RWY EXCURSION','TOUCHDOWN RATE'].includes(x));
+  const failed=d.miss||d.findings?.some(x=>['RWY MISS','RWY EXCURSION','TOUCHDOWN RATE','LDA EXCEEDED','LANDING NOT USED'].includes(x));
   const cause=d.findings?.includes('RWY EXCURSION')?
    'RWY EXCURSION · '+(e&&[e.x,e.y].every(Number.isFinite)?
    (e.over?'RUNWAY END ':'')+(e.side?'SIDE ':'')+' · '+Math.round(e.x)+' m FROM THR · XTK '+Math.round(e.y)+' m':'موقع الخروج غير مسجل'):'';
   return `<section data-landing class="card"><b>SIM LANDING · ${failed?'FAILED':d.stop==null?'ROLLING':'NOT FULLY EVALUATED'}</b>
+   ${d.contactLda===undefined?'':`<div data-contact-lda dir="ltr">LDA · ${Number.isFinite(d.contactLda)?d.contactLda+' m FROM THR':escCdu(d.contactLda)}
+    ${d.findings?.includes('LDA EXCEEDED')?' · LDA EXCEEDED':''}
+    ${Number.isFinite(d.stop)&&Number.isFinite(d.contactLda)?' · STOP FROM THR '+Math.round(d.offset+d.stop)+' m':''}</div>`}
    <div dir="ltr">${cause} · TD ${Math.round(d.impact)} FPM · ${d.impact>900?'TOUCHDOWN RATE > 900 FPM · SIM':''}
    ${f.plan?'RWY '+(r.length-r.displaced)+' × '+r.width+' m':''} · STOP ${d.stop==null?'—':Math.round(d.stop)+' m'}</div>
    ${!failed&&d.stop!=null?'التقييم جزئي. فُحصت حدود المدرج ومعدل الملامسة التدريبي. لا يشمل الحكم الكامل ثبات الاقتراب وسرعة المرجع وجودة التسوية.':''}
@@ -388,6 +404,7 @@ const Training=(()=>{
  }
  function result(r){
   const fail=r.codes.some(critical);
+  if(!fail&&r.i===13&&r.ldaReview===true)return {score:null,label:'مراجعة LDA مطلوبة · غير مقيّم',fail};
   if(r.end==='gate'&&r.i===8&&(r.dynamic===false||!r.seconds)&&!fail)return {score:null,label:'مراجعة إجرائية أو حركة غير موثقة · غير مقيّم',fail};
   if(r.end==='blocked'||r.end==='ga'&&!fail)return {score:null,label:r.end==='blocked'?'خلل محاكي · بلا خصم':'إعادة اقتراب · غير مقيّم',fail};
   const score=Math.max(0,100-r.codes.reduce((s,k)=>s+rules[k][0],0));
@@ -407,6 +424,9 @@ const Training=(()=>{
    help:a?Math.max(0,(f.helpCount||0)-a.help):null,
    seconds:a?Math.round((d?.time||0)-a.time):null,
    used:a?Math.round((a.fuel-fuelNow(f))*100)/100:null,partial:!a||!!a.partial};
+  // Imported references are not verified performance data. Avoid an automatic
+  // pass or a new point penalty. Keep older grade-code dictionaries readable.
+  if(i===13&&d&&(d.contactLda==='UNVERIFIED'||d.findings?.some(x=>x==='LDA EXCEEDED'||x==='LANDING NOT USED')))r.ldaReview=true;
   (f.grades??=[]).push(r);
   delete f.lesson;
  }
