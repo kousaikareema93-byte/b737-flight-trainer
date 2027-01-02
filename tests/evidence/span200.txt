@@ -1,0 +1,5 @@
+200 · A10-P2 / R014 partial · v32.37
+Isolated Chromium PASS lda197.py and review189.py. OMDB 12L synthetic 4351 minus 450 = 3901 m. At 3902 m, reject declaration and block active report even without a declaration. Retain previously entered speed.
+Regression PASS arrival188.py declared186.py entry190.py takeoff189.py vaw678_193.py (1507 samples, exact offline save).
+No Android signoff. Historical inventory from catalog192.py, no inference of current validity. Kuwait SUP 08/25 remains insufficient for 16/34. No intersection offsets inferred.
+Historical LDA beyond SIM span from threshold (airport, end, LDA m, span m) [('HECA', '05L', 3301, 3300), ('HECA', '23R', 3301, 3300), ('OBBI', '12L', 3657, 3651), ('OBBI', '30R', 3657, 3651), ('OEDF', '16L', 4004, 4000), ('OEDF', '34R', 4004, 4000), ('OEMA', '17', 4335, 3785), ('OJAI', '08L', 3668, 3660), ('OJAI', '26R', 3668, 3660), ('OLBA', '03', 3245, 3225)]

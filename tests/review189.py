@@ -23,6 +23,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
         f.landing={report:{...Arrival.template(f),source:'QA',condition:'DRY',flaps:30,vref:140,lda:3200,required:2500},accepted:false};
         Arrival.accept()}""")
     assert E('!!Arrival.active(f0())')
+    E("""()=>{
+      const f=structuredClone(f0());f.arr='OMDB';f.plan.arrival='12L';
+      const r=f.landing.report={...f.landing.report,...Arrival.template(f),source:'QA',condition:'DRY',flaps:30,vref:140,required:2500,lda:3901};
+      if(!Arrival.active(f))throw Error('threshold boundary');
+      r.lda++;f.landing.entry='30/140';
+      if(Arrival.active(f)||!Arrival.entered(f))throw Error('legacy entry');
+    }""")
     baseline=E('[f0().fmc,f0().plan,f0().efb,f0().landing.report]')
     upload(r)
     p.wait_for_function('!!f0().packet.arrivalLda',timeout=5000)

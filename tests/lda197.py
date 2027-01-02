@@ -30,6 +30,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server,syn
        Assessment.touchdown(f);return f;
       };
       const check=(v,label)=>{if(!v)throw Error(label)};
+      const displaced=structuredClone(f0());
+      displaced.arr='OMDB';displaced.plan.arrival='12L';
+      const ref=displaced.packet.arrivalLda;
+      Object.assign(ref,{airport:'OMDB',runway:'12L',length:4351,lda:3901});
+      check(!Bag.declaredIssue(displaced,ref,true),'450 m displacement');
+      ref.lda++;
+      check(Bag.declaredIssue(displaced,ref,true).includes('BEYOND'),'one metre excess');
       const f=probe(300),d=f.motion;
       const move=(x,gs)=>{d.along=f.nm+x/1852;d.gs=gs;Assessment.sample(f,.1)};
       move(1800,40);check(!d.findings.length,'boundary');

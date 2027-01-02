@@ -200,3 +200,5 @@ Named entries from valid DECLARED references are selectable for external reports
 
 ### 196 · A10-P2 · exclusions
 Historical examples in 184 (OMDB 30L K9) and 188 (OLBA 16) motivate explicit unavailability. No airport restriction hardcoded. In a dated DECLARED record, all three takeoff fields must explicitly say NOT USED together to indicate an exclusion. Missing values are not exclusions. A FULL exclusion cannot coexist with positive takeoff distances at a named entry. LDA remains independent. No new validity claims. Kuwait SUP 08/25 still lacks usable AD 2.13 figures for 16/34.
+
+200 · A10-P2 · [فحص العتبة](tests/evidence/span200.txt). عشرة اتجاهات تحتاج مطابقة بيانات الرصف والعتبة مع إصدار AD 2.12 وAD 2.13 الساري قبل الاعتماد. تبقى مسافات الكويت وهندسة التقاطعات مفتوحة.

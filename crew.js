@@ -321,7 +321,7 @@ const Arrival=(()=>{
  }
  function valid(f,r){
   const ref=f.packet?.arrivalLda;
-  return matchesReport(f,r)&&(!ref||(!Bag.declaredIssue(f,ref,true)&&ref.lda===r.lda));
+  return matchesReport(f,r)&&r.lda<=Air.landingSpan(f)&&(!ref||(!Bag.declaredIssue(f,ref,true)&&ref.lda===r.lda));
  }
  function matchesReport(f,r){
   if(!f.packet||!f.plan||!r||!f.loadsheet.ok)return false;

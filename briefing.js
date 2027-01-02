@@ -365,12 +365,14 @@ const Bag=(()=>{
    if(f.office&&!valid(Date.parse(f.office.date+'T00:00Z')+(f.office.minutes+f.ofp.ete)*60000))return 'OUT OF DATE AT ETA';
    if(!Number.isFinite(r.length)||r.length!==Air.end(f,true).length)return 'GEOMETRY CONFLICT';
    if(r.lda!=='NOT USED'&&!(Number.isFinite(r.lda)&&r.lda>0&&r.lda<=r.length))return 'LDA';
+   if(r.lda>Air.landingSpan(f))return 'LDA BEYOND SIM THRESHOLD SPAN';
    return '';
   }
   if(!Array.isArray(r.entries)||!r.entries.length||r.entries.length>64)return 'ENTRIES';
   const full=r.entries.find(x=>x?.entry==='FULL'),seen=new Set();
   if(!full||full.lda!=='NOT USED'&&!(full.lda>0&&Number.isFinite(full.lda)&&full.lda<=r.length))return 'FULL / LDA';
   if(!Number.isFinite(r.length)||r.length!==Air.end(f,false).length)return 'GEOMETRY CONFLICT';
+  if(full.lda>Air.landingSpan(f,false))return 'LDA BEYOND SIM THRESHOLD SPAN';
   for(const x of r.entries){
    if(typeof x?.entry!=='string'||!/^[A-Z0-9]{1,12}$/.test(x.entry)||seen.has(x.entry))return 'ENTRY';
    seen.add(x.entry);

@@ -72,6 +72,10 @@ const Air=(()=>{
   const x=.03+(Math.log1p(Math.exp(50*(u-.03)))-Math.log1p(Math.exp(45*(u-1.2))))/Math.log1p(Math.exp(50));
   return -3600*1.075484518912494*Math.expm1(-1.8777303165419037*x*Math.exp(1.8895522140156369*x));
  }
+ function landingSpan(f,arrival=true){
+  const r=end(f,arrival);
+  return r.length-r.displaced;
+ }
  const runwayLength=f=>end(f,false).length;
  function valid(f){
   const w=f.plan;
@@ -185,7 +189,7 @@ const Air=(()=>{
   if(f.plan&&nm>f.ofp.tod)return 'DES';
   return 'FL'+cruiseFL(f);
  }
- return {rollFlow,spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,windSide,windText,flightWind,end,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
+ return {rollFlow,spoolRate,spoolTarget,netThrust,ranked,routeNm,phase,kt,g,rad,clamp,ias,tas,atmosphere,polar,maxThrust,flow,wind,windSide,windText,flightWind,end,landingSpan,runwayLength,valid,profile,remaining,options,update,assignment,read,summary};
 })();
 
 // SIM energy budget only. No manufacturer climb rating or obstacle data.

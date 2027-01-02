@@ -40,3 +40,15 @@ remaining=local.keys()-full.keys()-aliases.keys()
 assert remaining=={('OKKK','16'),('OKKK','34')}
 print('After A0164/25, local directions without documented ID',sorted(remaining))
 print('Published directions outside simulator',sorted(full.keys()-local.keys()-set(aliases.values())))
+# The reference can be accurate for its edition yet incompatible with the SIM.
+conflicts=[]
+for key in sorted(local.keys()-remaining):
+    airport,end=key
+    lda=full[aliases.get(key,key)]['lda']
+    if lda=='NOT USED':
+        continue
+    span=local[key]-fields[airport]['ends'][end]['displaced']
+    assert 0<span<=local[key] and int(lda)>0
+    if int(lda)>span:
+        conflicts.append((airport,end,int(lda),span))
+print('Historical LDA beyond SIM span from threshold (airport, end, LDA m, span m)',conflicts)
