@@ -353,6 +353,11 @@ const Bag=(()=>{
   const k=declaredKey(f,arrival);
   return k.simRunway?`<p dir="ltr">OSAP · SIM ${k.simRunway} → AIP ${k.runway} · A0164/25 · ID ONLY</p>`:'';
  }
+ function spanIssue(f,lda,arrival){
+  const end=Air.end(f,arrival),span=Air.landingSpan(f,arrival);
+  if(!Number.isFinite(lda)||lda<=span)return '';
+  return 'LDA BEYOND SIM THRESHOLD SPAN · '+lda+' M > ('+end.length+' − '+end.displaced+') M · EXCESS '+Number((lda-span).toFixed(6))+' M';
+ }
  function declaredIssue(f,r,arrival=false){
   if(!r||!Object.entries(declaredKey(f,arrival)).every(([k,v])=>r[k]===v))return 'FLIGHT / RUNWAY / REV / UNITS';
   if(r.simRunway!==declaredKey(f,arrival).simRunway)return 'SIM RUNWAY';
@@ -363,16 +368,16 @@ const Bag=(()=>{
   if(!valid(Date.now())||f.office&&!valid(Date.parse(f.office.date+'T00:00Z')+f.office.minutes*60000))return 'OUT OF DATE';
   if(arrival){
    if(f.office&&!valid(Date.parse(f.office.date+'T00:00Z')+(f.office.minutes+f.ofp.ete)*60000))return 'OUT OF DATE AT ETA';
-   if(!Number.isFinite(r.length)||r.length!==Air.end(f,true).length)return 'GEOMETRY CONFLICT';
+   if(!Number.isFinite(r.length)||r.length!==Air.end(f,true).length)return 'GEOMETRY CONFLICT · '+(Number.isFinite(r.length)?r.length:'?')+' M / SIM '+Air.end(f,arrival).length+' M';
    if(r.lda!=='NOT USED'&&!(Number.isFinite(r.lda)&&r.lda>0&&r.lda<=r.length))return 'LDA';
-   if(r.lda>Air.landingSpan(f))return 'LDA BEYOND SIM THRESHOLD SPAN';
-   return '';
+   return spanIssue(f,r.lda,true);
   }
   if(!Array.isArray(r.entries)||!r.entries.length||r.entries.length>64)return 'ENTRIES';
   const full=r.entries.find(x=>x?.entry==='FULL'),seen=new Set();
   if(!full||full.lda!=='NOT USED'&&!(full.lda>0&&Number.isFinite(full.lda)&&full.lda<=r.length))return 'FULL / LDA';
-  if(!Number.isFinite(r.length)||r.length!==Air.end(f,false).length)return 'GEOMETRY CONFLICT';
-  if(full.lda>Air.landingSpan(f,false))return 'LDA BEYOND SIM THRESHOLD SPAN';
+  if(!Number.isFinite(r.length)||r.length!==Air.end(f,false).length)return 'GEOMETRY CONFLICT · '+(Number.isFinite(r.length)?r.length:'?')+' M / SIM '+Air.end(f,arrival).length+' M';
+  const conflict=spanIssue(f,full.lda,false);
+  if(conflict)return conflict;
   for(const x of r.entries){
    if(typeof x?.entry!=='string'||!/^[A-Z0-9]{1,12}$/.test(x.entry)||seen.has(x.entry))return 'ENTRY';
    seen.add(x.entry);
@@ -600,6 +605,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {arrivalDistance,declaredView,declaredIssue,timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {spanIssue,arrivalDistance,declaredView,declaredIssue,timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

@@ -337,6 +337,10 @@ const Arrival=(()=>{
    if(file.size>40000)throw Error();
    const r=JSON.parse(await file.text());
    if(f!==f0())return;
+   if(matchesReport(f,r)){
+    const conflict=Bag.spanIssue(f,r.lda,true);
+    if(conflict){el.value='';return note(conflict)}
+   }
    if(!valid(f,r))throw Error();
    f.landing={report:r,accepted:false};
    saveF(f);render();

@@ -1,0 +1,6 @@
+201 · v32.38 · A10-P2 / R014 partial
+Isolated offline Chromium madinah201.py PASS. Synthetic metadata. Compare SANS 10/26 geometry and LDA only (REFERENCE_MATRIX.md). Departure distances in the probe are synthetic.
+17 excess 550 m shown on declaration and landing report rejection. Prior declaration unchanged after reload, accepted report still active. 35 matches. 18/36 show 3050 vs 3060 m.
+PASS review189.py lda197.py arrival188.py declared186.py entry190.py
+PASS vaw678_193.py exact save offline, 1507 samples. No Android signoff.
+Open: current applicability, 10 historical LDA conflicts, intersection offsets and Kuwait 16/34 AD 2.13.

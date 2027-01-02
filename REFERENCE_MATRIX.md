@@ -202,3 +202,7 @@ Named entries from valid DECLARED references are selectable for external reports
 Historical examples in 184 (OMDB 30L K9) and 188 (OLBA 16) motivate explicit unavailability. No airport restriction hardcoded. In a dated DECLARED record, all three takeoff fields must explicitly say NOT USED together to indicate an exclusion. Missing values are not exclusions. A FULL exclusion cannot coexist with positive takeoff distances at a named entry. LDA remains independent. No new validity claims. Kuwait SUP 08/25 still lacks usable AD 2.13 figures for 16/34.
 
 200 · A10-P2 · [فحص العتبة](tests/evidence/span200.txt). عشرة اتجاهات تحتاج مطابقة بيانات الرصف والعتبة مع إصدار AD 2.12 وAD 2.13 الساري قبل الاعتماد. تبقى مسافات الكويت وهندسة التقاطعات مفتوحة.
+
+### 201 · OEMA · A10-P2
+- [OEMA AD 2.12 and 2.13](https://aimss.sans.com.sa/assets/FileManagerFiles/AIRAC%20AIP%20AMDT%2010_26_2026_10_01/eAIP/AD%202%20OEMA%20MADINAH%20-%20PRINCE%20MOHAMMAD%20BIN%20ABDULAZIZ%20INTERNATIONAL-en-US.html) · 2026-10-01
+SANS AIRAC AIP AMDT 10/26, HTML tables (unpaginated), checked 2027-01-02 UTC. AD 2.12 lists 4335 × 60 m for 17/35 and 3050 × 45 m for 18/36. AD 2.13 confirms the four FULL rows in sa186.csv. For 17 the 4335 m LDA exceeds SIM span 3785 by 550 m. 35 matches length and LDA. 18/36 differ from SIM length 3060 by 10 m. Edition-specific comparison only. Neither displacement removal nor current validity inferred. Verify applicable amendments and threshold coordinates before any geometry migration.
