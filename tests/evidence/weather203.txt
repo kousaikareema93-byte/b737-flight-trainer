@@ -1,0 +1,5 @@
+203 · 35.8 partial · R010/R011/R049/R050 timing only · v32.40
+Isolated offline Chromium weather203.py PASS: Dec/Jan UTC rollover, 24 UTC, age display, end exclusive, reject future, older replacement, same-time conflict, wrong header and period. Reload preserves reports, plan, EFB and FMC.
+First expiry fixture had zero duration and timed out waiting for EXPIRED. Kept malformed interval rejection and added a nonempty elapsed interval. Both passed.
+PASS time183.py briefing.py vaw678_193.py (1507 samples, exact offline save).
+No phone acceptance. Remaining: operational relevance at route times, stale observations without newer records, NOTAM, wind references and route temperatures. See REFERENCE_MATRIX.md.

@@ -541,6 +541,12 @@ const Bag=(()=>{
   return f.packet?.received?`<div class="refKeys" dir="ltr">${['OFP','LOAD','WX'].map(k=>`<button class="btn" onclick="Bag.reference('${k}')">${k==='LOAD'?'Loadsheet':k}</button>`).join('')}</div>`:'';
  }
  const stamp=ms=>new Date(ms).toISOString().slice(0,16).replace('T',' ')+' UTC';
+ function weatherStatus(r,now){
+  if(r.time>now)return 'FUTURE ISSUE';
+  if(r.type==='METAR')return 'AGE '+Math.floor((now-r.time)/60000)+' MIN · OBSERVATION ONLY';
+  if(now>=r.end)return 'EXPIRED';
+  return now<r.start?'BEFORE FORECAST PERIOD':'IN FORECAST PERIOD';
+ }
  function weatherView(f){
   const stations=[f.dep,f.arr,f.ofp.alt],ids=stations.join(',');
   const links=['metar','taf'].map(type=>`<a target="_blank" rel="noopener noreferrer" href="https://aviationweather.gov/api/data/${type}?ids=${ids}&format=json">NOAA ${type.toUpperCase()} ↗</a>`).join(' · ');
@@ -555,13 +561,22 @@ const Bag=(()=>{
    <div id="wxError" class="bad" role="alert"></div>
    ${reports.map(r=>`<section class="letter" dir="ltr"><b>${esc(r.station)} · ${esc(r.type)} · Imported JSON</b>
     <div>${r.type==='TAF'?'Issued':'Observed'} ${stamp(r.time)}</div>
-    ${r.end?`<div>Valid ${stamp(r.start)} – ${stamp(r.end)} ${Date.now()>r.end?'(expired)':''}</div>`:''}
+    ${r.end?`<div>Valid ${stamp(r.start)} – ${stamp(r.end)} </div>`:''}
+    <div data-wx-status>${weatherStatus(r,Date.now())}</div>
     <div>Imported ${stamp(r.loaded)}</div><code>${esc(r.raw)}</code></section>`).join('')}
    </section>`;
  }
  async function importWx(input){
   const f=f0(),rev=f.packet.rev,records=new Map();
   try{
+   const now=Date.now(),seen=new Map();
+   const merge=r=>{
+    const key=r.station+r.type,id=key+':'+r.time;
+    const signature=JSON.stringify([r.raw.trim().replace(/\s+/g,' '),r.start,r.end]);
+    if(seen.has(id)&&seen.get(id)!==signature)throw Error('CONFLICT');
+    seen.set(id,signature);
+    if(!records.has(key)||records.get(key).time<r.time)records.set(key,r);
+   };
    for(const file of input.files){
     if(file.size>500000)throw Error();
     const data=JSON.parse(await file.text());
@@ -574,20 +589,37 @@ const Bag=(()=>{
      const start=type==='TAF'?r.validTimeFrom*1000:0,end=type==='TAF'?r.validTimeTo*1000:0;
      if(typeof raw!=='string'||raw.length>5000||!raw.split(/\s+/).includes(station)||!Number.isFinite(time)||time<=0||
        !Number.isFinite(start+end)||type==='TAF'&&!(end>start&&start>0))throw Error();
-     const key=station+type;
-     if(!records.has(key)||records.get(key).time<time)records.set(key,{station,type,raw,time,start,end,loaded:Date.now()});
+     if(time>now||end>=8.64e15||type==='TAF'&&(end<=now||time>=end))throw Error('TIME');
+     const parts=raw.trim().split(/\s+/);
+     if(type==='TAF'&&parts[0]==='TAF'||type==='METAR'&&['METAR','SPECI'].includes(parts[0]))parts.shift();
+     if(['AMD','COR'].includes(parts[0]))parts.shift();
+     const iso=new Date(time).toISOString();
+     if(parts[0]!==station||parts[1]!==iso.slice(8,10)+iso.slice(11,16).replace(':','')+'Z')throw Error('HEADER');
+     if(type==='TAF'){
+      // UTC day/hour groups. Midnight may be written as 24 on the preceding day.
+      const group=t=>new Date(t).toISOString().slice(8,13).replace('T','');
+      const finish=group(end);
+      const midnight=finish.endsWith('00')?group(end-3600000).slice(0,2)+'24':null;
+      const period=parts[2]?.split('/');
+      if(!period||period.length!==2||period[0]!==group(start)||
+         !(period[1]===finish||period[1]===midnight)||end%3600000||start%3600000)throw Error('PERIOD');
+     }
+     merge({station,type,raw,time,start,end,loaded:now});
     }
    }
    if(!records.size)throw Error();
    if(f!==f0()||rev!==f.packet.rev||!input.isConnected)return;
    for(const r of f.packet.reports||[]){
-    const key=r.station+r.type;
-    if(!records.has(key)||records.get(key).time<r.time)records.set(key,r);
+    const incoming=records.get(r.station+r.type);
+    if(incoming&&incoming.time<r.time)throw Error('OLDER');
+    merge(r);
    }
    f.packet.reports=Array.from(records.values()).filter(r=>[f.dep,f.arr,f.ofp.alt].includes(r.station));
    saveF(f);render();
-  }catch{
-   if(input.isConnected)document.querySelector('#wxError').textContent='تعذر قراءة نشرة مطار من هذه الرحلة. بقيت بيانات التمرين كما هي.';
+  }catch(error){
+   input.value='';
+   const reason={PERIOD:'TAF PERIOD',TIME:'EXPIRED / FUTURE',CONFLICT:'CONFLICT',OLDER:'OLDER REPORT',HEADER:'STATION / UTC'}[error.message];
+   if(input.isConnected)document.querySelector('#wxError').textContent=(reason?reason+' · ':'')+'تعذر قراءة نشرة مطار من هذه الرحلة. بقيت بيانات التمرين كما هي.';
   }
  }
 
