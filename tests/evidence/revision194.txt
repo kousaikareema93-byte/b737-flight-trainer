@@ -1,0 +1,5 @@
+A10-P2 / R069, ground31. Isolated Chromium.
+PASS entry190.py: same declaration with reordered keys and entries preserves accepted EFB and V2 MOD. Revision refused while moving. At rest, changed edition invalidates accepted signature, MOD speed, N1, takeoff and height review; retains original report across offline reload.
+PASS declared186.py with current -> 183 -> current; arrival188.py review189.py takeoff189.py.
+PASS vaw678_193.py original 1507 samples and exact offline save. Separate CMD replay peak 5005.82 ft, IAS 163.85 at 120 seconds. PASS transfer171_183.py shared and isolated profiles.
+PASS catalog192.py 175 historical rows. OKKK 16/34 and OSAP 09/27 lack exact matches. No new source validity or physical geometry evidence. No device approval.

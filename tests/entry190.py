@@ -80,6 +80,21 @@ with sync_playwright() as pw:
     print('PASS stale CDU/TOGA rejection, restored validity, missing intersection and unchanged data')
     E("UI.cduPage='TAKEOFF REF';UI.sp='';UI.cduError='';cduLsk('4R')")
     assert E('f0().fmc.p.v2')=='145',E('[UI.cduError,f0().fmc.p]')
+    E("go('efb');Bag.open('DATA')")
+    def replace(data):
+        p.locator('#sourceFile').set_input_files(dict(name='change.json',mimeType='application/json',buffer=json.dumps(data).encode()))
+        p.wait_for_function("document.querySelector('#sourceFile').files.length===0")
+    replace(dict(reversed(list(dict(ref,entries=[part,full]).items()))))
+    assert E("efbAccepted(f0())&&f0().fmc.p.v2==='145'")
+    E("f0().motion=Motion.initial(f0());f0().motion.gs=4")
+    replace(dict(ref,edition='2'))
+    assert E("efbAccepted(f0())&&f0().packet.declared.edition==='1'")
+    E("delete f0().motion;f0().fmc.heightReview='previous'")
+    replace(dict(ref,edition='2'))
+    p.reload()
+    assert E("""()=>{const f=f0();return f.packet.declared.edition==='2'&&!efbAccepted(f)&&
+      !f.fmc.p.v2&&!f.fmc.heightReview&&!f.fmc.to&&!f.fmc.n1&&f.efb.external.v2===145}""")
+    print('PASS equivalent reimport, movement interlock and revised declaration invalidation after reload')
     E("efbSet('intersection','FULL')")
     assert E('!efbAccepted(f0())&&!f0().fmc.p.v2&&!f0().fmc.to')
     assert not errors,errors

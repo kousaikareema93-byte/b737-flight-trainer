@@ -392,6 +392,14 @@ const Bag=(()=>{
    ${r.entries.map(x=>`<div>${x.entry} · TORA ${x.tora} · TODA ${x.toda} · ASDA ${x.asda} · LDA ${x.lda??'—'}</div>`).join('')}
    <p dir="rtl">للمقارنة فقط. لا تثبت إتاحة التقاطع ولا تغيّر حسابات الأداء التدريبية.</p></section>`;
  }
+ // Compare only validated declaration fields. JSON and entry order are immaterial.
+ function declarationIdentity(r){
+  if(!r)return '';
+  const entries=Array.isArray(r.entries)?r.entries.map(x=>[x?.entry,x?.tora,x?.toda,x?.asda,x?.lda])
+   .sort((a,b)=>String(a[0]).localeCompare(String(b[0]))):null;
+  return JSON.stringify([r.type,r.units,r.flight,r.registration,r.revision,r.airport,r.runway,
+   r.source,r.edition,r.section,r.from,r.until,r.length,r.lda,entries]);
+ }
  async function addSource(el){
   const f=f0(),file=el.files[0],rev=f.packet.rev;
   if(!file)return;
@@ -401,17 +409,21 @@ const Bag=(()=>{
   if(r?.type==='DECLARED'||r?.type==='ARRIVAL_LDA'){
    const arrival=r.type==='ARRIVAL_LDA',problem=declaredIssue(f,r,arrival);
    if(problem){el.value='';return note('DECLARED · '+problem)}
-   if(!arrival&&f.efb?.acceptedSig&&!f.motion?.air&&(f.missionStep||0)<9&&
-      JSON.stringify(f.packet.declared)!==JSON.stringify(r)){
-    delete f.efb.acceptedSig;
-    f.efbDone=false;
-   }
-   if(arrival&&f.landing?.report&&f.landing.accepted){
-    const old=f.packet.arrivalLda;
-    if(!old||r.lda!==f.landing.report.lda||Object.keys(r).some(k=>r[k]!==old[k])){
-     f.landing.accepted=false;
+   const old=arrival?f.packet.arrivalLda:f.packet.declared;
+   if(declarationIdentity(old)===declarationIdentity(r)){el.value='';return open('DATA')}
+   if(!arrival){
+    const d=f.motion;
+    if(d?.air||d?.gs||d?.runwayMetres||d?.takeoffPower||(f.missionStep||0)>=9){
+     el.value='';return note('DECLARED • GROUND STOP BEFORE ROLL REQUIRED');
     }
-   }
+    if(f.efb)delete f.efb.acceptedSig;
+    f.efbDone=false;
+    if(f.fmc){
+     clearSpeedEntries(f);
+     f.fmc.to=f.fmc.n1=false;
+     delete f.fmc.heightReview;
+    }
+   }else if(f.landing?.report)f.landing.accepted=false;
    f.packet[arrival?'arrivalLda':'declared']=r;saveF(f);return open('DATA');
   }
   const why=checkSource(f,r?.type,r);
