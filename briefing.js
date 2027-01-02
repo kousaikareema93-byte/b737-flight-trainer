@@ -81,6 +81,7 @@ const Bag=(()=>{
  }
  function pages(f){
   const o=f.ofp,l=f.loadsheet,F=o.fuel,w=f.plan;
+  const reports=(f.packet?.reports||[]).filter(r=>[f.dep,f.arr,o.alt].includes(r.station));
   const mass=n=>n+' KG',pair=f.dep+' / '+f.arr;
   const route=[f.dep,...w.via,f.arr];
   const start=f.office?.minutes??60*(6+parseInt(f.no.replace(/\D/g,''),10)%12)+30;
@@ -99,7 +100,7 @@ const Bag=(()=>{
    WX:[[['SIMULATED CONDITIONS',''],['Wind from (true)',windCode(f,'')],...[[f.dep,w.departure],[f.arr,w.arrival]].map(([code,rwy])=>{
     const vec=Air.wind({plan:stationWind(f,code)},Fields[code].ends[rwy].heading);
     return [code+' '+rwy+' SIM °T',Air.windText(vec)];
-   }),['OAT / QNH',weatherCard.oat+' C / '+weatherCard.qnh+' hPa'],['Surface (scenario only)',weatherCard.cond],['Arrival '+f.arr+' SIM',windLabel(f,f.arr)],['Alternate '+o.alt+' SIM',windLabel(f,o.alt)],['METAR / TAF','Unavailable'],['NOTAM','Unavailable'],['Restrictions','Weight, fuel & EFB training limits only']]]
+   }),['OAT / QNH',weatherCard.oat+' C / '+weatherCard.qnh+' hPa'],['Surface (scenario only)',weatherCard.cond],['Arrival '+f.arr+' SIM',windLabel(f,f.arr)],['Alternate '+o.alt+' SIM',windLabel(f,o.alt)],['METAR / TAF',reports.length?'Imported / comparison only':'Unavailable'],['NOTAM','Unavailable'],['Restrictions','Weight, fuel & EFB training limits only']]]
   };
   if(w.version===3&&w.source==='geometry'){
    const legs=Ops.legs(f);
@@ -110,6 +111,15 @@ const Bag=(()=>{
    data.OFP.push([['ARP NAVLOG / SIM ONLY',''],['Source','OurAirports / geometry, no AIRAC'],['Field elevation FT',f.dep+' '+Fields[f.dep].elev+' / '+f.arr+' '+Fields[f.arr].elev],['ICAO LAT LON','Leg / initial true / total / ETE / fuel'],...log]);
   }
   for(const key of docs)data[key][0].push(...timing(f));
+  if(reports.length){
+   const now=Date.now();
+   data.WX.push([['IMPORTED / NOT FOR GUIDANCE',''],['Checked',stamp(now)],
+    ...reports.flatMap(r=>[
+     [r.station+' '+r.type,stamp(r.time)],
+     ['Status',weatherStatus(r,now)],
+     ...(r.type==='TAF'?[['Forecast window',forecastWindow(f,r)]]:[])
+    ])]);
+  }
   data.OFP[1].push(['Marker MIN','ETE x cumulative NM / route NM, rounded']);
   // Keep the paper reader and the fixed-height PDF generator on the same pages.
   for(const key of docs)data[key]=data[key].flatMap(rows=>
@@ -471,7 +481,7 @@ const Bag=(()=>{
    ${arrivalDistance(f)}
    <details dir="ltr"><summary>ARRIVAL_LDA · M or NOT USED · JSON</summary><pre id="arrivalLdaTemplate" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({...declaredKey(f,true),source:'',edition:'',section:'',from:'',until:'',length:Air.end(f,true).length,lda:null},null,2))}</pre></details>
    ${evidence.map(([k,v])=>btn(k)+item(titles[k],v||'NO FILE')).join('')}
-   ${btn('WX')}${(b.reports||[]).map(r=>item(r.station+' '+r.type,stamp(r.time)+' · '+r.raw)).join('')}`;
+   ${btn('WX')}${(b.reports||[]).map(r=>item(r.station+' '+r.type,[stamp(r.time),weatherStatus(r,Date.now()),forecastWindow(f,r),r.raw].filter(Boolean).join(' · '))).join('')}`;
  }
  function panel(f,k){
   const b=f.packet,l=f.loadsheet;
@@ -541,6 +551,18 @@ const Bag=(()=>{
   return f.packet?.received?`<div class="refKeys" dir="ltr">${['OFP','LOAD','WX'].map(k=>`<button class="btn" onclick="Bag.reference('${k}')">${k==='LOAD'?'Loadsheet':k}</button>`).join('')}</div>`:'';
  }
  const stamp=ms=>new Date(ms).toISOString().slice(0,16).replace('T',' ')+' UTC';
+ // D+n callsign slots have no calendar anchor. Destination ETA is not alternate ETA.
+ function forecastWindow(f,r){
+  if(r.type!=='TAF')return '';
+  const departure=r.station===f.dep;
+  if(!departure&&r.station!==f.arr)return 'ALTERNATE ETA UNKNOWN';
+  const label=departure?'STD':'ETA';
+  if(!f.office)return label+' DATE UNKNOWN';
+  const t=Date.parse(f.office.date+'T00:00Z')+(f.office.minutes+(departure?0:f.ofp.ete))*60000;
+  if(!Number.isFinite(t))return label+' UNKNOWN';
+  const state=t<r.time?'ISSUED AFTER':t<r.start||t>=r.end?'OUTSIDE PERIOD AT':'PERIOD COVERS';
+  return state+' '+label+' '+stamp(t);
+ }
  function weatherStatus(r,now){
   if(r.time>now)return 'FUTURE ISSUE';
   if(r.type==='METAR')return 'AGE '+Math.floor((now-r.time)/60000)+' MIN · OBSERVATION ONLY';
@@ -563,6 +585,7 @@ const Bag=(()=>{
     <div>${r.type==='TAF'?'Issued':'Observed'} ${stamp(r.time)}</div>
     ${r.end?`<div>Valid ${stamp(r.start)} – ${stamp(r.end)} </div>`:''}
     <div data-wx-status>${weatherStatus(r,Date.now())}</div>
+    ${r.type==='TAF'?`<div data-wx-window>${forecastWindow(f,r)}</div>`:''}
     <div>Imported ${stamp(r.loaded)}</div><code>${esc(r.raw)}</code></section>`).join('')}
    </section>`;
  }
@@ -609,6 +632,10 @@ const Bag=(()=>{
    }
    if(!records.size)throw Error();
    if(f!==f0()||rev!==f.packet.rev||!input.isConnected)return;
+   for(const r of records.values()){
+    const window=forecastWindow(f,r);
+    if(window.startsWith('OUTSIDE')||window.startsWith('ISSUED AFTER'))throw Error('SCHEDULE');
+   }
    for(const r of f.packet.reports||[]){
     const incoming=records.get(r.station+r.type);
     if(incoming&&incoming.time<r.time)throw Error('OLDER');
@@ -618,7 +645,7 @@ const Bag=(()=>{
    saveF(f);render();
   }catch(error){
    input.value='';
-   const reason={PERIOD:'TAF PERIOD',TIME:'EXPIRED / FUTURE',CONFLICT:'CONFLICT',OLDER:'OLDER REPORT',HEADER:'STATION / UTC'}[error.message];
+   const reason={SCHEDULE:'TAF / STD OR ETA OUTSIDE COVERAGE',PERIOD:'TAF PERIOD',TIME:'EXPIRED / FUTURE',CONFLICT:'CONFLICT',OLDER:'OLDER REPORT',HEADER:'STATION / UTC'}[error.message];
    if(input.isConnected)document.querySelector('#wxError').textContent=(reason?reason+' · ':'')+'تعذر قراءة نشرة مطار من هذه الرحلة. بقيت بيانات التمرين كما هي.';
   }
  }
@@ -637,6 +664,6 @@ const Bag=(()=>{
    Array.isArray(b.mail)&&b.mail.every(m=>m&&docs.concat(extras,['RELEASE','DOCS']).includes(m.key)&&
     Number.isInteger(m.rev)&&Number.isFinite(new Date(m.time).getTime())&&typeof m.body==='string'&&typeof m.title==='string');
  }
- return {spanIssue,arrivalDistance,declaredView,declaredIssue,timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
+ return {forecastWindow,spanIssue,arrivalDistance,declaredView,declaredIssue,timing,techBlocked:f=>pending(f).includes('TECH'),snapshot,officePages:pages,addSource,checkSource,supplement,reviewExtra,valid,issue,view,task,receive,check,accept,revise,reference,shortcuts,importWx,ready,page,zoom,pdf,downloadDoc,
   open:k=>k==='LIST'?go('mission'):open(k)};
 })();

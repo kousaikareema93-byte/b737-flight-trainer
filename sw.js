@@ -1,8 +1,8 @@
-const BUILD='v32.40', hashes={
+const BUILD='v32.41', hashes={
  "airports.js": "b/XGpbCRtTXkHIKoX2gzD3uYt44NxGU5xPtIrfiJCGE=",
  "assessment.js": "hnaClPihdgaMruTYXH/VRx3Em5pSAB40rkjFbVnsWNE=",
  "briefing.css": "4QFU5oEXufg7wq77+xRUQJNKdAxJ5aBYjIiHB8pg12I=",
- "briefing.js": "Na2YITuzTeCKkrrKf72kxt0kNZt5JUI8QQ0F52Kc1RY=",
+ "briefing.js": "xqQAeDm+pDhzT1j0nGiyioqpXvP0/xr2LV/A8D71kbw=",
  "coach.js": "HFl+G6oFxNUiNjFNzOQ8pCre1i2F/KGwYr2cCv7Xpzg=",
  "crew.js": "d/l10NQHuglSkAVQVSasbo42LHad465LytQz0lJCWIY=",
  "deck.css": "ZADlqm8yjhcIvcCvIC+F50oKvdkHoV9wxmPoJTM4tlk=",
@@ -11,7 +11,7 @@ const BUILD='v32.40', hashes={
  "fdr.js": "wmVUMSmPmgrQ3rVlEHzO7+CeVsFvYZn7gLikNWS1F5g=",
  "icon-192.png": "pxtdsazmd99c22N9nNrg3w0uh6fH8zAcq6pIPCMThcI=",
  "icon-512.png": "/VT4kWeiqYgwPez3erdfq1sGeh3MhD/Xb0NZLcWaSC0=",
- "index.html": "arHpHhyGJlcI1WdGimMhir6gkgo4QdzSCkyyCLhrj28=",
+ "index.html": "5DckCubhzzgLSnwYpsiH9TNoQXQqXqKp04Exi0vTLoY=",
  "instruments.js": "lbfqFMflqePprPMlbD5Gg5qgKKDD+bWX2ZLUDpTdisE=",
  "manifest.webmanifest": "7agegER5w96dcVm1g7Y+dcgB6fdt8I/2znaHih+uuYM=",
  "motion.js": "9KC+sGbKseOeWrquGwWh7wiL2UbRMOcM182J5IHOcn4=",

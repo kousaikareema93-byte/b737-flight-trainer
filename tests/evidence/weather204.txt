@@ -1,0 +1,4 @@
+204 · 35.8 partial · v32.41 · R010/R011/R049/R050 timing only
+Isolated Chromium weather203.py PASS: STD inclusive, ETA one minute before and exactly at end, issued after STD, alternate unknown, undated exercise, reject uncovered replacement without changing saved reports. PDF status before and after offline reload.
+PASS time183.py office3212.py briefing.py (two viewport widths, six PDF downloads) and vaw678_193.py (1507 samples, exact offline save).
+NOAA AWC reference in REFERENCE_MATRIX.md 203. Coverage at scheduled times is a simulator comparison only. No alternate ETA assumed. Remaining NOTAM, age criteria, wind conversion and route temperatures. No Android signoff.
